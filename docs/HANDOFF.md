@@ -94,5 +94,8 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
 - 사이보그·폭주족이 오토바이 좌석 위에 살짝 떠 있음 (예전부터).
 - 원인 미확정: 적이 없는데 구역이 25초간 안 풀린 적 1회(강제 해제로 진행됨).
 
+## 9-1. 마지막 테스트 결과 (2026-11-29, 세션 끝)
+주요 테스트 18개 모두 통과: full_run · bonus_road · title_screen · music_title · grab_hint · spike_trap · hideout · unlocks_difficulty · weapon_lab · softlock · pits · cars_biker · kill_break · headless · head_pickup · boss_death · boss_idle · lab_mobile.
+
 ## 10. 2026-11-29 세션에서 한 일 (요약)
 그래픽 전면 개편 뒤 이어서: 이름 변경(트리플 골든 드래곤·골든 드래곤·펄리수·골드) · 아지트를 무너진 벽돌 정비소로 새로 만들고 조명 정리 · 지역 해금을 따로 · 가시 함정 강화 · 주차 차량 크기 · 잡기를 크루드버스터식 번쩍 들기로 교체 · 보너스 스테이지 '캐딜락 돌진'(하트 5개, GOOD JOB!! 결과, 챕터 2 시작 때) · 일반 스테이지 결과 화면 · 타이틀 화면(힉스필드 로고·도트 배경·인물·브라운관 효과, 영어 로고) · 타이틀·스테이지 1 음악과 `audio/` 폴더 · 버그 수정(보너스 뒤 앉은 자세, 타이틀 그림 경로). 날짜별 자세한 내용은 `DESIGN.md` 변경 기록.
