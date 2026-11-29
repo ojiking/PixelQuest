@@ -34,13 +34,13 @@ b { color: var(--accent); }
 .ftext.item { color: #fff3a0; font-size: 15px; }
 .ftext.warn { color: #7ff6ff; font-size: 30px; font-weight: 900; text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 0 0 8px #7ff6ff; }
 /* L 키로 지금 무엇을 집거나 잡는지 대상 위에 표시 */
-#carhp { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: 26px; line-height: 1; letter-spacing: 3px;
+#carhp { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: 40px; line-height: 1; letter-spacing: 3px;
   text-shadow: 0 0 3px #000, 0 2px 0 #000; }
 #carhp .on { color: #e8262c; }
 #carhp .off { color: #6a6460; }
 #carhp.hit { animation: carhit .45s; }
 @keyframes carhit { 0%, 100% { margin-left: 0; } 20% { margin-left: -9px; } 40% { margin-left: 9px; } 60% { margin-left: -6px; } 80% { margin-left: 5px; } }
-html.mobile #carhp { font-size: 20px; }
+html.mobile #carhp { font-size: 30px; }
 #lhint { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: 12px; padding: 1px 7px; border-radius: 3px;
   background: rgba(10, 12, 18, .72); border: 2px solid var(--accent); color: #fff; text-shadow: 1px 1px 0 #000; z-index: 3; }
 #lhint b { color: var(--accent); }
