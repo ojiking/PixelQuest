@@ -408,9 +408,9 @@ export function limbKind(part) {
 export const GIB_THROW = { dmg: 4, knock: 1.6, speed: 10, hitstun: .18 };
 
 // ---------------- 함정/오브젝트 ----------------
-// 길가 주차 차량: 짜리몽땅한 캐릭터에 맞춰 실제 차보다 작게 (목표 화면처럼 차 높이 ≈ 사람 키보다 약간 낮게)
-// len/dep = 충돌 칸(1m 단위), h = 올라설 수 있는 지붕 높이(m), scale = 모델 축소 (x 길이 / y 높이 / z 폭)
-export const PARKED_CAR = { len: 3, dep: 2, h: 1.05, scale: [.75, .78, .9] };
+// 길가 주차 차량: 캐릭터 옆에서 차가 작아 보이지 않게 실제 차보다 조금 크게 (길이 약 4.75m, 지붕 약 1.49m)
+// len/dep = 충돌 칸(1m 단위), h = 올라설 수 있는 지붕 높이(m, 한 번 점프 최고 약 1.58m 이하로), scale = 모델 확대 (x 길이 / y 높이 / z 폭)
+export const PARKED_CAR = { len: 5, dep: 2, h: 1.45, scale: [1.2, 1.1, 1.05] };
 
 export const TRAPS = {
   // 가시 함정: height = 솟은 가시 높이(m, 사람 허리쯤), peek = 경고 때 살짝 내민 비율, riseTime = 솟구치는 시간(초)
