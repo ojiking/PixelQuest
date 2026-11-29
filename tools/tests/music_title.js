@@ -1,0 +1,30 @@
+// 타이틀 음악: Pages 주소 구조로 열어 첫 입력 뒤 audio/bgm/title.mp3가 재생되고, 게임을 시작하면 멈추는지, M 키로 꺼지는지 확인
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+const REPO = path.resolve(__dirname, '../..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
+(async () => {
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const bad = [], fails = [];
+  page.on('pageerror', e => bad.push(e.message));
+  await page.route('http://game.test/**', route => { let rel = decodeURIComponent(new URL(route.request().url()).pathname);
+    if (!rel.startsWith('/PixelQuest/')) { bad.push('outside ' + rel); return route.fulfill({ status: 404, body: '' }); }
+    rel = rel.slice(12); if (rel.endsWith('/') || !rel) rel += 'index.html'; const f = path.join(REPO, rel);
+    if (!fs.existsSync(f)) { bad.push('404 ' + rel); return route.fulfill({ status: 404, body: '' }); }
+    route.fulfill({ status: 200, contentType: TYPES[path.extname(f)], body: fs.readFileSync(f) }); });
+  await page.addInitScript(() => { const o = HTMLMediaElement.prototype.play; window.__audios = []; HTMLMediaElement.prototype.play = function () { window.__audios.push(this); return o.call(this); }; try { localStorage.removeItem('pixelquest_mute'); } catch {} });
+  await page.goto('http://game.test/PixelQuest/static/game/'); await page.waitForTimeout(800);
+  await page.mouse.click(640, 200); await page.waitForTimeout(2000);
+  const st = () => page.evaluate(() => window.__audios.map(a => ({ src: a.src.split('/').slice(-3).join('/'), paused: a.paused, t: +a.currentTime.toFixed(1), vol: +a.volume.toFixed(2), loop: a.loop })));
+  const s1 = await st(); console.log('title:', JSON.stringify(s1));
+  if (!s1.some(a => /audio\/bgm\/title\.mp3/.test(a.src) && !a.paused && a.t > 0 && a.loop)) fails.push('title music not playing');
+  await page.keyboard.press('KeyM'); await page.waitForTimeout(300);
+  const s2 = await st(); console.log('after M:', JSON.stringify(s2));
+  if (s2.some(a => /title/.test(a.src) && !a.paused)) fails.push('M did not mute music');
+  await page.keyboard.press('KeyM'); await page.waitForTimeout(500);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(2000);
+  const s3 = await st(); console.log('in game:', JSON.stringify(s3));
+  if (s3.some(a => /title/.test(a.src) && !a.paused)) fails.push('music still playing in game');
+  if (bad.length) fails.push(bad.join(', '));
+  console.log('checks:', fails.length ? 'FAIL ' + fails.join(' | ') : 'all ok');
+  await browser.close();
+})();

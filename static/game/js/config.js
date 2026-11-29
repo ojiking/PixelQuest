@@ -419,6 +419,14 @@ export const LIFT = { lift: .22, speed: .72, hold: [3.0, 1.3], jump: .85, air: {
   throw: { dmg: 14, knock: 12.5, up: 2.2, y: .75 },   // y = 던지는 높이(주인공 키 비율): 낮고 빠르게 날아가야 다른 적에게 맞음
   slam: { dmg: 22, radius: 1.5, splash: 9, bounce: 3.2 } };
 
+// 배경 음악: 이름 → 파일(audio/bgm/), 음량(0~1), 반복 여부. 화면에서 playMusic('이름')으로 재생 (js/music.js)
+export const MUSIC = {
+  fade: .8,                                                        // 곡이 바뀌거나 멈출 때 서서히 줄어드는 시간(초)
+  tracks: {
+    title: { src: 'audio/bgm/title.mp3', vol: .55, loop: true },   // 타이틀 화면 (사용자 제공 곡)
+  },
+};
+
 export const TRAPS = {
   // 가시 함정: height = 솟은 가시 높이(m, 사람 허리쯤), peek = 경고 때 살짝 내민 비율, riseTime = 솟구치는 시간(초)
   // hitY = 이 높이보다 낮게 떠 있으면 찔림 / shred = 가시에 걸린 시체·조각이 붉게 부서지는 정도 (frac 가루 비율, blood 피색 비율)

@@ -1,0 +1,10 @@
+# 소리 파일 폴더
+
+| 폴더 | 내용 | 이름 규칙 |
+|---|---|---|
+| `bgm/` | 배경 음악 (반복 재생) | 화면·장면 이름: `title.mp3`, `hideout.mp3`, `stage_city.mp3`, `boss.mp3`, `bonus_road.mp3` … |
+| `sfx/` | 녹음·외부 효과음 (지금 효과음은 대부분 `js/sfx.js`에서 WebAudio로 합성) | 동작 이름: `punch_heavy.mp3`, `car_crash.mp3` … |
+
+- 새 곡을 넣으면 `js/config.js`의 `MUSIC`에 이름·경로·음량을 한 줄 추가하고, 원하는 화면에서 `playMusic('이름')`을 부른다 (`js/music.js`).
+- 형식은 mp3(모든 브라우저 지원). 용량을 줄이려면 128kbps 이하 권장.
+- 원본(무손실·작업 파일)은 여기 두지 말고 따로 보관 — 이 폴더는 게임이 그대로 내려받는 파일만.

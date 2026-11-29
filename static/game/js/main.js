@@ -11,6 +11,7 @@ import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, l
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted } from './sfx.js';
+import { playMusic, stopMusic, syncMusicMute } from './music.js';
 
 const $ = id => document.getElementById(id);
 import { PART_NAME as CARRY_NAME } from './game.js';
@@ -66,6 +67,7 @@ function setScreen(html, cls = '') {
 
 function showTitle() {
   mode = 'title';
+  playMusic('title');   // 타이틀 곡 (audio/bgm/title.mp3)
   hud.classList.add('hidden');
   // 타이틀(세 겹): 폐허 뉴욕 도트 배경(img/title_bg.png) → 큰 픽셀 로고 → 맨 앞 도트 인물(img/title_hero.png: 피 묻은 주먹의 골든 드래곤 + 뒤에 몸이 가려진 빨간 재킷 여성 = 살아 있던 시절의 펄리수) + 픽셀 로고(img/, 힉스필드 시안 C) + 80년대 브라운관 효과
   setScreen(`
@@ -92,7 +94,7 @@ function showTitle() {
         <div><b>K</b> 점프 · 날아차기·내려찍기·더블 점프는 정비소에서 해금</div>
         <div><b>Shift</b> 또는 좌우 두 번: 대쉬 · 대쉬 중 <b>J</b> 숄더 태클 · 대쉬 중 <b>K</b> 멀리뛰기</div>
         <div><b>L</b> 줍기/던지기 · 팔·다리·머리를 들면 <b>J</b>로 휘두르기 · 폭탄 드럼통도 들어서 던지기</div>
-        <div><b>T</b> 펄리수 전술 · <b>M</b> 효과음 · <b>Esc</b> 일시정지</div>
+        <div><b>T</b> 펄리수 전술 · <b>M</b> 소리 켜기/끄기 · <b>Esc</b> 일시정지</div>
         <div class="dim"><b>P</b> 픽셀 크기 · <b>B</b> (테스트) 적 소환</div>
       </div>`}
       </details>
@@ -243,6 +245,7 @@ function labOption(k) {
   renderLabUI();
 }
 function startLab() {
+  stopMusic();
   leaveHub(); hubCont = false;
   game.startLab(computeStats(meta));
   mode = 'run';
@@ -277,6 +280,7 @@ function placeLabTags() {
 }
 
 function startRun() {
+  stopMusic();
   leaveHub(); hubCont = false;
   game.startRun(computeStats(meta));
   mode = 'run';
@@ -472,7 +476,7 @@ function togglePause() {
     setScreen(`<div class="panel"><h1>일시정지</h1>
       <p class="dim">펄리수 전술: <b>${game.bot.tacticDef.name}</b> — ${game.bot.tacticDef.desc}</p>
       <div class="controls">${IS_MOBILE ? HELP_MOBILE : HELP_DESKTOP}</div>
-      <button class="btn small" data-act="mute">효과음: ${isMuted() ? '꺼짐' : '켜짐'} (M)</button>
+      <button class="btn small" data-act="mute">소리: ${isMuted() ? '꺼짐' : '켜짐'} (M)</button>
       <div class="row"><button class="btn primary" data-act="resume">계속 (Esc)</button>
       <button class="btn ghost" data-act="giveup">포기하고 정비소로</button></div></div>`);
   } else if (mode === 'pause') {
@@ -524,7 +528,7 @@ function act(a) {
       else startRun();
       break;
     case 'resume': togglePause(); break;
-    case 'mute': setMuted(!isMuted()); mode = 'run'; togglePause(); break;
+    case 'mute': setMuted(!isMuted()); syncMusicMute(); mode = 'run'; togglePause(); break;
     case 'giveup':
       if (game.bonus && !game.bonus.done) { mode = 'run'; setScreen(''); game.bonus.skip(); break; }   // 보너스 스테이지: 건너뛰기만 (챕터 클리어는 그대로)
       if (game.run?.lab) { leaveLab(); showTitle(); break; } game.running = false; finishRun(false); break;
@@ -544,7 +548,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'Escape') { if (mode === 'hub' && panel) { panel = null; showHub(); } else togglePause(); }
   if (e.code === 'KeyH' && mode === 'run') helpT = helpT > 0 ? 0 : 9999;
-  if (e.code === 'KeyM') { setMuted(!isMuted()); showBanner(isMuted() ? '효과음 꺼짐' : '효과음 켜짐', 1); }
+  if (e.code === 'KeyM') { setMuted(!isMuted()); syncMusicMute(); showBanner(isMuted() ? '소리 꺼짐' : '소리 켜짐', 1); }
   if (e.code === 'Enter') {
     if (mode === 'title') startRun();
     else if (mode === 'result') { panel = null; showHub(); }

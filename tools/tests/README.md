@@ -42,3 +42,4 @@ node full_run.js
 
 > 테스트 대부분은 디버그용 `window.__game` 으로 상황을 만든 뒤 결과를 확인합니다.
 | `title_screen.js` | 타이틀 화면을 GitHub Pages와 같은 주소 구조로 열어 그림 경로 404·시작 버튼 확인 + PC/휴대폰 스크린샷 |
+| `music_title.js` | 타이틀 음악이 첫 입력 뒤 반복 재생되고, M 키로 꺼지고, 게임 시작 시 멈추는지 |
