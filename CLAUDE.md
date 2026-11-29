@@ -1,4 +1,6 @@
-# CLAUDE.md — 메탈펀치 뱀돌이 (Metal Punch: Baemdori)
+# CLAUDE.md — 트리플 골든 드래곤 (Triple Golden Dragon)
+
+> 2026-11-29 변경: 게임 제목 '메탈펀치 뱀돌이' → **'트리플 골든 드래곤'**, 주인공 이름 '뱀돌이' → **'골든 드래곤'**. 화면에 보이는 글자는 모두 바꿨고, 코드 주석·예전 문서·파일 이름(`hero_model.js` 등)에는 '뱀돌이'가 남아 있음 (같은 인물).
 
 이 저장소에서 작업하는 Claude를 위한 안내서. **새 세션은 이 파일과 `docs/HANDOFF.md`, `docs/DESIGN.md`를 먼저 읽을 것.**
 

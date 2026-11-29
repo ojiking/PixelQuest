@@ -64,7 +64,7 @@ export class Hideout {
     };
     m.left = vox(r, 2, 26, 32, S, [0, 0, 0], side);
     m.right = vox(r, 2, 26, 32, S, [0, 0, 0], side);
-    m.sign = makeSign(r, '뱀돌이 아지트', 4.6, 0.85, 0x161620, 0xff3a6a, false);
+    m.sign = makeSign(r, '골든 드래곤 아지트', 4.6, 0.85, 0x161620, 0xff3a6a, false);
     m.signP = makeSign(r, '현상수배', 2.4, 0.6, 0x2a1a10, 0xffd24a, false);
     m.lamp = vox(r, 7, 30, 7, 0.06, [3.5, 30, 3.5], g => { g.fill(3, 6, 3, 3, 29, 3, 0x222222); g.fill(0, 2, 0, 6, 5, 6, 0x2a3a2a); g.fill(1, 0, 1, 5, 1, 5, 0xfff3c0); });
     // 헬스장: 고무 매트, 스쿼트 랙, 원판 거치대, 덤벨, 샌드백

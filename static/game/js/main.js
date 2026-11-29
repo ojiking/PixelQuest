@@ -66,8 +66,8 @@ function showTitle() {
   hud.classList.add('hidden');
   setScreen(`
     <div class="panel title">
-      <div class="logo"><small>메탈펀치</small><span>뱀돌이</span></div>
-      <div class="sub">METAL PUNCH: BAEMDORI — 벨트스크롤 로그라이트 프로토타입</div>
+      <div class="logo"><small>트리플 골든</small><span>드래곤</span></div>
+      <div class="sub">TRIPLE GOLDEN DRAGON — 벨트스크롤 로그라이트 프로토타입</div>
       ${IS_MOBILE ? `<div class="controls">
         <div><b>왼쪽 아래 드래그</b> 이동 (위아래 = 라인 이동)</div>
         <div><b>공격</b> 연타 콤보 · 전기톱은 누르고 있기 · 날아차기·내려찍기는 정비소에서 해금</div>
@@ -115,7 +115,7 @@ function groupCards(names) {
 function panelHtml(kind, msg) {
   const bank = `<div class="bank">보유 부품 <b>⚙ ${Math.floor(meta.scrap)}</b></div>${msg ? `<div class="msg">${msg}</div>` : ''}`;
   const close = `<div class="row"><button class="btn primary" data-act="close">닫기 (Esc)</button></div>`;
-  if (kind === 'hero') return `<div class="panel hub"><h1>주인공 단련</h1>${bank}<div class="ugrid">${groupCards(['해금 · 무기고', '뱀돌이 · 기본', '뱀돌이 · 무기', '뱀돌이 · 기술'])}</div>${close}</div>`;
+  if (kind === 'hero') return `<div class="panel hub"><h1>주인공 단련</h1>${bank}<div class="ugrid">${groupCards(['해금 · 무기고', '골든 드래곤 · 기본', '골든 드래곤 · 무기', '골든 드래곤 · 기술'])}</div>${close}</div>`;
   if (kind === 'bot') {
     const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
     const pick = `<div class="clspick">${Object.entries(BOT.classes).map(([k, c]) => `<button class="cls ${k === cls ? 'on' : ''}" data-cls="${k}"><b>${c.name}</b><span>${c.desc}</span></button>`).join('')}</div>`;
@@ -196,7 +196,7 @@ function renderLabUI() {
     <button class="btn small" data-lab="boss">보스 소환: ${L.nextBoss === 'cyborg' ? '사이보그 폭주왕' : '철거반장'} (0)</button>
     <button class="btn small" data-lab="hitstop">히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)</button>
     <button class="btn small" data-lab="crt">브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)</button>
-    <button class="btn small" data-lab="model">뱀돌이 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
+    <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
   if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789-]\)/g, '');
   labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
@@ -366,14 +366,14 @@ function finishRun(win) {
   hubCont = false;
   setScreen(`
     <div class="panel">
-      <h1 class="lose">뱀돌이 쓰러짐…</h1>
+      <h1 class="lose">골든 드래곤 쓰러짐…</h1>
       <div class="stats">
         <div>도달 <b>CHAPTER ${r.chapter || 1} · STAGE ${r.stage + 1} / ${STAGE_COUNT}</b></div>
         ${runStats(r)}
         <div>획득 부품 <b>⚙ ${(r.banked || 0)}</b> <span class="dim">(이번 판 전체)</span></div>
       </div>
       ${trophyLine(got)}
-      <p class="dim">죽어도 부품은 남습니다. 아지트에서 뱀돌이와 볼트를 강화하고 처음부터 다시.</p>
+      <p class="dim">죽어도 부품은 남습니다. 아지트에서 골든 드래곤과 볼트를 강화하고 처음부터 다시.</p>
       <button class="btn primary" data-act="hub">아지트로 (Enter)</button>
     </div>`);
 }
