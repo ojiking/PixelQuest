@@ -145,7 +145,7 @@ export class BonusRoad {
     this.g = game; this.from = from;                // 'chapter' | 'lab'
     const S = B.speed;
     this.car = { x: B.start, z: B.lanes[1], v: S.base * .5, vz: 0, hp: B.car.hp, yaw: 0, pitch: 0, by: 0, bv: 0, wheel: 0, flash: 0, blood: 0, trackT: 0, wreck: false, fxT: 0, lastV: S.base * .5 };
-    this.stat = { kills: 0, crates: 0, barrels: 0, streak: 0, best: 0 };
+    this.stat = { kills: 0, crates: 0, barrels: 0, streak: 0, best: 0, types: {} };   // types: 적 종류별 깔아뭉갠 수 (결과 화면)
     this.streakT = 0;
     this.scrap0 = game.run.scrap;                   // 이번 보너스에서 번 부품 = 끝날 때 run.scrap - scrap0
     this.plan = planCourse(game.stage.L); this.pi = 0;
@@ -297,7 +297,7 @@ export class BonusRoad {
     if (!o.corpse) {
       e.dead = true; e.interrupt(); g.releaseToken(e);
       g.run.kills++; g.stat('roadkill');
-      this.stat.kills++;
+      this.stat.kills++; this.stat.types[e.type] = (this.stat.types[e.type] || 0) + 1;
       this.stat.streak = this.streakT > 0 ? this.stat.streak + 1 : 1; this.streakT = B.streakTime;
       this.stat.best = Math.max(this.stat.best, this.stat.streak);
       const brute = e.type === 'brute';
@@ -387,10 +387,12 @@ export class BonusRoad {
     if (this.done) return;
     const g = this.g;
     this.done = true; g.running = false;
-    const r = { kills: this.stat.kills, crates: this.stat.crates, barrels: this.stat.barrels, best: this.stat.best,
+    const r = { kills: this.stat.kills, crates: this.stat.crates, barrels: this.stat.barrels, best: this.stat.best, types: { ...this.stat.types },
       biker: this.chase.result, wreck: this.reason === 'wreck', scrap: Math.max(0, Math.round(g.run.scrap - this.scrap0)), reason: this.reason };
     g.run.bonusResult = r;
-    if (this.from === 'lab') g.hooks.onBonusEnd?.(r); else g.hooks.onStageClear(true);
+    const next = () => { if (this.from === 'lab') g.hooks.onBonusEnd?.(r); else g.hooks.onBonusDone?.(r); };   // 챕터 시작 보너스 → 챕터 첫 스테이지로
+    // 결과 화면: 폭주족을 잡으면 GOOD JOB!! 축하 + 종류별 처치 수가 파바박 / 중간에 끝나면 얌전한 정리 (건너뛰기는 바로 다음으로)
+    if (this.reason !== 'skip' && g.hooks.onBonusResult) g.hooks.onBonusResult(r, next); else next();
   }
   // 일시정지 → 포기: 보너스만 건너뜀 (챕터 클리어는 그대로)
   skip() { if (!this.done) { this.reason ??= 'skip'; this.end(); } }

@@ -45,7 +45,7 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 | `hero_model.js` | 뱀돌이 v2 고밀도 복셀 모델(복셀 4.5cm, 시트 `docs/art/hero_turnaround.webp` 기준). 예전 모델은 `player_v1` |
 | `gl.js` | WebGL2 렌더러: 그리기 명령을 모았다가 `end()`에서 해 그림자 맵 → 다중 표본 장면 → 후처리(윤곽선·빛 번짐·색 보정). 정점색 메시 + 인스턴스 큐브 + 3D 핏자국 맵. 그래픽카드 없는 환경은 자동으로 가벼운 경로(`renderer.software`) |
 | `fx.js` | 파편/피 입자(Debris), 핏자국 맵(Stains), 떠오르는 글씨(Texts) |
-| `bonus.js` | 보너스 스테이지 '캐딜락 돌진'(보스 처치 후·무기방 = 키): 코스 배치, 운전·충돌(깔아뭉갬·상자·드럼통), 길 위 적 행동, 결승 직전 폭주족 추격(`BikerChase` — 나중에 쉬운 보스전으로 교체할 자리), HUD 정보. 캐딜락 모델은 `env_models.js` `cadBody`/`cadNose`/`cadWheel` |
+| `bonus.js` | 보너스 스테이지 '캐딜락 돌진'(챕터 2 시작 때·무기방 = 키, 결과 화면 GOOD JOB!!은 main.js `showBonusResult`): 코스 배치, 운전·충돌(깔아뭉갬·상자·드럼통), 길 위 적 행동, 결승 직전 폭주족 추격(`BikerChase` — 나중에 쉬운 보스전으로 교체할 자리), HUD 정보. 캐딜락 모델은 `env_models.js` `cadBody`/`cadNose`/`cadWheel` |
 | `gibs.js` | 떨어진 부위 조각(통통 튀기, 들기, 던지기, 골프 샷) |
 | `hideout.js` | 아지트(정비소) 3D 장면 |
 | `meta.js` | 영구 진행 저장(localStorage `pixelquest_meta_v1`), 업그레이드, 해금, 전리품 |

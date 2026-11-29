@@ -99,14 +99,13 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.evaluate(() => { const g = window.__game; for (const e of g.enemies) if (!e.dead) g.kill(e, { dir: 1, knock: 3 }); g.lock && (g.lock.queue.length = 0); });
   for (let i = 0; i < 400; i++) {
     const end = await page.evaluate(() => { const g = window.__game; if (!g.running) return true;
-      if (g.bonus) { if (!window.__bonusSeen) { window.__bonusSeen = true; console.log('bonus stage started'); } g.bonus.car.x = Math.max(g.bonus.car.x, g.bonus.finishX - 1); return false; }   // 보스 처치 → 보너스 스테이지(캐딜락): 결승선으로 건너뜀
       for (const e of g.enemies) if (!e.dead) g.kill(e, { dir: 1, knock: 3 }); g.player.x += 2; return false; });
     await page.waitForTimeout(150);
     if (end) break;
   }
   await page.waitForTimeout(400);
   await page.screenshot({ path: SP + '/09_result.png' });
-  console.log('result:', await page.evaluate(() => document.querySelector('#screen h1')?.textContent), '| bonus seen:', await page.evaluate(() => !!window.__bonusSeen));
+  console.log('result:', await page.evaluate(() => document.querySelector('#screen h1')?.textContent));
   await page.keyboard.press('Enter'); await page.waitForTimeout(300);
   console.log('hub go:', await page.evaluate(() => document.querySelector('.hgo')?.textContent.trim()));
   await page.evaluate(() => document.querySelector('[data-open="hero"]').click()); await page.waitForTimeout(200);
@@ -116,6 +115,16 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   console.log('bought:', buy, 'meta:', await page.evaluate(() => localStorage.getItem('pixelquest_meta_v1')));
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
+  // 챕터 2 시작 = 보너스 스테이지(캐딜락) 먼저 → 결승선으로 건너뜀 → 결과 화면(Enter 두 번: 숫자 다 보이기 → 계속) → 챕터 첫 스테이지
+  const bonusSeen = await page.evaluate(() => !!window.__game.bonus);
+  for (let i = 0; i < 200; i++) {
+    const st = await page.evaluate(() => { const g = window.__game; if (g.bonus && !g.bonus.done) { g.bonus.car.x = Math.max(g.bonus.car.x, g.bonus.finishX - 1); return 'drive'; } return document.querySelector('.bonusres') ? 'res' : 'off'; });
+    if (st === 'res') { await page.keyboard.press('Enter'); await page.waitForTimeout(150); await page.keyboard.press('Enter'); await page.waitForTimeout(600); break; }
+    if (st === 'off' && i > 3) break;
+    await page.waitForTimeout(150);
+  }
+  console.log('bonus at chapter 2 start:', bonusSeen);
+  if (!bonusSeen) errs.push('no bonus stage at chapter 2 start');
   console.log('chapter 2:', await page.evaluate(() => { const g = window.__game; return g.running + ' ch' + g.run.chapter + ' ' + document.getElementById('stage-info').textContent; }));
   console.log('ERRORS:', errs.length ? errs.join('\n') : 'none');
   await browser.close();

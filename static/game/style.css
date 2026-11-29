@@ -257,3 +257,19 @@ h3 small { color: var(--bot); }
 .logo small { display: block; font-size: .5em; letter-spacing: 6px; color: #fff; text-shadow: 3px 3px 0 #2f6fd6, 6px 6px 0 #000; }
 .logo span { display: block; font-size: 1.25em; }
 @media (max-height: 520px) { .logo small { font-size: .45em; } .logo span { font-size: 1.1em; } }
+
+/* 보너스 스테이지 결과: 폭주족을 잡으면 큰 GOOD JOB!! + 줄마다 파바박 / 중간에 끝나면 얌전하게 */
+.bonusres { min-width: min(520px, 92vw); }
+.bonusres .goodjob { font-size: clamp(48px, 9vw, 104px); line-height: 1; margin: 4px 0 14px; color: #ffd21a; letter-spacing: 2px;
+  text-shadow: 0 0 2px #000, 4px 4px 0 #a0141a, 7px 7px 0 #000; animation: goodjob .55s cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes goodjob { 0% { transform: scale(3) rotate(-8deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1) rotate(-3deg); } }
+.bonusres .brows { display: flex; flex-direction: column; gap: 4px; margin: 8px auto 14px; max-width: 420px; text-align: left; }
+.bonusres .brow { display: flex; justify-content: space-between; gap: 24px; font-size: 18px; opacity: 0; transform: translateX(-24px); transition: opacity .12s, transform .16s; }
+.bonusres .brow.show { opacity: 1; transform: none; }
+.bonusres .brow b { color: #ffd21a; min-width: 80px; text-align: right; }
+.bonusres.win .brow { font-size: 22px; }
+.bonusres.win .brow.show b { animation: bpop .25s; }
+@keyframes bpop { 0% { transform: scale(1.8); } 100% { transform: scale(1); } }
+.bonusres.calm .brow b { color: #e8e0d0; }
+html.mobile .bonusres .brow { font-size: 15px; }
+html.mobile .bonusres.win .brow { font-size: 17px; }

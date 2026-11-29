@@ -3,7 +3,7 @@ import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
 import { Game } from './game.js';
-import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA } from './config.js';
+import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES } from './config.js';
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT } from './level.js';
@@ -40,7 +40,9 @@ const hideout = new Hideout(renderer);
 
 const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
-  onStageClear: final => (final ? finishChapter() : showPerks()),   // final = 챕터 끝 (보스 → 보너스 스테이지가 끝난 뒤)
+  onBonusResult: (r, next) => showBonusResult(r, next),
+  onBonusDone: () => { setScreen(''); mode = 'run'; hud.classList.remove('hidden'); game.afterBonus(); },   // 챕터 2 시작 보너스가 끝남 → 챕터 첫 스테이지   // 보너스 스테이지 결과 화면 (GOOD JOB!! / 얌전한 정리)
+  onStageClear: final => (final ? finishChapter() : showPerks()),   // final = 챕터 끝 (보스 처치)
   onRunEnd: () => finishRun(false),
   onBonusEnd: r => { startLab(); showBanner(`보너스 결과 — ${bonusLine(r)}`, 3.2); },   // 무기방에서 시험한 보너스 스테이지 → 무기방으로
 });
@@ -336,6 +338,55 @@ function runStats(r) {
     <div class="dim">특성: ${[...r.perks].map(id => PERKS.find(p => p.id === id).name).join(', ') || '없음'}</div>`;
 }
 
+// 보너스 스테이지 결과 화면
+// 폭주족을 들이받고 끝까지 가면: 큰 GOOD JOB!! + 적 종류별 처치 수·상자·드럼통이 한 줄씩 파바박 (숫자가 올라가며 동전 소리)
+// 중간에 끝나면(차 대파·폭주족 놓침): 큰 글씨 없이 얌전하게 그동안 깔아뭉갠 적과 부순 상자만 정리
+let bonusRes = null;
+function showBonusResult(r, next) {
+  mode = 'bonusres';
+  const win = r.biker === 'caught' && !r.wreck;
+  const rows = Object.entries(r.types || {}).filter(([t]) => t !== 'biker').sort((a, b) => b[1] - a[1])
+    .map(([t, n]) => [ENEMIES[t]?.name ?? t, n, '마리']);
+  if (r.biker === 'caught') rows.push(['폭주족', 1, '마리']);
+  rows.push(['나무 상자', r.crates, '개'], ['폭탄 드럼통', r.barrels, '개']);
+  if (win && r.best > 1) rows.push(['최대 연속', r.best, '연속']);
+  rows.push(['부품', r.scrap, '', '+']);
+  const title = win ? `<h1 class="goodjob">GOOD JOB!!</h1>`
+    : `<h1>보너스 스테이지 끝</h1><p class="dim">${r.wreck ? '캐딜락이 망가졌다' : '폭주족은 달아났다'} — 그동안 깔아뭉갠 적 <b>${r.kills}</b> · 부순 상자 <b>${r.crates}</b></p>`;
+  setScreen(`<div class="panel bonusres ${win ? 'win' : 'calm'}">${title}
+    <div class="brows">${rows.map(([name, n, unit, pre = '']) => `<div class="brow"><span>${name}</span><b data-n="${n}" data-pre="${pre}" data-unit="${unit}">${pre}0${unit ? ' ' + unit : ''}</b></div>`).join('')}</div>
+    <div class="row"><button class="btn primary" data-act="bonusnext">계속 (Enter)</button></div></div>`, 'wide');
+  const els = [...screen.querySelectorAll('.brow')];
+  const step = win ? .24 : .1, count = win ? .34 : .18;
+  bonusRes = { next, t: 0, start: performance.now(), els, step, count, win, done: false };
+  if (win) playSfx('heavy');
+}
+// 프레임마다: 줄이 차례로 튀어나오고 숫자가 0부터 올라감 (실제 시간 기준 — 화면이 느려도 같은 속도)
+function updateBonusResult() {
+  const b = bonusRes;
+  if (!b || b.done) return;
+  b.t = Math.max(b.t, (performance.now() - b.start) / 1000);
+  const t0 = b.win ? .55 : .1;   // GOOD JOB!! 이 먼저 터지고 나서 줄이 나옴
+  let all = true;
+  b.els.forEach((el, i) => {
+    const t = b.t - t0 - i * b.step;
+    if (t < 0) { all = false; return; }
+    if (!el.classList.contains('show')) { el.classList.add('show'); if (b.win) playSfx('coin'); }
+    const v = el.querySelector('b'), n = +v.dataset.n, k = Math.min(1, t / b.count), cur = Math.round(n * k);
+    if (v.dataset.cur !== String(cur)) { v.dataset.cur = cur; v.textContent = `${v.dataset.pre}${cur}${v.dataset.unit ? ' ' + v.dataset.unit : ''}`; if (b.win && k < 1 && cur > 0 && cur % 2 === 0) playSfx('coin'); }
+    if (k < 1) all = false;
+  });
+  if (all) b.done = true;
+}
+// Enter·클릭: 아직 올라가는 중이면 바로 다 보여 주고, 다 보였으면 다음으로
+function bonusResultNext() {
+  const b = bonusRes;
+  if (!b) return;
+  if (!b.done) { b.t = 99; updateBonusResult(); return; }
+  bonusRes = null; setScreen('');
+  b.next();
+}
+
 // 보너스 스테이지 결과 한 줄 (작은 정보 글씨)
 function bonusLine(b) {
   return `깔아뭉갬 ${b.kills} · 상자 ${b.crates} · 드럼통 ${b.barrels} · 폭주족 ${b.biker === 'caught' ? '들이받음' : b.biker === 'escaped' ? '놓침' : '-'}${b.wreck ? ' · 차 대파' : ''} · 부품 +${b.scrap}`;
@@ -417,6 +468,7 @@ screen.addEventListener('click', e => {
   const t = e.target.closest('[data-act],[data-buy],[data-perk],[data-cls],[data-heat],[data-open],[data-equip],[data-title]');
   if (!t) return;
   playSfx('ui');
+  if (t.dataset.act === 'bonusnext') { bonusResultNext(); return; }
   if (t.dataset.open) { openPanel(t.dataset.open); return; }
   if (t.dataset.equip) { toggleEquip(meta, t.dataset.equip); showHub(); return; }
   if (t.dataset.title) { meta.title = meta.title === t.dataset.title ? null : t.dataset.title; saveMeta(meta); showHub(); return; }
@@ -471,6 +523,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter') {
     if (mode === 'title') startRun();
     else if (mode === 'result') { panel = null; showHub(); }
+    else if (mode === 'bonusres') bonusResultNext();
     else if (mode === 'hub' && !panel) act('start');
   }
   if (mode === 'perk' && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) choosePerk(+e.code.slice(5) - 1);
@@ -563,6 +616,7 @@ function frame(now) {
   sawLoop(mode === 'run' && !!pa?.def.hold && pa.t >= pa.def.startup && pa.t < pa.def.startup + pa.def.active);
   const bc = game.bonus && !game.bonus.done && !game.bonus.car.wreck ? game.bonus.car : null;   // 캐딜락 엔진 소리 (속도에 따라 높아짐)
   engineLoop(mode === 'run' && !!bc, bc ? bc.v / 16.5 : 0);
+  if (mode === 'bonusres') updateBonusResult();
   if (mode === 'run') {
     if (game.update(dt)) input.endFrame();
   } else {

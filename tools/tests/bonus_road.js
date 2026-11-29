@@ -1,7 +1,8 @@
 // 보너스 스테이지 '캐딜락 돌진' 검증:
 //  1) 무기방 = 키로 시작 → D 가속하며 적 쪽으로 핸들 → 적이 깔아뭉개짐(부위 조각), 상자 → 부품, 드럼통 → 차 체력 감소
 //  2) 결승 직전 폭주족 등장 → 따라잡아 들이받음(오토바이 날아감·슬로우 모션) → 끝나면 무기방으로 돌아옴
-//  3) 본 게임: 보스 처치 → 보너스 스테이지 → 끝나면 'CHAPTER 1 클리어!' 결과 화면 (보너스 결과 줄)
+//  2b) 폭주족을 잡으면 결과 화면: 큰 GOOD JOB!! + 종류별 처치 수가 한 줄씩 (Enter 두 번 → 무기방)
+//  3) 본 게임: 보스 처치 → 챕터 결과 → 아지트 → CHAPTER 2 시작 = 보너스 스테이지 → 차 대파로 끝 = 얌전한 정리 화면 → 챕터 2 첫 스테이지
 // 스크린샷: out/bonus_*.png  (HQ=1 이면 고품질 화면 — 느림)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game'), SP = path.join(__dirname, 'out');
@@ -91,6 +92,15 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   console.log('chase:', JSON.stringify(ch));
   check(ch && ch.state === 'caught' && ch.reason === 'caught', 'biker caught and rammed → ending triggered');
   check(ch && (ch.flyers > 0 || ch.slow), 'bike flies / slow motion on the biker ram');
+  // 2b) GOOD JOB!! 결과 화면 (숫자가 파바박 올라감)
+  await page.waitForFunction(() => !!document.querySelector('.bonusres'), null, { timeout: 600000 });
+  await page.waitForTimeout(4000);
+  const gj = await ev(() => ({ h1: document.querySelector('.bonusres h1')?.textContent, win: !!document.querySelector('.bonusres.win .goodjob'),
+    rows: [...document.querySelectorAll('.bonusres .brow')].map(r => r.textContent.replace(/\s+/g, ' ').trim()) }));
+  console.log('good job screen:', JSON.stringify(gj));
+  check(gj.win && /GOOD JOB/.test(gj.h1) && gj.rows.some(r => /폭주족\s*1/.test(r)) && gj.rows.some(r => /드럼통/.test(r)), 'biker caught → GOOD JOB!! with per-type counts');
+  await page.screenshot({ path: SP + '/bonus_5_goodjob.png' });
+  await page.keyboard.press('Enter'); await page.waitForTimeout(200); await page.keyboard.press('Enter');
   await page.waitForFunction(() => !window.__game.bonus, null, { timeout: 600000 });
   await page.waitForTimeout(300);
   const back = await ev(() => ({ lab: !!window.__game.run?.lab, labui: !document.getElementById('labui').classList.contains('hidden'), banner: document.getElementById('banner').textContent }));
@@ -98,22 +108,29 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   check(back.lab && back.labui && /보너스 결과/.test(back.banner), 'bonus from lab returns to the lab with a tally banner');
   await page.evaluate(() => clearInterval(window.__drive));
 
-  // ---------------- 3) 본 게임: 보스를 잡은 척 → 보너스 → 챕터 결과
+  // ---------------- 3) 본 게임: 보스를 잡은 척 → 챕터 결과(보너스 없음) → 아지트 → CHAPTER 2 시작 = 보너스
   await ev(() => document.querySelector('[data-lab="exit"]').click()); await page.waitForTimeout(500);
   await page.keyboard.press('Enter'); await page.waitForTimeout(800);
   await ev(() => { const g = window.__game; g.loadStage(1); g.zoneIdx = g.stage.zones.length; g.lock = null; g.player.x = g.stage.L - 4; });
-  await page.waitForFunction(() => !!window.__game.bonus, null, { timeout: 60000 });
-  check(await ev(() => window.__game.bonus.from === 'chapter' && document.querySelector('#screen').classList.contains('hidden')), 'final stage clear → bonus stage (before the chapter result)');
-  await gt(1);
-  // 빨리 끝내기: 결승선 바로 앞으로
-  await ev(() => { const g = window.__game, b = g.bonus; b.car.x = b.finishX - 2; });
   await page.waitForFunction(() => /클리어/.test(document.querySelector('#screen h1')?.textContent || ''), null, { timeout: 600000 });
-  const res = await ev(() => ({ h1: document.querySelector('#screen h1').textContent, stats: document.querySelector('#screen .stats').textContent.replace(/\s+/g, ' ') }));
-  console.log('result:', JSON.stringify(res));
-  check(/CHAPTER 1 클리어/.test(res.h1) && /보너스 스테이지/.test(res.stats), 'bonus end → chapter result with the bonus tally');
-  await page.screenshot({ path: SP + '/bonus_4_result.png' });
+  check(await ev(() => !window.__game.bonus && /CHAPTER 1 클리어/.test(document.querySelector('#screen h1').textContent)), 'boss clear → chapter result directly (no bonus yet)');
   await page.keyboard.press('Enter'); await page.waitForTimeout(400);
   check(await ev(() => !!document.querySelector('.hgo')), 'result → hideout');
+  await page.keyboard.press('Enter'); await page.waitForTimeout(800);
+  check(await ev(() => !!window.__game.bonus && window.__game.run.chapter === 2), 'starting CHAPTER 2 → bonus stage first');
+  await gt(1);
+  // 차 대파로 중간에 끝 → 얌전한 정리 화면
+  await ev(() => { const b = window.__game.bonus; b.stat.kills = 4; b.stat.types = { grunt: 3, thrower: 1 }; b.stat.crates = 2; b.car.hp = 0; b.wreck(); });
+  await page.waitForFunction(() => !!document.querySelector('.bonusres'), null, { timeout: 600000 });
+  await page.waitForTimeout(1200);
+  const calm = await ev(() => ({ win: !!document.querySelector('.goodjob'), text: document.querySelector('.bonusres').textContent.replace(/\s+/g, ' ') }));
+  console.log('wreck screen:', calm.text.slice(0, 160));
+  check(!calm.win && /깔아뭉갠 적 4/.test(calm.text) && /부순 상자 2/.test(calm.text), 'wreck mid-way → calm summary (kills, crates), no GOOD JOB');
+  await page.screenshot({ path: SP + '/bonus_6_wreck.png' });
+  await page.keyboard.press('Enter'); await page.waitForTimeout(200); await page.keyboard.press('Enter'); await page.waitForTimeout(800);
+  const ch2 = await ev(() => ({ bonus: !!window.__game.bonus, running: window.__game.running, info: document.getElementById('stage-info').textContent }));
+  console.log('after bonus:', JSON.stringify(ch2));
+  check(!ch2.bonus && ch2.running && /CHAPTER 2 · STAGE 1/.test(ch2.info), 'bonus end → CHAPTER 2 first stage');
 
   console.log('errors', errs.length ? errs.join('\n') : 'none');
   console.log(fails ? `FAILED ${fails}` : 'ALL PASS');

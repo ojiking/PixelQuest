@@ -150,8 +150,17 @@ export class Game {
     this.giveStartWeapon();
     this.rescuePending = false;
     this.endTimer = -1;
+    // 두 번째 회차(챕터 2) 시작: 첫 스테이지 전에 보너스 스테이지 '캐딜락 돌진' → 끝나면 afterBonus()로 챕터 첫 스테이지
+    if (BONUS_ROAD.enabled && BONUS_ROAD.chapters.includes(r.chapter)) { this.startBonus('chapter'); return; }
     this.loadStage(0);
     this.banner(`CHAPTER ${r.chapter} — ${this.stage.biome.name}`, 2.6);
+  }
+  // 챕터 시작 보너스 스테이지가 끝남 → 그 챕터의 첫 스테이지로 (무기도 새로 쥐여 줌)
+  afterBonus() {
+    this.loadStage(0);
+    this.giveStartWeapon();
+    this.running = true;
+    this.banner(`CHAPTER ${this.run.chapter} — ${this.stage.biome.name}`, 2.6);
   }
 
   // 판 중에 고른 특성의 즉시 효과 (새로 만든 뱀돌이·볼트에 다시 적용)
@@ -283,8 +292,7 @@ export class Game {
     if (!this.bonus && !this.run.lab && !this.lock && this.zoneIdx >= this.stage.zones.length && this.player.x > this.stage.L - 5 && this.endTimer < 0) {
       this.running = false;
       const final = this.run.stage + 1 >= STAGE_COUNT;
-      if (final && BONUS_ROAD.enabled) this.startBonus('chapter');   // 챕터 보스 처치 → 보너스 스테이지 → (끝나면) 챕터 결과
-      else this.hooks.onStageClear(final);
+      this.hooks.onStageClear(final);
     }
     return true;
   }
