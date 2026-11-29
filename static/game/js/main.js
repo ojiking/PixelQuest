@@ -67,9 +67,10 @@ function setScreen(html, cls = '') {
 function showTitle() {
   mode = 'title';
   hud.classList.add('hidden');
-  // 타이틀: 폐허 뉴욕 픽셀 아트 배경(피 묻은 주먹의 골든 드래곤 + 뒤에 몸이 가려진 빨간 재킷 여성 = 살아 있던 시절의 펄리수) + 픽셀 로고(img/, 힉스필드 시안 C) + 80년대 브라운관 효과
+  // 타이틀(세 겹): 폐허 뉴욕 도트 배경(img/title_bg.png) → 큰 픽셀 로고 → 맨 앞 도트 인물(img/title_hero.png: 피 묻은 주먹의 골든 드래곤 + 뒤에 몸이 가려진 빨간 재킷 여성 = 살아 있던 시절의 펄리수) + 픽셀 로고(img/, 힉스필드 시안 C) + 80년대 브라운관 효과
   setScreen(`
     <div class="tbg"></div>
+    <div class="thero"></div>
     <div class="title">
       <img class="tlogo" src="img/title_logo.webp" alt="트리플 골든드래곤 TRIPLE GOLDEN DRAGON">
       <div class="tmenu">
