@@ -121,7 +121,9 @@ function panelHtml(kind, msg) {
     const pick = `<div class="clspick">${Object.entries(BOT.classes).map(([k, c]) => `<button class="cls ${k === cls ? 'on' : ''}" data-cls="${k}"><b>${c.name}</b><span>${c.desc}</span></button>`).join('')}</div>`;
     return `<div class="panel hub"><h1>펄리수 업그레이드 <small class="dim">Lv ${botLevel(meta)} · ${BOT.classes[cls].name}</small></h1>${bank}${pick}<div class="ugrid">${groupCards(['펄리수'])}</div>${close}</div>`;
   }
-  if (kind === 'diff') return `<div class="panel hub"><h1>난이도 선택</h1>${bank}${heatRow()}<div class="ugrid">${groupCards(['해금 · 지역·적'])}</div>${close}</div>`;
+  if (kind === 'diff') return `<div class="panel hub"><h1>난이도 선택</h1>${bank}${heatRow()}${close}</div>`;
+  // 지역 해금: 셔터 문 밖 풍경에 붙은 창 (새 지역·현상수배 보스를 부품으로 열기 — 난이도와 따로)
+  if (kind === 'region') return `<div class="panel hub"><h1>지역 해금 <small class="dim">새 지역과 현상수배 보스를 런에 추가</small></h1>${bank}<div class="ugrid">${groupCards(['해금 · 지역·적'])}</div>${close}</div>`;
   if (kind === 'trophy') {
     const got = TROPHIES.filter(t => meta.trophies[t.id]).length;
     const cards = TROPHIES.map(t => {
@@ -153,6 +155,7 @@ function showHub(msg = '') {
     <button class="hbtn" data-open="bot" data-anchor="bot">🔧 펄리수 업그레이드</button>
     <button class="hbtn" data-open="diff" data-anchor="wanted">☠ 난이도 선택${meta.heat ? ` (${meta.heat})` : ''}</button>
     <button class="hbtn" data-open="trophy" data-anchor="trophy">🏆 전리품 진열대</button>
+    <button class="hbtn" data-open="region" data-anchor="door">🗺 지역 해금</button>
     <button class="btn primary hgo" data-act="start">${hubCont ? `다음 스테이지로 ▶ CHAPTER ${ch + 1}` : '새 게임 시작'} (Enter)</button>
     <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>`;
   if (IS_MOBILE) hubUI.innerHTML = hubUI.innerHTML.replace(/ \((Enter|Esc)\)/g, '');

@@ -21,7 +21,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.keyboard.press('Enter'); await page.waitForTimeout(900);
   console.log('hub buttons:', await ev(() => [...document.querySelectorAll('#hubui button')].map(b => b.textContent.trim()).join(' | ')));
   await page.screenshot({ path: SP + '/81_hideout.png' });
-  for (const k of ['hero', 'bot', 'diff', 'trophy']) {
+  for (const k of ['hero', 'bot', 'diff', 'trophy', 'region']) {
     await ev(k => document.querySelector(`[data-open="${k}"]`).click(), k); await page.waitForTimeout(300);
     console.log(' panel', k, ':', await ev(() => document.querySelector('.panel h1')?.textContent), '| cards', await ev(() => document.querySelectorAll('.ucard').length));
     if (k === 'trophy') await page.screenshot({ path: SP + '/82_trophy.png' });

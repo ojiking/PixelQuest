@@ -366,13 +366,14 @@ export class Hideout {
     this.bossOk = new Set(unlockedBosses);
   }
 
-  // 버튼을 붙일 월드 좌표 (전리품 선반 위 / 주인공 머리 위 / 현상수배 판 위 / 볼트 머리 위)
+  // 버튼을 붙일 월드 좌표 (전리품 선반 위 / 주인공 머리 위 / 현상수배 판 위 / 볼트 머리 위 / 셔터 문 위 = 지역 해금)
   anchors() {
     return {
       hero: [HERO[0] + 1.25, 1.05, HERO[1] + .5],
       bot: [BOT[0] + .1, 2.45, BOT[1]],
       wanted: [BOARD.x1 + .05, BOARD.y1 + .38, ROOM.back + .1],
       trophy: [SHELF_X + 1.05, 3.45, SHELF_Z],
+      door: [(DOOR.x0 + DOOR.x1) / 2, DOOR.open + .15, ROOM.back + .1],   // 셔터 문(바깥 풍경) 위
     };
   }
 
