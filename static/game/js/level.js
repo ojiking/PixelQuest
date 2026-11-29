@@ -38,8 +38,9 @@ class World {
   set(x, y, z, b) { const i = this.idx(x, y, z); if (i >= 0) this.data[i] = b; }
 }
 
-function buildTerrain(r, L, biome, seed, hmap, plan, deck) {
-  const w = new World(-14, L + 16, plan ? -40 : -32, 8, DEPTH, 18);
+// period(보너스 스테이지): 0..period 구간만 만들어 그릴 때 이어 붙임 (끊김 없이 반복)
+function buildTerrain(r, L, biome, seed, hmap, plan, deck, period = 0) {
+  const w = new World(period ? 0 : -14, period ? period : L + 16, plan ? -40 : -32, 8, DEPTH, 18);
   const heights = new Map();
   const city = !!biome.city;
   const groundH = (x, z) => {
@@ -72,7 +73,7 @@ function buildTerrain(r, L, biome, seed, hmap, plan, deck) {
   }
   let signSpecs = [], nyc = null;
   if (city && biome.nyc) {
-    nyc = buildNYCBlocks(w, L, { build: biome.build.map((_, i) => BUILD0 + i), trim: TRIM, far: FAR, rail: RAIL });
+    nyc = buildNYCBlocks(w, L, { build: biome.build.map((_, i) => BUILD0 + i), trim: TRIM, far: FAR, rail: RAIL }, period);
     signSpecs = nyc.signs;
   } else if (city) {
     signSpecs = buildCityBlocks(w, L, { build: biome.build.map((_, i) => BUILD0 + i), glass: GLASS, trim: TRIM, far: FAR });
@@ -188,13 +189,16 @@ export const SEG_NAMES = { open: '광장', cliffFront: '절벽길', cliffBack: '
 
 
 export class Stage {
-  constructor(game, index, biomeKey) {
+  // opts.bonus: 보너스 스테이지(캐딜락 돌진) — 평평한 긴 대로. 구역·구간·낭떠러지·소품 없음, 배경은 period m마다 반복 (bonus.js가 장애물을 놓음)
+  constructor(game, index, biomeKey, opts = {}) {
     this.index = index;
     this.final = index === STAGE_COUNT - 1;
     this.biome = BIOMES[biomeKey];
     this.biomeKey = biomeKey;
-    this.lab = !!game.run.lab;            // 무기방(개발자): 평평한 빈 마당
-    this.L = this.lab ? 44 : this.final ? 106 : 100;
+    this.bonus = opts.bonus || null;
+    this.lab = !this.bonus && !!game.run.lab;            // 무기방(개발자): 평평한 빈 마당
+    this.L = this.bonus ? this.bonus.length : this.lab ? 44 : this.final ? 106 : 100;
+    this.period = this.bonus ? this.bonus.period : 0;
     this.props = [];
     this.traps = [];
     this.items = [];
@@ -202,7 +206,7 @@ export class Stage {
     this.hmap = new Map();
     this.segments = [];
 
-    const triggers = this.lab ? [] : stageTriggers(index);
+    const triggers = this.lab || this.bonus ? [] : stageTriggers(index);
 
     // ---- 지형 구간 배치: 전투 구역(아레나) 사이를 이동 구간으로 채움
     const arenaSpan = t => [t - 5, t + 13];
@@ -214,18 +218,19 @@ export class Stage {
       this.addSeg(boss ? 'open' : this.pickSeg(ARENA_TYPES), Math.max(cursor, a0), a1);
       cursor = a1;
     });
-    if (this.lab) this.addSeg('open', 0, this.L);
+    if (this.lab || this.bonus) this.addSeg('open', 0, this.L);
     else if (this.L - 6 - cursor >= 5) this.addSeg(this.pickSeg(PATH_TYPES), cursor, this.L - 6);
 
     this.solid = new Map();   // 주차된 차·쓰레기통 (올라설 수 있는 장애물 높이)
     this.solids = [];
-    if (this.biome.city && !this.lab) this.placeCityProps();
+    if (this.biome.city && !this.lab && !this.bonus) this.placeCityProps();
+    if (this.bonus) this.placeWrecks();
     const seed = randi(1, 9999);
     const plan = this.biome.city ? null : planBiome(biomeKey, this.L, seed);   // 초원·사막·항구 배경 구획
     const t0 = performance.now();
     const deck = new Set();   // 외나무 다리 상판 칸 (밑을 비워 다리처럼 보이게)
     for (const sg of this.segments) if (sg.type === 'bridge') for (let x = sg.a; x < sg.b; x++) for (let z = -3; z <= 2; z++) if (this.hmap.get(x + ',' + z) !== PIT) deck.add(x + ',' + z);
-    const built = buildTerrain(game.r, this.L, this.biome, seed, this.hmap, plan, deck);
+    const built = buildTerrain(game.r, this.L, this.biome, seed, this.hmap, plan, deck, this.period);
     const t1 = performance.now();
     this.terrain = built.mesh;
     this.buildHazard();
@@ -242,17 +247,19 @@ export class Stage {
       const isPit = (x, z) => this.heightAt(x, z) === PIT;
       this.facades = makeFacades(game.r, built.nyc.facades);
       this.signs = makeNYCSigns(game.r, built.signSpecs);
-      this.roadMarks = buildNYCRoad(game.r, this.L, isPit);
-      this.decor = buildNYCDecor(this.L).filter(d => !isPit(d.x, d.z) && !this.solids.some(o => d.x > o.x - 1 && d.x < o.x + o.len + 1 && d.z > o.z - 1 && d.z < o.z + o.dep + 1));   // 주차된 차 위에 장식이 겹치지 않게
+      this.roadMarks = buildNYCRoad(game.r, this.L, isPit, this.period);
+      this.decor = this.period ? buildNYCDecor(this.period).filter(d => d.x < this.period - .5)   // 반복 배경: 한 구간 안에서만
+        : buildNYCDecor(this.L).filter(d => !isPit(d.x, d.z) && !this.solids.some(o => d.x > o.x - 1 && d.x < o.x + o.len + 1 && d.z > o.z - 1 && d.z < o.z + o.dep + 1));   // 주차된 차 위에 장식이 겹치지 않게
       this.towers = built.nyc.towers;
-      this.fogCards = buildFogCards(game.r, this.L);
+      this.fogCards = buildFogCards(game.r, this.L + 20);
       this.poles = []; this.wireCount = 0;
     } else if (this.biome.city) {
       this.signs = makeSigns(game.r, built.signSpecs);
       this.roadMarks = buildRoadMarks(game.r, this.L, (x, z) => this.heightAt(x, z) === PIT);
       Object.assign(this, buildPoles(this.L));
     }
-    if (this.lab) return;                 // 무기방: 구역·소품·함정·무기 배치 없음 (game.startLab이 무기를 진열)
+    if (this.bonus) this.puddles = null;  // 보너스: 물웅덩이 없음 (반복 배경과 맞추기 번거로움)
+    if (this.lab || this.bonus) return;   // 무기방: 구역·소품·함정·무기 배치 없음 (game.startLab이 무기를 진열) / 보너스: bonus.js가 배치
 
     triggers.forEach((tx, zi) => {
       const waves = [];
@@ -404,6 +411,13 @@ export class Stage {
     for (const sg of this.segments) {
       if (sg.type !== 'walls') continue;  // 뒷골목: 쓰레기통
       for (let x = sg.a + 2; x < sg.b - 2; x += randi(4, 7)) if (free(x, x + 2, -1, -1)) put('dumpster', x, 2, -1, 1, 1.15);
+    }
+  }
+
+  // 보너스 스테이지: 뒤쪽 인도에 버려진 차 잔해 (배경 장식, 판정 없음 — 칸을 막지 않음)
+  placeWrecks() {
+    for (let x = 18 + rand(0, 10); x < this.L - 8; x += rand(26, 48)) {
+      this.solids.push({ model: 'carwreck', x, z: -5.6, len: PARKED_CAR.len, dep: PARKED_CAR.dep, car: true, wreck: true, flash: 0, smokeT: 0, burnT: 0, fuse: -1, decor: true });
     }
   }
 

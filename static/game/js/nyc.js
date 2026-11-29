@@ -20,11 +20,15 @@ const SIGN_COL = [[0x8a3a2a, 0xd8c8a8], [0x2e4a36, 0xd8c8a8], [0xc8b898, 0x6a2a2
 
 // ---------------------------------------------------------------- 블록 덩어리 + 원경 (World 블록)
 // ids: { build[], far, trim, rail }  반환: 외벽·간판·물탱크 명세
-export function buildNYCBlocks(w, L, ids) {
+// period(보너스 스테이지): 0..period 구간만 채워서 이어 붙이면 끊김 없이 반복되게 (마지막 건물 폭을 맞추고 원경도 그 안에서만)
+export function buildNYCBlocks(w, L, ids, period = 0) {
   const facades = [], signs = [], towers = [];
-  let bx = -12, k = 0;
-  while (bx < L + 14) {
-    const bw = randi(5, 9), bd = randi(5, 8), bh = randi(8, 15);
+  const X0 = period ? 0 : -12, X1 = period ? period : L + 14;
+  let bx = X0, k = 0;
+  while (bx < X1) {
+    let bw = randi(5, 9);
+    if (period && X1 - bx - bw < 5) bw = X1 - bx;   // 반복 경계에 딱 맞게 마지막 건물 폭 조정
+    const bd = randi(5, 8), bh = randi(8, 15);
     const zf = FRONT_Z - 1;                    // 블록 정면 = z -6
     const col = ids.build[randi(0, ids.build.length - 1)];
     for (let x = bx; x < bx + bw; x++) for (let z = zf - bd + 1; z <= zf; z++) for (let y = 0; y < bh; y++) w.set(x, y, z, col);
@@ -36,20 +40,21 @@ export function buildNYCBlocks(w, L, ids) {
     }
     if (Math.random() < 0.3 && bh >= 10) signs.push({ x: bx + 0.25, y: rand(4, 6), z: FRONT_Z + 0.42, w: 0.7, h: rand(2.2, 3), vertical: true });
     if (Math.random() < 0.35) towers.push({ x: bx + bw / 2 + rand(-1, 1), y: bh, z: zf - bd / 2 });
-    bx += bw + (Math.random() < 0.12 ? 2 : 0);
+    bx += bw + (Math.random() < 0.12 && (!period || X1 - bx - bw >= 9) ? 2 : 0);
     k++;
   }
+  const R0 = period ? 0 : -14, R1 = period ? period : L + 16;
   // 고가 철로 (z -14..-12, 높이 6~7): 녹슨 상판 + 기둥
-  for (let x = -14; x < L + 16; x++) for (let z = -14; z <= -12; z++) {
+  for (let x = R0; x < R1; x++) for (let z = -14; z <= -12; z++) {
     w.set(x, 7, z, ids.rail); if (z === -14 || z === -12) w.set(x, 8, z, x % 2 ? ids.rail : ids.trim);
     if (x % 7 === 0 && z !== -13) for (let y = 0; y < 7; y++) w.set(x, y, z, ids.rail);
   }
   // 먼 스카이라인: 안개 속 고층 건물 + 첨탑 하나
-  for (let x = -14; x < L + 16; x += randi(3, 6)) {
+  for (let x = R0; x < R1; x += randi(3, 6)) {
     const hgt = randi(12, 30), z0 = randi(-30, -20), ww = randi(3, 6);
     for (let xx = x; xx < x + ww; xx++) for (let zz = z0; zz < z0 + 3; zz++) for (let y = 0; y < hgt; y++) w.set(xx, y, zz, (y % 3 === 1 && (xx + zz) % 2 === 0) ? ids.trim : ids.far);
   }
-  const sx = Math.floor(L * 0.55);
+  const sx = Math.floor((period || L) * 0.55);
   for (let y = 0; y < 34; y++) { const r = y < 26 ? 2 : y < 30 ? 1 : 0; for (let xx = sx - r; xx <= sx + r; xx++) for (let zz = -27 - r; zz <= -27 + r; zz++) w.set(xx, y, zz, ids.far); }
   for (let y = 34; y < 40; y++) w.set(sx, y, -27, ids.far);
   return { facades, signs, towers };
@@ -149,8 +154,10 @@ export function makeNYCSigns(r, specs) {
 }
 
 // ---------------------------------------------------------------- 도로: 바랜 차선 + 균열·땜질 자국
-export function buildNYCRoad(r, L, isPit) {
+// period: 0..period 구간만 (이어 붙여 반복). 점선 간격 4m라 period는 4의 배수
+export function buildNYCRoad(r, L, isPit, period = 0) {
   const mb = new MeshBuilder(), top = FACES[2], y = 0.012;
+  const X0 = period ? 0 : -12, X1 = period ? period : L + 14, A = period ? 1 : -10, B = period ? period - 2 : L + 12;   // 무늬 구간 / 무작위 자국이 놓이는 구간
   const Y = hexToRgb(0xa88a3a), WH = hexToRgb(0xa8a296), CR = hexToRgb(0x302d2a), PT = hexToRgb(0x3a3633);
   const strip = (x0, x1, z0, z1, c, keep = 1) => {
     for (let x = x0; x < x1; x += 1) {
@@ -159,9 +166,9 @@ export function buildNYCRoad(r, L, isPit) {
       mb.quad(top, x, y - 1, z0, xe - x, 1, z1 - z0, c);
     }
   };
-  strip(-12, L + 14, 1.38, 1.5, Y, .8);  strip(-12, L + 14, 1.6, 1.72, Y, .8);   // 바래고 끊긴 중앙선
-  strip(-12, L + 14, 4.75, 4.85, WH, .7);
-  for (let x = -12; x < L + 14; x += 4) strip(x, x + 2, -0.3, -0.2, WH, .6);
+  strip(X0, X1, 1.38, 1.5, Y, .8);  strip(X0, X1, 1.6, 1.72, Y, .8);   // 바래고 끊긴 중앙선
+  strip(X0, X1, 4.75, 4.85, WH, .7);
+  for (let x = X0; x < X1; x += 4) strip(x, x + 2, -0.3, -0.2, WH, .6);
   // 균열: 지그재그 가는 선
   const crack = (x, z, ang, steps, depth) => {   // 제멋대로 꺾이고 갈라지는 균열
     for (let i = 0; i < steps; i++) {
@@ -172,9 +179,9 @@ export function buildNYCRoad(r, L, isPit) {
       x = nx; z = nz;
     }
   };
-  for (let n = 0; n < L * 0.4; n++) crack(rand(-10, L + 12), rand(-1.8, 4.6), rand(0, 6.28), randi(6, 18), 0);
+  for (let n = 0; n < (period || L) * 0.4; n++) crack(rand(A, B), rand(-1.8, 4.6), rand(0, 6.28), randi(6, 18), 0);
   // 땜질한 아스팔트 조각
-  for (let n = 0; n < L * 0.05; n++) { const x = rand(-10, L + 12), z = rand(-1.5, 4.2); if (!isPit(x, z)) mb.quad(top, x, y - 0.999, z, rand(0.8, 2), 1, rand(0.6, 1.4), PT); }
+  for (let n = 0; n < (period || L) * 0.05; n++) { const x = rand(A, B), z = rand(-1.5, 4.2); if (!isPit(x, z)) mb.quad(top, x, y - 0.999, z, rand(0.8, 2), 1, rand(0.6, 1.4), PT); }
   // 노이즈 덩어리 (0.1m 격자): 패인 구멍·물웅덩이
   const blob = (cx, cz, rad, col, rim, yy) => {
     for (let gx = -rad; gx <= rad; gx += 0.1) for (let gz = -rad; gz <= rad; gz += 0.1) {
@@ -183,10 +190,10 @@ export function buildNYCRoad(r, L, isPit) {
       mb.quad(top, cx + gx, yy - 1, cz + gz, 0.1, 1, 0.1, rim && d > .72 ? rim : col);
     }
   };
-  for (let n = 0; n < L * 0.06; n++) blob(rand(-10, L + 12), rand(-1.4, 4.3), rand(.25, .55), hexToRgb(0x242220), hexToRgb(0x56524c), y + .0015);   // 패인 구멍
-  for (let n = 0; n < L * 0.05; n++) blob(rand(-10, L + 12), rand(-1.8, -0.8) + (Math.random() < .4 ? 5.2 : 0), rand(.35, .8), hexToRgb(0x2e3236), hexToRgb(0x3a3e40), y + .002);   // 물웅덩이 (길가)
+  for (let n = 0; n < (period || L) * 0.06; n++) blob(rand(A, B), rand(-1.4, 4.3), rand(.25, .55), hexToRgb(0x242220), hexToRgb(0x56524c), y + .0015);   // 패인 구멍
+  for (let n = 0; n < (period || L) * 0.05; n++) blob(rand(A, B), rand(-1.8, -0.8) + (Math.random() < .4 ? 5.2 : 0), rand(.35, .8), hexToRgb(0x2e3236), hexToRgb(0x3a3e40), y + .002);   // 물웅덩이 (길가)
   // 맨홀 뚜껑 (둥근 쇠, 격자 무늬)
-  for (let x = rand(4, 12); x < L + 10; x += rand(14, 22)) {
+  for (let x = rand(4, 12); x < B; x += rand(14, 22)) {
     const cz = rand(0.2, 3.2); if (isPit(x, cz)) continue;
     for (let gx = -.35; gx <= .35; gx += .05) for (let gz = -.35; gz <= .35; gz += .05) {
       const d = Math.hypot(gx, gz); if (d > .35) continue;
@@ -195,15 +202,15 @@ export function buildNYCRoad(r, L, isPit) {
     }
   }
   // 빗물받이 (인도 경계석 앞)
-  for (let x = rand(2, 9); x < L + 10; x += rand(9, 15)) {
+  for (let x = rand(2, 9); x < B; x += rand(9, 15)) {
     if (isPit(x, -1.85)) continue;
     mb.quad(top, x, y + .002 - 1, -1.95, 0.9, 1, 0.3, hexToRgb(0x2a2826));
     for (let k = 0; k < 7; k++) mb.quad(top, x + 0.06 + k * 0.12, y + .003 - 1, -1.9, 0.05, 1, 0.2, hexToRgb(0x101010));
   }
   // 흩어진 벽돌 조각 (작은 상자)
   const BRK = [0x8a4a38, 0x7a4232, 0x6e6a64];
-  for (let n = 0; n < L * 0.5; n++) {
-    const x = rand(-10, L + 12), z = Math.random() < .6 ? rand(-1.9, -1.2) : rand(-1, 4.6); if (isPit(x, z)) continue;
+  for (let n = 0; n < (period || L) * 0.5; n++) {
+    const x = rand(A, B), z = Math.random() < .6 ? rand(-1.9, -1.2) : rand(-1, 4.6); if (isPit(x, z)) continue;
     const w = rand(.12, .22), d = rand(.06, .12), c = hexToRgb(BRK[n % 3]).map(v => v * (0.85 + Math.random() * .2));
     for (const f of FACES) if (f.n[1] !== -1 && f.n[2] !== -1) mb.quad(f, x, 0, z, w, .07, d, c);
   }

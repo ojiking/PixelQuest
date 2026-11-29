@@ -102,6 +102,7 @@ export function tryHits(game, att, a) {
 }
 
 export function applyHit(game, v, h) {
+  if (v.team === 'hero' && game.bonus) return false;   // 보너스 스테이지: 차에 탄 골든 드래곤·펄리수는 다치지 않음 (차 체력만 깎임)
   if (v.dead || v.invuln > 0 || v.state === 'ko') return false;
   if (v.attack?.def.armor && v.attack.t < v.attack.def.startup + v.attack.def.active) return false;   // 숄더 태클 돌진 중엔 무적
   if ((v.state === 'down' || v.state === 'getup' || v.state === 'ko') && !h.explosion && !(h.otg && v.state === 'down')) return false;

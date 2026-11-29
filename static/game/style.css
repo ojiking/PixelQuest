@@ -70,6 +70,17 @@ b { color: var(--accent); }
 #combo { position: absolute; right: 22px; top: 60px; font-size: 30px; font-weight: 700; color: #fff; text-shadow: 3px 3px 0 #d23b3b; }
 #banner { position: absolute; top: 26%; left: 50%; transform: translateX(-50%); font-size: clamp(20px, 4vw, 38px); font-weight: 700; padding: 10px 28px; background: rgba(0,0,0,.6); border-top: 4px solid var(--accent); border-bottom: 4px solid var(--accent); text-shadow: 3px 3px 0 #000; white-space: nowrap; pointer-events: none; }
 
+/* 보너스 스테이지 (캐딜락 돌진): 전투 HUD 대신 차 체력 칸·깔아뭉갠 수·진행 막대만 (작은 정보 글씨) */
+#hud.bonus .bars, #hud.bonus #combo, #hud.bonus #go, #hud.bonus #boss { display: none; }
+#bonus-hud { position: absolute; left: 16px; top: 14px; width: min(300px, 56vw); }
+#bonus-hud .bar { margin: 2px 0 5px; }
+.bh-hp { color: #e8d8b0; letter-spacing: 1px; }
+.bh-biker { color: #ffb060; margin-left: 6px; }
+.bh-count { font-size: 12px; color: #d8d0c0; }
+.bh-hint { font-size: 11px; color: #a8a090; text-shadow: 1px 1px 0 #000; }
+.mobile .bh-hint { display: none; }
+#touch.driving #tbtns { display: none; }
+
 /* ---------- 메뉴 화면 ---------- */
 .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 10, 16, .35); }
 .panel { background: var(--panel); border: 4px solid var(--edge); box-shadow: 0 0 0 3px #555, 8px 8px 0 rgba(0,0,0,.5); padding: 22px 26px; max-width: 560px; width: 100%; max-height: 92vh; overflow: auto; text-align: center; }

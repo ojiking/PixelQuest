@@ -1,6 +1,7 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HEADLESS } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HEADLESS, BONUS_ROAD } from './config.js';
+import { BonusRoad } from './bonus.js';
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
 import { Gibs, bleed } from './gibs.js';
@@ -165,6 +166,7 @@ export class Game {
 
   loadStage(i) {
     if (this.stage) this.stage.dispose(this.r);
+    this.bonus = null;
     this.run.stage = i;
     this.stage = new Stage(this, i, this.run.biomes[i]);
     this.stains.init(this.stage.L);   // 스테이지 크기에 맞는 새 핏자국 맵
@@ -192,6 +194,31 @@ export class Game {
     if (this.stageHealMsg) { this.texts.add(3, 2.6, 0, `${this.stageHealMsg} 회복`, 'heal'); this.stageHealMsg = null; }
   }
 
+  // ------------------------------------------------ 보너스 스테이지 (캐딜락 돌진, bonus.js)
+  // from: 'chapter' = 챕터 보스를 잡은 뒤 (끝나면 챕터 결과) / 'lab' = 무기방 = 키 (끝나면 무기방으로)
+  startBonus(from = 'chapter') {
+    if (this.stage) this.stage.dispose(this.r);
+    this.stage = new Stage(this, this.run.stage, 'city', { bonus: BONUS_ROAD });
+    this.stains.init(this.stage.L, BONUS_ROAD.stainWindow);   // 긴 코스: 핏자국 맵은 창만 만들고 차를 따라 밂
+    this.props = this.stage.props; this.traps = []; this.items = [];
+    this.projectiles = []; this.enemies = []; this.tokens.clear(); this.flashes = [];
+    this.debris.clear(); this.gibs.clear(); this.texts.clear();
+    this.lock = null; this.zoneIdx = 0; this.curSeg = null; this.endTimer = -1; this.rescuePending = false;
+    this.slowT = 0; this.bannerLater = null; this.hitstopT = 0; this.combo = 0; this.goT = 0;
+    for (const h of [this.player, this.bot]) {
+      h.interrupt(); h.vx = h.vy = h.vz = 0; h.grounded = true; h.fellOut = false; h.hidden = false; h.facing = 1; h.invuln = 0;
+      h.carry = null; h.grabbing = null; if (h.berserk) { h.berserk = false; h.berserkT = 0; }
+      if (h.state === 'ko' || h.hp <= 0) h.hp = Math.max(1, Math.round(h.maxHp * 0.5));
+      h.setState('idle');
+    }
+    this.player.weapon = null;                                  // 두 손은 핸들에 (무기는 다음 챕터에 새로 시작)
+    this.actors = [this.player, this.bot];
+    this.bonus = new BonusRoad(this, from);
+    this.camX = 0; this.camMax = 0;
+    this.running = true;
+    this.banner('보너스 스테이지 — 캐딜락 돌진', 2.6);
+  }
+
   // ------------------------------------------------ 메인 업데이트
   // 실제로 시뮬레이션이 진행됐으면 true (히트스톱 중엔 입력을 보존하기 위해 false)
   update(dt) {
@@ -209,8 +236,9 @@ export class Game {
     this.run.time += dt;
     this.shakeMag *= Math.pow(0.02, dt);
 
-    this.handleDevKeys();
-    for (const a of this.actors) a.update(dt);
+    if (!this.bonus) this.handleDevKeys();
+    for (const a of this.actors) if (!(this.bonus && a.team === 'hero')) a.update(dt);   // 보너스: 골든 드래곤·펄리수는 차에 앉아 있음 (bonus.js가 자리에 앉힘)
+    if (this.bonus) this.bonus.update(dt);
     const P = this.player;
     // 새 지형 구간에 들어서면 짧게 안내
     const seg = this.stage.segments.find(sg => P.x >= sg.a && P.x < sg.b);
@@ -242,9 +270,9 @@ export class Game {
     this.items = this.items.filter(i => !i.remove);
     this.props = this.props.filter(p => !p.broken);
 
-    if (this.run.lab) this.updateLab(dt); else this.updateZones(dt);
+    if (this.bonus) { /* 보너스: 차·장애물은 bonus.update */ } else if (this.run.lab) this.updateLab(dt); else this.updateZones(dt);
     this.updateCamera(dt);
-    if (!this.run.lab) this.cullBehind(dt);
+    if (!this.run.lab || this.bonus) this.cullBehind(dt);
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     if (this.goT > 0) this.goT -= dt;
 
@@ -252,9 +280,11 @@ export class Game {
       this.endTimer -= dt;
       if (this.endTimer < 0) { this.running = false; this.hooks.onRunEnd(false); }
     }
-    if (!this.run.lab && !this.lock && this.zoneIdx >= this.stage.zones.length && this.player.x > this.stage.L - 5 && this.endTimer < 0) {
+    if (!this.bonus && !this.run.lab && !this.lock && this.zoneIdx >= this.stage.zones.length && this.player.x > this.stage.L - 5 && this.endTimer < 0) {
       this.running = false;
-      this.hooks.onStageClear(this.run.stage + 1 >= STAGE_COUNT);
+      const final = this.run.stage + 1 >= STAGE_COUNT;
+      if (final && BONUS_ROAD.enabled) this.startBonus('chapter');   // 챕터 보스 처치 → 보너스 스테이지 → (끝나면) 챕터 결과
+      else this.hooks.onStageClear(final);
     }
     return true;
   }
@@ -280,6 +310,7 @@ export class Game {
         const b = list[j];
         if (b.dead || b.state === 'down' || b.state === 'ko') continue;
         if (a.team === 'hero' && b.team === 'hero') continue; // 주인공 ↔ 볼트: 충돌 없음 (겹쳐 지나감)
+        if (this.bonus && (a.team === 'hero' || b.team === 'hero')) continue;   // 보너스: 차에 탄 사람은 밀지 않음 (차가 직접 판정)
         const dx = b.x - a.x, dz = b.z - a.z;
         const minX = (a.radius + b.radius) * 0.9;
         if (Math.abs(dx) < minX && Math.abs(dz) < 0.32) {
@@ -290,7 +321,7 @@ export class Game {
         }
       }
       for (const p of this.props) {
-        if (p.broken) continue;
+        if (p.broken || (this.bonus && a.team === 'hero')) continue;
         const dx = a.x - p.x, dz = (a.z - p.z) * 1.4, d = Math.hypot(dx, dz), min = a.radius + p.radius;
         if (d < min && d > 0.0001 && a.y < 0.8) {
           a.x += dx / d * (min - d); a.z += dz / d * (min - d) / 1.4;
@@ -305,6 +336,7 @@ export class Game {
   }
 
   clampHeroes() {
+    if (this.bonus) return;
     const L = this.stage.L;
     for (const h of [this.player, this.bot]) {
       const lo = this.lock ? this.lock.cx - this.viewHalf + 0.4 : this.camX - this.viewHalf + 0.4;
@@ -315,10 +347,11 @@ export class Game {
 
   updateCamera(dt) {
     this.viewHalf = Math.min(10.5, 5.3 * this.aspect - 0.6) / CAMERA.zoom;   // 화면에 보이는 반폭 (카메라를 당기면 좁아짐)
-    let target = this.lock ? this.lock.cx : this.run?.lab ? this.player.x : Math.max(this.camX, this.player.x + 1.2);   // 무기방은 좌우 자유
+    let target = this.bonus ? this.bonus.camTarget() : this.lock ? this.lock.cx : this.run?.lab ? this.player.x : Math.max(this.camX, this.player.x + 1.2);   // 무기방은 좌우 자유 / 보너스는 차를 따라감 (각도·높이·거리는 그대로)
     target = clamp(target, this.viewHalf - 1.5, this.stage.L - this.viewHalf + 1);
     if (this.camX === 0) this.camX = target;
-    this.camX += (target - this.camX) * Math.min(1, dt * 4);
+    this.camX += (target - this.camX) * Math.min(1, dt * (this.bonus ? 8 : 4));
+    if (this.bonus) this.stains.follow(this.camX);
   }
 
   // 화면은 뒤로 돌아가지 않으므로, 지나온 화면 밖(왼쪽)의 시체·부위·아이템·오브젝트는 정리 (다시 볼 일이 없음)
@@ -1027,6 +1060,7 @@ export class Game {
 
   // L 키 대상 표시 (대상 위에 '[L] 줍기: 쇠파이프' 같은 라벨)
   updateLHint() {
+    if (this.bonus) { this.texts.setHint(null); return; }   // 보너스 스테이지(운전 중): L 키 안내 없음
     const p = this.player;
     const act = (p.state === 'idle' || p.state === 'walk') && p.alive ? this.lAction(p) : null;
     if (!act || act.x === undefined) { this.texts.setHint(null); return; }
@@ -1365,27 +1399,19 @@ export class Game {
   }
 
   // 바이옴 배경: 바닥 무늬, 장애물, 주차된 차·쓰레기통, 건물·구조물, 원경, 거리 장식, 간판 (화면 근처만)
+  // 반복 배경(보너스 스테이지): 화면에 걸치는 구간 복사본의 x 오프셋들. 보통 스테이지는 [0]
+  periodOffsets() {
+    const P = this.stage.period;
+    if (!P) return [0];
+    const out = [], a = Math.floor((this.camX - this.viewHalf - 26) / P), b = Math.floor((this.camX + this.viewHalf + 26) / P);
+    for (let k = a; k <= b; k++) out.push(k * P);
+    return out;
+  }
+  offM(off) { this.offBuf ??= mat4.create(); mat4.identity(this.offBuf); this.offBuf[12] = off; return this.offBuf; }
   drawBiome(r) {
     const st = this.stage;
+    for (const off of this.periodOffsets()) this.drawScenery(r, off);
     const near = x => Math.abs(x - this.camX) < this.viewHalf + 8;
-    const chunks = (list, stained) => { for (const c of list ?? []) if (chunkVisible(c, this.camX)) r.drawMesh(c.mesh, IDENT, null, 0, 1, null, stained); };
-    if (st.roadMarks) r.drawMesh(st.roadMarks, IDENT, null, 0);
-    const lite = r.software;                                   // 그래픽카드 없는(소프트웨어) 환경: 장식층은 건너뜀 (가볍게)
-    if (!lite) chunks(st.envGround, true);                     // 바닥 무늬 (핏자국이 묻음)
-    if (!lite) {                                               // 얕은 물웅덩이 (반투명이라 바닥 무늬 다음에, 첫 그림 때 만듦: 함정·차 위치를 피하려고)
-      if (st.puddles === undefined) st.puddles = buildPuddles(r, st, st.biome.puddles);
-      if (st.puddles) {
-        if (r.canReflect) {                                    // 웅덩이 자리 표시 → 근처 캐릭터를 뒤집어 비춤 → 그 위에 어두운 수면
-          r.pass = 'mask'; r.drawMesh(st.puddles.mesh, IDENT); r.pass = null;
-          this.drawReflections(r);
-        }
-        r.drawMesh(st.puddles.mesh, IDENT, null, 0, st.puddles.alpha, null, true);
-      }
-    }
-    chunks(st.obstacles, true);                                // 벽·잔해·바리케이드
-    chunks(st.pitEdges, false);                                // 낭떠러지 단면
-    chunks(st.envNear, true);                                  // 길 뒤 건물·울타리·소품
-    if (!lite) chunks(st.envFar, false);                       // 원경
     for (const s of st.solids) {
       if (!near(s.x)) continue;
       if (s.car) this.carMatrix(s, M); else { mat4.identity(M); mat4.translate(M, s.x + 0.02, 0, s.z + 0.1); }
@@ -1398,33 +1424,54 @@ export class Game {
       }
       r.drawMesh(getModel(r, s.model).mesh, M, tint, 0, 1, null, true);
     }
+  }
+  // 배경 한 벌 (off: 반복 구간 복사본의 x 오프셋, 보통 스테이지는 0)
+  drawScenery(r, off) {
+    const st = this.stage, cx = this.camX - off;
+    const near = x => Math.abs(x - cx) < this.viewHalf + 8;
+    const T = (x, y, z) => { mat4.identity(M); mat4.translate(M, x + off, y, z); return M; };
+    const OFF = off ? this.offM(off) : IDENT;
+    const chunks = (list, stained) => { for (const c of list ?? []) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, OFF, null, 0, 1, null, stained); };
+    if (st.roadMarks) r.drawMesh(st.roadMarks, OFF, null, 0);
+    const lite = r.software;                                   // 그래픽카드 없는(소프트웨어) 환경: 장식층은 건너뜀 (가볍게)
+    if (!lite) chunks(st.envGround, true);                     // 바닥 무늬 (핏자국이 묻음)
+    if (!lite) {                                               // 얕은 물웅덩이 (반투명이라 바닥 무늬 다음에, 첫 그림 때 만듦: 함정·차 위치를 피하려고)
+      if (st.puddles === undefined) st.puddles = buildPuddles(r, st, st.biome.puddles);
+      if (st.puddles) {
+        if (r.canReflect) {                                    // 웅덩이 자리 표시 → 근처 캐릭터를 뒤집어 비춤 → 그 위에 어두운 수면
+          r.pass = 'mask'; r.drawMesh(st.puddles.mesh, OFF); r.pass = null;
+          this.drawReflections(r);
+        }
+        r.drawMesh(st.puddles.mesh, OFF, null, 0, st.puddles.alpha, null, true);
+      }
+    }
+    chunks(st.obstacles, true);                                // 벽·잔해·바리케이드
+    chunks(st.pitEdges, false);                                // 낭떠러지 단면
+    chunks(st.envNear, true);                                  // 길 뒤 건물·울타리·소품
+    if (!lite) chunks(st.envFar, false);                       // 원경
     for (const f of st.facades ?? []) {                       // 뉴욕 외벽 (핏자국이 묻음)
-      if (Math.abs(f.x + f.w / 2 - this.camX) > this.viewHalf + 8 + f.w / 2) continue;
-      mat4.identity(M); mat4.translate(M, f.x, 0, -6);
-      r.drawMesh(f.mesh, M, null, 0, 1, null, true);
+      if (Math.abs(f.x + f.w / 2 - cx) > this.viewHalf + 8 + f.w / 2) continue;
+      r.drawMesh(f.mesh, T(f.x, 0, -6), null, 0, 1, null, true);
     }
     for (const d of st.decor ?? []) {
       if (!near(d.x)) continue;
-      mat4.identity(M); mat4.translate(M, d.x, 0, d.z);
+      T(d.x, 0, d.z);
       if (d.model === 'streetlamp') mat4.rotateZ(M, d.rot); else mat4.rotateY(M, d.rot);
       r.drawMesh(getModel(r, d.model).mesh, M, null, 0, 1, null, true);
     }
     for (const t of st.towers ?? []) {
       if (!near(t.x)) continue;
-      mat4.identity(M); mat4.translate(M, t.x, t.y, t.z);
-      r.drawMesh(getModel(r, 'watertower').mesh, M);
+      r.drawMesh(getModel(r, 'watertower').mesh, T(t.x, t.y, t.z));
     }
     for (const p of st.poles ?? []) {
       if (!near(p.x)) continue;
-      mat4.identity(M); mat4.translate(M, p.x, 0, p.z);
-      r.drawMesh(getModel(r, 'pole').mesh, M);
+      r.drawMesh(getModel(r, 'pole').mesh, T(p.x, 0, p.z));
     }
     for (const s of st.signs ?? []) {
       if (!near(s.x)) continue;
-      mat4.identity(M); mat4.translate(M, s.x, s.y, s.z);
-      r.drawMesh(s.mesh, M);
+      r.drawMesh(s.mesh, T(s.x, s.y, s.z));
     }
-    if (st.wireCount) r.drawInstances(st.wires, st.wireCount);
+    if (st.wireCount && !off) r.drawInstances(st.wires, st.wireCount);
   }
 
   // 물웅덩이에 비친 캐릭터: 웅덩이 근처(가로 3m·앞뒤 2.5m 안)에 있는 캐릭터만 위아래로 뒤집어 한 번 더 그림
@@ -1491,13 +1538,14 @@ export class Game {
     const b = this.stage.biome;
     r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: b.fogNear ?? 34, fogFar: b.fogFar ?? 80, hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, 0, -1.5], blood: b.blood, vigCenter: this.heroScreenUV() });
     this.stains.flush();
-    r.drawMesh(this.stage.terrain, IDENT, null, 8, 1, null, true);
+    for (const off of this.periodOffsets()) r.drawMesh(this.stage.terrain, off ? this.offM(off) : IDENT, null, 8, 1, null, true);
     this.drawBiome(r);
     if (this.stage.hazardN) r.drawInstances(this.stage.hazard, this.stage.hazardN);
     this.drawFogCards(r);
     for (const t of this.traps) t.draw(r, this);
     for (const p of this.props) p.draw(r, this);
     for (const it of this.items) it.draw(r, this);
+    if (this.bonus) this.bonus.draw(r);                   // 캐딜락 (+ 날아가는 오토바이)
     r.rim = LIGHT.rim;                                    // 캐릭터만 윤곽 빛
     for (const a of this.actors) a.draw(r);
     r.rim = 0;
@@ -1526,6 +1574,7 @@ export class Game {
     for (const it of this.items) add(it.x, it.z, 0.3);
     for (const gb of this.gibs.list) if (Math.abs(gb.pos[0] - this.camX) < this.viewHalf + 2) add(gb.pos[0], gb.pos[2], 0.35);
     for (const pr of this.projectiles) add(pr.x, pr.z, 0.25);
+    if (this.bonus) this.bonus.shadows(add);
     r.drawInstances(sb, n, 0.16, true);   // 실제 해 그림자가 생겨 발밑 그림자는 옅은 접지 그림자로만
     this.drawHeroRing(r);
     this.drawRageEyes(r);

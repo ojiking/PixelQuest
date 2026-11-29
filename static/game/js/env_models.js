@@ -185,3 +185,135 @@ export const ENV_BUILDERS = {
   }, 1),
 };
 for (let i = 0; i < 7; i++) ENV_BUILDERS['car' + i] = r => model(r, 88, 33, 40, [0, 0, 0], g => paintCar(g, i, false));
+
+// ---------------------------------------------------------------- 보너스 스테이지 캐딜락 (1959년풍 컨버터블)
+// 길이 5.9m(132칸) × 폭 2.16m(48칸) × 지느러미 끝 약 1.44m, 앞 = +x, 원점 = 바닥 가운데. 지붕 없음(접힌 캔버스 지붕)
+// 바랜 청록 도장 + 녹·찌그러짐, 큰 크롬 범퍼·격자 그릴·총알 범퍼, 꼬리 지느러미와 총알 미등, 흰 띠 타이어(바퀴는 따로 돌림)
+// 앞부분(nose, x ≥ CAD_NOSE)은 따로 메시로 만들어 들이받을 때마다 피가 묻게 함 (bonus.js)
+const CAD = {
+  paint: 0x6a8478, rust: RUST, primer: 0x7a776e, dirt: 0x5e5446,
+  chrome: 0xb4b0a6, chromeL: 0xd0ccc0, chromeD: 0x7c786f,
+  leather: 0xb4a88e, leatherD: 0x8e8470, carpet: 0x3a2e2a, dash: 0x3a3430, wheel: 0x2a2622,
+  glass: 0x4a5a5e, glassL: 0x7a8a8c, tail: 0x8e2a22, tailL: 0xa84434, lens: 0xc8c0a0, canvas: 0x857a64, canvasD: 0x6e6452,
+  grille: 0x2a2826, well: 0x1a1816, plate: 0x8e8048,
+};
+export const CAD_NOSE = 100;                       // 이 칸(x)부터 앞부분 메시
+export const CAD_WHEELS = [27, 103];               // 뒤·앞 바퀴 중심 x칸 (y 8칸 = 0.36m)
+function paintCadillac(g) {
+  const W = 132, D = 48, C = CAD;
+  const top = x => x < 4 ? 19 : x < 34 ? 21 : x < 91 ? 22 : Math.round(21 - (x - 91) * 0.07);   // 차체 윗면 (지느러미 제외)
+  const zIn = (x, y) => {                          // 옆면 둥글림 (위·아래 모서리, 앞뒤 끝은 평면에서도 좁아짐)
+    let k = y <= 5 || y >= top(x) ? 2 : 1;
+    if (x < 5) k += Math.round((5 - x) * .6);
+    if (x > 123) k += Math.round((x - 123) * .8);
+    return k;
+  };
+  const paint = (x, y, z) => {
+    let c = C.paint;
+    const n = n2(x * .11, y * .16 + z * .05, 41);
+    if (n > .7) c = mixC(c, C.rust[(x + y) % 4], Math.min(1, (n - .7) * 6));          // 녹
+    else if (n2(x * .3, y * .3 + z * .2, 7) > .8) c = shadeC(c, .78);                   // 찌그러진 자국
+    if (x >= 106 && x <= 117 && y >= 12 && y <= 19 && z > 40 && n2(x * .4, y * .4, 3) > .3) c = C.primer;   // 앞 펜더 땜질(회색 프라이머)
+    if (y < 9) c = mixC(c, C.dirt, .35 * (9 - y) / 4);                                  // 아래쪽 흙먼지
+    return c;
+  };
+  // 아래 몸통
+  for (let x = 2; x <= 126; x++) { const t = top(x); for (let y = 5; y <= t; y++) { const k = zIn(x, y); for (let z = k; z <= D - 1 - k; z++) g.set(x, y, z, paint(x, y, z)); } }
+  // 보닛 가운데 솟은 줄
+  for (let x = 92; x <= 123; x++) for (let z = 22; z <= 25; z++) g.set(x, top(x) + 1, z, shadeC(paint(x, 0, z), 1.06));
+  // 바퀴집: 둥글게 파냄 (안쪽은 어둡게)
+  for (let x = 0; x < W; x++) for (let y = 0; y <= 18; y++) {
+    const df = Math.hypot(x + .5 - CAD_WHEELS[1], y + .5 - 8), dr = Math.hypot(x + .5 - CAD_WHEELS[0], y + .5 - 8);
+    for (let z = 0; z < D; z++) {
+      if (g.get(x, y, z) < 0) continue;
+      const dw = Math.min(df, dr);
+      if (dw < 9.6 && (z <= 7 || z >= D - 8)) g.set(x, y, z, -1);
+      else if (dw < 9.6) g.set(x, y, z, C.well);
+      else if (dw < 10.6 && (z <= 2 || z >= D - 3)) g.set(x, y, z, C.chrome);             // 바퀴집 테 크롬
+    }
+  }
+  // 실내: 파내고 바닥 카펫
+  for (let x = 36; x <= 85; x++) for (let z = 4; z <= 43; z++) { for (let y = 11; y < 30; y++) g.set(x, y, z, -1); g.set(x, 10, z, C.carpet); }
+  // 앞·뒤 벤치 시트 (방석 + 기울어진 등받이, 세로 누빔 줄)
+  const seat = (x0, x1, back, bTop) => {
+    for (let x = x0; x <= x1; x++) for (let y = 11; y <= 15; y++) for (let z = 5; z <= 42; z++) g.set(x, y, z, y === 15 && z % 5 === 0 ? C.leatherD : C.leather);
+    for (let y = 11; y <= bTop; y++) { const bx = Math.round(back - (y - 15) * .25); for (let x = bx; x < bx + 3; x++) for (let z = 5; z <= 42; z++) g.set(x, y, z, (z % 5 === 0 || y === bTop) ? C.leatherD : C.leather); }
+  };
+  seat(61, 72, 58, 24); seat(40, 51, 37, 23);
+  // 계기판 + 핸들 (운전석 = 먼 쪽, z 13)
+  for (let x = 82; x <= 86; x++) for (let y = 11; y <= 21; y++) for (let z = 4; z <= 43; z++) g.set(x, y, z, y === 21 ? shadeC(C.dash, .85) : C.dash);
+  for (let z = 9; z <= 17; z += 2) g.set(81, 19, z, C.chrome);
+  line(g, 81, 17, 13, 77, 20, 13, C.wheel);
+  for (let a = 0; a < 6.28; a += .2) g.set(76 + Math.round(Math.sin(a) * 1.2), 21 + Math.round(Math.cos(a) * 3.6), 13 + Math.round(Math.sin(a) * 3.6), C.wheel);
+  g.set(76, 21, 13, C.chrome);
+  // 앞유리 (뒤로 누운 랩어라운드) + 크롬 테 + 옆으로 감싼 유리
+  for (let y = 22; y <= 30; y++) {
+    const xw = Math.round(89 - (y - 22) * .55);
+    for (let z = 3; z <= 44; z++) {
+      const frame = y === 22 || y === 30 || z === 3 || z === 44;
+      g.set(xw, y, z, frame ? (y === 30 ? C.chromeL : C.chrome) : ((xw + y + z) % 7 === 0 || (y + z) % 11 === 0 ? C.glassL : C.glass));
+    }
+    if (y > 22 && y < 29) for (const z of [3, 44]) for (let x = xw - 4; x < xw; x++) if (y <= 28 - (xw - x) * .7) g.set(x, y, z, x === xw - 4 ? C.chrome : C.glassL);
+  }
+  // 운전석 쪽 사이드미러
+  box(g, 84, 22, 1, 85, 24, 2, C.chrome);
+  // 꼬리 지느러미 (뒤로 갈수록 솟아오름, 꼭대기는 얇은 날 + 크롬 선) + 총알 미등 두 개
+  const finTop = x => 21 + (46 - x) * .29;           // 지느러미 윗선 (뒤로 갈수록 높아져 끝은 약 1.5m)
+  for (let x = 1; x <= 46; x++) {
+    const ft = Math.round(finTop(x));
+    for (let y = top(x) + 1; y <= ft; y++) for (const [za, zb] of [[1, 3], [D - 4, D - 2]]) for (let z = za; z <= zb; z++) {
+      if (y >= ft - 1 && (z === za || z === zb) && y > top(x) + 1) continue;          // 꼭대기는 얇은 날
+      g.set(x, y, z, paint(x, y, z));
+    }
+  }
+  for (let x = 4; x <= 34; x++) for (const z of [3, D - 4]) if (g.get(x, top(x), z) >= 0) g.set(x, top(x), z, C.chrome);   // 트렁크 가장자리 크롬 (지느러미 안쪽 선)
+  for (const zc of [2, D - 3]) for (const yc of [26, 30.5]) for (let x = 0; x <= 4; x++) for (let y = Math.floor(yc - 2); y <= Math.ceil(yc + 2); y++) for (let z = zc - 2; z <= zc + 2; z++) {   // 총알 미등 두 개 (뒤로 튀어나옴)
+    const d = Math.hypot(y + .5 - yc, z + .5 - zc - .5);
+    if (d > 2 - (x === 0 ? .8 : 0)) continue;
+    g.set(x, y, z, x <= 1 && d < 1.2 ? C.tailL : d > 1.5 ? C.chrome : C.tail);
+  }
+  // 뒤 범퍼 + 배기구 + 번호판
+  box(g, 0, 4, 3, 3, 10, D - 4, (x, y) => y === 10 || x === 0 ? C.chromeL : C.chrome);
+  for (const z of [12, 35]) box(g, 0, 6, z, 0, 7, z + 1, C.grille);
+  box(g, 1, 12, 19, 1, 15, 28, C.plate);
+  // 접힌 캔버스 지붕 (뒷좌석 뒤)
+  for (let x = 29; x <= 35; x++) for (let y = 22; y <= 25; y++) for (let z = 4; z <= 43; z++) if (y < 25 || (z > 5 && z < 42 && x > 29 && x < 35)) g.set(x, y, z, (x + y) % 3 ? C.canvas : C.canvasD);
+  // 앞: 큰 크롬 범퍼(옆으로 감쌈) + 총알 범퍼 + 격자 그릴 + 둥근 전조등 넷 + 보닛 장식
+  box(g, 125, 4, 2, 131, 10, D - 3, (x, y) => y === 10 || x === 131 ? C.chromeL : y === 4 ? C.chromeD : C.chrome);
+  for (const z of [1, D - 2]) box(g, 118, 5, z, 126, 9, z, C.chrome);
+  for (const zc of [11, D - 12]) for (let x = 128; x <= 131; x++) { const rr = 2 - (x - 128) * .45; for (let y = 10; y <= 14; y++) for (let z = zc - 2; z <= zc + 2; z++) if (Math.hypot(y + .5 - 12, z + .5 - zc) < rr + .4) g.set(x, y, z, C.chromeL); }
+  for (let y = 11; y <= 16; y++) for (let z = 7; z <= D - 8; z++) for (const x of [126, 127]) g.set(x, y, z, x === 127 && (y + z) % 2 ? C.grille : (y === 11 || y === 16 ? C.chromeL : C.chromeD));
+  for (const zc of [4.5, 9, D - 9, D - 4.5]) for (let y = 13; y <= 19; y++) for (let z = Math.floor(zc - 2); z <= Math.ceil(zc + 2); z++) {
+    const d = Math.hypot(y + .5 - 16, z + .5 - zc);
+    if (d > 2) continue;
+    g.set(125, y, z, C.chrome); g.set(126, y, z, d > 1.3 ? C.chrome : C.lens);
+  }
+  box(g, 120, 19, 23, 123, 20, 24, (x, y) => y === 20 && x < 122 ? -2 : C.chromeL);
+  // 옆 크롬 몰딩(긴 창), 문턱 크롬, 실내 테두리 크롬, 문 이음선·손잡이
+  for (let x = 10; x <= 122; x++) for (const s of [0, 1]) { const k = zIn(x, 14); const z = s ? D - 1 - k : k; if (g.get(x, 14, z) >= 0 && g.get(x, 14, z) !== C.well) g.set(x, 14, z, (x % 11) ? C.chrome : C.chromeL); }
+  for (let x = 33; x <= 95; x++) for (const z of [2, D - 3]) if (g.get(x, 6, z) >= 0) g.set(x, 6, z, C.chrome);
+  for (let x = 34; x <= 88; x++) for (const z of [3, D - 4]) if (g.get(x, 22, z) >= 0) g.set(x, 22, z, C.chromeL);
+  for (const x of [56, 87]) for (let y = 7; y <= 21; y++) for (const z of [1, D - 2]) if (g.get(x, y, z) >= 0 && g.get(x, y, z) !== C.chrome) g.set(x, y, z, shadeC(paint(x, y, z), .62));
+  for (const z of [1, D - 2]) box(g, 81, 19, z, 84, 19, z, C.chromeL);
+}
+// 흰 띠 타이어 바퀴 (지름 0.76m, 바깥면 z=6). 돌아가는 게 보이게 휠캡에 세 갈래 스피너 + 타이어 옆면 흙 자국
+function paintCadWheel(g) {
+  for (let x = 0; x < 18; x++) for (let y = 0; y < 18; y++) {
+    const dx = x + .5 - 9, dy = y + .5 - 9, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    if (d > 8.4) continue;
+    for (let z = 0; z <= 6; z++) {
+      let c;
+      if (d > 6.3) c = z === 6 && Math.cos(a * 3) > .93 ? 0x4a4236 : ((Math.floor((a + 3.2) * 6) + z) % 2 ? 0x1c1b1a : 0x262422);   // 타이어 + 흙 자국 세 군데
+      else if (z < 5) c = 0x222020;
+      else if (d > 4.5) c = z === 6 ? (d > 6 ? 0x9e988a : 0xc8c2b0) : 0x1c1b1a;   // 흰 띠
+      else if (z === 5) c = CAD.chromeD;
+      else if (d < 1.3) c = CAD.chromeD;
+      else if (Math.abs(Math.sin(a * 1.5)) < .22 && d < 4) c = 0x3a3832;                // 스피너 날
+      else c = Math.floor((a + 3.2) * 4) % 2 ? CAD.chrome : CAD.chromeL;
+      g.set(x, y, z, c);
+    }
+  }
+}
+ENV_BUILDERS.cadBody = r => model(r, 132, 36, 48, [66, 0, 24], g => { paintCadillac(g); for (let x = CAD_NOSE; x < 132; x++) for (let y = 0; y < 36; y++) for (let z = 0; z < 48; z++) g.set(x, y, z, -1); }, 2);
+ENV_BUILDERS.cadNose = r => model(r, 132, 36, 48, [66, 0, 24], g => { paintCadillac(g); for (let x = 0; x < CAD_NOSE; x++) for (let y = 0; y < 36; y++) for (let z = 0; z < 48; z++) g.set(x, y, z, -1); }, 2);
+ENV_BUILDERS.cadWheel = r => model(r, 18, 18, 7, [9, 9, 7], paintCadWheel, 1);

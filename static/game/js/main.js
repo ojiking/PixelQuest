@@ -10,7 +10,7 @@ import { STAGE_COUNT } from './level.js';
 import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked } from './meta.js';
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
-import { play as playSfx, sawLoop, isMuted, setMuted } from './sfx.js';
+import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted } from './sfx.js';
 
 const $ = id => document.getElementById(id);
 import { PART_NAME as CARRY_NAME } from './game.js';
@@ -40,8 +40,9 @@ const hideout = new Hideout(renderer);
 
 const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
-  onStageClear: final => (final ? finishChapter() : showPerks()),
+  onStageClear: final => (final ? finishChapter() : showPerks()),   // final = 챕터 끝 (보스 → 보너스 스테이지가 끝난 뒤)
   onRunEnd: () => finishRun(false),
+  onBonusEnd: r => { startLab(); showBanner(`보너스 결과 — ${bonusLine(r)}`, 3.2); },   // 무기방에서 시험한 보너스 스테이지 → 무기방으로
 });
 game.sfx = playSfx;
 window.__game = game; // 디버그용
@@ -200,8 +201,9 @@ function renderLabUI() {
     <button class="btn small" data-lab="hitstop">히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)</button>
     <button class="btn small" data-lab="crt">브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)</button>
     <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
+    <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
-  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789-]\)/g, '');
+  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=-]\)/g, '');
   labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
 }
 function labOption(k) {
@@ -227,6 +229,7 @@ function labOption(k) {
   if (k === 'puddle') { const p = game.player, fy = p.floor ?? game.floorAt(p.x, p.z); for (let i = 0; i < 14; i++) game.stains.add(p.x + (Math.random() - .5) * 1.4, fy, p.z + (Math.random() - .5) * 1.0, 1, 1, 0.5); }   // 발자국 시험용
   if (k === 'rage') { const p = game.player; if (!p.berserk) { p.rageCd = 0; p.enterBerserk(); } }   // 바로 광폭 (대기 시간 무시)
   if (k === 'exit') { leaveLab(); showTitle(); return; }
+  if (k === 'bonus') { labUI.classList.add('hidden'); labTags.classList.add('hidden'); game.startBonus('lab'); return; }   // 보너스 스테이지 바로 시험 (끝나면 무기방으로)
   renderLabUI();
 }
 function startLab() {
@@ -333,10 +336,15 @@ function runStats(r) {
     <div class="dim">특성: ${[...r.perks].map(id => PERKS.find(p => p.id === id).name).join(', ') || '없음'}</div>`;
 }
 
-// 보스를 잡음 → 챕터 클리어 → 아지트에서 정비 후 다음 챕터로
+// 보너스 스테이지 결과 한 줄 (작은 정보 글씨)
+function bonusLine(b) {
+  return `깔아뭉갬 ${b.kills} · 상자 ${b.crates} · 드럼통 ${b.barrels} · 폭주족 ${b.biker === 'caught' ? '들이받음' : b.biker === 'escaped' ? '놓침' : '-'}${b.wreck ? ' · 차 대파' : ''} · 부품 +${b.scrap}`;
+}
+// 보스를 잡음 → (보너스 스테이지) → 챕터 클리어 → 아지트에서 정비 후 다음 챕터로
 function finishChapter() {
   mode = 'result';
   const r = game.run;
+  const bonus = r.bonusResult; r.bonusResult = null;
   const gained = bankRun(25);
   meta.wins++;
   meta.bestChapter = Math.max(meta.bestChapter || 0, r.chapter);
@@ -348,6 +356,7 @@ function finishChapter() {
       <h1 class="win">CHAPTER ${r.chapter} 클리어!</h1>
       <div class="stats">
         <div>이번 챕터 부품 <b>⚙ ${gained}</b> <span class="dim">(보스 보너스 25 포함)</span></div>
+        ${bonus ? `<div>보너스 스테이지 <span class="dim">${bonusLine(bonus)}</span></div>` : ''}
         ${runStats(r)}
       </div>
       ${trophyLine(got)}
@@ -439,7 +448,9 @@ function act(a) {
       break;
     case 'resume': togglePause(); break;
     case 'mute': setMuted(!isMuted()); mode = 'run'; togglePause(); break;
-    case 'giveup': if (game.run?.lab) { leaveLab(); showTitle(); break; } game.running = false; finishRun(false); break;
+    case 'giveup':
+      if (game.bonus && !game.bonus.done) { mode = 'run'; setScreen(''); game.bonus.skip(); break; }   // 보너스 스테이지: 건너뛰기만 (챕터 클리어는 그대로)
+      if (game.run?.lab) { leaveLab(); showTitle(); break; } game.running = false; finishRun(false); break;
     case 'reset':
       if (resetArmed) { resetArmed = false; meta = resetMeta(); hubCont = false; showHub('기록을 초기화했습니다.'); }
       else { resetArmed = true; showHub('한 번 더 누르면 부품과 업그레이드 기록이 모두 지워집니다.'); }
@@ -464,7 +475,8 @@ addEventListener('keydown', e => {
   }
   if (mode === 'perk' && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) choosePerk(+e.code.slice(5) - 1);
   if (mode === 'run' && game.run?.lab && e.code === 'Minus') labOption('hitstop');
-  if (mode === 'run' && game.run?.lab && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) labOption(e.code === 'Digit0' ? 'boss' : ['attack', 'count', 'infinite', 'rage', 'puddle', 'model', 'light', 'hq', 'crt'][+e.code.slice(5) - 1]);
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption('bonus');
+  if (mode === 'run' && game.run?.lab && !game.bonus && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) labOption(e.code === 'Digit0' ? 'boss' : ['attack', 'count', 'infinite', 'rage', 'puddle', 'model', 'light', 'hq', 'crt'][+e.code.slice(5) - 1]);
 });
 
 // ------------------------------------------------------------ HUD
@@ -479,17 +491,31 @@ function setWidth(id, ratio) {
 function updateHud(dt) {
   if (mode === 'run' && helpT > 0) helpT -= dt;
   if (HELP_TIPS.length) { const tip = '팁: ' + HELP_TIPS[Math.floor(performance.now() / 7000) % HELP_TIPS.length]; if (helpTip.textContent !== tip) helpTip.textContent = tip; }
-  helpBar.classList.toggle('hidden', !((mode === 'run' || mode === 'pause') && helpT > 0));
+  helpBar.classList.toggle('hidden', !((mode === 'run' || mode === 'pause') && helpT > 0) || !!(game.bonus && !game.bonus.done));
   helpBar.style.opacity = String(Math.min(1, helpT / 2));
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.add('hidden'); }
+  const bonus = game.bonus && !game.bonus.done ? game.bonus : null;
+  hud.classList.toggle('bonus', !!bonus);
+  $('bonus-hud').classList.toggle('hidden', !bonus || (mode !== 'run' && mode !== 'pause'));
   if (touch) {
     touch.show(mode === 'run');
+    touch.setDriving?.(!!bonus);
     if (mode === 'run') {
       const p = game.player;
       touch.setGrabLabel(p.carry || p.weapon ? '던지기' : '줍기');
     }
   }
   if (mode !== 'run' && mode !== 'pause') return;
+  if (bonus) {   // 보너스 스테이지 HUD: 차 체력 칸·깔아뭉갠 수·상자·진행 막대 (작은 정보만)
+    const h = bonus.hud();
+    setText('bh-hp', '■'.repeat(Math.min(h.hp, h.max)) + '□'.repeat(Math.max(0, h.max - h.hp)));
+    setText('bh-count', `깔아뭉갬 ${h.kills} · 상자 ${h.crates} · 드럼통 ${h.barrels}${h.streak >= 3 ? ` · ${h.streak}연속` : ''}`);
+    setText('bh-biker', h.biker != null ? `폭주족까지 ${h.biker}m` : '');
+    setWidth('bh-prog', h.prog);
+    setText('scrap-n', String(Math.floor(game.run.scrap)));
+    setText('stage-info', `보너스 스테이지 · 캐딜락 돌진 · ${Math.round(h.speed * 3.6)} km/h`);
+    return;
+  }
   const p = game.player, b = game.bot;
   setWidth('hp-player', p.hp / p.maxHp);
   setWidth('hp-bot', b.hp / b.maxHp);
@@ -535,6 +561,8 @@ function frame(now) {
   // 전기톱을 돌리는 동안 엔진 소리
   const pa = game.player?.attack;
   sawLoop(mode === 'run' && !!pa?.def.hold && pa.t >= pa.def.startup && pa.t < pa.def.startup + pa.def.active);
+  const bc = game.bonus && !game.bonus.done && !game.bonus.car.wreck ? game.bonus.car : null;   // 캐딜락 엔진 소리 (속도에 따라 높아짐)
+  engineLoop(mode === 'run' && !!bc, bc ? bc.v / 16.5 : 0);
   if (mode === 'run') {
     if (game.update(dt)) input.endFrame();
   } else {

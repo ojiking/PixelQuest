@@ -140,6 +140,7 @@ export class Enemy extends Actor {
     this.physics(dt);
     if (this.flipping) { this.flip += dt * 13; if (this.grounded) { this.flipping = false; this.flip = 0; } }
     if (this.updateCommon(dt)) { g.releaseToken(this); this.pose(dt); return; }
+    if (g.bonus) { g.bonus.enemyAI(this, dt); this.pose(dt); return; }   // 보너스 스테이지: 길에 서 있거나 도망침 (공격 안 함, 화면 따라 끌려오지 않음)
     // 닌자: 근처에서 플레이어가 공격하려 하면 재주넘기로 회피
     if (this.type === 'ninja') {
       this.dodgeCd -= dt;

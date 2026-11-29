@@ -155,13 +155,30 @@ export class Debris {
 // 아무리 많이 묻어도 그리는 비용은 늘지 않음 (바뀐 칸만 GPU로 올림)
 export class Stains {
   constructor(r) { this.r = r; this.n = 0; this.data = null; }
-  init(L) {
+  // win: 창 너비(m). 0이면 스테이지 전체를 덮음. 긴 코스(보너스 스테이지)는 창만 만들고 follow()로 카메라를 따라 앞으로 밂
+  init(L, win = 0) {
     this.res = 10;
+    this.win = win;
     this.o = [-1, -0.5, -6];                       // 월드 원점
-    this.W = Math.ceil((L + 2) * this.res); this.H = Math.ceil(3.5 * this.res); this.D = Math.ceil(14 * this.res);
+    this.W = Math.ceil((win || L + 2) * this.res); this.H = Math.ceil(3.5 * this.res); this.D = Math.ceil(14 * this.res);
     this.data = new Uint8Array(this.W * this.H * this.D);
     this.dirty = null; this.n = 0;
     this.r.setStainVolume(this.data, this.W, this.H, this.D, this.o, this.res);
+  }
+  // 창 모드: 카메라(x)가 창 왼쪽에서 back m 넘게 들어오면 지나온 부분을 버리고 창을 앞으로 옮김 (데이터를 왼쪽으로 밀고 통째로 다시 올림)
+  follow(x, back = 22) {
+    if (!this.win || !this.data) return;
+    const m = Math.floor(x - back - this.o[0]);
+    if (m < 24) return;                            // 한 번에 크게 밀어 다시 올리는 횟수를 줄임
+    const n = Math.min(this.W, m * this.res), W = this.W, d = this.data;
+    for (let row = 0, rows = this.H * this.D; row < rows; row++) {
+      const a = row * W;
+      d.copyWithin(a, a + n, a + W);
+      d.fill(0, a + W - n, a + W);
+    }
+    this.o[0] += m;
+    this.r.setStainOrigin(this.o);
+    this.dirty = [0, W - 1, 0, this.H - 1, 0, this.D - 1];
   }
   clear() { if (this.data) { this.data.fill(0); this.dirty = [0, this.W - 1, 0, this.H - 1, 0, this.D - 1]; } this.n = 0; }
   cell(x, y, z) { return [Math.floor((x - this.o[0]) * this.res), Math.floor((y - this.o[1]) * this.res), Math.floor((z - this.o[2]) * this.res)]; }

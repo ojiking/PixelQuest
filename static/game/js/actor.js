@@ -417,10 +417,11 @@ export class Actor {
     if (HEAVY.has(this.carry?.kind) && (this.state === 'idle' || this.state === 'walk' || this.state === 'jump')) {
       T.armF = T.armB = 2.9; T.handF = T.handB = 0.2;
     }
-    // 오토바이 탑승: 앉은 자세로 핸들을 잡음
-    if (this.mounted && (this.state === 'idle' || this.state === 'walk' || this.state === 'jump' || this.state === 'attack')) {
+    // 오토바이 탑승 / 보너스 스테이지 캐딜락 좌석(seated): 앉은 자세로 핸들을 잡음
+    if ((this.mounted || this.seated) && (this.state === 'idle' || this.state === 'walk' || this.state === 'jump' || this.state === 'attack')) {
       T.legF = T.legB = 1.35; T.shinF = T.shinB = -1.35; T.armF = T.armB = this.model.ride?.arm ?? 1.2; T.handF = T.handB = this.model.ride?.hand ?? .35;   // ride: 모델별 핸들 잡는 팔 각도
       T.torso = this.revving ? -.45 : -.25; T.head = 0;
+      if (this.seated) { T.torso = -.08; T.head = -.05; if (this.seated === 'rider') { T.armF = T.armB = .75; T.handF = T.handB = 1.5; } else { T.armF = T.armB = 1.0; T.handF = T.handB = .55; } }   // 차: 등을 펴고 앉음 / 뒷좌석(펄리수)은 팔을 내려놓음
     }
     const k = Math.min(1, dt * rate);
     for (const n of PART_ORDER) if (P[n].alive && T[n] !== undefined) P[n].rz += (T[n] - P[n].rz) * k;

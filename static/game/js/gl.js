@@ -784,6 +784,12 @@ export class Renderer {
     gl.uniform3f(this.mesh.u.uStainO, origin[0], origin[1], origin[2]);
     gl.uniform3f(this.mesh.u.uStainS, res / W, res / H, res / D);
   }
+  // 핏자국 맵의 월드 원점만 바꿈 (창 모드: 차를 따라 앞으로 밀 때)
+  setStainOrigin(origin) {
+    const gl = this.gl;
+    gl.useProgram(this.mesh.p); this.current = this.mesh;
+    gl.uniform3f(this.mesh.u.uStainO, origin[0], origin[1], origin[2]);
+  }
   // 바뀐 상자 영역만 올림 (x0..x1, y0..y1, z0..z1 칸, 끝 포함)
   updateStainVolume(data, b) {
     const gl = this.gl, [W, H] = this.stainDims;

@@ -98,13 +98,15 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   // 4) 보스 처치 → 결과 → 정비소
   await page.evaluate(() => { const g = window.__game; for (const e of g.enemies) if (!e.dead) g.kill(e, { dir: 1, knock: 3 }); g.lock && (g.lock.queue.length = 0); });
   for (let i = 0; i < 400; i++) {
-    const end = await page.evaluate(() => { const g = window.__game; if (!g.running) return true; for (const e of g.enemies) if (!e.dead) g.kill(e, { dir: 1, knock: 3 }); g.player.x += 2; return false; });
+    const end = await page.evaluate(() => { const g = window.__game; if (!g.running) return true;
+      if (g.bonus) { if (!window.__bonusSeen) { window.__bonusSeen = true; console.log('bonus stage started'); } g.bonus.car.x = Math.max(g.bonus.car.x, g.bonus.finishX - 1); return false; }   // 보스 처치 → 보너스 스테이지(캐딜락): 결승선으로 건너뜀
+      for (const e of g.enemies) if (!e.dead) g.kill(e, { dir: 1, knock: 3 }); g.player.x += 2; return false; });
     await page.waitForTimeout(150);
     if (end) break;
   }
   await page.waitForTimeout(400);
   await page.screenshot({ path: SP + '/09_result.png' });
-  console.log('result:', await page.evaluate(() => document.querySelector('#screen h1')?.textContent));
+  console.log('result:', await page.evaluate(() => document.querySelector('#screen h1')?.textContent), '| bonus seen:', await page.evaluate(() => !!window.__bonusSeen));
   await page.keyboard.press('Enter'); await page.waitForTimeout(300);
   console.log('hub go:', await page.evaluate(() => document.querySelector('.hgo')?.textContent.trim()));
   await page.evaluate(() => document.querySelector('[data-open="hero"]').click()); await page.waitForTimeout(200);

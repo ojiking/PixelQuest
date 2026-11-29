@@ -1,5 +1,5 @@
 // 합성 효과음 (외부 파일 없이 WebAudio로 생성)
-let ctx = null, master = null, noiseBuf = null, sawNodes = null;
+let ctx = null, master = null, noiseBuf = null, sawNodes = null, engNodes = null;
 let muted = false;
 try { muted = localStorage.getItem('pixelquest_mute') === '1'; } catch { /* 저장 불가 */ }
 const lastPlay = {};
@@ -31,7 +31,7 @@ export function setMuted(m) {
   muted = m;
   try { localStorage.setItem('pixelquest_mute', m ? '1' : '0'); } catch { /* 저장 불가 */ }
   if (master) master.gain.value = m ? 0 : 0.55;
-  if (m) sawLoop(false);
+  if (m) { sawLoop(false); engineLoop(false); }
 }
 
 function gainEnv(t, peak, attack, decay) {
@@ -118,5 +118,33 @@ export function sawLoop(on) {
     g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.08);
     o.stop(ctx.currentTime + 0.1); lfo.stop(ctx.currentTime + 0.1);
     sawNodes = null;
+  }
+}
+
+// 보너스 스테이지 캐딜락 엔진 (켜고 끄기, k = 속도 비율 0~1 → 음 높이)
+export function engineLoop(on, k = 0) {
+  if (!ctx || ctx.state !== 'running') return;
+  if (on && !engNodes && !muted) {
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 45;
+    const o2 = ctx.createOscillator(); o2.type = 'square'; o2.frequency.value = 22.5;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 9;
+    const lfoG = ctx.createGain(); lfoG.gain.value = 6;
+    lfo.connect(lfoG); lfoG.connect(o.frequency);
+    const flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 420;
+    const g = ctx.createGain(); g.gain.value = 0.0001;
+    g.gain.exponentialRampToValueAtTime(0.07, ctx.currentTime + 0.3);
+    o.connect(flt); o2.connect(flt); flt.connect(g); g.connect(master);
+    o.start(); o2.start(); lfo.start();
+    engNodes = { o, o2, lfo, g, flt };
+  } else if (!on && engNodes) {
+    const { o, o2, lfo, g } = engNodes;
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+    for (const n of [o, o2, lfo]) n.stop(ctx.currentTime + 0.3);
+    engNodes = null;
+  }
+  if (on && engNodes) {
+    const f = 40 + Math.max(0, Math.min(1.3, k)) * 55, t = ctx.currentTime;
+    engNodes.o.frequency.setTargetAtTime(f, t, 0.15); engNodes.o2.frequency.setTargetAtTime(f / 2, t, 0.15);
+    engNodes.flt.frequency.setTargetAtTime(300 + k * 500, t, 0.2);
   }
 }
