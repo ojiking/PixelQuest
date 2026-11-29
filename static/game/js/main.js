@@ -67,7 +67,7 @@ function setScreen(html, cls = '') {
 function showTitle() {
   mode = 'title';
   hud.classList.add('hidden');
-  // 타이틀: 폐허 뉴욕 픽셀 아트 배경(피 묻은 주먹의 골든 드래곤 + 눈물 흘리며 매달린 여성) + 픽셀 로고(img/, 힉스필드 시안 C) + 80년대 브라운관 효과
+  // 타이틀: 폐허 뉴욕 픽셀 아트 배경(피 묻은 주먹의 골든 드래곤 + 뒤에 몸이 가려진 빨간 재킷 여성 = 살아 있던 시절의 펄리수) + 픽셀 로고(img/, 힉스필드 시안 C) + 80년대 브라운관 효과
   setScreen(`
     <div class="tbg"></div>
     <div class="title">
