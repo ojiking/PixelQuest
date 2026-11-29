@@ -184,6 +184,7 @@ export class Game {
   loadStage(i) {
     if (this.stage) this.stage.dispose(this.r);
     this.bonus = null;
+    this.hooks.onStageStart?.(i);   // 스테이지 음악 (main.js)
     for (const h of [this.player, this.bot]) if (h) { h.seated = null; h.lean = 0; h.spin = 0; }   // 보너스 스테이지(캐딜락) 좌석 자세 풀기 — 안 풀면 다음 판에서도 앉은 자세로 굳음
     this.resetStageStat();
     this.run.stage = i;
@@ -216,6 +217,7 @@ export class Game {
   // ------------------------------------------------ 보너스 스테이지 (캐딜락 돌진, bonus.js)
   // from: 'chapter' = 챕터 보스를 잡은 뒤 (끝나면 챕터 결과) / 'lab' = 무기방 = 키 (끝나면 무기방으로)
   startBonus(from = 'chapter') {
+    this.hooks.onBonusStart?.();     // 보너스 스테이지: 아직 곡이 없으니 음악 멈춤
     if (this.stage) this.stage.dispose(this.r);
     this.stage = new Stage(this, this.run.stage, 'city', { bonus: BONUS_ROAD });
     this.stains.init(this.stage.L, BONUS_ROAD.stainWindow);   // 긴 코스: 핏자국 맵은 창만 만들고 차를 따라 밂

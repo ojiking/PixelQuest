@@ -3,7 +3,7 @@ import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
 import { Game } from './game.js';
-import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES } from './config.js';
+import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC } from './config.js';
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT } from './level.js';
@@ -41,6 +41,9 @@ const hideout = new Hideout(renderer);
 
 const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
+  onStageStart: i => { if (game.run?.lab || (mode !== 'run' && mode !== 'perk' && mode !== 'tally')) return;   // 타이틀 뒤에서 미리 만든 판·무기방은 조용히
+    const m = MUSIC.stages[i]; if (m) playMusic(m); else stopMusic(); },   // 스테이지별 곡 (무기방은 조용히)
+  onBonusStart: () => stopMusic(),
   onBonusResult: (r, next) => showBonusResult(r, next),
   onBonusDone: () => { setScreen(''); mode = 'run'; hud.classList.remove('hidden'); game.afterBonus(); },   // 챕터 2 시작 보너스가 끝남 → 챕터 첫 스테이지   // 보너스 스테이지 결과 화면 (GOOD JOB!! / 얌전한 정리)
   onStageClear: final => showStageClear(final, () => (final ? finishChapter() : showPerks())),   // 결과 화면(STAGE CLEAR!!) → 특성 고르기 / 챕터 결과   // final = 챕터 끝 (보스 처치)
@@ -282,8 +285,8 @@ function placeLabTags() {
 function startRun() {
   stopMusic();
   leaveHub(); hubCont = false;
+  mode = 'run';                     // 먼저 run으로 (스테이지 음악이 시작 판에서 나오게)
   game.startRun(computeStats(meta));
-  mode = 'run';
   setScreen('');
   hud.classList.remove('hidden');
   helpT = meta.runs < 3 ? 75 : 0; // 처음 세 판은 75초 동안 조작법 표시
@@ -422,6 +425,7 @@ function bonusLine(b) {
 }
 // 보스를 잡음 → (보너스 스테이지) → 챕터 클리어 → 아지트에서 정비 후 다음 챕터로
 function finishChapter() {
+  stopMusic();
   mode = 'result';
   const r = game.run;
   const bonus = r.bonusResult; r.bonusResult = null;
@@ -446,6 +450,7 @@ function finishChapter() {
 }
 
 function finishRun(win) {
+  stopMusic();
   if (game.run?.lab) { leaveLab(); showTitle(); return; }   // 무기방은 기록·부품을 남기지 않음
   mode = 'result';
   const r = game.run;
@@ -524,7 +529,7 @@ function act(a) {
     case 'close': panel = null; showHub(); break;
     case 'lab': startLab(); break;
     case 'start':
-      if (mode === 'hub' && hubCont && game.run) { leaveHub(); setScreen(''); hubCont = false; game.continueRun(computeStats(meta)); mode = 'run'; hud.classList.remove('hidden'); }
+      if (mode === 'hub' && hubCont && game.run) { leaveHub(); setScreen(''); hubCont = false; mode = 'run'; game.continueRun(computeStats(meta)); hud.classList.remove('hidden'); }
       else startRun();
       break;
     case 'resume': togglePause(); break;

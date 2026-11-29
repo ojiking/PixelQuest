@@ -1,4 +1,4 @@
-// 타이틀 음악: Pages 주소 구조로 열어 첫 입력 뒤 audio/bgm/title.mp3가 재생되고, 게임을 시작하면 멈추는지, M 키로 꺼지는지 확인
+// 배경 음악: Pages 주소 구조로 열어 첫 입력 뒤 타이틀 곡이 재생되고, M 키로 꺼지고, 게임을 시작하면 타이틀 곡이 멈추고 스테이지 1 곡이 나오는지 확인
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const REPO = path.resolve(__dirname, '../..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
@@ -23,7 +23,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.keyboard.press('KeyM'); await page.waitForTimeout(500);
   await page.keyboard.press('Enter'); await page.waitForTimeout(2000);
   const s3 = await st(); console.log('in game:', JSON.stringify(s3));
-  if (s3.some(a => /title/.test(a.src) && !a.paused)) fails.push('music still playing in game');
+  if (s3.some(a => /title/.test(a.src) && !a.paused)) fails.push('title music still playing in game');
+  if (!s3.some(a => /audio\/bgm\/stage1\.mp3/.test(a.src) && !a.paused && a.t > 0)) fails.push('stage 1 music not playing');
   if (bad.length) fails.push(bad.join(', '));
   console.log('checks:', fails.length ? 'FAIL ' + fails.join(' | ') : 'all ok');
   await browser.close();

@@ -422,8 +422,10 @@ export const LIFT = { lift: .22, speed: .72, hold: [3.0, 1.3], jump: .85, air: {
 // 배경 음악: 이름 → 파일(audio/bgm/), 음량(0~1), 반복 여부. 화면에서 playMusic('이름')으로 재생 (js/music.js)
 export const MUSIC = {
   fade: .8,                                                        // 곡이 바뀌거나 멈출 때 서서히 줄어드는 시간(초)
+  stages: ['stage1', null],                                        // 스테이지 번호(0부터)별 곡 이름 — null = 아직 곡 없음(조용히). 곡이 생기면 이름만 채우면 됨
   tracks: {
     title: { src: 'audio/bgm/title.mp3', vol: .55, loop: true },   // 타이틀 화면 (사용자 제공 곡)
+    stage1: { src: 'audio/bgm/stage1.mp3', vol: .45, loop: true }, // 챕터마다 첫 번째 스테이지 (사용자 제공 곡) — 효과음이 묻히지 않게 조금 작게
   },
 };
 
