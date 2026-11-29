@@ -2,6 +2,7 @@
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
 import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, HEAD_KILL, BOSS_DEATH, HITSTOP, HEADLESS } from './config.js';
 import { Debris, Stains } from './fx.js';
+import { buildPuddles } from './puddles.js';
 import { Gibs, bleed } from './gibs.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { Player } from './player.js';
@@ -1328,6 +1329,10 @@ export class Game {
     if (st.roadMarks) r.drawMesh(st.roadMarks, IDENT, null, 0);
     const lite = r.software;                                   // 그래픽카드 없는(소프트웨어) 환경: 장식층은 건너뜀 (가볍게)
     if (!lite) chunks(st.envGround, true);                     // 바닥 무늬 (핏자국이 묻음)
+    if (!lite) {                                               // 얕은 물웅덩이 (반투명이라 바닥 무늬 다음에, 첫 그림 때 만듦: 함정·차 위치를 피하려고)
+      if (st.puddles === undefined) st.puddles = buildPuddles(r, st, st.biome.puddles);
+      if (st.puddles) r.drawMesh(st.puddles.mesh, IDENT, null, 0, st.puddles.alpha, null, true);
+    }
     chunks(st.obstacles, true);                                // 벽·잔해·바리케이드
     chunks(st.pitEdges, false);                                // 낭떠러지 단면
     chunks(st.envNear, true);                                  // 길 뒤 건물·울타리·소품

@@ -104,6 +104,8 @@ uniform float uStainOn;
 uniform vec4 uSplat;   // x = 묻은 양(0~1), yzw = 무늬 시드
 uniform float uTex;
 uniform float uAlpha;
+uniform vec2 uWater;   // 물웅덩이 재질: x 물결 세기(0이면 물 아님), y 하늘 반사 세기
+uniform float uWTime;  // 물결 시간
 uniform vec3 uBlood;   // 피 강조 (config.js RENDER.blood × 바이옴 blood): x 밝기, y 그늘에서도 남기는 최소 밝기, z 젖은 윤기
 out vec4 outColor;
 ${LIGHTING}
@@ -158,6 +160,23 @@ void main() {
     lit = mix(lit, max(lit, floorB), bloodAmt);
     float r = 1.0 - max(dot(n, normalize(uCam - vWorld)), 0.0);
     lit += bloodAmt * uBlood.z * max(n.y, 0.0) * (0.35 + 0.65 * r * r) * vec3(1.0, 0.3, 0.3);
+  }
+  if (uWater.y > 0.0) {
+    // 물웅덩이: 약한 물결(움직이는 법선) → 하늘빛 반사(비스듬할수록 강하게) + 해 반짝임 (그림자 속은 반짝이지 않음). 피가 섞이면 반사가 줄어듦
+    vec2 p = vWorld.xz, t2 = vec2(uWTime * 1.6, uWTime * 1.2);
+    vec2 rp = vec2(sin(p.x * 7.0 + t2.x) + sin((p.x + p.y) * 5.0 - t2.y), cos(p.y * 8.0 + t2.y) + sin((p.x - p.y) * 6.0 + t2.x)) * 0.04 * uWater.x;
+    vec3 wn = normalize(vec3(rp.x, 1.0, rp.y)), vv = normalize(uCam - vWorld);
+    float wamt = vColor2.g;                                                   // 1 = 물, 0 = 젖은 가장자리(반사 없음)
+    float fres = 0.45 + 0.55 * pow(1.0 - max(dot(wn, vv), 0.0), 2.0);
+    // 가짜 반사: 뒤쪽 건물(어두움) 사이로 하늘이 길게 비치는 줄무늬 (물결에 따라 일렁임)
+    // 건물 윤곽처럼 화면 세로 방향의 부드러운 띠 (x로만 변함, 물결에 흔들림) + 앞쪽 가장자리일수록 하늘이 더 비침
+    float rx = (vWorld.x + rp.x * 4.0) * 1.4, ri = floor(rx), rf = fract(rx);
+    float band = mix(hash(vec3(ri, 3.0, 1.0)), hash(vec3(ri + 1.0, 3.0, 1.0)), smoothstep(0.0, 1.0, rf));
+    float skyR = clamp(smoothstep(0.35, 0.8, band) + (vWorld.z - 2.0) * 0.08, 0.0, 1.0);
+    vec3 refl = mix(uFogColor * 0.42, uFogColor * 1.55 + 0.1, skyR * 0.9 + 0.05);
+    lit = mix(lit, refl, fres * uWater.y * wamt * (1.0 - bloodAmt * 0.6));
+    float sp = pow(max(dot(wn, normalize(uLight + vv)), 0.0), 120.0) * (uLightMode > 0.5 ? sunShadow(vWorld, vec3(0.0, 1.0, 0.0)) : 1.0);
+    lit += sp * uSun * 1.6 * wamt;
   }
   col = lit;
   col = mix(col, uTint.rgb, uTint.a);
@@ -583,6 +602,7 @@ export class Renderer {
     gl.uniform1f(u.uRim, 0);
     gl.uniform2fv(u.uHFog, this.lightMode && env.hfog ? env.hfog : [0, 1]);
     gl.uniformMatrix4fv(u.uLVP, false, this.lvp);
+    if (u.uWTime) gl.uniform1f(u.uWTime, performance.now() / 1000);
     gl.uniform3f(u.uShadow, shadowOn ? 1 : 0, env.shadowK ?? this.cfg.shadowStrength, 1 / this.cfg.shadowSize);
     if (u.uBlood) { const B = this.cfg.blood, b = env.blood || {}; gl.uniform3f(u.uBlood, B.k * (b.k ?? 1), B.floor * (b.floor ?? 1), this.lightMode ? B.wet * (b.wet ?? 1) : 0); }
   }
@@ -698,6 +718,8 @@ export class Renderer {
     gl.uniform1f(pr.u.uAlpha, c.alpha);
     gl.uniform4fv(pr.u.uSplat, c.splat);
     gl.uniform1f(pr.u.uStainOn, c.stained && this.stainTex ? 1 : 0);
+    const W = c.mesh.water;
+    gl.uniform2f(pr.u.uWater, W ? W.ripple : 0, W ? W.refl : 0);
     gl.bindVertexArray(c.mesh.vao);
     if (c.alpha < 1) { gl.enable(gl.BLEND); gl.depthMask(false); }   // 반투명(알파 포그 등): 뒤가 비치게, 깊이는 안 씀
     gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0);

@@ -431,6 +431,7 @@ export class Stage {
   dispose(r) {
     r.deleteMesh(this.terrain);
     for (const k of ['obstacles', 'pitEdges', 'envNear', 'envFar', 'envGround']) for (const c of this[k] ?? []) r.deleteMesh(c.mesh);
+    if (this.puddles) r.deleteMesh(this.puddles.mesh);
     if (this.roadMarks) r.deleteMesh(this.roadMarks);
     for (const s of this.signs ?? []) r.deleteMesh(s.mesh);
     for (const f of this.facades ?? []) r.deleteMesh(f.mesh);
