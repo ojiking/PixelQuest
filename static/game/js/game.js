@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, HEAD_KILL, BOSS_DEATH } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, HEAD_KILL, BOSS_DEATH, HITSTOP } from './config.js';
 import { Debris, Stains } from './fx.js';
 import { Gibs, bleed } from './gibs.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -45,6 +45,7 @@ export class Game {
     this.actors = []; this.enemies = []; this.props = []; this.traps = []; this.items = []; this.projectiles = [];
     this.tokens = new Map();
     this.hitstopT = 0; this.shakeMag = 0;
+    try { const v = localStorage.getItem('pq_hitstop'); this.hitstopMode = v == null ? 1 : +v; } catch { this.hitstopMode = 1; }
     this.camX = 8; this.viewHalf = 7; this.aspect = 16 / 9;
     this.lock = null; this.zoneIdx = 0;
     this.shadowBuf = new Float32Array(256 * 7);
@@ -614,7 +615,7 @@ export class Game {
     if (h.mode === 'blast' && v.destructible && !v.remove) {
       v.blastApart(h.dir);
       if (h.attacker === this.player) this.goreBonus(v, 'shatter');
-      this.hitstop(0.1);
+      this.hitstop(0.1); this.killStop(h);
       return;
     }
     // 전기톱/도끼 마무리: 허리가 두 동강
@@ -622,7 +623,19 @@ export class Game {
       v.bisect(h.dir);
       if (h.attacker === this.player) this.goreBonus(v, 'bisect');
       this.hitstop(0.12); this.shake(0.3);
+      this.killStop(h);
     }
+    // 강한 일격(무기·맨손 마무리 계열)으로 쓰러뜨림: 넘어진 뒤가 아니라 맞은 순간 무기 성질대로 부서짐 (약한 공격은 예전처럼 넘어진 뒤 토막)
+    if (h.strong && v.destructible && !v.remove && !v.isBoss) {
+      v.impactBreak(h);
+      this.shake(h.mode === 'crush' ? 0.35 : 0.25);
+      this.killStop(h);
+    }
+  }
+  // 마지막 일격의 히트스톱 (무기방 '-' 키: 끔 / 보통 / 강하게)
+  killStop(h) {
+    const m = this.hitstopMode ?? 1;
+    if (m) this.hitstopT = Math.max(this.hitstopT, m === 2 ? HITSTOP.killStrong : HITSTOP.kill);
   }
 
   heroDown(v, h) {
@@ -1272,7 +1285,11 @@ export class Game {
   bleed(x, y, z, dir, n) { bleed(this.debris, x, y, z, dir, this.stats?.player.fx?.has('gore2') ? n * 2 : n); }
 
   // ------------------------------------------------ 연출
-  hitstop(t) { this.hitstopT = Math.max(this.hitstopT, t); }
+  hitstop(t) {   // 무기방 '-' 키로 끔(0)/보통(1)/강하게(2) 비교
+    const m = this.hitstopMode ?? 1;
+    if (!m || !t) return;
+    this.hitstopT = Math.max(this.hitstopT, Math.min(HITSTOP.cap, m === 2 ? t * HITSTOP.mul : t));
+  }
   slowmo(time, k) { this.slowT = time; this.slowK = k; }
   // 보스 처치: 슬로우 모션 속에서 온몸이 산산조각 (부위가 사방으로 날아가고 몸통이 터짐) + 피 분수
   bossDeath(v, h) {

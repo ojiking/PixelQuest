@@ -56,8 +56,10 @@ function buildHit(att, d, v) {
   if (att.perk('sever')) sever *= 1.6;
   if (att.st8?.fx?.has('clutch') && att.hp < att.maxHp * 0.25) dmg *= 1.35;   // 전리품: 구사일생
   const dir = d.aoe ? (sign(v.x - att.x) || att.facing) : att.facing;
+  // 강한 일격: 무기(신체 무기 포함)로 쓰러뜨리거나, 맨손 마무리 계열(콤보 마무리·숄더 태클·날아차기·내려찍기·광폭) → 맞은 순간 부서짐
+  const strong = !!held || !!d.finisher || ['dashAtk', 'flykick', 'stomp'].includes(d.anim) || d.stomp || !!att.berserk || dmg >= 20;
   return {
-    attacker: att, dmg, knock, dir, zone, knockdown: !!d.knockdown, sever, mode, fling, bisect,
+    attacker: att, dmg, knock, dir, zone, knockdown: !!d.knockdown, sever, mode, fling, bisect, strong, weaponHit: !!held,
     launch: d.launch, hitstun: d.hitstun, ignite: d.ignite, otg: d.otg || att.otgAll, otgWeak: !d.otg && att.otgAll, hitstop: d.hitstop ?? .05, shake: d.shake ?? (d.knockdown ? .12 : .04),
   };
 }

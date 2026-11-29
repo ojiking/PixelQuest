@@ -41,10 +41,12 @@ export class Debris {
     for (let i = 0; i < voxels.length; i += 6) {
       if (Math.random() > frac) continue;
       mat4.point(tmp, matrix, voxels[i], voxels[i + 1], voxels[i + 2]);
+      // bloodFrac: 이 비율만큼은 피색 덩어리로 (샷건·강한 일격: 부서지는 가루의 2/3를 피로)
+      const bl = opt.bloodFrac && Math.random() < opt.bloodFrac, h = Math.random();
       this.spawn(tmp[0], tmp[1], tmp[2],
         imp[0] + rand(-spread, spread), imp[1] + rand(1, spread * 1.6), imp[2] + rand(-spread, spread) * 0.6,
-        voxels[i + 3], voxels[i + 4], voxels[i + 5], size * rand(0.8, 1.25), rand(1.6, 2.6), 1,
-        WOUND_KEYS.has(rgbKey(voxels[i + 3], voxels[i + 4], voxels[i + 5])) ? 1 : 0);
+        bl ? 0.5 + h * 0.38 : voxels[i + 3], bl ? 0.02 + h * 0.04 : voxels[i + 4], bl ? 0.04 + h * 0.06 : voxels[i + 5], size * rand(0.8, 1.25), rand(1.6, 2.6), 1,
+        bl || WOUND_KEYS.has(rgbKey(voxels[i + 3], voxels[i + 4], voxels[i + 5])) ? 1 : 0);
     }
   }
 

@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK } from './config.js';
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { tryHits } from './combat.js';
@@ -893,12 +893,44 @@ export class Actor {
     for (const k of parts) {
       if (!this.parts[k].alive) continue;
       const m = this.member(k, root, k === 'torso' ? 'cutTB' : (this.model.parts[k].cutTB ? 'cutTB' : 'cut'));
-      if (k === 'torso') g.debris.burst(m.voxels, m.M, { frac: .55, size: .12, impulse: [dir * 5, 3, 0], spread: 3.5 });
+      if (k === 'torso') g.debris.burst(m.voxels, m.M, { frac: .55, size: .12, impulse: [dir * 5, 3, 0], spread: 3.5, bloodFrac: KILL_BREAK.bloodFrac });   // 가루의 2/3는 피색
       const sp = 6 + Math.random() * 6;
       g.gibs.spawnGroup([m], [dir * sp + (Math.random() - .5) * 3, 3 + Math.random() * 5, (Math.random() - .5) * 4], k, 1.6);
     }
     const c = this.partMatrix('torso', root, PM);
     for (let i = 0; i < 3; i++) g.bleed(c[12], c[13] + .5, c[14], dir, 60);
+    g.onShatter(this);
+  }
+
+  // 강한 일격 처치: 맞은 순간·맞은 방향으로 부서짐 (넘어진 뒤 바닥에서 토막 나지 않음)
+  // 베기 = 맞은 높이의 부위가 가장 빠르게 잘려 날아가고 나머지도 흩어짐 / 둔기 = 부위들이 맞은 방향으로 튕겨 날아감 / 분쇄 = 그 자리에서 짓이겨지며 낮게 터짐
+  impactBreak(h) {
+    if (this.remove) return;
+    this.remove = true;
+    const root = this.rootMatrix(M), g = this.game, K = KILL_BREAK, dir = h.dir || (this.vx >= 0 ? 1 : -1);
+    const R = (a) => a[0] + Math.random() * (a[1] - a[0]), mode = h.mode === 'saw' ? 'cut' : (h.mode || 'knock');
+    const crush = mode === 'crush';
+    // 맞은 높이의 부위 (그 부위가 가장 세게 날아감)
+    const hitKeys = h.zone === 'head' || h.zone === 'high' ? ['head', 'armF', 'armB'] : h.zone === 'low' ? ['legF', 'legB'] : ['torso', 'armF', 'armB'];
+    for (const { k, list } of this.groups(root, TOP, 'cutTB')) {
+      const near = hitKeys.includes(k);
+      let v;
+      if (crush) v = [dir * R([.4, 2]) + (Math.random() - .5) * 3.5, R([.8, 2.4]), (Math.random() - .5) * 3];
+      else {
+        const sp = R(K.speed) * (near ? 1.3 : .7) * (mode === 'cut' && near ? 1.15 : 1);
+        v = [dir * sp + (Math.random() - .5) * 1.6, R(K.up) * (near ? 1.1 : .75), (Math.random() - .5) * 2.4];
+      }
+      if (k === 'torso') {
+        g.debris.burst(list[0].voxels, list[0].M, { frac: K.dust * (crush ? 2 : 1), size: .11, impulse: [dir * (crush ? 1.5 : 4), crush ? .5 : 2, 0], spread: crush ? 3.8 : 3, bloodFrac: K.bloodFrac });
+        v[0] *= .6; v[1] *= crush ? .5 : .75;
+      }
+      g.gibs.spawnGroup(list, v, k, crush ? .7 : 1.4);
+      if (K.hurtOthers && !crush && k !== 'torso' && h.attacker) g.gibs.list[g.gibs.list.length - 1].thrown = { owner: h.attacker, team: h.attacker.team };   // 날아간 부위가 다른 적을 맞힘
+      const m = list[0].M;
+      g.bleed(m[12], m[13], m[14], dir, k === 'torso' ? 45 : near ? 26 : 12);
+    }
+    this.partMatrix('torso', root, PM);
+    g.debris.sparks(PM[12] - dir * .2, PM[13] + .3, PM[14] + .2, 0xffffff, 10, 5);   // 맞은 자리의 하얀 섬광
     g.onShatter(this);
   }
 
