@@ -387,6 +387,7 @@ export class BonusRoad {
     if (this.done) return;
     const g = this.g;
     this.done = true; g.running = false;
+    for (const h of [g.player, g.bot]) if (h) { h.seated = null; h.spin = 0; }   // 좌석 자세·몸 돌림 풀기 (다음 판·무기방에서 정상 모션)
     const r = { kills: this.stat.kills, crates: this.stat.crates, barrels: this.stat.barrels, best: this.stat.best, types: { ...this.stat.types },
       biker: this.chase.result, wreck: this.reason === 'wreck', scrap: Math.max(0, Math.round(g.run.scrap - this.scrap0)), reason: this.reason };
     g.run.bonusResult = r;

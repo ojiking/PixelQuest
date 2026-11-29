@@ -184,6 +184,7 @@ export class Game {
   loadStage(i) {
     if (this.stage) this.stage.dispose(this.r);
     this.bonus = null;
+    for (const h of [this.player, this.bot]) if (h) { h.seated = null; h.lean = 0; h.spin = 0; }   // 보너스 스테이지(캐딜락) 좌석 자세 풀기 — 안 풀면 다음 판에서도 앉은 자세로 굳음
     this.resetStageStat();
     this.run.stage = i;
     this.stage = new Stage(this, i, this.run.biomes[i]);

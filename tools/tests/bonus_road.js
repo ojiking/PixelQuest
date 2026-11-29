@@ -134,6 +134,9 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   const ch2 = await ev(() => ({ bonus: !!window.__game.bonus, running: window.__game.running, info: document.getElementById('stage-info').textContent }));
   console.log('after bonus:', JSON.stringify(ch2));
   check(!ch2.bonus && ch2.running && /CHAPTER 2 · STAGE 1/.test(ch2.info), 'bonus end → CHAPTER 2 first stage');
+  const pose = await ev(() => { const g = window.__game; return { p: g.player.seated ?? null, b: g.bot?.seated ?? null, spin: +g.player.spin.toFixed(2) }; });
+  console.log('after bonus pose flags:', JSON.stringify(pose));
+  check(!pose.p && !pose.b && pose.spin === 0, 'hero and robot are no longer in the seated pose after the bonus');
 
   console.log('errors', errs.length ? errs.join('\n') : 'none');
   console.log(fails ? `FAILED ${fails}` : 'ALL PASS');
