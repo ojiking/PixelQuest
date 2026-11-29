@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, HEAD_KILL, BOSS_DEATH, HITSTOP } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, HEAD_KILL, BOSS_DEATH, HITSTOP, HEADLESS } from './config.js';
 import { Debris, Stains } from './fx.js';
 import { Gibs, bleed } from './gibs.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -562,7 +562,7 @@ export class Game {
       const part = k.replace(/[FB]$/, '');
       this.goreBonus(v, h.fling > 2 && k === 'head' ? 'homerun' : crush ? (k === 'head' ? 'crushHead' : 'crush') : part);
     }
-    if (k === 'head' && !v.dead) this.kill(v, { ...h, dir, knock: 3, bisect: 0 });
+    if (k === 'head' && !v.dead) this.kill(v, { ...h, dir, knock: 3, bisect: 0, headless: true });
   }
 
   // 오함마 충격파: 내려찍은 지점 주변 적의 다리를 부숨
@@ -594,6 +594,13 @@ export class Game {
     if (h.knock >= 7.5) v.flung = { owner: h.attacker, hit: new Set() };
     v.facing = -h.dir;
     if (v.mounted) this.dismount(v, h.dir, true);
+    // 머리 없는 몸: 목이 날아가면 바로 쓰러지지 않고 피를 뿜으며 몇 걸음 비틀거림 (보스·다리 없는 적 제외)
+    const headless = h.headless && v.destructible && !v.isBoss && v.legCount?.() > 0;
+    if (headless) {
+      v.setState('headless'); v.headlessT = rand(HEADLESS.time[0], HEADLESS.time[1]);
+      v.vx = 0; v.vy = 0; v.flung = null; v.facing = Math.random() < .6 ? h.dir : -h.dir;   // 대개 맞은 방향으로 비틀
+      this.gibs.spurt(v, 'head', HEADLESS.spurt);
+    }
     if (v.grabbedBy) this.releaseGrab(v.grabbedBy);
     if (v.weapon) this.dropWeapon(v);
     if (v.carry && v !== this.player) this.dropCarry(v);   // 적이 들고 있던 머리통 등은 떨어뜨림
@@ -626,7 +633,7 @@ export class Game {
       this.killStop(h);
     }
     // 강한 일격(무기·맨손 마무리 계열)으로 쓰러뜨림: 넘어진 뒤가 아니라 맞은 순간 무기 성질대로 부서짐 (약한 공격은 예전처럼 넘어진 뒤 토막)
-    if (h.strong && v.destructible && !v.remove && !v.isBoss) {
+    if (h.strong && v.destructible && !v.remove && !v.isBoss && !headless) {
       v.impactBreak(h);
       this.shake(h.mode === 'crush' ? 0.35 : 0.25);
       this.killStop(h);

@@ -311,6 +311,13 @@ export const KILL_BREAK = {
 // 보통: 공격마다 정해진 값 + 강한 일격 처치 때 kill만큼 / 강하게: 공격 값 ×mul + killStrong
 export const HITSTOP = { kill: .14, killStrong: .22, mul: 1.7, cap: .3 };
 
+// 머리 없는 몸: 목이 날아간 적의 몸이 목에서 피를 뿜으며 몇 걸음 비틀거리다 쓰러짐 (보스 제외)
+export const HEADLESS = {
+  time: [1.3, 2.3],   // 비틀거리는 시간(초) 범위
+  speed: .9,          // 비틀대며 걷는 속도(m/s)
+  spurt: 2.4,         // 목에서 피가 뿜어지는 시간(초)
+};
+
 // 머리 즉사: 체력이 이 비율 이하일 때만 머리가 날아가거나 짓이겨져 죽음 (그 전엔 머리 피해가 쌓여도 버팀)
 // → '체력바가 한참 남았는데 갑자기 죽는' 느낌을 없앰. 체력이 거의 빈 적만 목이 날아감
 export const HEAD_KILL = { hpFrac: .4 };

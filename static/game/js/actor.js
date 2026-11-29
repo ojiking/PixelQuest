@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS } from './config.js';
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { tryHits } from './combat.js';
@@ -326,6 +326,17 @@ export class Actor {
       case 'dying':
         if ((this.grounded && this.st > 0.55) || this.st > 2.5) this.shatter();
         return true;
+      case 'headless': {   // 머리 없는 몸: 비틀대며 몇 걸음 → 털썩 쓰러짐 (쓰러지면 보통 죽음처럼 토막)
+        this.walkPhase += dt * 7;
+        const wob = Math.sin(this.st * 3.1 + this.x) * .5 + Math.sin(this.st * 7.3) * .25;
+        if (Math.random() < dt * .8) this.facing = -this.facing;                    // 방향을 잃고 휘청
+        this.vx = this.facing * HEADLESS.speed * (.45 + .55 * Math.abs(Math.sin(this.walkPhase)));
+        this.vz = wob * .6;
+        if (this.st > this.headlessT || !this.grounded && this.st > .3) {
+          this.setState('dying'); this.vx = this.facing * 1.4; this.vy = 2.2; this.grounded = false;
+        }
+        return true;
+      }
     }
     return false;
   }
@@ -384,6 +395,12 @@ export class Actor {
       case 'grab': T.armF = T.armB = 1.35; T.handF = T.handB = .45; T.torso = -.12; T.legF = .3; T.legB = -.25; T.shinB = -.2; break;
       case 'jump': T.legF = .9; T.shinF = -1.2; T.legB = -.3; T.shinB = -.9; T.armF = 2.3; T.armB = -.5; break;
       case 'hurt': T.torso = .3; T.head = .3; T.armF = -.6; T.armB = -.4; T.handF = .6; T.handB = .6; T.shinF = -.3; rate = 30; break;
+      case 'headless': {   // 머리 없는 몸: 팔을 허우적대며 비틀비틀 걷고 상체는 앞으로 기울어 흔들림
+        const w = Math.sin(this.walkPhase);
+        T.legF = w * .55; T.legB = -w * .55; T.shinF = -Math.max(0, -w) * .8 - .15; T.shinB = -Math.max(0, w) * .8 - .15;
+        T.armF = 1.5 + Math.sin(t * 9 + this.x) * .9; T.armB = 1.1 + Math.cos(t * 7.5) * .9; T.handF = .5 + Math.sin(t * 11) * .4; T.handB = .6;
+        T.torso = .28 + Math.sin(t * 5.3) * .14; rate = 10; break;
+      }
       case 'down': case 'dying': case 'ko': fallT = Math.PI / 2; T.armF = 2.6; T.armB = 2.4; T.handF = .2; T.handB = .5; T.legF = .2; T.shinF = -.4; break;
       case 'getup': fallT = Math.PI / 2 * (1 - Math.min(1, this.st / .35)); T.legF = .8; T.shinF = -1.4; break;
       case 'dash':
