@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, HEAD_KILL, BOSS_DEATH, HITSTOP, HEADLESS } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, HEAD_KILL, BOSS_DEATH, HITSTOP, HEADLESS } from './config.js';
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
 import { Gibs, bleed } from './gibs.js';
@@ -886,6 +886,12 @@ export class Game {
   }
 
   // ------------------------------------------------ 주차된 차 (부수면 폭발)
+  // 주차 차량 모델 행렬: 줄인 차를 충돌 칸(len × dep)의 가운데에 놓음
+  carMatrix(c, out) {
+    const [sx, sy, sz] = PARKED_CAR.scale, L = 3.96 * sx, D = 1.8 * sz;
+    mat4.identity(out); mat4.translate(out, c.x + (c.len - L) / 2, 0, c.z + (c.dep - D) / 2);
+    return mat4.scale(out, sx, sy, sz);
+  }
   cars() { return this.stage.solids.filter(s => s.car && !s.wreck); }
   // (x, z) 근처(여유 pad)에 있는 차
   carAt(x, z, pad = 0, y = 0) {
@@ -932,11 +938,11 @@ export class Game {
   explodeCar(c) {
     const cx = c.x + c.len / 2, cz = c.z + c.dep / 2;
     c.wreck = true; c.burnT = 9; c.fuse = -1;
-    mat4.identity(M); mat4.translate(M, c.x + 0.02, 0, c.z + 0.1);
+    this.carMatrix(c, M);
     this.debris.burst(getModel(this.r, c.model).voxels, M, { frac: .45, size: .13, spread: 6 });
     c.model = 'carwreck';
     this.stains.removeBox(c.x, c.x + c.len, c.z, c.z + c.dep, 0.9);  // 지붕 위 핏자국은 함께 날아감
-    for (let x = c.x; x < c.x + c.len; x++) for (let z = c.z; z < c.z + c.dep; z++) this.stage.solid.set(x + ',' + z, 1.0);
+    for (let x = c.x; x < c.x + c.len; x++) for (let z = c.z; z < c.z + c.dep; z++) this.stage.solid.set(x + ',' + z, PARKED_CAR.h * .75);
     this.debris.puff(cx, 1.4, cz, [0xffe14a, 0xff8a1f, 0xd94a2a, 0x333333], 60, 7, .3, 1.1, -0.1);
 
     this.explode(cx, cz, TRAPS.car.radius, TRAPS.car.dmg, null);
@@ -1372,7 +1378,7 @@ export class Game {
     if (!lite) chunks(st.envFar, false);                       // 원경
     for (const s of st.solids) {
       if (!near(s.x)) continue;
-      mat4.identity(M); mat4.translate(M, s.x + 0.02, 0, s.z + 0.1);
+      if (s.car) this.carMatrix(s, M); else { mat4.identity(M); mat4.translate(M, s.x + 0.02, 0, s.z + 0.1); }
       let tint = null;
       if (s.car && !s.wreck) {
         if (s.flash > 0) tint = CAR_FLASH;

@@ -1,5 +1,5 @@
 // 블록 지형 생성 + 스테이지 구성(전투 구역, 오브젝트, 함정 배치)
-import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS } from './config.js';
+import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR } from './config.js';
 import { hash3, hexToRgb, FACES, MeshBuilder, faceAO } from './voxel.js';
 import { rand, randi, weightedPick } from './math.js';
 import { Prop, SpikeTrap, Item } from './props.js';
@@ -397,8 +397,8 @@ export class Stage {
       const x0 = randi(12, this.L - 16);
       const front = Math.random() < 0.55;
       const z0 = front ? 3 : -2;   // 앞쪽 갓길 / 뒤쪽 갓길
-      if (!free(x0 - 1, x0 + 5, z0, z0 + 1)) continue;
-      put('car' + randi(0, 6), x0, 4, z0, 2, 1.3);
+      if (!free(x0 - 1, x0 + PARKED_CAR.len + 1, z0, z0 + 1)) continue;
+      put('car' + randi(0, 6), x0, PARKED_CAR.len, z0, PARKED_CAR.dep, PARKED_CAR.h);
       cars++;
     }
     for (const sg of this.segments) {
