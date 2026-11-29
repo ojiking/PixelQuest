@@ -83,12 +83,14 @@ layout(location=3) in vec3 aColor2;
 layout(location=4) in float aStrip;
 uniform mat4 uVP;
 uniform mat4 uModel;
+uniform float uMirror;   // 물웅덩이 반사(위아래 뒤집힌 모델): 법선의 위아래를 되돌려 원래처럼 밝게
 out vec3 vColor; out vec3 vColor2; out float vStrip; out vec3 vNormal; out vec3 vWorld; out vec3 vLocal;
 void main() {
   vec4 w = uModel * vec4(aPos, 1.0);
   vLocal = aPos;
   vWorld = w.xyz;
   vNormal = normalize(mat3(uModel) * aNormal);
+  if (uMirror > 0.5) { vNormal.y = -vNormal.y; vWorld.y = -vWorld.y; }
   vColor = aColor; vColor2 = aColor2; vStrip = aStrip;
   gl_Position = uVP * w;
 }`;
@@ -333,6 +335,9 @@ function link(gl, vs, fs) {
 const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const NO_TINT = new Float32Array([0, 0, 0, 0]);
 const NO_SPLAT = new Float32Array([0, 0, 0, 0]);
+const MIRROR_Y = new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);   // 바닥(y=0) 기준 위아래 뒤집기
+const REFL_TINT = new Float32Array([0.08, 0.09, 0.1, 0.18]);                               // 물에 비친 모습: 살짝 어둡고 차갑게
+const REFL_ALPHA = 0.9;
 
 // 4×4 행렬 (열 우선)
 function mul(o, a, b) {
@@ -469,7 +474,7 @@ export class Renderer {
     const gl = this.gl, fb = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     if (color) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color, 0);
-    if (depth) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
+    if (depth) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
     return fb;
   }
   _freeTargets() {
@@ -485,7 +490,7 @@ export class Renderer {
     this._freeTargets();
     const gl = this.gl, T = { w, h };
     T.color = this._tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
-    T.depth = this._tex(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
+    T.depth = this._tex(w, h, gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL, gl.UNSIGNED_INT_24_8, gl.NEAREST);   // 깊이 + 스텐실(물웅덩이 반사 영역)
     T.fb = this._fb(T.color, T.depth);
     T.ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     if (this.samples > 1) {   // 다중 표본(계단 현상 제거) → 끝나면 위 텍스처로 풀어 옮김
@@ -495,8 +500,8 @@ export class Renderer {
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.samples, gl.RGBA8, w, h);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, T.msC);
       T.msD = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, T.msD);
-      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.samples, gl.DEPTH_COMPONENT24, w, h);
-      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, T.msD);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.samples, gl.DEPTH24_STENCIL8, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, T.msD);
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.deleteFramebuffer(T.msFB); T.msFB = null; }
     }
     const bw = Math.max(1, w >> 2), bh = Math.max(1, h >> 2);   // 빛 번짐은 1/4 해상도
@@ -555,14 +560,19 @@ export class Renderer {
     this.cmds.length = 0; this.arenaN = 0; this.recording = true;
   }
 
+  // 물웅덩이 반사가 가능한지 (고품질 경로에서만: 스텐실 버퍼가 있는 화면 버퍼)
+  get canReflect() { return !!(this.hq && this.lightMode && !this.software); }
+
   drawMesh(mesh, model = IDENTITY, tint = NO_TINT, tex = 0, alpha = 1, splat = NO_SPLAT, stained = false) {
     if (!this.recording) return;
-    this.cmds.push({ k: 0, mesh, model: Float32Array.from(model), tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim });
+    let mm = Float32Array.from(model);
+    if (this.mirror) mm = mul(new Float32Array(16), MIRROR_Y, mm);   // 반사: 바닥(y=0)을 기준으로 위아래 뒤집음
+    this.cmds.push({ k: 0, mesh, model: mm, tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim, pass: this.pass || null });
   }
 
   // data: [x,y,z,size,r,g,b] * count
   drawInstances(data, count, alpha = 1, flat = false) {
-    if (!this.recording || count <= 0) return;
+    if (!this.recording || count <= 0 || this.pass) return;   // 반사·마스크 중엔 입자는 그리지 않음
     count = Math.min(count, this.instCap);
     const n = count * 7;
     if (this.arenaN + n > this.arena.length) {
@@ -631,7 +641,7 @@ export class Renderer {
       const sm = this.smesh, si = this.sinst;
       gl.useProgram(sm.p); gl.uniformMatrix4fv(sm.u.uLVP, false, this.lvp);
       for (const c of this.cmds) {
-        if (c.k !== 0 || c.alpha < 1 || c.mesh.dead || c.mesh.noShadow) continue;
+        if (c.k !== 0 || c.alpha < 1 || c.mesh.dead || c.mesh.noShadow || c.pass) continue;
         gl.uniformMatrix4fv(sm.u.uModel, false, c.model);
         gl.bindVertexArray(c.mesh.vao);
         gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0);
@@ -651,7 +661,8 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, post ? (T.msFB || T.fb) : null);
     gl.viewport(0, 0, W, H);
     gl.clearColor(env.sky[0], env.sky[1], env.sky[2], 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clearStencil(0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | (post ? gl.STENCIL_BUFFER_BIT : 0));
     this._frameUniforms(this.mesh, shadowOn);
     this._frameUniforms(this.inst, shadowOn);
     this.current = null;
@@ -721,6 +732,21 @@ export class Renderer {
     const W = c.mesh.water;
     gl.uniform2f(pr.u.uWater, W ? W.ripple : 0, W ? W.refl : 0);
     gl.bindVertexArray(c.mesh.vao);
+    if (c.pass === 'mask') {            // 물웅덩이 자리만 스텐실에 표시 (색·깊이는 안 씀)
+      gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+      gl.colorMask(false, false, false, false); gl.depthMask(false);
+      gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0);
+      gl.colorMask(true, true, true, true); gl.depthMask(true); gl.disable(gl.STENCIL_TEST);
+      return;
+    }
+    if (c.pass === 'reflect') {         // 뒤집힌 캐릭터를 웅덩이 자리에만, 어둡고 반투명하게 (바닥 아래라 깊이 비교는 하지 않음)
+      gl.uniform4fv(pr.u.uTint, REFL_TINT); gl.uniform1f(pr.u.uAlpha, REFL_ALPHA); gl.uniform1f(pr.u.uRim, 0); gl.uniform1f(pr.u.uMirror, 1);
+      gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+      gl.enable(gl.BLEND); gl.depthMask(false); gl.depthFunc(gl.ALWAYS);
+      gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0);
+      gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.uniform1f(pr.u.uMirror, 0);
+      return;
+    }
     if (c.alpha < 1) { gl.enable(gl.BLEND); gl.depthMask(false); }   // 반투명(알파 포그 등): 뒤가 비치게, 깊이는 안 씀
     gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0);
     if (c.alpha < 1) { gl.disable(gl.BLEND); gl.depthMask(true); }

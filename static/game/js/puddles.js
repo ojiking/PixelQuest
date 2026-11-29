@@ -12,14 +12,14 @@ export function buildPuddles(r, stage, cfg) {
   const traps = stage.traps ?? [], solids = stage.solids ?? [];
   const nearTrap = (x, z) => traps.some(t => Math.abs(x - t.x) < 1.2 && Math.abs(z - t.z) < 1.2);
   const flat = (x, z) => stage.heightAt(x, z) === 0 && !nearTrap(x, z);
-  const count = Math.round(stage.L / 10 * cfg.per10m);
+  const count = cfg.fixed ? cfg.fixed.length : Math.round(stage.L / 10 * cfg.per10m);   // fixed: [[x, z, 크기]] 정해진 자리 (확인용)
   const seed = Math.floor(Math.random() * 9999);
   let cells = 0; const centers = [];
   for (let i = 0; i < count; i++) {
-    const cx = rand(3, stage.L - 3), cz = rand(LANE.zMin + 0.4, LANE.zMax - 0.4);
+    const F = cfg.fixed?.[i], cx = F ? F[0] : rand(3, stage.L - 3), cz = F ? F[1] : rand(LANE.zMin + 0.4, LANE.zMax - 0.4);
     if (!flat(cx, cz)) continue;
     const ctr = [+cx.toFixed(1), +cz.toFixed(1), 0]; centers.push(ctr);
-    const rx = rand(cfg.size[0], cfg.size[1]), rz = rx * rand(0.4, 0.75);
+    const rx = F ? F[2] : rand(cfg.size[0], cfg.size[1]), rz = rx * (F ? 0.6 : rand(0.4, 0.75));
     // 가장자리가 울퉁불퉁하게: 큰 덩어리 몇 개를 겹친 모양 + 칸마다 조금씩 흔들림
     const lobes = [[0, 0, 1]];
     for (let k = 0; k < 2 + (i % 3); k++) lobes.push([rand(-.6, .6) * rx, rand(-.5, .5) * rz, rand(.45, .8)]);

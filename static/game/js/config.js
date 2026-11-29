@@ -435,7 +435,7 @@ export const OBSTACLE = { water: 0x2a3436, waterY: -2.2 };
 
 export const BIOMES = {
   city: {
-    puddles: { per10m: 1.6, size: [.45, 1.5], tint: [.1, .105, .12], rim: [.1, .095, .09], alpha: .82, ripple: 1, refl: .7 },   // 얕은 물웅덩이: 어두운 빗물 (10m당 개수·크기 범위·색·투명도·물결·하늘 반사)
+    puddles: { per10m: 1.6, size: [.45, 1.5], tint: [.06, .065, .075], rim: [.1, .095, .09], alpha: .45, ripple: 1, refl: .12 },   // 얕은 물웅덩이: 어두운 빗물 (10m당 개수·크기 범위·색·투명도·물결·하늘 반사). 근처 캐릭터가 비쳐 보임 (고품질 화면)
     blood: { k: 1.1, floor: 1.15 },   // 어두운 바닥이라 피를 조금 더 밝게 (RENDER.blood 배율)
     // 폐허가 된 뉴욕 거리 (docs/art/target_ingame.webp): 바랜 벽돌, 먼지 낀 흙빛 하늘, 짙은 먼지 안개
     name: '폐허 뉴욕 거리', sky: [0.66, 0.56, 0.47], fog: [0.6, 0.51, 0.43], city: true, nyc: true,
@@ -447,7 +447,7 @@ export const BIOMES = {
     particles: { kind: 'dust', n: 70, size: .035, color: [.52, .47, .42], speed: .3, alpha: .45 },   // 떠다니는 먼지 (kind: dust / sand / snow)
   },
   plains: {
-    puddles: { per10m: 1.3, size: [.5, 1.7], tint: [.15, .13, .095], rim: [.14, .12, .09], alpha: .85, ripple: .8, refl: .55 },   // 흙탕물
+    puddles: { per10m: 1.3, size: [.5, 1.7], tint: [.1, .085, .06], rim: [.14, .12, .09], alpha: .5, ripple: .8, refl: .1 },   // 흙탕물
     blood: { k: 1.06, floor: 1.1 },   // 어두운 바닥이라 피를 조금 더 밝게 (RENDER.blood 배율)
     // 폐허 초원 (docs/art/ref/biome_plains.webp): 흐린 잿빛 하늘, 마른 카키 풀, 회색 콘크리트 폐허, 녹슨 철망
     name: '폐허 초원', sky: [0.62, 0.61, 0.58], fog: [0.6, 0.59, 0.55],
@@ -458,7 +458,7 @@ export const BIOMES = {
     particles: { kind: 'dust', n: 50, size: .026, color: [.56, .53, .46], speed: .3, alpha: .35 },
   },
   desert: {
-    puddles: { per10m: .35, size: [.35, 1.0], tint: [.06, .055, .06], alpha: .9, ripple: .25, refl: .8 },   // 드물게 기름 웅덩이 (번들번들)
+    puddles: { per10m: .35, size: [.35, 1.0], tint: [.04, .035, .04], alpha: .6, ripple: .25, refl: .25 },   // 드물게 기름 웅덩이 (번들번들)
     // 모래 공업지대 (docs/art/ref/biome_desert.webp): 황토빛 모래 안개, 녹슨 골함석 창고, 굴뚝·크레인
     name: '모래 공업지대', sky: [0.74, 0.62, 0.5], fog: [0.72, 0.6, 0.47],
     fogNear: 14, fogFar: 56, hfog: [0.6, 3.4],
@@ -469,7 +469,7 @@ export const BIOMES = {
     particles: { kind: 'sand', n: 110, size: .028, color: [.66, .54, .38], speed: 1.6, alpha: .45 },
   },
   snow: {
-    puddles: { per10m: 1.1, size: [.5, 1.6], tint: [.4, .44, .49], rim: [.3, .31, .32], alpha: .75, ripple: 0, refl: .85 },   // 살얼음 (물결 없음)
+    puddles: { per10m: 1.1, size: [.5, 1.6], tint: [.3, .33, .37], rim: [.3, .31, .32], alpha: .5, ripple: 0, refl: .25 },   // 살얼음 (물결 없음)
     // 얼어붙은 항구 (docs/art/ref/biome_snow.webp): 차가운 잿빛, 더러운 눈과 진창, 녹슨 컨테이너, 얼음 낀 바다
     name: '얼어붙은 항구', sky: [0.58, 0.6, 0.62], fog: [0.56, 0.58, 0.6],
     fogNear: 18, fogFar: 70, hfog: [0.4, 2.6],

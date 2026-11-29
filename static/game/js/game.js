@@ -1331,7 +1331,13 @@ export class Game {
     if (!lite) chunks(st.envGround, true);                     // 바닥 무늬 (핏자국이 묻음)
     if (!lite) {                                               // 얕은 물웅덩이 (반투명이라 바닥 무늬 다음에, 첫 그림 때 만듦: 함정·차 위치를 피하려고)
       if (st.puddles === undefined) st.puddles = buildPuddles(r, st, st.biome.puddles);
-      if (st.puddles) r.drawMesh(st.puddles.mesh, IDENT, null, 0, st.puddles.alpha, null, true);
+      if (st.puddles) {
+        if (r.canReflect) {                                    // 웅덩이 자리 표시 → 근처 캐릭터를 뒤집어 비춤 → 그 위에 어두운 수면
+          r.pass = 'mask'; r.drawMesh(st.puddles.mesh, IDENT); r.pass = null;
+          this.drawReflections(r);
+        }
+        r.drawMesh(st.puddles.mesh, IDENT, null, 0, st.puddles.alpha, null, true);
+      }
     }
     chunks(st.obstacles, true);                                // 벽·잔해·바리케이드
     chunks(st.pitEdges, false);                                // 낭떠러지 단면
@@ -1376,6 +1382,16 @@ export class Game {
       r.drawMesh(s.mesh, M);
     }
     if (st.wireCount) r.drawInstances(st.wires, st.wireCount);
+  }
+
+  // 물웅덩이에 비친 캐릭터: 웅덩이 근처(가로 3m·앞뒤 2.5m 안)에 있는 캐릭터만 위아래로 뒤집어 한 번 더 그림
+  drawReflections(r) {
+    const P = this.stage.puddles;
+    if (!P?.centers?.length) return;
+    const nearPuddle = a => P.centers.some(c => c[2] > 0 && Math.abs(a.x - c[0]) < 3 && Math.abs(a.z - c[1]) < 2.5);
+    r.pass = 'reflect'; r.mirror = true; r.rim = 0;
+    for (const a of this.actors) if (!a.remove && !a.hidden && Math.abs(a.x - this.camX) < this.viewHalf + 2 && nearPuddle(a)) a.draw(r);
+    r.pass = null; r.mirror = false;
   }
 
   // 알파 포그: 반투명 안개막 (뒤에서 앞으로), 색은 안개색 그대로
