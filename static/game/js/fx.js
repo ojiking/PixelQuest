@@ -265,7 +265,7 @@ export class Texts {
     this.list.push({ el, x, y, z, t: 0, life: cls.includes('big') ? 1.2 : 0.8 });
     if (this.list.length > 40) this.list.shift().el.remove();
   }
-  clear() { this.list.forEach(t => t.el.remove()); this.list = []; this.setHint(null); }
+  clear() { this.list.forEach(t => t.el.remove()); this.list = []; this.setHint(null); this.setFollow(null); }
   // 따라다니는 안내 라벨 하나 (L 키 대상)
   setHint(h) {
     if (!this.hintEl) { this.hintEl = document.createElement('div'); this.hintEl.id = 'lhint'; this.root.appendChild(this.hintEl); }
@@ -273,8 +273,28 @@ export class Texts {
     this.hintEl.style.display = h ? '' : 'none';
     if (h && this.hintEl.dataset.k !== h.html) { this.hintEl.innerHTML = h.html; this.hintEl.dataset.k = h.html; }
   }
+  // 물체 아래를 따라다니는 라벨 하나 (보너스 스테이지: 캐딜락 밑 하트 = 차 체력)
+  setFollow(h) {
+    if (!this.followEl) { this.followEl = document.createElement('div'); this.followEl.id = 'carhp'; this.root.appendChild(this.followEl); }
+    this.follow = h;
+    this.followEl.style.display = h ? '' : 'none';
+    if (!h) { this.followHp = null; return; }
+    if (this.followHp !== h.hp) {
+      const lost = this.followHp != null && h.hp < this.followHp;
+      this.followHp = h.hp;
+      this.followEl.innerHTML = Array.from({ length: h.max }, (_, i) => `<span class="${i < h.hp ? 'on' : 'off'}">${i < h.hp ? '♥' : '♡'}</span>`).join('');
+      if (lost) { this.followEl.classList.remove('hit'); void this.followEl.offsetWidth; this.followEl.classList.add('hit'); }   // 하나 줄어들면 흔들림
+    }
+  }
   update(dt, vp) {
     const W = this.root.clientWidth || window.innerWidth, H = this.root.clientHeight || window.innerHeight;
+    const f = this.follow;
+    if (f && this.followEl) {
+      const cx = vp[0] * f.x + vp[4] * f.y + vp[8] * f.z + vp[12];
+      const cy = vp[1] * f.x + vp[5] * f.y + vp[9] * f.z + vp[13];
+      const cw = vp[3] * f.x + vp[7] * f.y + vp[11] * f.z + vp[15];
+      this.followEl.style.transform = `translate(${(cx / cw * 0.5 + 0.5) * W}px, ${(1 - (cy / cw * 0.5 + 0.5)) * H}px) translate(-50%, 6px)`;
+    }
     for (let i = this.list.length - 1; i >= 0; i--) {
       const t = this.list[i];
       t.t += dt;

@@ -1060,7 +1060,13 @@ export class Game {
 
   // L 키 대상 표시 (대상 위에 '[L] 줍기: 쇠파이프' 같은 라벨)
   updateLHint() {
-    if (this.bonus) { this.texts.setHint(null); return; }   // 보너스 스테이지(운전 중): L 키 안내 없음
+    if (this.bonus) {   // 보너스 스테이지(운전 중): L 키 안내 없음, 대신 캐딜락 밑에 하트(차 체력)를 따라다니게
+      this.texts.setHint(null);
+      const c = this.bonus.car;
+      this.texts.setFollow(this.bonus.done ? null : { x: c.x, y: 0, z: c.z + BONUS_ROAD.car.wid / 2 + .15, hp: Math.max(0, c.hp), max: BONUS_ROAD.car.hp });
+      return;
+    }
+    this.texts.setFollow(null);
     const p = this.player;
     const act = (p.state === 'idle' || p.state === 'walk') && p.alive ? this.lAction(p) : null;
     if (!act || act.x === undefined) { this.texts.setHint(null); return; }
