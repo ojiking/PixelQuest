@@ -1,6 +1,6 @@
 // 적 — 외형(타입)마다 고유 AI. 부위가 파괴되면 행동이 바뀜 (팔 없음 → 발차기, 다리 없음 → 돌진 불가)
 import { Actor } from './actor.js';
-import { ENEMIES, ATTACKS, LANE, WEAPONS, LIMB_WEAPONS, HEAD_PICKUP } from './config.js';
+import { ENEMIES, ATTACKS, LANE, WEAPONS, LIMB_WEAPONS, HEAD_PICKUP, LIFT } from './config.js';
 import { clamp, rand } from './math.js';
 import { weaponOk } from './game.js';
 
@@ -115,14 +115,26 @@ export class Enemy extends Actor {
 
   update(dt) {
     const g = this.game;
-    // 멱살 잡힘: 잡은 쪽 앞에 붙어서 꼼짝 못함
+    // 번쩍 들림: 잡은 쪽 머리 위에 가로로 누운 채 버둥거림 (들어 올리는 동안은 앞에서 위로 올라감)
+    if (!this.grabbedBy) this.heldU = 0;
     if (this.grabbedBy) {
       const p = this.grabbedBy;
       if (p.grabbing !== this || p.state === 'ko' || p.state === 'down' || p.state === 'hurt') { this.grabbedBy = null; if (p.grabbing === this) p.grabbing = null; this.setState('idle'); }
       else {
-        this.x = p.x + p.facing * 0.55 * Math.max(1, this.scale * 0.9); this.z = p.z; this.y = p.y; this.vx = this.vz = this.vy = 0;
-        this.facing = -p.facing; if (this.state !== 'hurt') this.setState('hurt'); this.hitstun = 99;
-        this.pose(dt); return;
+        const u = Math.min(1, (p.grabT ?? 1) / LIFT.lift), e = u * u * (3 - 2 * u), half = this.model.height * this.scale * .5;
+        this.facing = -p.facing;
+        this.x = p.x + p.facing * (0.5 * (1 - e) - half * e + 0.1 * e); this.z = p.z + .05;
+        this.y = p.y + e * (p.model.height * p.scale + 0.12); this.vx = this.vz = this.vy = 0; this.grounded = false;
+        if (this.state !== 'hurt') this.setState('hurt'); this.hitstun = 99;
+        this.pose(dt);
+        this.fall = e * Math.PI / 2; this.heldU = e;                   // 등을 받쳐 든 채 가로로 눕힘: 배·얼굴은 하늘, 머리는 앞쪽
+        const t = g.time * 14, P = this.parts;                         // 버둥버둥
+        // 버둥: 몸통은 곧게, 다리는 번갈아 하늘로 차고 팔은 허우적
+        P.torso.rz = 0; P.head.rz = -.15 + Math.sin(t * .7) * .15;
+        P.legF.rz = .15 + Math.max(0, Math.sin(t)) * .7; P.legB.rz = .15 + Math.max(0, -Math.sin(t)) * .7;
+        P.shinF.rz = -Math.max(0, Math.sin(t)) * .9; P.shinB.rz = -Math.max(0, -Math.sin(t)) * .9;
+        P.armF.rz = 1.3 + Math.sin(t * 1.3) * .8; P.armB.rz = 1.3 - Math.sin(t * 1.3) * .8;
+        return;
       }
     }
     this.physics(dt);

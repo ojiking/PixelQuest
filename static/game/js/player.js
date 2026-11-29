@@ -1,6 +1,6 @@
 import { Actor } from './actor.js';
 import { heroModelKey } from './models.js';
-import { PLAYER, WEAPONS, LIMB_WEAPONS, BERSERK, FOOTPRINT } from './config.js';
+import { PLAYER, WEAPONS, LIMB_WEAPONS, BERSERK, FOOTPRINT, LIFT } from './config.js';
 
 const FIST_COMBO = ['jab', 'cross', 'kick'];
 const FIST_COMBO4 = ['jab', 'cross', 'elbow', 'kick'];
@@ -155,14 +155,17 @@ export class Player extends Actor {
       case 'grab': {
         const e = this.grabbing;
         if (!e || e.dead || e.grabbedBy !== this) { g.releaseGrab(this); break; }
-        this.vx = this.vz = 0;
+        // 머리 위로 든 채 천천히 걸을 수 있음 (방향을 바꾸면 그쪽으로 던짐)
         this.grabT += dt;
+        const lifted = this.grabT >= LIFT.lift;
+        this.vx = lifted ? mx * this.spd * LIFT.speed : 0; this.vz = lifted ? mz * this.zspd * LIFT.speed : 0;
+        if (lifted && mx) this.facing = mx > 0 ? 1 : -1;
+        if (this.vx || this.vz) this.walkPhase += dt * 9;
         if (this.grabT > e.grabEscape) { g.releaseGrab(this, true); break; }
-        if (inp.pressed('KeyL')) {
-          // 반대 방향을 누르고 던지면 뒤로 던지기
-          if (mx && Math.sign(mx) !== this.facing) { this.facing = -this.facing; e.facing = -this.facing; }
-          this.startAttack('grabThrow');
-        } else if (this.buffer > 0) { this.buffer = 0; this.startAttack('grabKnee'); }
+        if (!lifted) break;
+        if (inp.pressed('KeyK') && this.grounded) { this.vy = PLAYER.jump * LIFT.jump; this.grounded = false; g.sfx?.('jump'); }   // 든 채로 점프 → 공중에서 J = 점프 내동댕이
+        if (inp.pressed('KeyL')) this.startAttack('grabThrow');                                  // L: 앞으로 던지기
+        else if (this.buffer > 0) { this.buffer = 0; this.startAttack('grabSlam'); }           // J: 바닥에 내동댕이
         break;
       }
       case 'idle':

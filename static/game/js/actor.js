@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT } from './config.js';
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { tryHits } from './combat.js';
@@ -178,7 +178,7 @@ export class Actor {
       return;
     }
     if (d.grab) {
-      if (!a.spawned) { a.spawned = true; if (d.grab === 'knee') g.grabKnee(this); else g.grabThrow(this); }
+      if (!a.spawned) { a.spawned = true; if (d.grab === 'slam') g.grabSlam(this); else g.grabThrow(this); }
       return;
     }
     if (d.projectile === 'barrel') {
@@ -392,7 +392,11 @@ export class Actor {
         this.gunHold(T, t);
         break;
       }
-      case 'grab': T.armF = T.armB = 1.35; T.handF = T.handB = .45; T.torso = -.12; T.legF = .3; T.legB = -.25; T.shinB = -.2; break;
+      case 'grab': {   // 적을 머리 위로 번쩍 들고 있음 (들어 올리는 동안 팔이 올라감, 걸으면 다리가 움직임)
+        const u = Math.min(1, (this.grabT ?? 1) / LIFT.lift), w = this.vx || this.vz ? Math.sin(this.walkPhase) : 0;
+        T.armF = T.armB = 1.0 + u * 1.9; T.handF = T.handB = .2; T.torso = u < 1 ? .25 * (1 - u) : -.05; T.head = -.15;
+        T.legF = .25 + w * .45; T.legB = -.25 - w * .45; T.shinF = -.25 - Math.max(0, -w) * .6; T.shinB = -.25 - Math.max(0, w) * .6; break;
+      }
       case 'jump': T.legF = .9; T.shinF = -1.2; T.legB = -.3; T.shinB = -.9; T.armF = 2.3; T.armB = -.5; break;
       case 'hurt': T.torso = .3; T.head = .3; T.armF = -.6; T.armB = -.4; T.handF = .6; T.handB = .6; T.shinF = -.3; rate = 30; break;
       case 'headless': {   // 머리 없는 몸: 팔을 허우적대며 비틀비틀 걷고 상체는 앞으로 기울어 흔들림
@@ -688,7 +692,8 @@ export class Actor {
   rootMatrix(m) {
     mat4.identity(m);
     mat4.translate(m, this.x, this.y, this.z);
-    mat4.rotateY(m, -0.42 * this.facing + this.spin);
+    if (this.heldU) mat4.rotateX(m, 0.55 * this.heldU);   // 번쩍 들린 몸: 하늘 본 배·얼굴이 카메라 쪽으로 살짝 보이게 기울임
+    mat4.rotateY(m, -0.42 * this.facing * (1 - (this.heldU || 0)) + this.spin);   // 번쩍 들린 동안은 화면과 나란히 수평으로 (배가 하늘을 봄)
     mat4.scale(m, this.facing, 1, 1);
     if (this.hopLift || this.lean) { mat4.translate(m, 0, this.hopLift * this.scale, 0); mat4.rotateX(m, this.lean); }
     if (this.twist) mat4.rotateY(m, this.twist);

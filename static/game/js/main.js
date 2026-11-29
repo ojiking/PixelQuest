@@ -274,10 +274,10 @@ function startRun() {
 
 // 화면 아래 조작법 안내
 const HELP_DESKTOP = `<b>이동</b> WASD · <b>공격</b> J · <b>점프</b> K · <b>대쉬</b> Shift · <b>줍기·잡기/던지기</b> L · <b>전술</b> T · <b>도움말 끄기</b> H`;
-const HELP_MOBILE = `적에게 붙어 <b>줍기</b> = 잡기 → <b>공격</b> 무릎 / <b>줍기</b> 던지기`;
+const HELP_MOBILE = `적에게 붙어 <b>줍기</b> = 번쩍 들기 → <b>공격</b> 내동댕이 / <b>줍기</b> 던지기`;
 // 한 번에 하나씩 돌아가며 보여주는 팁
 const HELP_TIPS = IS_MOBILE ? [] : [
-  '적에게 붙어 L = 멱살 잡기 → J 무릎(3번째는 니킥) / L 던지기 (반대 방향+L = 뒤로)', '청록색으로 번쩍이며 ! 가 뜨면 강한 공격 예고', '대쉬 중 J = 숄더 태클', '무기·팔다리·머리는 L로 줍고 J로 휘두르기', '드럼통·오토바이는 L로 들어 던지기',
+  '적에게 붙어 L = 머리 위로 번쩍 들기 → J 바닥에 내동댕이 / L 앞으로 던지기 (든 채로 걸을 수 있음, 오래 들면 뿌리침)', '청록색으로 번쩍이며 ! 가 뜨면 강한 공격 예고', '대쉬 중 J = 숄더 태클', '무기·팔다리·머리는 L로 줍고 J로 휘두르기', '드럼통·오토바이는 L로 들어 던지기',
   '날아차기·내려찍기·더블 점프는 정비소에서 해금', '주차된 차는 때리면 폭발한다',
 ];
 let helpT = 0;
@@ -500,7 +500,7 @@ function updateHud(dt) {
     const rb = $('rage-bar'); rb.classList.toggle('on', !!p.berserk); rb.classList.toggle('full', !!p.berserk); rb.classList.toggle('cd', p.rageCd > 0);
     $('rage-vig').style.opacity = p.berserk ? String(BERSERK.vignette * (0.8 + 0.2 * Math.sin(performance.now() / 160))) : '0';
   }
-  setText('weapon', p.carry?.kind === 'barrel' ? '폭탄 드럼통 (J/L 던지기)' : p.carry?.kind === 'moto' ? '오토바이 (J/L 던지기 — 폭발!)' : p.carry ? (p.carry.limb ? `${CARRY_NAME[p.carry.part] ?? '조각'} (${p.carry.dur}) J 휘두르기 · L 던지기` : `${CARRY_NAME[p.carry.part] ?? '조각'} 들고 있음 (J/L 던지기)`) : p.weapon ? `${WEAPONS[p.weapon.type].name} (${WEAPONS[p.weapon.type].ammo ? '탄 ' : WEAPONS[p.weapon.type].fuel ? '연료 ' : ''}${p.weapon.dur})` : '맨손');
+  setText('weapon', p.grabbing ? '적을 번쩍 듦 (J 내동댕이 · L 던지기)' : p.carry?.kind === 'barrel' ? '폭탄 드럼통 (J/L 던지기)' : p.carry?.kind === 'moto' ? '오토바이 (J/L 던지기 — 폭발!)' : p.carry ? (p.carry.limb ? `${CARRY_NAME[p.carry.part] ?? '조각'} (${p.carry.dur}) J 휘두르기 · L 던지기` : `${CARRY_NAME[p.carry.part] ?? '조각'} 들고 있음 (J/L 던지기)`) : p.weapon ? `${WEAPONS[p.weapon.type].name} (${WEAPONS[p.weapon.type].ammo ? '탄 ' : WEAPONS[p.weapon.type].fuel ? '연료 ' : ''}${p.weapon.dur})` : '맨손');
   setText('bot-lv', `${botLevel(meta)} ${BOT.classes[game.stats.bot.cls].name}`);
   setText('tactic', b.state === 'ko' ? `수리 중 ${Math.ceil(b.koT)}s` : game.rescuePending ? '구조 중!' : b.tacticDef.name);
   setText('scrap-n', String(Math.floor(game.run.scrap)));

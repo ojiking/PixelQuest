@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, HEAD_KILL, BOSS_DEATH, HITSTOP, HEADLESS } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HEADLESS } from './config.js';
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
 import { Gibs, bleed } from './gibs.js';
@@ -968,7 +968,7 @@ export class Game {
     }
     if (p.weapon) return { type: 'throwWeapon' };
     const e = this.grabbable(p);
-    if (e) return { type: 'grab', obj: e, x: e.x, y: e.y + 2.2 * e.scale, z: e.z, verb: '잡기', label: e.blockedGrab ? '방패에 막힘' : '' };
+    if (e) return { type: 'grab', obj: e, x: e.x, y: e.y + 2.2 * e.scale, z: e.z, verb: '번쩍 들기', label: e.blockedGrab ? '방패에 막힘' : '' };
     const gib = this.gibs.nearest(p.x, p.z);
     if (gib) return { type: 'gib', obj: gib, x: gib.pos[0], y: gib.pos[1] + 0.6, z: gib.pos[2], verb: '줍기', label: PART_NAME[gib.part] ?? '조각' };
     return null;
@@ -1034,7 +1034,7 @@ export class Game {
     this.texts.setHint({ x: act.x, y: act.y, z: act.z, html: `<b>[${key}]</b> ${act.verb}${act.label ? ': ' + act.label : ''}` });
   }
 
-  // ------------------------------------------------ 잡기 (더블드래곤식 멱살 잡기 → 무릎 / 던지기)
+  // ------------------------------------------------ 잡기 (크루드버스터식: 적을 머리 위로 번쩍 들어 → 던지기 / 내동댕이)
   grabbable(p) {
     let best = null, bd = 1e9;
     for (const e of this.enemies) {
@@ -1058,8 +1058,7 @@ export class Game {
     e.setState('hurt'); e.hitstun = 99;
     p.setState('grab');
     // 덩치(슈퍼아머)는 금방 뿌리침
-    e.grabEscape = e.def.poise ? 0.95 : 2.1;
-
+    e.grabEscape = e.def.poise ? LIFT.hold[1] : LIFT.hold[0];
     this.sfx?.('thud');
   }
 
@@ -1069,6 +1068,7 @@ export class Game {
     if (!e) return;
     e.grabbedBy = null;
     if (escaped && !e.dead) {
+      e.x = p.x + p.facing * 0.6; e.vy = 2; e.fall = 0;                 // 머리 위에서 뿌리치고 앞으로 뛰어내림
       e.setState('idle'); e.cool = Math.min(e.cool, 0.3);
       p.vx = -p.facing * 4; p.setState('hurt'); p.hitstun = 0.25;
       this.texts.add(e.x, e.y + 2.2 * e.scale, e.z, '뿌리침!', 'hurt');
@@ -1076,35 +1076,45 @@ export class Game {
     }
   }
 
-  // 잡은 상태에서 J: 무릎 차기 (세 번째는 강하게 날려버림)
-  grabKnee(p) {
+  // 든 상태에서 J: 바닥에 내동댕이 — 바로 앞 바닥에 처박아 큰 피해 + 주변 적도 충격파로 넘어짐. 죽으면 그 자리에서 짓이겨지며 터짐
+  grabSlam(p) {
     const e = p.grabbing;
     if (!e) return;
-    p.knees++;
-    const fin = p.knees >= 3;
-    if (fin) this.releaseGrab(p);
+    const S = LIFT.slam, dir = p.facing, air = !p.grounded && p.y > 0.35 + (p.floor ?? 0);   // 공중에서 = 점프 내동댕이 (더 세게)
+    const R = S.radius * (air ? LIFT.air.radius : 1);
+    this.releaseGrab(p);
+    if (air) p.vy = Math.min(p.vy, -6);                                        // 같이 쿵 내려앉음
+    e.x = p.x + dir * 0.85; e.z = p.z; e.y = 0.25 + (e.floor ?? 0); e.fall = Math.PI / 2; e.facing = -dir;
+    const dmg = S.dmg * p.power * (this.stats.player.fx?.has('knee') ? 1.4 : 1) * (air ? LIFT.air.dmg : 1);
     applyHit(this, e, {
-      attacker: p, grab: true, dmg: (fin ? 15 : 8) * p.power * (this.stats.player.fx?.has('knee') ? 1.4 : 1), knock: fin ? 7 : 0, dir: p.facing, zone: fin ? 'head' : 'mid',
-      knockdown: fin, launch: fin ? 6 : undefined, sever: fin ? 1.0 : 0.4, hitstop: fin ? .1 : .06, shake: fin ? .15 : .06, hitstun: 99,
+      attacker: p, grab: true, dmg, knock: 2.5, dir, zone: 'all', knockdown: true, launch: S.bounce,
+      sever: air ? 1.6 : 1.1, mode: 'crush', strong: true, hitstop: air ? .16 : .12, shake: air ? .5 : .35,
     });
-    if (!fin && !e.dead && e.grabbedBy === p) { e.setState('hurt'); e.hitstun = 99; }
+    // 충격파: 처박힌 자리 주변의 다른 적도 넘어짐
+    for (const o of this.enemies) {
+      if (o === e || o.dead || o.y > 0.5 + (o.floor ?? 0)) continue;
+      const d = Math.hypot(o.x - e.x, (o.z - e.z) * 1.3);
+      if (d < R) applyHit(this, o, { attacker: p, dmg: S.splash * p.power, knock: 4, dir: Math.sign(o.x - e.x) || dir, zone: 'low', knockdown: true, launch: 3.5, sever: 0.3, hitstop: .04, shake: .1 });
+    }
+    this.debris.puff(e.x, 0.15, e.z, [0x8a7a62, 0x6a5e4c, 0xa89880], 18, 3.2, .16, .5, 0.4);   // 바닥 먼지
+    this.bleed(e.x, 0.5, e.z, dir, 18);
     this.addCombo();
-    if (fin) { this.stat('knee'); this.goreBonus(e, 'knee'); }
+    if (e.dead) { this.stat('knee'); this.goreBonus(e, 'knee'); }
+    this.sfx?.('heavy');
   }
 
-  // 잡은 상태에서 L: 던지기 → 날아가는 몸이 되어 다른 적과 충돌
+  // 든 상태에서 L: 앞으로 던지기 → 날아가는 몸이 되어 다른 적과 부딪힘 (볼링)
   grabThrow(p) {
     const e = p.grabbing;
     if (!e) return;
+    const T = LIFT.throw, dir = p.facing;
     this.releaseGrab(p);
-    const dir = p.facing;
-    e.x = p.x + dir * 0.5; e.facing = -dir;
+    e.x = p.x + dir * 0.6; e.y = p.y + p.model.height * p.scale * T.y; e.facing = -dir;
     applyHit(this, e, {
-      attacker: p, grab: true, dmg: 12 * p.power * this.stats.player.throwMul, knock: 11.5, dir, zone: 'all',
-      knockdown: true, launch: 5, sever: 0.5, hitstop: .08, shake: .2,
+      attacker: p, grab: true, dmg: T.dmg * p.power * this.stats.player.throwMul, knock: T.knock, dir, zone: 'all',
+      knockdown: true, launch: T.up, sever: 0.5, hitstop: .08, shake: .2,
     });
     this.addCombo();
-
     this.sfx?.('heavy');
   }
 

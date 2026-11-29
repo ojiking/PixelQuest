@@ -99,9 +99,9 @@ export const ATTACKS = {
   // 4연타 콤보의 팔꿈치
   elbow:    { startup: .06, active: .09, recovery: .13, range: [.1, 1.35], depth: .68, dmg: 9, knock: 1.8, zone: 'high', hitstop: .065, anim: 'elbow', lunge: 2.8 },
   pThrowBarrel: { startup: .14, active: .05, recovery: .22, anim: 'throw', projectile: 'barrel' },
-  // 잡기: 무릎 차기 / 던지기 (판정은 잡은 적에게만)
-  grabKnee:  { startup: .09, active: .05, recovery: .2, anim: 'knee', grab: 'knee' },
-  grabThrow: { startup: .16, active: .05, recovery: .34, anim: 'gthrow', grab: 'throw' },
+  // 잡기 (크루드버스터식 번쩍 들기): 머리 위로 든 적을 J = 바닥에 내동댕이 / L = 앞으로 던지기 (판정은 든 적에게만)
+  grabSlam:  { startup: .13, active: .05, recovery: .3, anim: 'slam', grab: 'slam' },
+  grabThrow: { startup: .12, active: .05, recovery: .3, anim: 'throw', grab: 'throw' },
   pThrowGib: { startup: .10, active: .05, recovery: .20, anim: 'throw', projectile: 'gib' },
   smash:   { startup: .18, active: .10, recovery: .34, range: [.1, 1.0], depth: .65, dmg: 1.5, knock: 6,   zone: 'high', hitstop: .12, anim: 'swing', weapon: true, knockdown: true, finisher: true },
   // 동료
@@ -173,7 +173,7 @@ export const TROPHIES = [
   { id: 'rookie',   kind: 'title', name: '신참 해결사',     model: 'medal',     cond: '첫 출동을 마침',                     test: s => s.runs >= 1 },
   { id: 'butcher',  kind: 'title', name: '정육점 주인',     model: 'w_machete', cond: '누적 부위 절단 150회',               test: s => (s.severs || 0) >= 150, fx: 'gore2', fxDesc: '피가 두 배로 튄다 (괴상)' },
   { id: 'homerun',  kind: 'item',  name: '황금 골프공',     model: 'goldball',  cond: '골프 헤드샷 5회',                    test: s => (s.golf || 0) >= 5, fx: 'golfLuck', fxDesc: '골프채가 세 배 자주 나온다' },
-  { id: 'kneeking', kind: 'title', name: '니킥 장인',       model: 'medal',     cond: '세 번째 무릎(니킥) 30회',            test: s => (s.knee || 0) >= 30, fx: 'knee', fxDesc: '무릎 차기 피해 +40%' },
+  { id: 'kneeking', kind: 'title', name: '내동댕이 장인',   model: 'medal',     cond: '번쩍 든 적을 바닥에 내동댕이 30회',  test: s => (s.knee || 0) >= 30, fx: 'knee', fxDesc: '내동댕이 피해 +40%' },
   { id: 'pyro',     kind: 'item',  name: '그을린 라이터',   model: 'lighter',   cond: '폭발로 적 30명 처치',                test: s => (s.blast || 0) >= 30, fx: 'pyro', fxDesc: '모든 폭발 범위 +25% (내 쪽도 위험)' },
   { id: 'biker',    kind: 'item',  name: '훔친 오토바이 열쇠', model: 'key',    cond: '오토바이 5대 던지기',                test: s => (s.moto || 0) >= 5, fx: 'bikers', fxDesc: '폭주족이 두 배로 몰려온다 (괴상)' },
   { id: 'manhole',  kind: 'item',  name: '맨홀 뚜껑',       model: 'manhole',   cond: '맨홀 뚜껑 3번 획득',                 test: s => (s.manhole || 0) >= 3, fx: 'startLid', fxDesc: '맨홀 뚜껑을 들고 시작' },
@@ -194,7 +194,7 @@ export const GORE_BONUS = {
   head:   { label: '머리 절단', v: 3 }, arm: { label: '팔 절단', v: 1 }, hand: { label: '손목 절단', v: 1 }, leg: { label: '다리 절단', v: 1 }, shin: { label: '정강이 절단', v: 1 },
   crushHead: { label: '머리 분쇄', v: 3 }, crush: { label: '분쇄', v: 1 },
   homerun: { label: '홈런', v: 4 }, golf: { label: '헤드샷', v: 3 }, shatter: { label: '산산조각', v: 4 }, bisect: { label: '두 동강', v: 4 },
-  blast: { label: '폭사', v: 2 }, knee: { label: '니킥', v: 1 },
+  blast: { label: '폭사', v: 2 }, knee: { label: '내동댕이', v: 1 },
 };
 export const ZONE_HEAL = 0;
 // 초반(첫 스테이지)에 동시에 나올 수 있는 돌격 헬멧 수
@@ -411,6 +411,13 @@ export const GIB_THROW = { dmg: 4, knock: 1.6, speed: 10, hitstun: .18 };
 // 길가 주차 차량: 캐릭터 옆에서 차가 작아 보이지 않게 실제 차보다 조금 크게 (길이 약 4.75m, 지붕 약 1.49m)
 // len/dep = 충돌 칸(1m 단위), h = 올라설 수 있는 지붕 높이(m, 한 번 점프 최고 약 1.58m 이하로), scale = 모델 확대 (x 길이 / y 높이 / z 폭)
 export const PARKED_CAR = { len: 5, dep: 2, h: 1.45, scale: [1.2, 1.1, 1.05] };
+
+// 적 번쩍 들기: lift = 들어 올리는 시간(초), speed = 들고 걷는 속도 배율, hold = 버티는 시간(초, 지나면 적이 뿌리치고 빠져나감: 보통 / 덩치)
+// throw = 앞으로 던지기 (피해·속도·높이, 날아가는 몸이 다른 적과 부딪힘), slam = 내동댕이 (피해, 주변 충격파 반경·피해, 튕겨 오르는 높이)
+// jump = 든 채로 점프하는 높이 배율, air = 점프 내동댕이 (피해·충격파 반경 배율)
+export const LIFT = { lift: .22, speed: .72, hold: [3.0, 1.3], jump: .85, air: { dmg: 1.5, radius: 1.4 },
+  throw: { dmg: 14, knock: 12.5, up: 2.2, y: .75 },   // y = 던지는 높이(주인공 키 비율): 낮고 빠르게 날아가야 다른 적에게 맞음
+  slam: { dmg: 22, radius: 1.5, splash: 9, bounce: 3.2 } };
 
 export const TRAPS = {
   // 가시 함정: height = 솟은 가시 높이(m, 사람 허리쯤), peek = 경고 때 살짝 내민 비율, riseTime = 솟구치는 시간(초)
