@@ -67,10 +67,14 @@ function setScreen(html, cls = '') {
 function showTitle() {
   mode = 'title';
   hud.classList.add('hidden');
+  // 타이틀: 폐허 뉴욕 픽셀 아트 배경 + 픽셀 로고(img/, 힉스필드 시안 C) + 80년대 브라운관 효과(주사선·RGB 격자·비네팅·깜빡임)
   setScreen(`
-    <div class="panel title">
-      <div class="logo"><small>트리플 골든</small><span>드래곤</span></div>
-      <div class="sub">TRIPLE GOLDEN DRAGON — 벨트스크롤 로그라이트 프로토타입</div>
+    <div class="tbg"></div>
+    <div class="title">
+      <img class="tlogo" src="img/title_logo.webp" alt="트리플 골든드래곤 TRIPLE GOLDEN DRAGON">
+      <div class="tstart"><button class="btn primary blink" data-act="start">PRESS START (Enter)</button></div>
+      <div class="row"><button class="btn ghost small" data-act="lab">🔧 무기방 (개발자 전용)</button></div>
+      <details class="tcontrols"><summary>조작법</summary>
       ${IS_MOBILE ? `<div class="controls">
         <div><b>왼쪽 아래 드래그</b> 이동 (위아래 = 라인 이동)</div>
         <div><b>공격</b> 연타 콤보 · 전기톱은 누르고 있기 · 날아차기·내려찍기는 정비소에서 해금</div>
@@ -87,9 +91,10 @@ function showTitle() {
         <div><b>T</b> 펄리수 전술 · <b>M</b> 효과음 · <b>Esc</b> 일시정지</div>
         <div class="dim"><b>P</b> 픽셀 크기 · <b>B</b> (테스트) 적 소환</div>
       </div>`}
-      <button class="btn primary" data-act="start">시작 (Enter)</button>
-      <div class="row"><button class="btn ghost small" data-act="lab">🔧 무기방 (개발자 전용)</button></div>
-    </div>`);
+      </details>
+      <div class="tcopy">INSERT COIN · 벨트스크롤 로그라이트 프로토타입</div>
+    </div>
+    <div class="crt"></div>`, 'titlescr');
 }
 
 // ------------------------------------------------------------ 아지트 (정비소)
