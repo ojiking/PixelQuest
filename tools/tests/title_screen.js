@@ -1,12 +1,12 @@
 // 타이틀 화면 확인 — GitHub Pages와 같은 주소 구조(/PixelQuest/static/game/)로 열어서 그림 경로 실수(404)를 잡음
-// PC(1280×720)와 휴대폰 가로(iPhone 13)에서 스크린샷(out/title_pc.png, out/title_phone.png) + 깨진 요청·시작 버튼 확인
+// PC(1280×720)·세로가 긴 창(1200×860)·휴대폰 가로(iPhone 13)에서 스크린샷(out/title_pc.png, out/title_phone.png) + 깨진 요청·시작 버튼 확인
 const { chromium, devices } = require('playwright'); const fs = require('fs'), path = require('path');
 const REPO = path.resolve(__dirname, '../..'), SP = path.join(__dirname, 'out');
 fs.mkdirSync(SP, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png' };
 (async () => {
   const browser = await chromium.launch(); const fails = [];
-  for (const [name, opt] of [['pc', { viewport: { width: 1280, height: 720 } }], ['phone', { ...devices['iPhone 13 landscape'] }]]) {
+  for (const [name, opt] of [['pc', { viewport: { width: 1280, height: 720 } }], ['tall', { viewport: { width: 1200, height: 860 } }], ['phone', { ...devices['iPhone 13 landscape'] }]]) {
     const page = await browser.newPage(opt); const bad = [];
     page.on('pageerror', e => bad.push(e.message));
     await page.route('http://game.test/**', route => {

@@ -380,3 +380,7 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
   .titlescr .thero { top: 28vh; bottom: -28vh; }
   .titlescr .tlogo { width: min(60vw, 80vh); margin-left: calc(min(60vw, 80vh) / -2); }
 }
+/* 주인공·여동생을 더 위로 (로고 글자를 조금 가려도 됨 — 사용자 요청) */
+.titlescr .thero { top: 4vh; bottom: -4vh; }
+@media (min-aspect-ratio: 19/10) { .titlescr .thero { top: 16vh; bottom: -16vh; } }
+@media (max-aspect-ratio: 3/2) { .titlescr .thero { top: 4vh; bottom: -4vh; } }
