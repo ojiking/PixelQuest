@@ -13,6 +13,7 @@ import { Actor, PART_ORDER } from './actor.js';
 const HIDEOUT_LIGHT = { sky: [.17, .16, .17], ground: [.11, .09, .08], sun: [.13, .11, .1] };
 const LAMP_X = [-5.0, 1.0, 5.2], LAMP_Y = 3.5, LAMP_Z = -1.0;
 const LAMP_LIGHT = { r: 4.6, k: 3.4, c: [1, .72, .42] };   // 전등 불빛 (반경 m, 세기, 색): 좁고 강하게
+const MID_LAMP = { z: 0.3, k: 2.0, r: 4.0 };                // 가운데 전등만: 빛 중심을 앞으로, 세기 낮춤 (현상수배 게시판이 덜 밝게)
 const EXTRA_LIGHTS = [
   { x: 4.95, y: 1.75, z: -2.45, r: 2.6, k: 2.4, c: [1, .7, .4] },     // 작업대 등 (펄리수 쪽)
   { x: 1.3, y: 2.6, z: 1.8, r: 3.6, k: 3.0, c: [1, .84, .64] },        // 주인공 조명: 앞 위쪽에서 골든 드래곤이 잘 보일 만큼만 비춤 (너무 세면 하얗게 날아감)
@@ -53,7 +54,8 @@ export class Hideout {
     this.look = [0, 2.35, -1.2];
     this.parts = [];                 // 땀방울·불꽃 파티클 [x,y,z,vx,vy,vz,life,r,g,b,size]
     this.pbuf = new Float32Array(400 * 7);
-    this.lights = [...LAMP_X.map(x => ({ x, y: LAMP_Y - 0.3, z: LAMP_Z, ...LAMP_LIGHT })), ...EXTRA_LIGHTS, SUN];
+    // 가운데 전등은 뒤 게시판에 너무 붙어 있어 빛을 앞(운동 공간) 쪽으로 옮기고 조금 약하게 (게시판이 눈부시지 않게)
+    this.lights = [...LAMP_X.map((x, i) => ({ x, y: LAMP_Y - 0.3, z: LAMP_Z, ...LAMP_LIGHT, ...(i === 1 ? MID_LAMP : {}) })), ...EXTRA_LIGHTS, SUN];
     this.motes = Array.from({ length: 90 }, (_, i) => ({ l: i % 3, a: Math.random() * 6.3, r: Math.random(), y: Math.random() * 3.2, v: .03 + Math.random() * .06 }));   // 불빛 속 먼지
     this.mbuf = new Float32Array(90 * 7);
     const t0 = performance.now();
