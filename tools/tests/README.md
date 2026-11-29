@@ -41,3 +41,4 @@ node full_run.js
 | `play.js` + `bot.js` | **자동 플레이어**: 실제 키 입력만으로 여러 판 플레이하고 피해 원인·사망·막힘·프레임을 기록 (`RUNS=3 MAXMIN=25 node play.js`) |
 
 > 테스트 대부분은 디버그용 `window.__game` 으로 상황을 만든 뒤 결과를 확인합니다.
+| `title_screen.js` | 타이틀 화면을 GitHub Pages와 같은 주소 구조로 열어 그림 경로 404·시작 버튼 확인 + PC/휴대폰 스크린샷 |

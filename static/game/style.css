@@ -373,3 +373,10 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
   .titlescr .thero { top: 20vh; bottom: -20vh; }
   .titlescr .tlogo { width: min(64vw, 84vh); margin-left: calc(min(64vw, 84vh) / -2); }
 }
+/* 영어 로고(세 줄 + 작은 한글 띠): 한글 띠가 주인공 머리에 가리지 않게 인물을 더 내리고 로고를 살짝 줄임 */
+.titlescr .thero { top: 15vh; bottom: -15vh; }
+.titlescr .tlogo { width: min(60vw, 84vh, 940px); margin-left: calc(min(60vw, 84vh, 940px) / -2); }
+@media (min-aspect-ratio: 19/10) {
+  .titlescr .thero { top: 28vh; bottom: -28vh; }
+  .titlescr .tlogo { width: min(60vw, 80vh); margin-left: calc(min(60vw, 80vh) / -2); }
+}
