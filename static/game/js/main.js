@@ -73,7 +73,7 @@ function showTitle() {
         <div><b>공격</b> 연타 콤보 · 전기톱은 누르고 있기 · 날아차기·내려찍기는 정비소에서 해금</div>
         <div><b>대쉬</b> 대쉬 중 공격 = 숄더 태클 (적이 날아가 다른 적과 충돌) · 대쉬 중 점프 = 멀리뛰기</div>
         <div><b>점프</b> 낭떠러지와 벽을 넘기 · <b>줍기/던지기</b> 팔·다리·머리는 들고 공격으로 휘두르기 · 폭탄 드럼통도 던질 수 있음</div>
-        <div><b>전술</b> 볼트 전술 변경 · <b>❚❚</b> 일시정지</div>
+        <div><b>전술</b> 펄리수 전술 변경 · <b>❚❚</b> 일시정지</div>
         <div class="dim">가로 화면으로 플레이하세요</div>
       </div>` : `<div class="controls">
         <div><b>WASD / 방향키</b> 이동 (위아래 = 라인 이동)</div>
@@ -81,7 +81,7 @@ function showTitle() {
         <div><b>K</b> 점프 · 날아차기·내려찍기·더블 점프는 정비소에서 해금</div>
         <div><b>Shift</b> 또는 좌우 두 번: 대쉬 · 대쉬 중 <b>J</b> 숄더 태클 · 대쉬 중 <b>K</b> 멀리뛰기</div>
         <div><b>L</b> 줍기/던지기 · 팔·다리·머리를 들면 <b>J</b>로 휘두르기 · 폭탄 드럼통도 들어서 던지기</div>
-        <div><b>T</b> 볼트 전술 · <b>M</b> 효과음 · <b>Esc</b> 일시정지</div>
+        <div><b>T</b> 펄리수 전술 · <b>M</b> 효과음 · <b>Esc</b> 일시정지</div>
         <div class="dim"><b>P</b> 픽셀 크기 · <b>B</b> (테스트) 적 소환</div>
       </div>`}
       <button class="btn primary" data-act="start">시작 (Enter)</button>
@@ -119,7 +119,7 @@ function panelHtml(kind, msg) {
   if (kind === 'bot') {
     const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
     const pick = `<div class="clspick">${Object.entries(BOT.classes).map(([k, c]) => `<button class="cls ${k === cls ? 'on' : ''}" data-cls="${k}"><b>${c.name}</b><span>${c.desc}</span></button>`).join('')}</div>`;
-    return `<div class="panel hub"><h1>볼트 업그레이드 <small class="dim">Lv ${botLevel(meta)} · ${BOT.classes[cls].name}</small></h1>${bank}${pick}<div class="ugrid">${groupCards(['볼트'])}</div>${close}</div>`;
+    return `<div class="panel hub"><h1>펄리수 업그레이드 <small class="dim">Lv ${botLevel(meta)} · ${BOT.classes[cls].name}</small></h1>${bank}${pick}<div class="ugrid">${groupCards(['펄리수'])}</div>${close}</div>`;
   }
   if (kind === 'diff') return `<div class="panel hub"><h1>난이도 선택</h1>${bank}${heatRow()}<div class="ugrid">${groupCards(['해금 · 지역·적'])}</div>${close}</div>`;
   if (kind === 'trophy') {
@@ -150,7 +150,7 @@ function showHub(msg = '') {
     <div class="hinfo"><b>⚙ ${Math.floor(meta.scrap)}</b> <span class="dim">· 출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span>
       ${hubCont ? `<div class="hcont">CHAPTER ${ch} 클리어! 업그레이드 후 다음 챕터로</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
     <button class="hbtn" data-open="hero" data-anchor="hero">💪 주인공 단련</button>
-    <button class="hbtn" data-open="bot" data-anchor="bot">🔧 볼트 업그레이드</button>
+    <button class="hbtn" data-open="bot" data-anchor="bot">🔧 펄리수 업그레이드</button>
     <button class="hbtn" data-open="diff" data-anchor="wanted">☠ 난이도 선택${meta.heat ? ` (${meta.heat})` : ''}</button>
     <button class="hbtn" data-open="trophy" data-anchor="trophy">🏆 전리품 진열대</button>
     <button class="btn primary hgo" data-act="start">${hubCont ? `다음 스테이지로 ▶ CHAPTER ${ch + 1}` : '새 게임 시작'} (Enter)</button>
@@ -373,7 +373,7 @@ function finishRun(win) {
         <div>획득 부품 <b>⚙ ${(r.banked || 0)}</b> <span class="dim">(이번 판 전체)</span></div>
       </div>
       ${trophyLine(got)}
-      <p class="dim">죽어도 부품은 남습니다. 아지트에서 골든 드래곤과 볼트를 강화하고 처음부터 다시.</p>
+      <p class="dim">죽어도 부품은 남습니다. 아지트에서 골든 드래곤과 펄리수를 강화하고 처음부터 다시.</p>
       <button class="btn primary" data-act="hub">아지트로 (Enter)</button>
     </div>`);
 }
@@ -382,7 +382,7 @@ function togglePause() {
   if (mode === 'run') {
     mode = 'pause';
     setScreen(`<div class="panel"><h1>일시정지</h1>
-      <p class="dim">볼트 전술: <b>${game.bot.tacticDef.name}</b> — ${game.bot.tacticDef.desc}</p>
+      <p class="dim">펄리수 전술: <b>${game.bot.tacticDef.name}</b> — ${game.bot.tacticDef.desc}</p>
       <div class="controls">${IS_MOBILE ? HELP_MOBILE : HELP_DESKTOP}</div>
       <button class="btn small" data-act="mute">효과음: ${isMuted() ? '꺼짐' : '켜짐'} (M)</button>
       <div class="row"><button class="btn primary" data-act="resume">계속 (Esc)</button>
@@ -408,7 +408,7 @@ screen.addEventListener('click', e => {
   if (t.dataset.open) { openPanel(t.dataset.open); return; }
   if (t.dataset.equip) { toggleEquip(meta, t.dataset.equip); showHub(); return; }
   if (t.dataset.title) { meta.title = meta.title === t.dataset.title ? null : t.dataset.title; saveMeta(meta); showHub(); return; }
-  if (t.dataset.cls) { meta.botClass = t.dataset.cls; saveMeta(meta); showHub(`볼트를 ${BOT.classes[t.dataset.cls].name}으로 바꿨습니다.`); return; }
+  if (t.dataset.cls) { meta.botClass = t.dataset.cls; saveMeta(meta); showHub(`펄리수를 ${BOT.classes[t.dataset.cls].name}으로 바꿨습니다.`); return; }
   if (t.dataset.heat) { meta.heat = Math.max(0, Math.min(heatMax(meta), (meta.heat || 0) + +t.dataset.heat)); saveMeta(meta); showHub(); return; }
   if (t.dataset.buy) { if (buyUpgrade(meta, t.dataset.buy)) showHub('업그레이드 완료!'); return; }
   if (t.dataset.perk) { choosePerk(+t.dataset.perk); return; }

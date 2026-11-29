@@ -114,5 +114,5 @@ export function computeStats(meta) {
 
 export function botLevel(meta) {
   const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
-  return 1 + UPGRADES.filter(u => u.group === '볼트' && (!u.cls || u.cls === cls)).reduce((s, u) => s + (meta.up[u.id] || 0), 0);
+  return 1 + UPGRADES.filter(u => u.group === '펄리수' && (!u.cls || u.cls === cls)).reduce((s, u) => s + (meta.up[u.id] || 0), 0);
 }

@@ -655,7 +655,7 @@ export class Game {
     if (v.carry) this.dropCarry(v);
     if (v === this.bot) {
       v.koT = BOT.koTime;
-      this.say(v, '볼트 다운… 자가 수리 중');
+      this.say(v, '펄리수 다운… 자가 수리 중');
       if (this.rescuePending) { this.explodeHero(this.player, h.dir || 1); this.endTimer = 2.6; }
       return;
     }
