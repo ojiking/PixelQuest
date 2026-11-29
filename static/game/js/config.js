@@ -409,7 +409,10 @@ export const GIB_THROW = { dmg: 4, knock: 1.6, speed: 10, hitstun: .18 };
 
 // ---------------- 함정/오브젝트 ----------------
 export const TRAPS = {
-  spike: { cycle: 3.2, warnAt: 2.0, upAt: 2.5, dmg: 15 },
+  // 가시 함정: height = 솟은 가시 높이(m, 사람 허리쯤), peek = 경고 때 살짝 내민 비율, riseTime = 솟구치는 시간(초)
+  // hitY = 이 높이보다 낮게 떠 있으면 찔림 / shred = 가시에 걸린 시체·조각이 붉게 부서지는 정도 (frac 가루 비율, blood 피색 비율)
+  spike: { cycle: 3.2, warnAt: 2.0, upAt: 2.5, dmg: 15, height: 1.0, peek: .14, riseTime: .07, hitY: .8,
+           shred: { frac: .35, blood: .85, size: .13, up: 6 } },
   barrel: { radius: 2.3, dmg: 30, fuse: .45 },
   car:    { hp: 70, radius: 3.2, dmg: 42, fuse: .7 },    // 주차된 차 폭발
   moto:   { hp: 28, radius: 2.6, dmg: 34, fuse: .35, throwRadius: 3.0, throwDmg: 45 }, // 오토바이

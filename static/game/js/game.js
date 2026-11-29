@@ -619,6 +619,12 @@ export class Game {
       this.items.push(new Item('scrap', null, v.x, v.z, { y: 1, vy: rand(4, 7), vx: rand(-2, 2), value: n / pieces }));
     }
     if (v.isBoss) this.bossDeath(v, h);
+    // 가시 함정에 찔려 죽음: 가시에 꿰여 붉게 산산조각 나며 흩어짐
+    if (h.spike && v.destructible && !v.remove && !v.isBoss) {
+      v.spikeShred(false);
+      this.shake(0.3); this.killStop(h);
+      return;
+    }
     // 샷건으로 처치: 산산조각 (부위가 사방으로 멀리 날아감)
     if (h.mode === 'blast' && v.destructible && !v.remove) {
       v.blastApart(h.dir);
@@ -664,15 +670,36 @@ export class Game {
       this.rescuePending = true;
       this.say(this.bot, '버텨! 지금 간다!');
     } else {
-      this.explodeHero(v, h.dir || 1);
+      this.explodeHero(v, h.dir || 1, h.spike);
       this.endTimer = 2.6;
     }
   }
 
+  // 가시 함정이 솟구칠 때 그 위에 있는 시체(쓰러진 적)·떨어진 부위 조각을 붉게 갈아 없앰
+  spikeShredAt(t) {
+    const S = TRAPS.spike.shred, H = TRAPS.spike.height, M0 = mat4.create();
+    for (const a of this.actors) {
+      if (!a.dead || a.remove || !a.destructible || a.team === 'hero' || !t.on(a.x, a.z) || a.y > H) continue;
+      a.spikeShred(true);
+    }
+    const L = this.gibs.list;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const g = L[i];
+      if (g.thrown || !t.on(g.pos[0], g.pos[2]) || g.pos[1] > H) continue;
+      for (const m of g.members) this.debris.burst(m.voxels, this.gibs.matrix(g, m, M0), { frac: S.frac, size: S.size, impulse: [0, S.up, 0], spread: 2.2, bloodFrac: S.blood });
+      this.bleed(g.pos[0], g.pos[1] + .2, g.pos[2], Math.random() < .5 ? 1 : -1, 20);
+      L.splice(i, 1);
+    }
+  }
+
   // 플레이어 사망: 온몸이 터지며 붉은 복셀을 대량으로 뿌림
-  explodeHero(p, dir) {
+  explodeHero(p, dir, spike = false) {
     if (p.hidden) return;
     const root = p.rootMatrix(mat4.create());
+    if (spike) {   // 가시에 꿰여 죽음: 몸통은 붉은 가루로 터지고 팔다리가 위로 흩어짐
+      const S = TRAPS.spike.shred;
+      for (const { k, list } of p.groups(root, ['torso'])) for (const m of list) this.debris.burst(m.voxels, m.M, { frac: S.frac, size: S.size, impulse: [0, S.up, 0], spread: 3, bloodFrac: S.blood });
+    }
     const cx = p.x, cy = p.y + 1, cz = p.z;
     for (const { k, list } of p.groups(root, ['head', 'torso', 'armF', 'armB', 'legF', 'legB'])) {
       const a = Math.random() * Math.PI * 2;

@@ -273,9 +273,14 @@ export const ITEM_BUILDERS = {
     for (let x = 3; x < 44; x += 8) for (let z = 3; z < 44; z += 8) { g.fill(x, 0, z, x + 1, 0, z + 1, 0x141414); }
     for (const [x, z] of [[1, 1], [42, 1], [1, 42], [42, 42], [21, 1], [21, 42], [1, 21], [42, 21]]) g.set(x, 1, z, 0x8a8e92);
   }),
-  spikes: r => single(r, 44, 12, 44, [22, 0, 22], g => {
-    for (let x = 3; x < 44; x += 8) for (let z = 3; z < 44; z += 8) {
-      for (let y = 0; y <= 11; y++) { const w = y < 5 ? 1 : 0; for (let a = 0; a <= w; a++) for (let b = 0; b <= w; b++) g.set(x + a, y, z + b, y >= 10 ? 0xe8ecf0 : y >= 8 ? 0xc8ccd0 : hash3(x, y, z) < .2 ? RUST : 0xa0a4aa); }
+  spikes: r => single(r, 44, 23, 44, [22, 0, 22], g => {   // 약 1m 높이(사람 허리쯤): 굵은 밑동 → 가늘고 날카로운 끝, 가시마다 높이 조금씩 다름
+    for (let x = 5; x < 42; x += 8) for (let z = 5; z < 42; z += 8) {
+      const top = 19 + Math.floor(hash3(x, 7, z) * 4);
+      for (let y = 0; y <= top; y++) {
+        const w = y < top * .3 ? 2 : y < top * .65 ? 1 : 0, o = w === 2 ? -1 : 0;
+        const c = y >= top - 2 ? 0xe8ecf0 : y >= top - 5 ? 0xc8ccd0 : hash3(x, y, z) < .2 ? RUST : 0xa0a4aa;
+        for (let a = 0; a <= w; a++) for (let b = 0; b <= w; b++) g.set(x + a + o, y, z + b + o, c);
+      }
     }
   }),
 };

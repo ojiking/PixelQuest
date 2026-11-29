@@ -50,33 +50,42 @@ export class SpikeTrap {
   constructor(cx, cz, offset) {
     this.x = cx; this.z = cz; this.t = offset; this.hitSet = new Set(); this.wasUp = false;
   }
+  // 0 = 숨음, peek = 경고(끝만 살짝), 1 = 허리 높이까지 솟음 (솟구치는 순간은 riseTime 동안 빠르게)
   get rise() {
     const T = TRAPS.spike;
     if (this.t < T.warnAt) return 0;
-    if (this.t < T.upAt) return 0.3;
-    return 1;
+    if (this.t < T.upAt) return T.peek;
+    return Math.min(1, T.peek + (1 - T.peek) * (this.t - T.upAt) / T.riseTime);
   }
+  on(x, z, pad = 0) { return Math.abs(x - this.x) < 1 + pad && Math.abs(z - this.z) < 1 + pad; }
   update(dt, game) {
     const T = TRAPS.spike;
     this.t = (this.t + dt) % T.cycle;
     const up = this.t >= T.upAt;
-    if (up && !this.wasUp) { this.hitSet.clear(); game.debris.sparks(this.x, 0.3, this.z, 0xdddddd, 6, 2); }
+    if (up && !this.wasUp) {
+      this.hitSet.clear(); game.debris.sparks(this.x, 0.3, this.z, 0xdddddd, 10, 3);
+      // 솟구치는 순간 위에 있던 시체·떨어진 조각은 붉게 산산조각 나서 사라짐
+      game.spikeShredAt(this);
+    }
     this.wasUp = up;
     if (!up) return;
     for (const a of game.actors) {
-      if (a.dead || a.y > 0.3 || this.hitSet.has(a)) continue;
-      if (Math.abs(a.x - this.x) > 1 || Math.abs(a.z - this.z) > 1) continue;
+      if (a.dead || a.y > T.hitY || this.hitSet.has(a)) continue;
+      if (!this.on(a.x, a.z)) continue;
       this.hitSet.add(a);
-      if (applyHit(game, a, { attacker: null, dmg: T.dmg, knock: 2, dir: sign(a.x - this.x) || 1, zone: 'low', knockdown: false, sever: 1.5, hitstop: .04, shake: .08 })) {
+      if (applyHit(game, a, { attacker: null, dmg: T.dmg, knock: 2, dir: sign(a.x - this.x) || 1, zone: 'low', knockdown: false, sever: 1.5, hitstop: .04, shake: .08, spike: this })) {
         if (!a.dead && a.state === 'hurt') { a.vy = 4; a.y = 0.01; }
       }
     }
   }
   draw(r, game) {
+    const H = TRAPS.spike.height;
     mat4.identity(M); mat4.translate(M, this.x, 0, this.z);
     r.drawMesh(getModel(r, 'spikePlate').mesh, M);
-    const jitter = this.rise === 0.3 ? Math.sin(game.time * 60) * 0.02 : 0;
-    mat4.identity(M); mat4.translate(M, this.x, -0.5 + this.rise * 0.52 + jitter, this.z);
+    const rise = this.rise;
+    if (rise <= 0) return;
+    const jitter = rise < .5 ? Math.sin(game.time * 60) * 0.02 : 0;
+    mat4.identity(M); mat4.translate(M, this.x, -H + rise * H + jitter, this.z);
     r.drawMesh(getModel(r, 'spikes').mesh, M);
   }
 }

@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS } from './config.js';
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { tryHits } from './combat.js';
@@ -916,6 +916,24 @@ export class Actor {
     }
     const c = this.partMatrix('torso', root, PM);
     for (let i = 0; i < 3; i++) g.bleed(c[12], c[13] + .5, c[14], dir, 60);
+    g.onShatter(this);
+  }
+
+  // 가시 함정: full = 시체가 통째로 붉은 가루가 되어 사라짐 / 아니면 몸통은 터지고 팔다리·머리는 위로 튀어 흩어짐
+  spikeShred(full) {
+    if (this.remove) return;
+    this.remove = true;
+    const root = this.rootMatrix(M), g = this.game, S = TRAPS.spike.shred;
+    for (const { k, list } of this.groups(root, TOP, 'cutTB')) {
+      if (full || k === 'torso') {
+        for (const m of list) g.debris.burst(m.voxels, m.M, { frac: full ? S.frac : S.frac * .8, size: S.size, impulse: [0, S.up * (full ? .7 : 1), 0], spread: 2.6, bloodFrac: S.blood });
+      } else {
+        const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 3;
+        g.gibs.spawnGroup(list, [Math.cos(a) * sp, 6 + Math.random() * 4, Math.sin(a) * sp * .5], k, 1.5);
+      }
+      const m = list[0].M;
+      g.bleed(m[12], m[13], m[14], Math.random() < .5 ? 1 : -1, k === 'torso' ? 50 : 15);
+    }
     g.onShatter(this);
   }
 
