@@ -5,14 +5,24 @@ import { mat4 } from './math.js';
 import { VoxGrid, MeshBuilder } from './voxel.js';
 import { grid, box, cyl, line, h3, vnoise, mixC, shadeC, emitGrid } from './env.js';
 import { heroModelKey, getModel } from './models.js';
-import { makeSign } from './city.js';
 import { ENEMIES, TROPHIES } from './config.js';
 import { Actor, PART_ORDER } from './actor.js';
 
 // 아지트(실내): 흐린 환경광 + 천장 전등 세 개의 따뜻한 불빛
-const HIDEOUT_LIGHT = { sky: [.5, .47, .46], ground: [.34, .28, .22], sun: [.46, .38, .3] };
-const LAMP_X = [-3.6, 0.9, 5.2], LAMP_Y = 3.95, LAMP_Z = -0.9;
-const LAMP_LIGHT = { r: 5.5, k: 1.6, c: [1, .74, .45] };   // 전등 불빛 (반경 m, 세기, 색)
+// 환경광은 낮게 → 전등 아래만 밝고 구석·윗벽·천장은 어둡게
+const HIDEOUT_LIGHT = { sky: [.17, .16, .17], ground: [.11, .09, .08], sun: [.13, .11, .1] };
+const LAMP_X = [-5.0, 1.0, 5.2], LAMP_Y = 3.5, LAMP_Z = -1.0;
+const LAMP_LIGHT = { r: 4.6, k: 3.4, c: [1, .72, .42] };   // 전등 불빛 (반경 m, 세기, 색): 좁고 강하게
+const EXTRA_LIGHTS = [
+  { x: 4.95, y: 1.75, z: -2.45, r: 2.6, k: 2.4, c: [1, .7, .4] },     // 작업대 등 (펄리수 쪽)
+  { x: 5.55, y: 0.45, z: -1.0, r: 1.9, k: 1.4, c: [.35, .7, .68] },   // 충전대 청록빛
+  { x: -2.4, y: 1.1, z: -2.3, r: 3.8, k: 1.5, c: [.55, .62, .74] },   // 셔터 틈으로 들어오는 바깥 햇빛
+  { x: -2.4, y: 3.0, z: -6.0, r: 7.5, k: 1.6, c: [.8, .8, .82] },     // 바깥 거리 (흐린 낮)
+];
+// 바깥 공기 원근: 안개 색 = 흐린 낮 하늘 (방 안 최대 거리 ≈ 17.6m 보다 먼 곳만 흐려짐)
+const HAZE = { color: [0.84, 0.79, 0.71], near: 20.5, far: 38 };   // 지평선 근처 하늘과 같은 먼지 낀 크림색
+const SKY = { low: [0.92, 0.86, 0.76], high: [0.76, 0.77, 0.8], y0: -3.4, y1: 2.6, z: -26 };   // 하늘 그라데이션 (지평선 → 위)
+const SUN = { x: -7, y: 7, z: -15, r: 22, k: 1.5, c: [1, .9, .74] };          // 바깥 햇빛 (폐허 정면을 비춤)
 
 const M = mat4.create(), PM = mat4.create(), TMP = [0, 0, 0], TMP2 = [0, 0, 0];
 const DARK = [0.04, 0.04, 0.05, 0.92];      // 아직 모르는 적·못 얻은 전리품: 검은 실루엣
@@ -20,7 +30,7 @@ const GLOW = [1, .85, .3, .25];
 
 // ---------------------------------------------------------------- 배치 (m)
 const ROOM = { x0: -7.4, x1: 7.4, back: -3.2, front: 2.8, H: 5.3 };
-const DOOR = { x0: -3.9, x1: -0.9, h: 3.0, open: 2.0 };      // 반쯤 열린 셔터 (아래 2m가 뚫림)
+const DOOR = { x0: -4.0, x1: -0.8, h: 3.2, open: 2.65 };     // 거의 다 올라간 셔터 (아래 2.65m가 뚫림)
 const HERO = [1.25, 0.15], BOT = [5.55, -1.0];
 const SHELF_X = -6.65, SHELF_DX = 0.72, SHELF_Y = [2.06, 1.26, 0.46], SHELF_Z = -2.62;
 const BOARD = { x0: 0.45, x1: 4.45, y0: 1.38, y1: 3.72 };   // 코르크판
@@ -43,7 +53,9 @@ export class Hideout {
     this.look = [0, 2.35, -1.2];
     this.parts = [];                 // 땀방울·불꽃 파티클 [x,y,z,vx,vy,vz,life,r,g,b,size]
     this.pbuf = new Float32Array(400 * 7);
-    this.lights = LAMP_X.map(x => ({ x, y: LAMP_Y - 0.35, z: LAMP_Z, ...LAMP_LIGHT }));
+    this.lights = [...LAMP_X.map(x => ({ x, y: LAMP_Y - 0.3, z: LAMP_Z, ...LAMP_LIGHT })), ...EXTRA_LIGHTS, SUN];
+    this.motes = Array.from({ length: 90 }, (_, i) => ({ l: i % 3, a: Math.random() * 6.3, r: Math.random(), y: Math.random() * 3.2, v: .03 + Math.random() * .06 }));   // 불빛 속 먼지
+    this.mbuf = new Float32Array(90 * 7);
     const t0 = performance.now();
     this.buildStatic();
     this.buildMs = Math.round(performance.now() - t0);
@@ -57,16 +69,19 @@ export class Hideout {
     const r = this.r, m = this.m = {}, mb = new MeshBuilder();
     const add = (g, s, x, y, z) => emitGrid(mb, g, s, x, y, z, { jitter: .1 });
     this.buildRoom(add);
-    this.buildOutside(add);
+    const mbO = new MeshBuilder();
+    this.buildOutside(add, (g, s, x, y, z) => emitGrid(mbO, g, s, x, y, z, { jitter: .08 }));
     this.buildLeft(add);
     this.buildCenter(add);
     this.buildRight(add);
     m.static = mb.build(r);
+    m.outside = mbO.build(r);
 
     // 움직이거나 상태에 따라 색이 바뀌는 것
     const vox = (w, h, d, s, origin, paint) => { const g = new VoxGrid(w, h, d), b = new MeshBuilder(); paint(g); emitGrid(b, g, s, -origin[0] * s, -origin[1] * s, -origin[2] * s, { jitter: .08, cull: false }); return b.build(r); };
-    m.sign = makeSign(r, '골든 드래곤 아지트', 3.6, 0.9, 0x7a3a2e, 0xe0d4b8, false);     // 셔터 위 페인트 간판 (바랜 빨강·크림)
-    m.signP = makeSign(r, '현상수배', 1.9, 0.55, 0x3a2a1e, 0xd0b878, false);
+    m.band = vox(1, 1, 1, 1, [0, 0, 0], g => g.set(0, 0, 0, 0xffffff));   // 하늘 띠 한 칸 (크기는 행렬로)
+    // 셔터 앞 바닥에 비치는 바깥 빛
+    m.spill = vox(30, 1, 22, 0.1, [0, 0, 0], g => { for (let x = 0; x < 30; x++) for (let z = 0; z < 22; z++) if (z < 6 + (x > 4 && x < 26 ? 16 - Math.abs(x - 15) * .5 : 0)) g.set(x, 0, z, 0xffffff); });
     // 샌드백 (위 고리 기준으로 흔들림)
     m.bag = vox(6, 22, 6, 0.1, [3, 22, 3], g => {
       cyl(g, 'y', 3, 3, 2.7, 0, 10, (x, y, z) => y === 0 || y === 10 ? 0x4a1e18 : (x + y * 3 + z) % 11 === 0 ? 0x6a2a22 : h3(x, y, z) < .12 ? 0xa89a74 : 0x8a3428);
@@ -171,7 +186,7 @@ export class Hideout {
   }
 
   // 셔터 + 셔터 너머 바깥 (먼지 낀 폐허 거리, 안보다 밝은 안개빛)
-  buildOutside(add) {
+  buildOutside(add, addO) {
     const D = DOOR, R = ROOM, w = Math.round((D.x1 - D.x0) * 10);
     // 반쯤 올라간 셔터 (가로 골, 녹) + 위 감김 통 + 옆 철제 틀
     const sh = grid(w + 4, 22, 5);
@@ -185,28 +200,60 @@ export class Hideout {
     for (let x = 4; x < w; x++) if (h3(x, 1, 2) < .5) sh.set(x, 0, 2, 0x8a8478);   // 손잡이 부분
     add(sh, .1, D.x0 - .2, D.open, R.back - .3);
     for (const x of [D.x0 - .2, D.x1]) { const g = grid(2, D.open * 10, 3); box(g, 0, 0, 0, 1, D.open * 10 - 1, 2, 0x3e3a34); add(g, .1, x, 0, R.back - .3); }
-    // 바깥 땅: 흐린 아스팔트, 금, 잔해
-    const ox0 = D.x0 - 4, gw = 100, gd = 120, ground = grid(gw, 2, gd);
-    for (let x = 0; x < gw; x++) for (let z = 0; z < gd; z++) {
-      let c = vnoise(x * .1, z * .1, 2) > .55 ? 0x9a9086 : 0x8e8680;
-      if (vnoise(x * .3, z * .3, 5) > .78) c = 0x6e665e;
-      ground.set(x, 0, z, c);
-      if (h3(x, z, 9) < .03) ground.set(x, 1, z, h3(x, z, 3) < .5 ? 0x8a5a48 : 0x7a7470);
+    // 바깥 (셔터 틈으로 보이는 풍경). 카메라가 높아 틈으로는 아래쪽만 보이므로 땅을 지평선 쪽으로 낮춰
+    // 먼 폐허 층들이 틈 안에 하늘과 함께 들어오게 함 (디오라마식 원근). 먼 층일수록 안개(HAZE)가 하늘색으로 흐리게 함
+    const near = grid(55, 2, 18);
+    for (let x = 0; x < 55; x++) for (let z = 0; z < 18; z++) {
+      let c = vnoise(x * .15, z * .15, 2) > .55 ? 0x8a8072 : 0x7e766a;
+      if (vnoise(x * .4, z * .4, 5) > .8) c = 0x5e5850;
+      near.set(x, 0, z, c);
+      if (h3(x, z, 9) < .05) near.set(x, 1, z, h3(x, z, 3) < .5 ? 0x7a4a3a : 0x8a847a);
     }
-    add(ground, .2, ox0, -.2, R.back - .4 - gd * .2);
-    // 먼 폐허 건물 (흐린 실루엣, 창 구멍)
-    const ruin = (x, z, w2, h2, seed, col) => {
-      const g = grid(w2, h2, 3);
-      for (let u = 0; u < w2; u++) { const top = h2 - 1 - Math.floor(vnoise(u * .3, 0, seed) * h2 * .35); for (let y = 0; y <= top; y++) for (let t = 0; t < 3; t++) g.set(u, y, t, (t === 2 && y % 4 >= 2 && u % 3 === 1 && y < top - 1) ? shadeC(col, .72) : col); }
-      add(g, .4, x, 0, z);
+    addO(near, .2, -9, -.2, R.back - 3.6);
+    const gY = z => z > -6.8 ? 0 : -Math.min(3.3, (-6.8 - z) * .55);      // 먼 땅 높이 (지평선 쪽으로 내려감)
+    this.gY = gY;
+    const S = .4, fx0 = -13, fz0 = -26, FW = 36, FD = 49, fg = grid(FW, 11, FD);
+    for (let x = 0; x < FW; x++) for (let z = 0; z < FD; z++) {
+      const wz = fz0 + z * S, top = Math.max(0, Math.floor((gY(wz) + 4 + (vnoise(x * .3, z * .3, 6) - .5) * .35) / S));
+      for (let y = 0; y <= top; y++) fg.set(x, y, z, y === top ? (vnoise(x * .25, z * .25, 7) > .6 ? 0x9a8c78 : 0x8c806e) : 0x6e665a);
+    }
+    addO(fg, S, fx0, -4, fz0);
+    // 폐허 건물: 들쭉날쭉 무너진 지붕선, 뚫린 창(하늘이 비침), 층 띠, 삐져나온 철근, 한쪽이 무너진 부분
+    const ruin = (x, z, w, h, seed, col, vs = .25, collapse = 0) => {
+      const D = 4, g = grid(w, h + 3, D), dark = shadeC(col, .62);
+      for (let u = 0; u < w; u++) {
+        let top = h - 1 - Math.floor(vnoise(u * .35, 0, seed) * h * .22 + (h3(u, 1, seed) < .2 ? 2 : 0));
+        if (collapse && u > w * .55) top = Math.min(top, Math.floor(h * .35 + (w - u) * (h * .9 / w)) - (h3(u, 2, seed) < .3 ? 2 : 0));   // 무너진 쪽
+        for (let y = 0; y <= top; y++) for (let t = 0; t < D; t++) {
+          const win = y % 5 >= 2 && y % 5 <= 3 && u % 3 === 1 && y < top - 1 && u > 0 && u < w - 1;
+          if (win && h3(u, y, seed) < .65) continue;                               // 뚫린 창
+          g.set(u, y, t, win ? dark : y % 5 === 0 ? shadeC(col, .85) : (t === D - 1 && (u + y) % 7 === 0 ? shadeC(col, 1.08) : col));
+        }
+        if (h3(u, 3, seed) < .18) for (let k = 1; k <= 1 + (u % 3); k++) g.set(u, top + k, D - 2, 0x4a3a30);   // 철근
+      }
+      addO(g, vs, x, gY(z) - .2, z);
     };
-    ruin(ox0 + 0.5, -16, 10, 13, 1, 0xa0948c); ruin(ox0 + 5.5, -19, 8, 15, 2, 0xaaa098); ruin(ox0 + 2.5, -22, 12, 14, 3, 0xb2a8a0);
-    // 고가도로 (상판 + 기둥) 과 첨탑 하나
-    { const g = grid(40, 14, 4); for (let x = 0; x < 40; x++) { for (let t = 0; t < 4; t++) { g.set(x, 11, t, 0x8a827a); g.set(x, 12, t, 0x9a928a); } if (x % 12 === 3) for (let y = 0; y < 11; y++) for (let t = 1; t < 3; t++) g.set(x, y, t, 0x928a82); if (x % 2) g.set(x, 13, 0, 0x7a726a); } add(g, .3, ox0 + 1.5, 0, -12.5); }
-    { const g = grid(3, 16, 3); for (let y = 0; y < 16; y++) { const r2 = y < 12 ? 1 : 0; for (let a = 1 - r2; a <= 1 + r2; a++) for (let b = 1 - r2; b <= 1 + r2; b++) g.set(a, y, b, 0xb8aea6); } add(g, .4, ox0 + 4.3, 0, -26); }
-    // 녹슨 폐차·바리케이드는 기존 모델 (render에서 그림)
-    this.outsideCar = [D.x0 + 0.4, -6.6];
-    this.outsideBarrier = [D.x1 - 0.7, -4.6];
+    // 1층(가까움, 짙은 갈색) → 2층 → 고가도로 → 3층(스카이라인) → 4층(거의 하늘색)
+    ruin(-8.4, -9.4, 14, 13, 1, 0x4e362c, .25, 1); ruin(-0.6, -9.8, 10, 10, 2, 0x46362e);
+    ruin(-7.6, -13.2, 12, 16, 3, 0x6a5444, .25, 1); ruin(-4.4, -13.8, 9, 12, 4, 0x72604e); ruin(-2.0, -12.9, 11, 15, 5, 0x664e40);
+    { // 고가도로: 상판 + 난간 + 기둥, 가운데가 끊겨 철근이 늘어짐
+      const g = grid(60, 16, 4);
+      for (let x = 0; x < 60; x++) {
+        if (x >= 26 && x < 33) { if (x === 26 || x === 32) for (let y = 9; y < 13; y++) g.set(x, y, 2, 0x4a3a30); continue; }
+        for (let t = 0; t < 4; t++) { g.set(x, 12, t, 0x7a7268); g.set(x, 13, t, 0x8a8278); }
+        if (x % 3) g.set(x, 14, 0, 0x6e665e);
+        if (x % 14 === 5) for (let y = 0; y < 12; y++) for (let t = 1; t < 3; t++) g.set(x, y, t, 0x7e766c), g.set(x + 1, y, t, 0x726a62);
+      }
+      addO(g, .25, -12.5, gY(-16.5) - .3, -16.5);
+    }
+    for (let k = 0; k < 8; k++) ruin(-12 + k * 1.55, -20 - (k % 2) * .8, 5 + (k % 3), 8 + (k * 7) % 9, 20 + k, 0x8a7e70, .25, k % 3 === 0);   // 스카이라인
+    for (let k = 0; k < 7; k++) ruin(-13 + k * 2.2, -24, 7 + (k % 2) * 2, 4 + (k * 3) % 5, 40 + k, 0x9a9084, .35);           // 가장 먼 층
+    // 첨탑 빌딩 (계단식으로 좁아지는 탑 + 안테나)
+    { const g = grid(9, 44, 5); for (let y = 0; y < 44; y++) { const r2 = y < 20 ? 4 : y < 28 ? 3 : y < 34 ? 2 : y < 38 ? 1 : 0; for (let a = 4 - r2; a <= 4 + r2; a++) for (let b = 0; b < 5; b++) if (r2 || b === 2) g.set(a, y, b, (y % 4 === 2 && r2 > 1 && a % 2 === 1 && b === 4) ? 0x5e5850 : 0x8a8276); } addO(g, .1, -4.3, gY(-19.5) - .2 + 1.6, -19.5); }
+    // 옥상 물탱크 (다리 4개 + 나무 통 + 원뿔 지붕)
+    { const g = grid(11, 14, 11); for (const [a, b] of [[1, 1], [9, 1], [1, 9], [9, 9]]) for (let y = 0; y < 6; y++) g.set(a, y, b, 0x2e2622); for (let a = 1; a <= 9; a++) { g.set(a, 5, 1, 0x2e2622); g.set(a, 5, 9, 0x2e2622); } for (let y = 6; y < 11; y++) cyl(g, 'y', 5.5, 5.5, 4.6, y, y, y === 8 ? 0x3a2e26 : 0x5a4434); for (let y = 11; y < 14; y++) cyl(g, 'y', 5.5, 5.5, 4.6 - (y - 10) * 1.5, y, y, 0x46362a); addO(g, .08, -1.6, gY(-13) - .2 + 15 * .25 - .3, -12.4); }
+    this.outsideCar = [D.x0 + 0.6, -8.0, gY(-8.0)];
+    this.outsideBarrier = [D.x1 - 0.8, -4.4];
   }
 
   // 왼쪽: 녹슨 철제 선반(전리품), 낡은 소파, 팔레트 탁자, 깔개, 타이어, 기름통
@@ -337,7 +384,7 @@ export class Hideout {
   emit(x, y, z, vx, vy, vz, life, c, size) { if (this.parts.length < 400) this.parts.push([x, y, z, vx, vy, vz, life, (c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255, size]); }
 
   update(dt) {
-    this.t += dt;
+    this.t += dt; this.dtLast = dt;
     for (let i = this.parts.length - 1; i >= 0; i--) {
       const p = this.parts[i];
       p[6] -= dt; if (p[6] <= 0) { this.parts.splice(i, 1); continue; }
@@ -395,14 +442,17 @@ export class Hideout {
     mat4.perspective(this.proj, 38 * Math.PI / 180, aspect, 0.5, 80);
     mat4.lookAt(this.view, this.eye, this.look, [0, 1, 0]);
     mat4.multiply(this.vp, this.proj, this.view);
-    r.begin(this.vp, this.eye, { sky: [0.07, 0.06, 0.06], fog: [0.6, 0.55, 0.52], fogNear: 18, fogFar: 46, light: HIDEOUT_LIGHT, lights: this.lights, near: 0.5, far: 80, focus: [0, 0, -1], shadowK: 0.55 });
+    r.begin(this.vp, this.eye, { sky: [0.03, 0.025, 0.025], fog: HAZE.color, fogNear: HAZE.near, fogFar: HAZE.far, light: HIDEOUT_LIGHT, lights: this.lights, near: 0.5, far: 80, focus: [0, 0, -1], shadowK: 0.55 });
     mat4.identity(M); r.drawMesh(m.static, M);
     // 바깥: 녹슨 폐차·바리케이드
-    this.put(getModel(r, 'car2').mesh, this.outsideCar[0], 0, this.outsideCar[1], 0.35);
-    this.put(getModel(r, 'barrier').mesh, this.outsideBarrier[0], 0, this.outsideBarrier[1], 1.4);
+    this.put(getModel(r, 'car2').mesh, this.outsideCar[0], this.outsideCar[2], this.outsideCar[1], 0.35, .75, [.86, .78, .64, .16]);
+    // 하늘: 지평선 쪽 밝은 크림 → 위로 갈수록 살짝 차가운 회색 (조명·안개와 무관한 색 띠)
+    for (let i = 0; i < 12; i++) { const t = i / 11, y = SKY.y0 + (SKY.y1 - SKY.y0) * i / 12, c = SKY.low.map((v, k) => v + (SKY.high[k] - v) * Math.pow(t, .8));
+      mat4.identity(M); mat4.translate(M, -18, y, SKY.z); mat4.scale(M, 22, (SKY.y1 - SKY.y0) / 12 + .01, 1); r.drawMesh(m.band, M, [c[0], c[1], c[2], 1]); }
+    // 바깥 풍경: 햇빛 쪽으로 살짝 밝게 (먼 것은 안개가 하늘색으로 흐리게 함)
+    mat4.identity(M); r.drawMesh(m.outside, M, [.86, .78, .64, .07]);
+    this.put(getModel(r, 'barrier').mesh, this.outsideBarrier[0], 0, this.outsideBarrier[1], 1.4, 1, [.86, .78, .64, .12]);
     // 간판: 셔터 위 페인트 간판, 코르크판 위 '현상수배'
-    this.put(m.sign, (DOOR.x0 + DOOR.x1) / 2 - 1.8, 3.5, ROOM.back + .03);
-    this.put(m.signP, (BOARD.x0 + BOARD.x1) / 2 - .95, BOARD.y1 + .08, ROOM.back + .03);
     // 전등 갓 (불빛이 깜빡이지 않게 고정)
     for (const lx of LAMP_X) { if (!m.lamp) m.lamp = getLamp(r); this.put(m.lamp, lx, LAMP_Y, LAMP_Z); }
     // 샌드백 (흔들림)
@@ -456,6 +506,19 @@ export class Hideout {
     const n = Math.min(this.parts.length, 400);
     for (let i = 0; i < n; i++) { const p = this.parts[i], o = i * 7; this.pbuf[o] = p[0]; this.pbuf[o + 1] = p[1]; this.pbuf[o + 2] = p[2]; this.pbuf[o + 3] = p[10] * Math.min(1, p[6] * 3); this.pbuf[o + 4] = p[7]; this.pbuf[o + 5] = p[8]; this.pbuf[o + 6] = p[9]; }
     r.drawInstances(this.pbuf, n);
+    // 바닥에 비친 바깥 빛·전등 불빛 속 먼지 (반투명, 조명과 무관한 색)
+    mat4.identity(M); mat4.translate(M, DOOR.x0 - 0.0, 0.012, ROOM.back); r.drawMesh(m.spill, M, [.62, .66, .74, 1], 0, .1);
+    this.motes.forEach((d, i) => {
+      d.y += d.v * (this.dtLast || .016); if (d.y > 3.2) d.y = 0;
+      const lx = LAMP_X[d.l], rad = (0.12 + (LAMP_Y - d.y) * .5) * d.r * .9, a = d.a + this.t * .05;
+      this.mbuf.set([lx + Math.cos(a) * rad, d.y + .1, LAMP_Z + Math.sin(a) * rad, .025, 1, .86, .62], i * 7);
+    });
+    r.drawInstances(this.mbuf, this.motes.length, .35, true);
+    // 전구 빛 번짐 (갓 아래 밝은 점 + 흐린 후광)
+    this.gbuf ??= new Float32Array(LAMP_X.length * 7); this.hbuf ??= new Float32Array(LAMP_X.length * 7);
+    LAMP_X.forEach((lx, i) => { this.gbuf.set([lx, LAMP_Y - .02, LAMP_Z + .02, .13, 1, .93, .75], i * 7); this.hbuf.set([lx, LAMP_Y - .05, LAMP_Z + .02, .26, 1, .8, .52], i * 7); });
+    r.drawInstances(this.hbuf, LAMP_X.length, .22, true);
+    r.drawInstances(this.gbuf, LAMP_X.length, 1, true);
   }
 }
 
