@@ -543,7 +543,7 @@ export const PERKS = [
   { id: 'botpower', name: '펄리수 강화 펀치', desc: '펄리수 공격력 +35%' },
   { id: 'blast',    name: '방폭 조끼',     desc: '폭발 피해 -60%' },
   { id: 'thrower',  name: '투척의 달인',   desc: '던지기 피해 +80%' },
-  { id: 'scrapper', name: '고물상',        desc: '부품 획득량 +50%' },
+  { id: 'scrapper', name: '고물상',        desc: '골드 획득량 +50%' },
   { id: 'tough',    name: '강인함',        desc: '최대 체력 +25 (즉시 회복)' },
 ];
 
@@ -555,12 +555,12 @@ export const UPGRADES = [
   { id: 'u_guns',   group: '해금 · 무기고', name: '화기',       desc: '샷건·화염 스프레이가 나오기 시작',        max: 1, cost: [90],  unlock: { weapons: ['shotgun', 'flamer'] } },
   { id: 'u_desert', group: '해금 · 지역·적', name: '모래 공업지대', desc: '새 지역이 런에 나오기 시작',            max: 1, cost: [50],  unlock: { biome: 'desert' } },
   { id: 'u_snow',   group: '해금 · 지역·적', name: '얼어붙은 항구', desc: '새 지역이 런에 나오기 시작',            max: 1, cost: [70],  unlock: { biome: 'snow' } },
-  { id: 'u_cyborg', group: '해금 · 지역·적', name: '현상수배: 사이보그 폭주왕', desc: '최종 보스 후보에 추가 (보상 부품이 더 많음)', max: 1, cost: [100], unlock: { boss: 'cyborg' } },
+  { id: 'u_cyborg', group: '해금 · 지역·적', name: '현상수배: 사이보그 폭주왕', desc: '최종 보스 후보에 추가 (보상 골드가 더 많음)', max: 1, cost: [100], unlock: { boss: 'cyborg' } },
   { id: 'p_hp',    group: '골든 드래곤 · 기본', name: '체력 단련',       desc: '골든 드래곤 최대 체력 +15',       max: 6, cost: [15, 30, 50, 75, 105, 140, 180, 225, 275, 330, 390, 455, 525, 600, 680] },
   { id: 'p_pow',   group: '골든 드래곤 · 기본', name: '근력 단련',       desc: '골든 드래곤 공격력 +8%',          max: 6, cost: [20, 35, 55, 80, 110, 145, 185, 230, 280, 335, 395, 460, 530, 605, 685] },
   { id: 'p_speed', group: '골든 드래곤 · 기본', name: '민첩성',          desc: '골든 드래곤 이동·대쉬 속도 +5%',   max: 6, cost: [20, 35, 55, 80, 110, 150] },
   { id: 'p_regen', group: '골든 드래곤 · 기본', name: '응급 처치',       desc: '스테이지 클리어 시 체력 회복 +10%', max: 3, cost: [25, 50, 90] },
-  { id: 'p_scrap', group: '골든 드래곤 · 기본', name: '고물 수집가',     desc: '부품 획득량 +10%',            max: 5, cost: [30, 55, 85, 120, 160] },
+  { id: 'p_scrap', group: '골든 드래곤 · 기본', name: '고물 수집가',     desc: '골드 획득량 +10%',            max: 5, cost: [30, 55, 85, 120, 160] },
   { id: 'p_wpow',  group: '골든 드래곤 · 무기', name: '무기 숙련',       desc: '무기(신체 부위 포함) 위력 +10%', max: 5, cost: [15, 25, 40, 60, 85, 115, 150, 190, 235, 285] },
   { id: 'p_wspd',  group: '골든 드래곤 · 무기', name: '빠른 손놀림',     desc: '무기 휘두르는 속도 +6%',      max: 4, cost: [20, 35, 55, 80, 110, 145, 185, 230] },
   { id: 'p_dur',   group: '골든 드래곤 · 무기', name: '무기 관리',       desc: '주운 무기 내구도 +15%',       max: 5, cost: [15, 30, 50, 75, 105] },

@@ -42,7 +42,7 @@ const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
   onBonusResult: (r, next) => showBonusResult(r, next),
   onBonusDone: () => { setScreen(''); mode = 'run'; hud.classList.remove('hidden'); game.afterBonus(); },   // 챕터 2 시작 보너스가 끝남 → 챕터 첫 스테이지   // 보너스 스테이지 결과 화면 (GOOD JOB!! / 얌전한 정리)
-  onStageClear: final => (final ? finishChapter() : showPerks()),   // final = 챕터 끝 (보스 처치)
+  onStageClear: final => showStageClear(final, () => (final ? finishChapter() : showPerks())),   // 결과 화면(STAGE CLEAR!!) → 특성 고르기 / 챕터 결과   // final = 챕터 끝 (보스 처치)
   onRunEnd: () => finishRun(false),
   onBonusEnd: r => { startLab(); showBanner(`보너스 결과 — ${bonusLine(r)}`, 3.2); },   // 무기방에서 시험한 보너스 스테이지 → 무기방으로
 });
@@ -104,7 +104,7 @@ function upgradeCard(u) {
   return `<div class="ucard ${cost == null ? 'max' : ''}">
     <div class="uname">${u.name} <span class="pips">${u.max > 5 ? `Lv ${lv}/${u.max}` : '■'.repeat(lv) + '□'.repeat(u.max - lv)}</span></div>
     <div class="udesc">${u.desc}</div>
-    <button class="btn small" data-buy="${u.id}" ${can ? '' : 'disabled'}>${cost == null ? (u.unlock ? '해금됨' : 'MAX') : `⚙ ${cost}`}</button>
+    <button class="btn small" data-buy="${u.id}" ${can ? '' : 'disabled'}>${cost == null ? (u.unlock ? '해금됨' : 'MAX') : `<i class="gc"></i>${cost}`}</button>
   </div>`;
 }
 function groupCards(names) {
@@ -116,7 +116,7 @@ function groupCards(names) {
 }
 
 function panelHtml(kind, msg) {
-  const bank = `<div class="bank">보유 부품 <b>⚙ ${Math.floor(meta.scrap)}</b></div>${msg ? `<div class="msg">${msg}</div>` : ''}`;
+  const bank = `<div class="bank">보유 골드 <b><i class="gc"></i>${Math.floor(meta.scrap)}</b></div>${msg ? `<div class="msg">${msg}</div>` : ''}`;
   const close = `<div class="row"><button class="btn primary" data-act="close">닫기 (Esc)</button></div>`;
   if (kind === 'hero') return `<div class="panel hub"><h1>주인공 단련</h1>${bank}<div class="ugrid">${groupCards(['해금 · 무기고', '골든 드래곤 · 기본', '골든 드래곤 · 무기', '골든 드래곤 · 기술'])}</div>${close}</div>`;
   if (kind === 'bot') {
@@ -152,7 +152,7 @@ function showHub(msg = '') {
   hideout.setState(meta, BOT.classes[meta.botClass === 'tank' ? 'tank' : 'attack'].model, unlocked(meta).bosses);
   const ch = game.run?.chapter || 1;
   hubUI.innerHTML = `
-    <div class="hinfo"><b>⚙ ${Math.floor(meta.scrap)}</b> <span class="dim">· 출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span>
+    <div class="hinfo"><b><i class="gc"></i>${Math.floor(meta.scrap)}</b> <span class="dim">· 출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span>
       ${hubCont ? `<div class="hcont">CHAPTER ${ch} 클리어! 업그레이드 후 다음 챕터로</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
     <button class="hbtn" data-open="hero" data-anchor="hero">💪 주인공 단련</button>
     <button class="hbtn" data-open="bot" data-anchor="bot">🔧 펄리수 업그레이드</button>
@@ -172,10 +172,10 @@ function leaveHub() { panel = null; hubUI.classList.add('hidden'); }
 // 난이도 선택 (클리어할 때마다 한 단계씩 열림)
 function heatRow() {
   const mx = heatMax(meta), h = meta.heat || 0;
-  if (!mx) return `<div class="heat dim">난이도: 보스를 처음 잡으면 해금 — 적이 강해지는 대신 부품을 더 얻음</div>`;
+  if (!mx) return `<div class="heat dim">난이도: 보스를 처음 잡으면 해금 — 적이 강해지는 대신 골드를 더 얻음</div>`;
   return `<div class="heat">난이도 <button class="btn small" data-heat="-1" ${h <= 0 ? 'disabled' : ''}>◀</button>
     <b class="hv">${h}</b> / ${mx} <button class="btn small" data-heat="1" ${h >= mx ? 'disabled' : ''}>▶</button>
-    <span class="dim">적 체력 +${Math.round(HEAT.enemyHp * h * 100)}% · 공격력 +${Math.round(HEAT.enemyPow * h * 100)}% · 부품 +${Math.round(HEAT.scrap * h * 100)}%</span></div>`;
+    <span class="dim">적 체력 +${Math.round(HEAT.enemyHp * h * 100)}% · 공격력 +${Math.round(HEAT.enemyPow * h * 100)}% · 골드 +${Math.round(HEAT.scrap * h * 100)}%</span></div>`;
 }
 
 // ------------------------------------------------------------ 무기방 (개발자 전용)
@@ -338,58 +338,75 @@ function runStats(r) {
     <div class="dim">특성: ${[...r.perks].map(id => PERKS.find(p => p.id === id).name).join(', ') || '없음'}</div>`;
 }
 
-// 보너스 스테이지 결과 화면
-// 폭주족을 들이받고 끝까지 가면: 큰 GOOD JOB!! + 적 종류별 처치 수·상자·드럼통이 한 줄씩 파바박 (숫자가 올라가며 동전 소리)
-// 중간에 끝나면(차 대파·폭주족 놓침): 큰 글씨 없이 얌전하게 그동안 깔아뭉갠 적과 부순 상자만 정리
-let bonusRes = null;
-function showBonusResult(r, next) {
-  mode = 'bonusres';
-  const win = r.biker === 'caught' && !r.wreck;
-  const rows = Object.entries(r.types || {}).filter(([t]) => t !== 'biker').sort((a, b) => b[1] - a[1])
-    .map(([t, n]) => [ENEMIES[t]?.name ?? t, n, '마리']);
-  if (r.biker === 'caught') rows.push(['폭주족', 1, '마리']);
-  rows.push(['나무 상자', r.crates, '개'], ['폭탄 드럼통', r.barrels, '개']);
-  if (win && r.best > 1) rows.push(['최대 연속', r.best, '연속']);
-  rows.push(['부품', r.scrap, '', '+']);
-  const title = win ? `<h1 class="goodjob">GOOD JOB!!</h1>`
-    : `<h1>보너스 스테이지 끝</h1><p class="dim">${r.wreck ? '캐딜락이 망가졌다' : '폭주족은 달아났다'} — 그동안 깔아뭉갠 적 <b>${r.kills}</b> · 부순 상자 <b>${r.crates}</b></p>`;
-  setScreen(`<div class="panel bonusres ${win ? 'win' : 'calm'}">${title}
-    <div class="brows">${rows.map(([name, n, unit, pre = '']) => `<div class="brow"><span>${name}</span><b data-n="${n}" data-pre="${pre}" data-unit="${unit}">${pre}0${unit ? ' ' + unit : ''}</b></div>`).join('')}</div>
-    <div class="row"><button class="btn primary" data-act="bonusnext">계속 (Enter)</button></div></div>`, 'wide');
+// ---------------- 결과 화면 (스테이지 클리어 · 보너스 스테이지 공통)
+// 큰 제목 → 줄마다 파바박 (숫자가 0부터 올라가며 동전 소리) → 맨 아래 번 부품을 크게 강조 (+ 이번 판 누적)
+// calm = 큰 글씨·소리 없이 얌전하게 (보너스 스테이지가 중간에 끝났을 때)
+let tally = null;
+const enemyRows = types => Object.entries(types || {}).sort((a, b) => b[1] - a[1]).map(([t, n]) => [ENEMIES[t]?.name ?? t, n, '마리']);
+function showTally({ title, sub = '', rows, total, runTotal, calm = false }, next) {
+  mode = 'tally';
+  const row = ([name, n, unit = '', pre = '', text]) => `<div class="brow"><span>${name}</span><b ${text ? '' : `data-n="${n}"`} data-pre="${pre}" data-unit="${unit}">${text ?? `${pre}0${unit ? ' ' + unit : ''}`}</b></div>`;
+  setScreen(`<div class="panel bonusres ${calm ? 'calm' : 'win'}">${title}${sub ? `<p class="dim">${sub}</p>` : ''}
+    <div class="brows">${rows.map(row).join('')}</div>
+    <div class="btotal brow"><span>번 골드</span><b data-n="${total}" data-pre="+" data-unit="">+0</b></div>
+    ${runTotal != null ? `<div class="brun dim">이번 판 누적 <b><i class="gc"></i>${runTotal}</b></div>` : ''}
+    <div class="row"><button class="btn primary" data-act="tallynext">계속 (Enter)</button></div></div>`, 'wide');
   const els = [...screen.querySelectorAll('.brow')];
-  const step = win ? .24 : .1, count = win ? .34 : .18;
-  bonusRes = { next, t: 0, start: performance.now(), els, step, count, win, done: false };
-  if (win) playSfx('heavy');
+  tally = { next, t: 0, start: performance.now(), els, step: calm ? .1 : .22, count: calm ? .18 : .32, win: !calm, done: false };
+  if (!calm) playSfx('heavy');
 }
-// 프레임마다: 줄이 차례로 튀어나오고 숫자가 0부터 올라감 (실제 시간 기준 — 화면이 느려도 같은 속도)
-function updateBonusResult() {
-  const b = bonusRes;
+// 프레임마다: 줄이 차례로 튀어나오고 숫자가 올라감 (실제 시간 기준 — 화면이 느려도 같은 속도). 마지막 '번 부품'은 조금 뒤에 더 오래 올라감
+function updateTally() {
+  const b = tally;
   if (!b || b.done) return;
   b.t = Math.max(b.t, (performance.now() - b.start) / 1000);
-  const t0 = b.win ? .55 : .1;   // GOOD JOB!! 이 먼저 터지고 나서 줄이 나옴
+  const t0 = b.win ? .55 : .1;
   let all = true;
   b.els.forEach((el, i) => {
-    const t = b.t - t0 - i * b.step;
+    const last = i === b.els.length - 1;
+    const t = b.t - t0 - i * b.step - (last ? b.step * 1.5 : 0);
     if (t < 0) { all = false; return; }
-    if (!el.classList.contains('show')) { el.classList.add('show'); if (b.win) playSfx('coin'); }
-    const v = el.querySelector('b'), n = +v.dataset.n, k = Math.min(1, t / b.count), cur = Math.round(n * k);
+    if (!el.classList.contains('show')) { el.classList.add('show'); if (b.win) playSfx(last ? 'heavy' : 'coin'); }
+    const v = el.querySelector('b');
+    if (v.dataset.n == null) return;
+    const n = +v.dataset.n, k = Math.min(1, t / (b.count * (last ? 2.2 : 1))), cur = Math.round(n * k);
     if (v.dataset.cur !== String(cur)) { v.dataset.cur = cur; v.textContent = `${v.dataset.pre}${cur}${v.dataset.unit ? ' ' + v.dataset.unit : ''}`; if (b.win && k < 1 && cur > 0 && cur % 2 === 0) playSfx('coin'); }
     if (k < 1) all = false;
   });
   if (all) b.done = true;
 }
 // Enter·클릭: 아직 올라가는 중이면 바로 다 보여 주고, 다 보였으면 다음으로
-function bonusResultNext() {
-  const b = bonusRes;
+function tallyNext() {
+  const b = tally;
   if (!b) return;
-  if (!b.done) { b.t = 99; updateBonusResult(); return; }
-  bonusRes = null; setScreen('');
+  if (!b.done) { b.t = 99; updateTally(); return; }
+  tally = null; setScreen('');
   b.next();
+}
+// 일반 스테이지 클리어: STAGE CLEAR!! + 종류별 처치 수·부위 파괴·최대 콤보·시간 + 번 부품 → (특성 고르기 / 챕터 결과)
+function showStageClear(final, next) {
+  const s = game.stageResult(), t = Math.floor(s.time);
+  const rows = enemyRows(s.types);
+  rows.push(['부위 파괴', s.severs, '회']);
+  if (s.combo > 1) rows.push(['최대 콤보', s.combo, '콤보']);
+  rows.push(['걸린 시간', 0, '', '', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`]);
+  showTally({ title: `<h1 class="goodjob">${final ? 'BOSS DOWN!!' : 'STAGE CLEAR!!'}</h1>`, sub: `CHAPTER ${s.chapter} · STAGE ${s.stage + 1} / ${STAGE_COUNT} · ${game.stage.biome.name}`,
+    rows, total: s.scrap, runTotal: Math.floor(game.run.scrap) }, next);
+}
+// 보너스 스테이지: 폭주족을 들이받고 끝까지 가면 GOOD JOB!! / 중간에 끝나면(차 대파·폭주족 놓침) 큰 글씨 없이 얌전하게
+function showBonusResult(r, next) {
+  const win = r.biker === 'caught' && !r.wreck;
+  const rows = enemyRows(Object.fromEntries(Object.entries(r.types || {}).filter(([t]) => t !== 'biker')));
+  if (r.biker === 'caught') rows.push(['폭주족', 1, '마리']);
+  rows.push(['나무 상자', r.crates, '개'], ['폭탄 드럼통', r.barrels, '개']);
+  if (win && r.best > 1) rows.push(['최대 연속', r.best, '연속']);
+  showTally(win ? { title: `<h1 class="goodjob">GOOD JOB!!</h1>`, rows, total: r.scrap, runTotal: Math.floor(game.run.scrap) }
+    : { title: `<h1>보너스 스테이지 끝</h1>`, sub: `${r.wreck ? '캐딜락이 망가졌다' : '폭주족은 달아났다'} — 그동안 깔아뭉갠 적 <b>${r.kills}</b> · 부순 상자 <b>${r.crates}</b>`, rows, total: r.scrap, runTotal: Math.floor(game.run.scrap), calm: true }, next);
 }
 
 // 보너스 스테이지 결과 한 줄 (작은 정보 글씨)
 function bonusLine(b) {
-  return `깔아뭉갬 ${b.kills} · 상자 ${b.crates} · 드럼통 ${b.barrels} · 폭주족 ${b.biker === 'caught' ? '들이받음' : b.biker === 'escaped' ? '놓침' : '-'}${b.wreck ? ' · 차 대파' : ''} · 부품 +${b.scrap}`;
+  return `깔아뭉갬 ${b.kills} · 상자 ${b.crates} · 드럼통 ${b.barrels} · 폭주족 ${b.biker === 'caught' ? '들이받음' : b.biker === 'escaped' ? '놓침' : '-'}${b.wreck ? ' · 차 대파' : ''} · 골드 +${b.scrap}`;
 }
 // 보스를 잡음 → (보너스 스테이지) → 챕터 클리어 → 아지트에서 정비 후 다음 챕터로
 function finishChapter() {
@@ -406,7 +423,7 @@ function finishChapter() {
     <div class="panel">
       <h1 class="win">CHAPTER ${r.chapter} 클리어!</h1>
       <div class="stats">
-        <div>이번 챕터 부품 <b>⚙ ${gained}</b> <span class="dim">(보스 보너스 25 포함)</span></div>
+        <div>이번 챕터 골드 <b><i class="gc"></i>${gained}</b> <span class="dim">(보스 보너스 25 포함)</span></div>
         ${bonus ? `<div>보너스 스테이지 <span class="dim">${bonusLine(bonus)}</span></div>` : ''}
         ${runStats(r)}
       </div>
@@ -433,10 +450,10 @@ function finishRun(win) {
       <div class="stats">
         <div>도달 <b>CHAPTER ${r.chapter || 1} · STAGE ${r.stage + 1} / ${STAGE_COUNT}</b></div>
         ${runStats(r)}
-        <div>획득 부품 <b>⚙ ${(r.banked || 0)}</b> <span class="dim">(이번 판 전체)</span></div>
+        <div>획득 골드 <b><i class="gc"></i>${(r.banked || 0)}</b> <span class="dim">(이번 판 전체)</span></div>
       </div>
       ${trophyLine(got)}
-      <p class="dim">죽어도 부품은 남습니다. 아지트에서 골든 드래곤과 펄리수를 강화하고 처음부터 다시.</p>
+      <p class="dim">죽어도 골드는 남습니다. 아지트에서 골든 드래곤과 펄리수를 강화하고 처음부터 다시.</p>
       <button class="btn primary" data-act="hub">아지트로 (Enter)</button>
     </div>`);
 }
@@ -468,7 +485,7 @@ screen.addEventListener('click', e => {
   const t = e.target.closest('[data-act],[data-buy],[data-perk],[data-cls],[data-heat],[data-open],[data-equip],[data-title]');
   if (!t) return;
   playSfx('ui');
-  if (t.dataset.act === 'bonusnext') { bonusResultNext(); return; }
+  if (t.dataset.act === 'tallynext') { tallyNext(); return; }
   if (t.dataset.open) { openPanel(t.dataset.open); return; }
   if (t.dataset.equip) { toggleEquip(meta, t.dataset.equip); showHub(); return; }
   if (t.dataset.title) { meta.title = meta.title === t.dataset.title ? null : t.dataset.title; saveMeta(meta); showHub(); return; }
@@ -505,7 +522,7 @@ function act(a) {
       if (game.run?.lab) { leaveLab(); showTitle(); break; } game.running = false; finishRun(false); break;
     case 'reset':
       if (resetArmed) { resetArmed = false; meta = resetMeta(); hubCont = false; showHub('기록을 초기화했습니다.'); }
-      else { resetArmed = true; showHub('한 번 더 누르면 부품과 업그레이드 기록이 모두 지워집니다.'); }
+      else { resetArmed = true; showHub('한 번 더 누르면 골드와 업그레이드 기록이 모두 지워집니다.'); }
       break;
   }
 }
@@ -523,7 +540,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter') {
     if (mode === 'title') startRun();
     else if (mode === 'result') { panel = null; showHub(); }
-    else if (mode === 'bonusres') bonusResultNext();
+    else if (mode === 'tally') tallyNext();
     else if (mode === 'hub' && !panel) act('start');
   }
   if (mode === 'perk' && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) choosePerk(+e.code.slice(5) - 1);
@@ -616,7 +633,7 @@ function frame(now) {
   sawLoop(mode === 'run' && !!pa?.def.hold && pa.t >= pa.def.startup && pa.t < pa.def.startup + pa.def.active);
   const bc = game.bonus && !game.bonus.done && !game.bonus.car.wreck ? game.bonus.car : null;   // 캐딜락 엔진 소리 (속도에 따라 높아짐)
   engineLoop(mode === 'run' && !!bc, bc ? bc.v / 16.5 : 0);
-  if (mode === 'bonusres') updateBonusResult();
+  if (mode === 'tally') updateTally();
   if (mode === 'run') {
     if (game.update(dt)) input.endFrame();
   } else {

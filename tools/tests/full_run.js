@@ -25,6 +25,13 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.keyboard.press('Enter'); await page.waitForTimeout(200);
   await page.keyboard.press('Enter'); await page.waitForTimeout(800);
 
+  // 결과 화면(STAGE CLEAR!! / BOSS DOWN!!)이 뜨면 내용을 찍고 Enter 두 번 (숫자 다 보이기 → 계속)
+  const passTally = async (label, shot) => { for (let i = 0; i < 60; i++) { if (await page.evaluate(() => !!document.querySelector('.bonusres'))) break; await page.waitForTimeout(100); }
+    const t = await page.evaluate(() => { const p = document.querySelector('.bonusres'); return p ? (p.querySelector('h1')?.textContent || '') + ' | ' + [...p.querySelectorAll('.brow')].map(r => r.textContent.replace(/\s+/g, ' ').trim()).join(' / ') : null; });
+    if (!t) return false;
+    await page.waitForTimeout(500); if (shot) await page.screenshot({ path: shot });
+    await page.keyboard.press('Enter'); await page.waitForTimeout(150); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    console.log(label + ' tally:', t); return true; };
   const state = () => page.evaluate(() => {
     const g = window.__game;
     return { stage: g.run.stage, zone: g.zoneIdx, lock: !!g.lock, px: +g.player.x.toFixed(1), hp: g.player.hp, pstate: g.player.state,
@@ -69,6 +76,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     if (done) break;
   }
   await page.waitForTimeout(300);
+  if (!(await passTally('stage 1', SP + '/06_tally.png'))) errs.push('no STAGE CLEAR tally after stage 1');
   await page.screenshot({ path: SP + '/06_perk.png' });
   console.log('screen after stage1:', await page.evaluate(() => document.querySelector('#screen h1')?.textContent));
   await page.keyboard.press('Digit1');
@@ -104,6 +112,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     if (end) break;
   }
   await page.waitForTimeout(400);
+  if (!(await passTally('boss', SP + '/09_tally.png'))) errs.push('no BOSS DOWN tally');
   await page.screenshot({ path: SP + '/09_result.png' });
   console.log('result:', await page.evaluate(() => document.querySelector('#screen h1')?.textContent));
   await page.keyboard.press('Enter'); await page.waitForTimeout(300);

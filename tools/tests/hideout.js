@@ -30,6 +30,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   // 새 게임 → 보스 잡은 척 → 챕터 클리어 → 아지트 → 다음 스테이지
   await page.keyboard.press('Enter'); await page.waitForTimeout(800);
   await ev(() => { const g = window.__game; g.run.stage = 1; g.running = false; g.run.scrap = 40; g.hooks.onStageClear(true); });
+  await page.waitForTimeout(300); await page.keyboard.press('Enter'); await page.waitForTimeout(150); await page.keyboard.press('Enter'); await page.waitForTimeout(300);   // 결과 화면(BOSS DOWN!!) 넘기기
   await page.waitForTimeout(300);
   console.log('chapter result:', await ev(() => document.querySelector('.panel h1')?.textContent));
   await page.keyboard.press('Enter'); await page.waitForTimeout(700);

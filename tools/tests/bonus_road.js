@@ -112,6 +112,9 @@ const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ') + msg); if (!o
   await ev(() => document.querySelector('[data-lab="exit"]').click()); await page.waitForTimeout(500);
   await page.keyboard.press('Enter'); await page.waitForTimeout(800);
   await ev(() => { const g = window.__game; g.loadStage(1); g.zoneIdx = g.stage.zones.length; g.lock = null; g.player.x = g.stage.L - 4; });
+  await page.waitForFunction(() => !!document.querySelector('.bonusres'), null, { timeout: 600000 });   // BOSS DOWN!! 결과 화면 → Enter 두 번
+  check(await ev(() => /BOSS DOWN/.test(document.querySelector('.bonusres h1').textContent) && !!document.querySelector('.btotal')), 'boss clear → BOSS DOWN!! tally with total gold');
+  await page.waitForTimeout(400); await page.keyboard.press('Enter'); await page.waitForTimeout(150); await page.keyboard.press('Enter');
   await page.waitForFunction(() => /클리어/.test(document.querySelector('#screen h1')?.textContent || ''), null, { timeout: 600000 });
   check(await ev(() => !window.__game.bonus && /CHAPTER 1 클리어/.test(document.querySelector('#screen h1').textContent)), 'boss clear → chapter result directly (no bonus yet)');
   await page.keyboard.press('Enter'); await page.waitForTimeout(400);

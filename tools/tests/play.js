@@ -19,6 +19,7 @@ const RUNS = +(process.env.RUNS || 3), MAXMIN = +(process.env.MAXMIN || 20);
   while (runs < RUNS && Date.now() - t0 < MAXMIN * 60000) {
     await page.waitForTimeout(500);
     const st = await page.evaluate(() => ({ perk: !!document.querySelector('[data-perk]'), hubBtn: !!document.querySelector('[data-act="hub"]'), hub: !!document.querySelector('.panel.hub'), title: !!document.querySelector('[data-act="start"]') && !document.querySelector('.panel.hub'), running: window.__game?.running, h1: document.querySelector('.panel h1')?.textContent }));
+    if (await page.evaluate(() => !!document.querySelector('.bonusres'))) { await page.keyboard.press('Enter'); await page.waitForTimeout(100); await page.keyboard.press('Enter'); continue; }   // 결과 화면 넘기기
     if (st.perk) { await page.screenshot({ path: `${SP}/play_perk_${runs}.png` }); await page.evaluate(() => document.querySelectorAll('[data-perk]')[Math.floor(Math.random() * 3)].click()); continue; }
     if (st.hubBtn) {
       const g = await page.evaluate(() => { const g = window.__game; return { stage: g.run.stage, kills: g.run.kills, scrap: Math.floor(g.run.scrap), time: Math.round(g.run.time || 0), biomes: g.run.biomes.join('>'), boss: g.run.boss }; });

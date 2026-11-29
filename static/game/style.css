@@ -273,3 +273,30 @@ h3 small { color: var(--bot); }
 .bonusres.calm .brow b { color: #e8e0d0; }
 html.mobile .bonusres .brow { font-size: 15px; }
 html.mobile .bonusres.win .brow { font-size: 17px; }
+/* 결과 화면 맨 아래: 번 부품을 크게 강조 + 이번 판 누적 */
+.bonusres .btotal { max-width: 420px; margin: 4px auto 2px; padding-top: 10px; border-top: 2px solid rgba(255, 210, 26, .35); font-size: 26px; text-align: left; }
+.bonusres .btotal b { font-size: 40px; color: #ffd21a; text-shadow: 0 0 2px #000, 3px 3px 0 #000; }
+.bonusres.calm .btotal { font-size: 20px; }
+.bonusres.calm .btotal b { font-size: 28px; color: #ffd21a; }
+.bonusres .brun { margin: 0 auto 12px; font-size: 15px; }
+.bonusres .brun b { color: #ffd21a; }
+html.mobile .bonusres .btotal { font-size: 18px; }
+html.mobile .bonusres .btotal b { font-size: 28px; }
+html.mobile .bonusres .goodjob { margin-bottom: 6px; }
+/* 골드 표시: 게임 속 동전과 같은 채도 높은 노란 동전 */
+.gc { display: inline-block; width: .82em; height: .82em; border-radius: 50%; margin-right: .3em; vertical-align: -.08em;
+  background: radial-gradient(circle at 35% 35%, #fff6a8 0 18%, #ffd21a 42%, #d9a400 100%); box-shadow: inset 0 0 0 .09em #8a6400, 0 1px 0 #000; }
+.bonusres .btotal b::before { content: ''; display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .25em; vertical-align: -.06em;
+  background: radial-gradient(circle at 35% 35%, #fff6a8 0 18%, #ffd21a 42%, #d9a400 100%); box-shadow: inset 0 0 0 .09em #8a6400; }
+/* 결과 화면 크기 조정: 제목은 한 줄, 화면이 낮으면(휴대폰 가로) 촘촘하게·스크롤 */
+.bonusres { max-height: 96%; overflow-y: auto; padding-top: 14px; padding-bottom: 14px; }
+.bonusres .goodjob { font-size: clamp(36px, 7vw, 84px); white-space: nowrap; margin-bottom: 8px; }
+.bonusres .brows { gap: 2px; margin: 6px auto 8px; }
+@media (max-height: 520px) {
+  .bonusres .goodjob { font-size: clamp(28px, 9vh, 52px); margin: 0 0 4px; }
+  .bonusres .brow, .bonusres.win .brow { font-size: 14px; }
+  .bonusres .btotal { font-size: 16px; padding-top: 6px; }
+  .bonusres .btotal b { font-size: 24px; }
+  .bonusres .brun { margin-bottom: 6px; font-size: 12px; }
+  .bonusres p { margin: 2px 0; font-size: 12px; }
+}

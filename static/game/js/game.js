@@ -173,9 +173,18 @@ export class Game {
     }
   }
 
+  // 스테이지 클리어 결과 화면용 기록: 적 종류별 처치 수, 부위 파괴, 최대 콤보, 시작 시점의 부품·시간
+  resetStageStat() { const r = this.run; this.stageStat = { types: {}, severs0: r.severs, scrap0: r.scrap, time0: r.time, combo: 0 }; }
+  stageKill(e) { const s = this.stageStat; if (s && e.type) s.types[e.type] = (s.types[e.type] || 0) + 1; }
+  stageResult() {
+    const r = this.run, s = this.stageStat ?? { types: {}, severs0: 0, scrap0: 0, time0: 0, combo: 0 };
+    return { types: { ...s.types }, severs: r.severs - s.severs0, scrap: Math.max(0, Math.floor(r.scrap - s.scrap0)), time: r.time - s.time0, combo: s.combo, stage: r.stage, chapter: r.chapter || 1 };
+  }
+
   loadStage(i) {
     if (this.stage) this.stage.dispose(this.r);
     this.bonus = null;
+    this.resetStageStat();
     this.run.stage = i;
     this.stage = new Stage(this, i, this.run.biomes[i]);
     this.stains.init(this.stage.L);   // 스테이지 크기에 맞는 새 핏자국 맵
@@ -649,7 +658,7 @@ export class Game {
     if (v.blocks) this.dropShield(v);
     if (v.goItem) { const gi = v.goItem.gib ?? v.goItem; if (gi.claimed === v) gi.claimed = null; v.goItem = null; }
     this.releaseToken(v);
-    this.run.kills++;
+    this.run.kills++; this.stageKill(v);
     if (h.explosion) { this.stat('blast'); this.goreBonus(v, 'blast'); }
     if (v.isBoss) { this.stat('boss_' + v.type); if (this.player.hp <= 10 && this.player.alive) this.stat('clutch'); }
     if (this.run.perks.has('ration')) this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3);
@@ -819,7 +828,7 @@ export class Game {
       if (!a.dead) {
         a.dead = true;
         this.releaseToken(a);
-        this.run.kills++;
+        this.run.kills++; this.stageKill(a);
 
       }
       a.remove = true;
@@ -1410,6 +1419,7 @@ export class Game {
     if (isBot) return;
     this.combo++; this.comboT = 1.6;
     this.run.maxCombo = Math.max(this.run.maxCombo, this.combo);
+    if (this.stageStat) this.stageStat.combo = Math.max(this.stageStat.combo, this.combo);
   }
 
   // 바이옴 배경: 바닥 무늬, 장애물, 주차된 차·쓰레기통, 건물·구조물, 원경, 거리 장식, 간판 (화면 근처만)
