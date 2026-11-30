@@ -28,8 +28,9 @@
 - PRESS START → 5컷 인트로(페이지를 연 뒤 첫 판만, 아무 키로 건너뜀) → 게임. `js/intro.js`, `config.js` `INTRO`, 그림 `img/intro/`, 프롬프트·원본 `docs/art/intro/`. 자동 테스트는 인트로를 건너뜀(`navigator.webdriver`) — 인트로 확인은 `intro.js`.
 - 힉스필드 CLI: 클라우드 세션마다 `npm i -g @higgsfield/cli` + `higgsfield auth login`(브라우저 리디렉트 주소를 사용자가 붙여 주면 컨테이너 안에서 curl로 넘김) + `higgsfield workspace set`. 2026-11-30 세션에서 이 방식으로 연결함.
 
-## 0-4. 비명 장치 (2026-12-01 본 게임 적용)
-- 본 게임 기본 켬(저장 키 `pq_scream2`, 무기방 ; 키로 끔·켬). 재료는 사용자 제공 비명 4개(`audio/sfx/scream/`) — 상황별 묶음 `SCREAM.pools`. 더 받으면 묶음에 추가. 수치 `config.js` `SCREAM`, 테스트 `scream.js`.
+## 0-4. 비명 장치·갱스터 도발·폭발 녹음 (2026-12-01, 사용자 확인: '다 괜찮게 작동')
+- 본 게임 기본 켬(저장 키 `pq_scream2`, 무기방 ; 키로 끔·켬). 재료는 사용자 제공 비명 4개(`audio/sfx/scream/`) — 상황별 묶음 `SCREAM.pools`. 더 받으면 묶음에 추가.
+- 도발: 비웃음 3개(`audio/sfx/taunt/`), `config.js` `TAUNT`. 폭발: 녹음 2개(`audio/sfx/blast/`, 1.2배 빠르게), `config.js` `FILE_SFX`. 사용자가 녹음을 주면 '잘라서 써먹기' 방식: 소리 시작에 맞춰 자르기 → 크기 맞추기 → 상황별로 연결 → 테스트. 수치 `config.js` `SCREAM`, 테스트 `scream.js`.
 
 ## 1. 폴더 구성
 | 경로 | 내용 |
