@@ -61,6 +61,7 @@ function buildHit(att, d, v) {
   return {
     attacker: att, dmg, knock, dir, zone, knockdown: !!d.knockdown, sever, mode, fling, bisect, strong, weaponHit: !!held,
     launch: d.launch, hitstun: d.hitstun, ignite: d.ignite, otg: d.otg || att.otgAll, otgWeak: !d.otg && att.otgAll, hitstop: d.hitstop ?? .05, shake: d.shake ?? (d.knockdown ? .12 : .04),
+    finisher: !!d.finisher, big: !!d.big,   // 타격감 새 방식(HITFEEL): 콤보 마무리·큰 한 방은 길고 강하게
   };
 }
 
@@ -144,8 +145,7 @@ export function applyHit(game, v, h) {
       if (p.hp <= 0) game.severPart(v, k, h.dir, h);
     }
   }
-  game.hitstop(h.hitstop);
-  game.shake(h.shake);
+  game.hitFeel(v, h);   // 히트스톱·화면 흔들림 (예전 방식이면 hitstop(h.hitstop) + shake(h.shake) 그대로, 새 방식이면 맞은 적 떨림·방향 흔들림·콤보 강약)
   if (!h.explosion) {
     // 새 효과음(무기방에서 켬): 적이 맞으면 베기 / 둔기·뼈 / 묵직한 주먹 / 가벼운 주먹 녹음으로, 꺼져 있거나 아직 못 불러왔으면 예전 합성음
     const hs = v.team === 'hero' ? null : h.mode === 'cut' || h.mode === 'saw' ? 'hitBlade' : h.mode === 'crush' || (h.weaponHit && h.mode !== 'shoot') ? 'hitBlunt' : (dmg >= 15 || h.knockdown) ? 'hitHeavy' : 'hitLight';

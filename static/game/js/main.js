@@ -224,6 +224,7 @@ function renderLabUI() {
     <button class="btn small" data-lab="hq">그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)</button>
     <button class="btn small" data-lab="boss">보스 소환: ${L.nextBoss === 'cyborg' ? '사이보그 폭주왕' : '철거반장'} (0)</button>
     <button class="btn small" data-lab="hitstop">히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)</button>
+    <button class="btn small" data-lab="hitfeel">타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])</button>
     <button class="btn small" data-lab="crt">브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)</button>
     <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
     <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
@@ -243,6 +244,7 @@ function labOption(k) {
     const type = L.nextBoss === 'cyborg' ? 'cyborg' : 'boss', e = game.spawnEnemy(type, 1);
     e.x = game.player.x + 4; e.z = game.player.z; L.nextBoss = type === 'boss' ? 'cyborg' : 'boss';
   }
+  if (k === 'hitfeel') { game.hitfeel = game.hitfeel ? 0 : 1; try { localStorage.setItem('pq_hitfeel', String(game.hitfeel)); } catch {} }   // 타격감 예전/새 방식 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 본 게임은 예전)
   if (k === 'hitstop') { game.hitstopMode = ((game.hitstopMode ?? 1) + 1) % 3; try { localStorage.setItem('pq_hitstop', String(game.hitstopMode)); } catch {} }   // 히트스톱 끔/보통/강하게 (본 게임에도 적용)
   if (k === 'crt') { game.r.crt = game.r.crt ? 0 : 1; try { localStorage.setItem('pq_crt', game.r.crt ? '1' : '0'); } catch {} }   // 레트로 브라운관 효과 (본 게임에도 적용)
   if (k === 'hq') game.r.hq = game.r.hq ? 0 : 1;   // 고품질 렌더링(그림자·윤곽선·빛 번짐·색 보정) 켜고 끄기 비교
@@ -263,6 +265,7 @@ function labOption(k) {
 function startLab() {
   stopMusic();
   setPunchy(true);   // 무기방은 강화 합성 타격음으로 시작 ([ 키로 예전 소리와 비교)
+  game.hitfeel = 1;   // 무기방은 타격감 새 방식으로 시작 (] 키로 예전 방식과 비교)
   leaveHub(); hubCont = false;
   game.startLab(computeStats(meta));
   mode = 'run';
@@ -276,6 +279,7 @@ function startLab() {
 function leaveLab() {
   labUI.classList.add('hidden'); labTags.classList.add('hidden');
   restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 예전 타격음)으로
+  game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 예전 방식)으로
   $('hp-bot').closest('.unit').classList.remove('hidden');
   if (game.run?.lab) { game.running = false; game.run.lab = false; preview(); }
 }
@@ -582,6 +586,7 @@ addEventListener('keydown', e => {
   if (mode === 'perk' && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) choosePerk(+e.code.slice(5) - 1);
   if (mode === 'run' && game.run?.lab && e.code === 'Minus') labOption('hitstop');
   if (mode === 'run' && game.run?.lab && e.code === 'BracketLeft') labOption('punchy');
+  if (mode === 'run' && game.run?.lab && e.code === 'BracketRight') labOption('hitfeel');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption('bonus');
   if (mode === 'run' && game.run?.lab && !game.bonus && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) labOption(e.code === 'Digit0' ? 'boss' : ['attack', 'count', 'infinite', 'rage', 'puddle', 'model', 'light', 'hq', 'crt'][+e.code.slice(5) - 1]);
 });

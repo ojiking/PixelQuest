@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HEADLESS, BONUS_ROAD } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
@@ -48,6 +48,10 @@ export class Game {
     this.tokens = new Map();
     this.hitstopT = 0; this.shakeMag = 0;
     try { const v = localStorage.getItem('pq_hitstop'); this.hitstopMode = v == null ? 1 : +v; } catch { this.hitstopMode = 1; }
+    // 타격감 방식: 0 = 예전(세계 전체 정지 + 무작위 흔들림), 1 = 새 방식(HITFEEL: 맞은 적 떨림·방향 있는 흔들림·콤보 강약). 저장값 없으면 예전
+    this.hitfeel = this.savedHitfeel();
+    this.camK = [0, 0]; this.camKV = [0, 0];   // 방향 있는 화면 흔들림(스프링) 변위·속도 (x, y)
+    this.hsHeat = 0; this.hsEaseT = 0; this.hsEaseOn = false; this.hfSnap = [];
     this.camX = 8; this.viewHalf = 7; this.aspect = 16 / 9;
     this.lock = null; this.zoneIdx = 0;
     this.shadowBuf = new Float32Array(256 * 7);
@@ -225,7 +229,7 @@ export class Game {
     this.projectiles = []; this.enemies = []; this.tokens.clear(); this.flashes = [];
     this.debris.clear(); this.gibs.clear(); this.texts.clear();
     this.lock = null; this.zoneIdx = 0; this.curSeg = null; this.endTimer = -1; this.rescuePending = false;
-    this.slowT = 0; this.bannerLater = null; this.hitstopT = 0; this.combo = 0; this.goT = 0;
+    this.slowT = 0; this.bannerLater = null; this.hitstopT = 0; this.hsEaseT = 0; this.hsHeat = 0; this.camK = [0, 0]; this.camKV = [0, 0]; this.hfSnap = []; this.combo = 0; this.goT = 0;
     for (const h of [this.player, this.bot]) {
       h.interrupt(); h.vx = h.vy = h.vz = 0; h.grounded = true; h.fellOut = false; h.hidden = false; h.facing = 1; h.invuln = 0;
       h.carry = null; h.grabbing = null; if (h.berserk) { h.berserk = false; h.berserkT = 0; }
@@ -243,6 +247,7 @@ export class Game {
   // ------------------------------------------------ 메인 업데이트
   // 실제로 시뮬레이션이 진행됐으면 true (히트스톱 중엔 입력을 보존하기 위해 false)
   update(dt) {
+    this.tickHitFeel(dt);   // 맞은 적 떨림·화면 스프링·연속 정지 누적은 실제 시간으로 (히트스톱 중에도)
     // 슬로우 모션 (보스 처치): 실제 시간으로 줄어들고, 마지막 30% 동안 서서히 원래 속도로
     if (this.bannerLater && (this.bannerLater.t -= dt) <= 0) { this.banner(this.bannerLater.text, 2.2); this.bannerLater = null; }   // 슬로우 모션이 끝난 뒤 알림
     if (this.slowT > 0) {
@@ -252,7 +257,16 @@ export class Game {
     }
     this.frameDt = dt;
     if (!this.running) return false;
-    if (this.hitstopT > 0) { this.hitstopT -= dt; this.shakeMag *= Math.pow(0.02, dt); return false; }
+    if (this.hitstopT > 0) {
+      this.hitstopT -= dt; this.shakeMag *= Math.pow(0.02, dt);
+      if (this.hitstopT <= 0 && this.hsEaseOn) this.hsEaseT = HITFEEL.easeTime;   // 새 방식: 긴 정지가 풀릴 때 몇 프레임 느리게
+      return false;
+    }
+    if (this.hsEaseT > 0) {   // 정지 뒤 감속 복귀 (0.3배 → 1배)
+      const u = 1 - this.hsEaseT / HITFEEL.easeTime;
+      this.hsEaseT -= dt;
+      dt *= HITFEEL.easeFrom + (1 - HITFEEL.easeFrom) * Math.max(0, Math.min(1, u));
+    }
     this.time += dt;
     this.run.time += dt;
     this.shakeMag *= Math.pow(0.02, dt);
@@ -677,7 +691,7 @@ export class Game {
     // 가시 함정에 찔려 죽음: 가시에 꿰여 붉게 산산조각 나며 흩어짐
     if (h.spike && v.destructible && !v.remove && !v.isBoss) {
       v.spikeShred(false);
-      this.shake(0.3); this.killStop(h);
+      this.shake(0.3, h); this.killStop(h);
       return;
     }
     // 샷건으로 처치: 산산조각 (부위가 사방으로 멀리 날아감)
@@ -691,20 +705,26 @@ export class Game {
     if (h.bisect && v.destructible && !v.remove && Math.random() < h.bisect) {
       v.bisect(h.dir);
       if (h.attacker === this.player) this.goreBonus(v, 'bisect');
-      this.hitstop(0.12); this.shake(0.3);
+      this.hitstop(0.12); this.shake(0.3, h);
       this.killStop(h);
     }
     // 강한 일격(무기·맨손 마무리 계열)으로 쓰러뜨림: 넘어진 뒤가 아니라 맞은 순간 무기 성질대로 부서짐 (약한 공격은 예전처럼 넘어진 뒤 토막)
     if (h.strong && v.destructible && !v.remove && !v.isBoss && !headless) {
       v.impactBreak(h);
-      this.shake(h.mode === 'crush' ? 0.35 : 0.25);
+      this.shake(h.mode === 'crush' ? 0.35 : 0.25, h);
       this.killStop(h);
     }
   }
   // 마지막 일격의 히트스톱 (무기방 '-' 키: 끔 / 보통 / 강하게)
   killStop(h) {
     const m = this.hitstopMode ?? 1;
-    if (m) this.hitstopT = Math.max(this.hitstopT, m === 2 ? HITSTOP.killStrong : HITSTOP.kill);
+    if (!this.hitfeel) { if (m) this.hitstopT = Math.max(this.hitstopT, m === 2 ? HITSTOP.killStrong : HITSTOP.kill); return; }
+    // 새 방식: 처치는 길게 멈추고(연속 감쇠 없음 — 마무리는 확실히 박히게), 맞은 적이 크게 떨리고 화면이 맞은 방향으로 크게 밀림
+    const F = HITFEEL, t = m ? (m === 2 ? F.killStrong : F.kill) : 0;
+    if (t) this.stopFor(t, false);
+    const v = this.hfLastV;
+    if (v && !v.remove && !v.hidden) this.shakeActor(v, h?.dir || v.hfDir || 1, F.shakeKill, Math.max(t, F.shakeMinT), true);
+    if (h?.dir) this.kick(h.dir, m === 2 ? F.kickKillStrong : F.kickKill, true);
   }
 
   heroDown(v, h) {
@@ -1402,7 +1422,78 @@ export class Game {
   hitstop(t) {   // 무기방 '-' 키로 끔(0)/보통(1)/강하게(2) 비교
     const m = this.hitstopMode ?? 1;
     if (!m || !t) return;
+    if (this.hitfeel) { this.stopFor(m === 2 ? t * HITFEEL.strongMul : t, true); return; }   // 새 방식: 연속 감쇠 적용
     this.hitstopT = Math.max(this.hitstopT, Math.min(HITSTOP.cap, m === 2 ? t * HITSTOP.mul : t));
+  }
+  // ------------------------------------------------ 타격감 새 방식 (HITFEEL, 무기방 ] 키)
+  savedHitfeel() { try { return localStorage.getItem('pq_hitfeel') === '1' ? 1 : 0; } catch { return 0; } }
+  // 정지 시작: chain이면 최근 정지 누적(hsHeat)에 따라 줄임. 실제로 늘어난 만큼만 누적
+  stopFor(t, chain) {
+    const F = HITFEEL;
+    if (chain) t *= Math.max(F.chainMin, 1 - Math.max(0, this.hsHeat - F.chainFree) * F.chainK);
+    t = Math.min(F.cap, t);
+    const add = t - Math.max(0, this.hitstopT);
+    if (add <= 0) return;
+    this.hitstopT = t; this.hsHeat += add;
+    this.hsEaseOn = t >= F.easeMin;
+    this.hfLastStop = t;
+  }
+  // 맞은 캐릭터 떨림: 그리는 위치만 맞은 방향 축으로 진동 (actor.hitShakeOffset). 정지 시간 동안 줄어들며 0으로
+  shakeActor(a, dir, amp, dur, force) {
+    if (!a || a.remove) return;
+    const F = HITFEEL;
+    amp = Math.min(F.shakeMax, amp);
+    if (!force && a.hfT > 0 && a.hfAmp * a.hfT / a.hfDur > amp) return;   // 더 센 떨림이 진행 중이면 유지
+    a.hfAmp = amp; a.hfDur = a.hfT = Math.max(dur, 1e-3); a.hfDir = dir || 1; a.hfPh = 0;
+  }
+  // 방향 있는 화면 흔들림: 맞은 방향으로 '툭' 밀어 놓고 스프링으로 감쇠 진동하며 돌아옴
+  kick(dir, amp, down) {
+    const F = HITFEEL;
+    amp = Math.min(F.kickMax, amp);
+    const x = -dir * F.kickSign * amp;   // 카메라를 반대로 옮기면 화면 속 장면이 맞은 방향으로 밀려 보임
+    this.camK[0] = Math.abs(x) >= Math.abs(this.camK[0]) * .7 ? x + this.camK[0] * .3 : this.camK[0];
+    this.camKV[0] = 0;
+    if (down) { this.camK[1] = Math.max(this.camK[1], amp * F.kickY); this.camKV[1] = 0; }
+    const lim = F.kickMax; this.camK[0] = Math.max(-lim, Math.min(lim, this.camK[0]));
+  }
+  // combat.js applyHit에서 부름: 예전 방식이면 예전 그대로, 새 방식이면 콤보 강약·떨림·방향 흔들림
+  hitFeel(v, h) {
+    if (!this.hitfeel) { v.hurtK = 1; this.hitstop(h.hitstop); this.shake(h.shake); return; }
+    const F = HITFEEL, m = this.hitstopMode ?? 1, dir = h.dir || 1, onHero = v.team === 'hero';
+    const atk = h.attacker;
+    if (!h.hitstop) {   // 지속 타격(화염·전기톱 틱)·폭발: 정지 없이 약한 지속 떨림만 (폭발은 기존 무작위 흔들림)
+      if (h.explosion) { this.shake(h.shake); return; }
+      this.shakeActor(v, dir, F.tickShake, F.tickShakeT);
+      v.hurtK = F.hurtLight;
+      return;
+    }
+    const heavy = !!(h.finisher || h.knockdown || h.big);
+    let t = h.hitstop * (heavy ? F.heavy : F.light) + (heavy ? F.heavyAdd : 0);
+    if (onHero) t = Math.min(F.heroHurtMax, t * F.heroHurt);
+    if (m === 2) t *= F.strongMul;
+    if (m) this.stopFor(t, true);
+    const stopT = m ? Math.max(0, this.hitstopT) : 0;
+    const amp = ((heavy ? F.shakeHeavy : F.shakeLight) + (h.dmg || 0) * F.shakeDmg) * (onHero ? F.heroShakeK : 1);
+    this.shakeActor(v, dir, amp, Math.max(stopT, F.shakeMinT));
+    if (atk && !atk.remove) this.shakeActor(atk, dir, amp * F.attackerK, Math.max(stopT, F.shakeMinT));
+    this.hfLastV = v;
+    v.hurtK = heavy ? F.hurtHeavy : F.hurtLight;
+    if (!this.hfSnap.includes(v)) this.hfSnap.push(v);
+    const k = Math.max(heavy ? F.kickHeavy : F.kickLight, (h.shake || 0) * F.kickShake) * (onHero ? F.kickHero : 1);
+    this.kick(dir, k, heavy);
+  }
+  // 실제 시간으로: 떨림 위상·남은 시간, 화면 스프링, 연속 정지 누적 감소
+  tickHitFeel(dt) {
+    const F = HITFEEL;
+    this.hfLastV = null;   // '방금 맞은 캐릭터'는 이번 업데이트 안에서만 (처치 정지가 엉뚱한 캐릭터를 떨게 하지 않게)
+    this.hsHeat *= Math.exp(-dt / F.chainDecay);
+    for (const a of this.actors) if (a.hfT > 0) { a.hfT -= dt; a.hfPh = (a.hfPh || 0) + dt * F.shakeHz * Math.PI * 2; }
+    const w = F.springHz * Math.PI * 2, z = F.springDamp, K = this.camK, V = this.camKV;
+    if (K[0] || K[1] || V[0] || V[1]) {
+      const n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n;   // 작은 단계로 나눠 안정적으로
+      for (let s = 0; s < n; s++) for (let i = 0; i < 2; i++) { V[i] += (-w * w * K[i] - 2 * z * w * V[i]) * h; K[i] += V[i] * h; }
+      for (let i = 0; i < 2; i++) if (Math.abs(K[i]) < 1e-4 && Math.abs(V[i]) < 1e-3) K[i] = V[i] = 0;
+    }
   }
   slowmo(time, k) { this.slowT = time; this.slowK = k; }
   // 보스 처치: 슬로우 모션 속에서 온몸이 산산조각 (부위가 사방으로 날아가고 몸통이 터짐) + 피 분수
@@ -1418,7 +1509,11 @@ export class Game {
       if (h.attacker === this.player) this.goreBonus(v, 'shatter');
     }
   }
-  shake(m) { this.shakeMag = Math.max(this.shakeMag, m); }
+  // h(맞은 방향)를 주면 새 타격감 방식일 때 방향 있는 밀림으로 (예전 방식이거나 방향이 없으면 무작위 흔들림)
+  shake(m, h) {
+    if (h?.dir && this.hitfeel) { this.kick(h.dir, m * HITFEEL.kickShake, true); return; }
+    this.shakeMag = Math.max(this.shakeMag, m);
+  }
   banner(text, dur = 2) { this.hooks.banner(text, dur); }
   say(a, text) { this.texts.add(a.x, a.y + 2.5 * a.scale, a.z, text, 'say'); }
   addCombo(isBot) {
@@ -1559,7 +1654,8 @@ export class Game {
   render() {
     const r = this.r;
     this.aspect = r.resize();
-    const sx = (Math.random() - .5) * this.shakeMag, sy = (Math.random() - .5) * this.shakeMag;
+    const sx = (Math.random() - .5) * this.shakeMag + this.camK[0], sy = (Math.random() - .5) * this.shakeMag + this.camK[1];   // 무작위 흔들림 + 방향 있는 밀림(새 방식)
+    this.flushHitSnap();
     const Z = CAMERA.zoom, ly = CAMERA.look[0], lz = CAMERA.look[1];   // 바라보는 점에서 카메라까지의 거리를 zoom만큼 줄임
     const eye = [this.camX + sx, ly + (CAMERA.eye[0] - ly) / Z + sy, lz + (CAMERA.eye[1] - lz) / Z];
     mat4.perspective(this.proj, CAMERA.fov * Math.PI / 180, this.aspect, 0.3, 140);
@@ -1577,37 +1673,55 @@ export class Game {
     for (const it of this.items) it.draw(r, this);
     if (this.bonus) this.bonus.draw(r);                   // 캐딜락 (+ 날아가는 오토바이)
     r.rim = LIGHT.rim;                                    // 캐릭터만 윤곽 빛
-    for (const a of this.actors) a.draw(r);
-    r.rim = 0;
-    for (const pr of this.projectiles) {
-      mat4.identity(M); mat4.translate(M, pr.x, pr.y, pr.z); mat4.rotateZ(M, -pr.spin * sign(pr.vx));
-      const key = pr.kind === 'weapon' ? WEAPON_MODEL[pr.weaponType] : pr.kind === 'barrel' || pr.kind === 'moto' ? pr.kind : pr.kind === 'shuriken' ? 'shuriken' : 'brick';
-      r.drawMesh(getModel(r, key).mesh, M);
-    }
-    this.gibs.draw(r);
-    this.drawDust(r);
-    let rn = 0;
-    for (const a of this.actors) rn = a.fillRope(this.ropeBuf, rn, 1200);
-    r.drawInstances(this.ropeBuf, rn);
-    r.drawInstances(this.debris.inst, this.debris.fill());
+    const hfo = this.applyHitShake(true);                 // 맞은 캐릭터 떨림: 그리는 동안만 위치를 옮김 (그림자도 같이), 그린 뒤 되돌림
+    try {
+      for (const a of this.actors) a.draw(r);
+      r.rim = 0;
+      for (const pr of this.projectiles) {
+        mat4.identity(M); mat4.translate(M, pr.x, pr.y, pr.z); mat4.rotateZ(M, -pr.spin * sign(pr.vx));
+        const key = pr.kind === 'weapon' ? WEAPON_MODEL[pr.weaponType] : pr.kind === 'barrel' || pr.kind === 'moto' ? pr.kind : pr.kind === 'shuriken' ? 'shuriken' : 'brick';
+        r.drawMesh(getModel(r, key).mesh, M);
+      }
+      this.gibs.draw(r);
+      this.drawDust(r);
+      let rn = 0;
+      for (const a of this.actors) rn = a.fillRope(this.ropeBuf, rn, 1200);
+      r.drawInstances(this.ropeBuf, rn);
+      r.drawInstances(this.debris.inst, this.debris.fill());
 
-    // 발밑 그림자 (라인 깊이를 읽게 해주는 핵심 장치)
-    const sb = this.shadowBuf;
-    let n = 0;
-    const add = (x, z, s, fy = this.floorAt(x, z)) => {
-      if (n >= 256 || fy === PIT) return;
-      const o = n * 7;
-      sb[o] = x; sb[o + 1] = fy - s / 2 + 0.03; sb[o + 2] = z; sb[o + 3] = s; sb[o + 4] = sb[o + 5] = sb[o + 6] = 0;
-      n++;
-    };
-    for (const a of this.actors) if (!a.remove && !a.hidden) add(a.x, a.z, (a.fall > 0.5 ? 1.0 : 0.62) * a.scale * Math.max(0.4, 1 - (a.y - a.floor) / 4), a.floor);
-    for (const it of this.items) add(it.x, it.z, 0.3);
-    for (const gb of this.gibs.list) if (Math.abs(gb.pos[0] - this.camX) < this.viewHalf + 2) add(gb.pos[0], gb.pos[2], 0.35);
-    for (const pr of this.projectiles) add(pr.x, pr.z, 0.25);
-    if (this.bonus) this.bonus.shadows(add);
-    r.drawInstances(sb, n, 0.16, true);   // 실제 해 그림자가 생겨 발밑 그림자는 옅은 접지 그림자로만
-    this.drawHeroRing(r);
-    this.drawRageEyes(r);
+      // 발밑 그림자 (라인 깊이를 읽게 해주는 핵심 장치)
+      const sb = this.shadowBuf;
+      let n = 0;
+      const add = (x, z, s, fy = this.floorAt(x, z)) => {
+        if (n >= 256 || fy === PIT) return;
+        const o = n * 7;
+        sb[o] = x; sb[o + 1] = fy - s / 2 + 0.03; sb[o + 2] = z; sb[o + 3] = s; sb[o + 4] = sb[o + 5] = sb[o + 6] = 0;
+        n++;
+      };
+      for (const a of this.actors) if (!a.remove && !a.hidden) add(a.x, a.z, (a.fall > 0.5 ? 1.0 : 0.62) * a.scale * Math.max(0.4, 1 - (a.y - a.floor) / 4), a.floor);
+      for (const it of this.items) add(it.x, it.z, 0.3);
+      for (const gb of this.gibs.list) if (Math.abs(gb.pos[0] - this.camX) < this.viewHalf + 2) add(gb.pos[0], gb.pos[2], 0.35);
+      for (const pr of this.projectiles) add(pr.x, pr.z, 0.25);
+      if (this.bonus) this.bonus.shadows(add);
+      r.drawInstances(sb, n, 0.16, true);   // 실제 해 그림자가 생겨 발밑 그림자는 옅은 접지 그림자로만
+      this.drawHeroRing(r);
+      this.drawRageEyes(r);
+    } finally { if (hfo) this.applyHitShake(false); }
+  }
+  // 떨림 오프셋 적용(on) / 되돌림(off). 적용한 캐릭터가 있으면 true
+  applyHitShake(on) {
+    let any = false;
+    for (const a of this.actors) {
+      if (on) { const o = a.hitShakeOffset?.() || 0; a.hfApplied = o; if (o) { a.x += o; any = true; } }
+      else if (a.hfApplied) { a.x -= a.hfApplied; a.hfApplied = 0; }
+    }
+    return any;
+  }
+  // 새 방식: 맞은 순간 자세를 조금 앞당겨 정지 화면에서도 '맞은 자세'가 보이게 (hurt 자세로 확 꺾임)
+  flushHitSnap() {
+    if (!this.hfSnap.length) return;
+    for (const v of this.hfSnap) if (!v.remove && !v.hidden && (v.state === 'hurt' || v.state === 'down')) v.pose(HITFEEL.snap);
+    this.hfSnap.length = 0;
   }
 
   // ------------------------------------------------ 불빛 (광원은 불만)

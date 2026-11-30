@@ -401,7 +401,10 @@ export class Actor {
         T.legF = .25 + w * .45; T.legB = -.25 - w * .45; T.shinF = -.25 - Math.max(0, -w) * .6; T.shinB = -.25 - Math.max(0, w) * .6; break;
       }
       case 'jump': T.legF = .9; T.shinF = -1.2; T.legB = -.3; T.shinB = -.9; T.armF = 2.3; T.armB = -.5; break;
-      case 'hurt': T.torso = .3; T.head = .3; T.armF = -.6; T.armB = -.4; T.handF = .6; T.handB = .6; T.shinF = -.3; rate = 30; break;
+      case 'hurt': {   // 맞은 자세: 타격감 새 방식이면 세기에 따라 크기가 다름 (hurtK — 가벼운 타격은 작게, 센 타격은 크게 꺾임)
+        const hk = this.hurtK ?? 1;
+        T.torso = .3 * hk; T.head = .3 * hk; T.armF = -.6 * hk; T.armB = -.4 * hk; T.handF = .6; T.handB = .6; T.shinF = -.3 * hk; rate = 30; break;
+      }
       case 'headless': {   // 머리 없는 몸: 팔을 허우적대며 비틀비틀 걷고 상체는 앞으로 기울어 흔들림
         const w = Math.sin(this.walkPhase);
         T.legF = w * .55; T.legB = -w * .55; T.shinF = -Math.max(0, -w) * .8 - .15; T.shinB = -Math.max(0, w) * .8 - .15;
@@ -693,6 +696,11 @@ export class Actor {
   }
 
   // ------------------------------------------------ 렌더링
+  // 맞은 순간 떨림(타격감 새 방식): 그릴 때만 더하는 x 오프셋(m). 맞은 방향 축으로 빠르게 진동하며 남은 시간에 비례해 줄어듦
+  hitShakeOffset() {
+    if (!(this.hfT > 0) || !this.hfDur) return 0;
+    return this.hfDir * this.hfAmp * (this.hfT / this.hfDur) * Math.cos(this.hfPh || 0);
+  }
   rootMatrix(m) {
     mat4.identity(m);
     mat4.translate(m, this.x, this.y, this.z);
