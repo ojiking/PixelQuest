@@ -1,5 +1,5 @@
 // 합성 효과음 (WebAudio로 생성) + 녹음·생성 효과음 파일(audio/sfx/, config.js SFX_SAMPLES — 무기방에서 켜고 끔)
-import { SFX_SAMPLES, SFX3 } from './config.js';
+import { SFX_SAMPLES, SFX3, FILE_SFX } from './config.js';
 let ctx = null, master = null, noiseBuf = null, sawNodes = null, engNodes = null, hitBus = null, bus3 = null, out3 = null;
 let muted = false;
 try { muted = localStorage.getItem('pixelquest_mute') === '1'; } catch { /* 저장 불가 */ }
@@ -51,6 +51,34 @@ function init() {
     noiseBuf = makeNoise(ctx);
     return true;
   } catch { return false; }
+}
+
+// ---------------- 파일 효과음 (config.js FILE_SFX): 사용자가 골라 준 녹음을 늘 씀 (생성 효과음 묶음과 달리 켜고 끄는 옵션 없음) ----------------
+const fileBufs = {}, fileLast = {};
+function loadFileSfx() {
+  if (!init()) return;
+  for (const d of Object.values(FILE_SFX)) for (const f of d.files) {
+    if (fileBufs[f]) continue;
+    fileBufs[f] = 'loading';
+    fetch('audio/sfx/' + f).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { fileBufs[f] = b; }).catch(() => { delete fileBufs[f]; });
+  }
+}
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, loadFileSfx, { once: true, passive: true });
+// 냈으면 true (아직 못 불러왔거나 소리가 꺼져 있으면 false → 부른 쪽이 합성음으로 대신)
+export function fileSfx(name, volMul = 1) {
+  const d = FILE_SFX[name];
+  if (!d || muted || !ctx || ctx.state !== 'running') return false;
+  const now = ctx.currentTime;
+  if (fileLast[name] != null && now - fileLast[name] < (d.gap ?? .05)) return true;   // 거의 동시에 여러 번 → 하나만 (이미 난 것으로 침)
+  const f = d.files[Math.floor(Math.random() * d.files.length)], b = fileBufs[f];
+  if (!b || b === 'loading') { if (!b) loadFileSfx(); return false; }
+  fileLast[name] = now;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = b; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * (d.pitch ?? 0);
+  g.gain.value = (d.vol ?? .9) * volMul;
+  src.connect(g); g.connect(master); src.start(now);
+  if (d.thump) tone(now, .22, { f0: 90, f1: 30, peak: .8 * d.thump * volMul });   // 밑에 저음 '쿵'
+  return true;
 }
 
 // 다른 모듈(비명 장치 scream.js)이 같은 오디오 출력에 소리를 낼 때: 소리가 꺼져 있거나 아직 못 열었으면 null

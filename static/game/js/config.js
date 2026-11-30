@@ -602,6 +602,12 @@ export const TAUNT = {
   range: 9,            // 도발할 적을 고르는 거리(m, 주인공 기준)
 };
 
+// 파일 효과음 (사용자가 직접 골라 준 녹음 — 합성음 대신 늘 씀, M 키 음소거 따름). js/sfx.js fileSfx(이름)
+export const FILE_SFX = {
+  // 폭발(드럼통·자동차·오토바이·폭죽 꼬마·영웅 폭발): 사용자 제공 Kling 파일의 폭발 두 개를 소리 시작에 맞춰 자르고 1.2배 빠르게(짧고 단단하게), 끝은 서서히 줄임 (2.6·2.45초)
+  explode: { files: ['blast/barrel_1.wav', 'blast/barrel_2.wav'], vol: .95, pitch: .06, thump: .6, gap: .08 },   // pitch = 매번 ±6% 흔듦, thump = 밑에 깔 저음 '쿵' 세기, gap = 이보다 가까이 연달아 터지면 하나만
+};
+
 export const TRAPS = {
   // 가시 함정: height = 솟은 가시 높이(m, 사람 허리쯤), peek = 경고 때 살짝 내민 비율, riseTime = 솟구치는 시간(초)
   // hitY = 이 높이보다 낮게 떠 있으면 찔림 / shred = 가시에 걸린 시체·조각이 붉게 부서지는 정도 (frac 가루 비율, blood 피색 비율)

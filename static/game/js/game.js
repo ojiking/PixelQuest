@@ -990,7 +990,7 @@ export class Game {
       source.shatter();
     }
     this.debris.puff(x, 0.8, z, [0xffe14a, 0xff8a1f, 0xd94a2a, 0x555555, 0x8a8a8a], 70, 5.5, .26, .8, 0.15);
-    this.sfx?.('boom');
+    if (!this.fileSfx?.('explode')) this.sfx?.('boom');   // 폭발: 사용자가 준 녹음 (아직 못 불러왔으면 합성음)
     this.shake(0.45);
     this.hitstop(0.07);
     for (const a of this.actors) {
