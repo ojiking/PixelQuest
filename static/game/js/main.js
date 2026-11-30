@@ -86,9 +86,11 @@ function showTitle() {
     <div class="thero"></div>
     <div class="title">
       <img class="tlogo" src="img/title_logo.webp" alt="트리플 골든드래곤 TRIPLE GOLDEN DRAGON">
-      <div class="tmenu">
+      <div class="tcenter">
         <div class="tcoin">INSERT COIN</div>
         <div class="tstart"><button class="btn primary blink" data-act="start">PRESS START (Enter)</button></div>
+      </div>
+      <div class="tmenu">
         <div class="row"><button class="btn ghost small" data-act="lab">🔧 무기방 (개발자 전용)</button></div>
       </div>
       <div class="tmusicbox"><button class="btn small tmusic" data-act="music">${musicLabel()}</button>
