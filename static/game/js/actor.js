@@ -297,6 +297,7 @@ export class Actor {
         this.onLand(impact);
       }
     } else { this.y = fl; this.grounded = true; }
+    if (this.y < -.8 && !this.fallScream && this.team === 'enemy' && !this.dead) { this.fallScream = true; g.scream?.('fall', this); }   // 비명 장치: 낭떠러지로 떨어짐 → 멀어지는 비명
     if (this.y < -3.5 && !this.fellOut) { this.fellOut = true; g.fallOut(this); }
     const sliding = this.state === 'hurt' || ((this.state === 'down' || this.state === 'dying' || this.state === 'ko') && this.grounded);
     if (sliding) { const f = Math.pow(0.004, dt); this.vx *= f; this.vz *= f; }
@@ -340,6 +341,7 @@ export class Actor {
       case 'panic': {   // 불붙어 패닉: 팔을 허우적대며 이리저리 뛰어다님 (공격 안 함, 화면·라인 안에서, 낭떠러지는 피함)
         const g = this.game, P = FIRE.panic;
         this.panicT -= dt; this.walkPhase += dt * 15;
+        if ((this.screamT = (this.screamT ?? 0) - dt) <= 0) this.screamT = (g.scream?.('burn', this) || .3) + rand(.12, .4);   // 비명 장치: 떨리는 비명을 틈틈이
         if ((this.panicTurn = (this.panicTurn ?? 0) - dt) <= 0) {
           this.panicTurn = rand(P.turn[0], P.turn[1]);
           const a = Math.random() * Math.PI * 2; this.panicVx = Math.cos(a); this.panicVz = Math.sin(a) * .7;

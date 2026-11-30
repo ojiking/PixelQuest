@@ -623,6 +623,7 @@ export class Game {
     // 머리 즉사는 체력이 HEAD_KILL.hpFrac 이하일 때만 (그 전엔 머리가 버팀: 체력이 남았는데 갑자기 죽지 않게)
     if (k === 'head' && !v.dead && v.hp > v.maxHp * HEAD_KILL.hpFrac) { v.parts.head.hp = Math.max(1, v.parts.head.max * 0.05); return; }
     v.severPart(k, dir, h);
+    if (k !== 'head' && !v.dead && v.hp > 0 && v.team === 'enemy') this.scream?.('sever', v);   // 비명 장치: 살아서 팔다리가 잘림 → 찢어지는 비명
     if (h.attacker === this.player) this.backsplash(v, this.player, BLOOD.backsplash * 2);   // 절단: 크게 되튐
     if (v.mounted && /^(leg|shin)/.test(k)) this.dismount(v, dir);
     this.run.severs++; this.stat('severs');
@@ -678,7 +679,8 @@ export class Game {
     if (v.goItem) { const gi = v.goItem.gib ?? v.goItem; if (gi.claimed === v) gi.claimed = null; v.goItem = null; }
     this.releaseToken(v);
     this.run.kills++; this.stageKill(v);
-    this.sample?.(v.type === 'brute' || v.isBoss ? 'bruteGroan' : 'enemyDeath');   // 새 효과음: 죽을 때 비명 (무기방에서 켬)
+    // 비명 장치: 머리가 날아감 = 뚝 끊기고 꾸르륵 / 보스 = 아주 낮고 길게 / 그 밖 = 단말마 (꺼져 있으면 예전 생성 효과음, 그것도 기본은 꺼짐)
+    if (!this.scream?.(h.headless ? 'headOff' : v.isBoss ? 'boss' : 'death', v)) this.sample?.(v.type === 'brute' || v.isBoss ? 'bruteGroan' : 'enemyDeath');
     if (h.strong || h.mode === 'blast' || h.mode === 'crush' || h.bisect || h.explosion || h.spike || v.isBoss) { this.sample?.('killGore', false, 1.15); this.sfx?.('kill', v.isBoss ? 1.45 : 1.2, true); }   // 부서지는 처치: 뼈 으스러짐·살 터짐·낮은 붐 (강화 타격음일 때)
     if (h.explosion) { this.stat('blast'); this.goreBonus(v, 'blast'); }
     if (v.isBoss) { this.stat('boss_' + v.type); if (this.player.hp <= 10 && this.player.alive) this.stat('clutch'); }

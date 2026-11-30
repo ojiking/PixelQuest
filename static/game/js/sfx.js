@@ -53,6 +53,9 @@ function init() {
   } catch { return false; }
 }
 
+// 다른 모듈(비명 장치 scream.js)이 같은 오디오 출력에 소리를 낼 때: 소리가 꺼져 있거나 아직 못 열었으면 null
+export function audioOut() { return init() && !muted && ctx.state === 'running' ? { ctx, dest: master, noise: noiseBuf } : null; }
+
 // 브라우저 정책: 사용자 입력 후에만 소리가 남
 export function unlockAudio() {
   if (!init()) return;

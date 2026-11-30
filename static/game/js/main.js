@@ -13,6 +13,7 @@ import { setupTouch, IS_MOBILE } from './touch.js';
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy } from './sfx.js';
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 import { playIntro } from './intro.js';
+import { scream, screamOn, setScreamOn, restoreScream } from './scream.js';
 
 const $ = id => document.getElementById(id);
 import { PART_NAME as CARRY_NAME } from './game.js';
@@ -53,7 +54,8 @@ const game = new Game(renderer, input, texts, {
   onBonusEnd: r => { startLab(); showBanner(`보너스 결과 — ${bonusLine(r)}`, 3.2); },   // 무기방에서 시험한 보너스 스테이지 → 무기방으로
 });
 game.sfx = playSfx;
-game.sample = playSample;   // 녹음·생성 효과음 묶음 (config.js SFX_SAMPLES, 무기방 '효과음' 옵션으로 켬)
+game.sample = playSample;
+game.scream = (kind, a) => scream(kind, a);   // 비명 장치 (config.js SCREAM, 무기방 ; 키)   // 녹음·생성 효과음 묶음 (config.js SFX_SAMPLES, 무기방 '효과음' 옵션으로 켬)
 window.__game = game; // 디버그용
 
 // 배경으로 쓸 미리보기 스테이지
@@ -234,9 +236,10 @@ function renderLabUI() {
     <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
     <button class="btn small" data-lab="fire">불 번짐 시험: 적 무리에 불붙이기 (\\)</button>
     <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
+    <button class="btn small" data-lab="scream">비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)</button>
     <button class="btn small" data-lab="punchy">타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)</button>
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
-  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]\\]\)/g, '');
+  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]\\;]\)/g, '');
   labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
 }
 function labOption(k) {
@@ -267,6 +270,7 @@ function labOption(k) {
     const first = game.enemies.filter(e => !e.dead).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
     if (first) game.ignite(first, 3, p, 0);
   }
+  if (k === 'scream') setScreamOn(!screamOn(), true);   // 비명 장치 켬/끔 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 본 게임은 꺼짐)
   if (k === 'rage') { const p = game.player; if (!p.berserk) { p.rageCd = 0; p.enterBerserk(); } }   // 바로 광폭 (대기 시간 무시)
   if (k === 'punchy') setSoundSet((soundSet() + 1) % 3);   // 타격음 3단 순환: 예전 → 강화 → 강화2 → 예전 (직접 싸우며 비교, 저장 안 함 — 나가면 본 게임 설정 = 강화2)
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
@@ -278,6 +282,7 @@ function startLab() {
   stopMusic();
   setSoundSet(2);   // 무기방은 강화2 타격음(SOUNDS3, 시험 중)으로 시작 ([ 키로 예전 → 강화 → 강화2 순환 비교)
   game.hitfeel = 1;   // 무기방은 타격감 새 방식으로 시작 (] 키로 예전 방식과 비교)
+  setScreamOn(true);   // 무기방은 비명 장치를 켜고 시작 (; 키로 끔·켬 비교, 저장 안 함)
   leaveHub(); hubCont = false;
   game.startLab(computeStats(meta));
   mode = 'run';
@@ -292,6 +297,7 @@ function leaveLab() {
   labUI.classList.add('hidden'); labTags.classList.add('hidden');
   restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 강화2 타격음 SOUNDS3)으로
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
+  restoreScream();   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 꺼짐)으로
   $('hp-bot').closest('.unit').classList.remove('hidden');
   if (game.run?.lab) { game.running = false; game.run.lab = false; preview(); }
 }
@@ -611,6 +617,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'BracketLeft') labOption('punchy');
   if (mode === 'run' && game.run?.lab && e.code === 'BracketRight') labOption('hitfeel');
   if (mode === 'run' && game.run?.lab && e.code === 'Backslash') labOption('fire');
+  if (mode === 'run' && game.run?.lab && e.code === 'Semicolon') labOption('scream');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption('bonus');
   if (mode === 'run' && game.run?.lab && !game.bonus && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) labOption(e.code === 'Digit0' ? 'boss' : ['attack', 'count', 'infinite', 'rage', 'puddle', 'model', 'light', 'hq', 'crt'][+e.code.slice(5) - 1]);
 });
