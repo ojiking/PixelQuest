@@ -497,7 +497,7 @@ export const LIFT = { lift: .22, speed: .72, hold: [3.0, 1.3], jump: .85, air: {
 // from/to = [배율, 가로 이동 %, 세로 이동 %]: 컷이 보이는 동안 천천히 당기거나 흘러감
 export const INTRO = {
   fade: .7,          // 컷이 서로 겹쳐 바뀌는 시간(초)
-  typeMs: 70,        // 자막 한 글자 찍히는 간격(밀리초)
+  typeMs: 60,        // 자막 한 글자 찍히는 간격(밀리초)
   textDelay: .5,     // 컷이 나타나고 자막이 시작되기까지(초)
   embers: 46,        // 불티 수
   cuts: [

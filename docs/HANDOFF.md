@@ -24,6 +24,10 @@
 - 화염 스프레이 불 → 적 패닉·번짐. 수치 `config.js` `BURN`, 로직 `game.js` `ignite`/`updateFire`, 패닉 동작·자세 `actor.js` 'panic', 무기방 `\` 키, 테스트 `burn_spread.js`. 사용자 체감 피드백 대기(번짐 세기, 패닉 시간, 피해 상한 30%).
 - 비명 장치(B급 호러 톤 확정)와 연결 예정: 불붙은 적 비명 자리.
 
+## 0-3. 인트로 컷신 (2026-11-30)
+- PRESS START → 5컷 인트로(페이지를 연 뒤 첫 판만, 아무 키로 건너뜀) → 게임. `js/intro.js`, `config.js` `INTRO`, 그림 `img/intro/`, 프롬프트·원본 `docs/art/intro/`. 자동 테스트는 인트로를 건너뜀(`navigator.webdriver`) — 인트로 확인은 `intro.js`.
+- 힉스필드 CLI: 클라우드 세션마다 `npm i -g @higgsfield/cli` + `higgsfield auth login`(브라우저 리디렉트 주소를 사용자가 붙여 주면 컨테이너 안에서 curl로 넘김) + `higgsfield workspace set`. 2026-11-30 세션에서 이 방식으로 연결함.
+
 ## 1. 폴더 구성
 | 경로 | 내용 |
 |---|---|

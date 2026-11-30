@@ -20,17 +20,19 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const ev = f => page.evaluate(f);
   await page.keyboard.press('Enter'); await page.waitForTimeout(400);
   const st = () => ev(() => ({ intro: !!document.querySelector('.introscr'), cuts: document.querySelectorAll('.icut').length, text: document.querySelector('.itext')?.textContent, bg: document.querySelector('.icut:last-child')?.style.backgroundImage, running: !!window.__game?.running }));
-  const seen = [];
-  for (let i = 0; i < 5; i++) {
-    await page.waitForTimeout(i === 0 ? 2600 : 5000);
-    const s = await st(); seen.push(s);
-    console.log(`컷 ${i + 1}:`, JSON.stringify({ intro: s.intro, text: s.text, bg: s.bg?.slice(0, 40) }));
-    await page.screenshot({ path: `${SP}/intro_${i + 1}.png` });
-  }
-  if (!seen.every(s => s.intro)) fails.push('인트로가 중간에 끝남');
-  if (new Set(seen.map(s => s.bg)).size < 5) fails.push('컷 5장이 모두 나오지 않음');
-  if (seen.some(s => !s.text)) fails.push('자막이 안 찍힘');
-  await page.waitForTimeout(2500);
+  // 페이지 안에서 0.2초마다 '지금 컷 그림 → 가장 긴 자막'을 기록 (스크린샷이 느려 바깥에서 재면 시간이 밀림)
+  await ev(() => { window.__cuts = {}; window.__introT0 = performance.now(); window.__iv = setInterval(() => {
+    if (!document.querySelector('.introscr')) { window.__introEnd ??= (performance.now() - window.__introT0) / 1000; return; }
+    const bg = document.querySelector('.icut:last-child')?.style.backgroundImage, t = document.querySelector('.itext')?.textContent || '';
+    if (bg && t.length >= (window.__cuts[bg]?.length ?? 0)) window.__cuts[bg] = t; }, 200); });
+  for (let i = 0; i < 5; i++) { await page.waitForTimeout(i === 0 ? 2600 : 4400); await page.screenshot({ path: `${SP}/intro_${i + 1}.png` }); }
+  await page.waitForTimeout(3000);
+  const rec = await ev(() => ({ cuts: window.__cuts, end: window.__introEnd }));
+  for (const [bg, t] of Object.entries(rec.cuts)) console.log(bg.match(/intro\/(\w+)/)?.[1], '→', t);
+  console.log('인트로 길이(초):', rec.end?.toFixed(1));
+  if (Object.keys(rec.cuts).length < 5) fails.push('컷 5장이 모두 나오지 않음');
+  if (Object.values(rec.cuts).some(t => t.length < 5)) fails.push('자막이 안 찍힘');
+  if (!(rec.end > 20)) fails.push('인트로가 너무 일찍 끝남');
   const end = await st();
   console.log('인트로 끝난 뒤:', JSON.stringify({ intro: end.intro, running: end.running }));
   if (end.intro || !end.running) fails.push('인트로가 끝나고 게임이 시작되지 않음');
