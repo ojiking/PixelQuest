@@ -477,7 +477,7 @@ export const MUSIC = {
   stages: ['stage1', null],                                        // 스테이지 번호(0부터)별 곡 이름 — null = 아직 곡 없음(조용히). 곡이 생기면 이름만 채우면 됨
   tracks: {
     title: { src: 'audio/bgm/title.mp3', vol: .55, loop: true },   // 타이틀 화면 (사용자 제공 곡)
-    stage1: { src: 'audio/bgm/stage1.mp3', vol: .45, loop: true }, // 챕터마다 첫 번째 스테이지 (사용자 제공 곡) — 효과음이 묻히지 않게 조금 작게
+    stage1: { src: 'audio/bgm/stage1.mp3', vol: .52, loop: true }, // 챕터마다 첫 번째 스테이지 (사용자 제공 곡, 2026-11-30 교체 — 1분 44초, 예전 곡보다 1.2dB 작아 음량을 .45→.52로 맞춤) — 효과음이 묻히지 않게 조금 작게
   },
 };
 
