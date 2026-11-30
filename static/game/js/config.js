@@ -429,6 +429,26 @@ export const MUSIC = {
   },
 };
 
+// 녹음·생성 효과음 (시범, 2026-11-30 힉스필드 Mirelo로 생성): 묶음 이름 → 파일 목록(audio/sfx/ 기준), 음량, 확률(목소리는 매번 내면 시끄러움)
+// 무기방 '효과음' 옵션으로 합성음 ↔ 새 효과음을 바꿔 들어 봄 (선택은 브라우저에 저장 → 본 게임에도 적용). 묶음에 파일을 더 넣으면 무작위로 골라 재생
+export const SFX_SAMPLES = {
+  pitch: .08,                                   // 재생할 때마다 음 높이를 ±8% 흔듦 (같은 소리 반복이 덜 질리게)
+  sets: {
+    hitLight:   { name: '주먹 (가벼움)',        files: ['hit/punch_light.mp3'],   vol: .8 },
+    hitHeavy:   { name: '주먹 (묵직함)',        files: ['hit/punch_heavy.mp3'],   vol: .85 },
+    hitBlunt:   { name: '둔기 + 뼈 부러짐',      files: ['hit/blunt_bone.mp3'],    vol: .85 },
+    hitBlade:   { name: '칼날 베기',            files: ['hit/blade_flesh.mp3'],   vol: .8 },
+    heroKiai:   { name: '주인공 기합 (하앗)',    files: ['voice_hero/kiai.mp3'],   vol: .75, chance: .35 },
+    heroRoar:   { name: '주인공 포효 (들기)',    files: ['voice_hero/roar.mp3'],   vol: .8 },
+    heroHup:    { name: '주인공 점프 (흡)',      files: ['voice_hero/hup.mp3'],    vol: .6, chance: .5 },
+    enemyHurt:  { name: '적 아픈 소리',          files: ['voice_enemy/hurt.mp3'],  vol: .7, chance: .45 },
+    enemyDeath: { name: '적 비명 (죽음)',        files: ['voice_enemy/death.mp3'], vol: .75, chance: .8 },
+    bruteGroan: { name: '덩치 신음',             files: ['voice_enemy/brute_groan.mp3'], vol: .8, chance: .6 },
+    robotHappy: { name: '펄리수 삐비빅',         files: ['robot/happy.mp3'],       vol: .6, chance: .18 },
+    robotDown:  { name: '펄리수 다운',           files: ['robot/down.mp3'],        vol: .75 },
+  },
+};
+
 export const TRAPS = {
   // 가시 함정: height = 솟은 가시 높이(m, 사람 허리쯤), peek = 경고 때 살짝 내민 비율, riseTime = 솟구치는 시간(초)
   // hitY = 이 높이보다 낮게 떠 있으면 찔림 / shred = 가시에 걸린 시체·조각이 붉게 부서지는 정도 (frac 가루 비율, blood 피색 비율)

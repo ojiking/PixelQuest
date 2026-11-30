@@ -3,14 +3,14 @@ import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
 import { Game } from './game.js';
-import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC } from './config.js';
+import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, SFX_SAMPLES } from './config.js';
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT } from './level.js';
 import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked } from './meta.js';
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
-import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted } from './sfx.js';
+import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn } from './sfx.js';
 import { playMusic, stopMusic, syncMusicMute } from './music.js';
 
 const $ = id => document.getElementById(id);
@@ -51,6 +51,7 @@ const game = new Game(renderer, input, texts, {
   onBonusEnd: r => { startLab(); showBanner(`보너스 결과 — ${bonusLine(r)}`, 3.2); },   // 무기방에서 시험한 보너스 스테이지 → 무기방으로
 });
 game.sfx = playSfx;
+game.sample = playSample;   // 녹음·생성 효과음 묶음 (config.js SFX_SAMPLES, 무기방 '효과음' 옵션으로 켬)
 window.__game = game; // 디버그용
 
 // 배경으로 쓸 미리보기 스테이지
@@ -217,8 +218,11 @@ function renderLabUI() {
     <button class="btn small" data-lab="crt">브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)</button>
     <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
     <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
+    <button class="btn small" data-lab="sfxnew">효과음: <b>${samplesOn() ? '새 효과음 (시범)' : '예전 합성음'}</b> ([)</button>
+    <button class="btn small" data-lab="sfxlist">새 효과음 하나씩 듣기 ${L.listen ? '▲' : '▼'} (])</button>
+    ${L.listen ? `<div class="labsfx">${Object.entries(SFX_SAMPLES.sets).map(([k, v]) => `<button class="btn small" data-lab="ps:${k}">▶ ${v.name}</button>`).join('')}</div>` : ''}
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
-  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=-]\)/g, '');
+  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]]\)/g, '');
   labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
 }
 function labOption(k) {
@@ -243,6 +247,9 @@ function labOption(k) {
   }
   if (k === 'puddle') { const p = game.player, fy = p.floor ?? game.floorAt(p.x, p.z); for (let i = 0; i < 14; i++) game.stains.add(p.x + (Math.random() - .5) * 1.4, fy, p.z + (Math.random() - .5) * 1.0, 1, 1, 0.5); }   // 발자국 시험용
   if (k === 'rage') { const p = game.player; if (!p.berserk) { p.rageCd = 0; p.enterBerserk(); } }   // 바로 광폭 (대기 시간 무시)
+  if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음(시범) ↔ 예전 합성음 (브라우저에 저장 → 본 게임에도 적용)
+  if (k === 'sfxlist') { L.listen = !L.listen; setSamplesOn(samplesOn()); }   // 듣기 목록 펼치기 (파일 미리 불러옴)
+  if (k.startsWith('ps:')) { if (!playSample(k.slice(3), true)) setTimeout(() => playSample(k.slice(3), true), 400); }   // 하나씩 듣기 (처음엔 불러오느라 잠깐 늦을 수 있음)
   if (k === 'exit') { leaveLab(); showTitle(); return; }
   if (k === 'bonus') { labUI.classList.add('hidden'); labTags.classList.add('hidden'); game.startBonus('lab'); return; }   // 보너스 스테이지 바로 시험 (끝나면 무기방으로)
   renderLabUI();
@@ -562,6 +569,8 @@ addEventListener('keydown', e => {
   }
   if (mode === 'perk' && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) choosePerk(+e.code.slice(5) - 1);
   if (mode === 'run' && game.run?.lab && e.code === 'Minus') labOption('hitstop');
+  if (mode === 'run' && game.run?.lab && e.code === 'BracketLeft') labOption('sfxnew');
+  if (mode === 'run' && game.run?.lab && e.code === 'BracketRight') labOption('sfxlist');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption('bonus');
   if (mode === 'run' && game.run?.lab && !game.bonus && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) labOption(e.code === 'Digit0' ? 'boss' : ['attack', 'count', 'infinite', 'rage', 'puddle', 'model', 'light', 'hq', 'crt'][+e.code.slice(5) - 1]);
 });

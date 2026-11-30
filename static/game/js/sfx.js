@@ -1,4 +1,5 @@
-// 합성 효과음 (외부 파일 없이 WebAudio로 생성)
+// 합성 효과음 (WebAudio로 생성) + 녹음·생성 효과음 파일(audio/sfx/, config.js SFX_SAMPLES — 무기방에서 켜고 끔)
+import { SFX_SAMPLES } from './config.js';
 let ctx = null, master = null, noiseBuf = null, sawNodes = null, engNodes = null;
 let muted = false;
 try { muted = localStorage.getItem('pixelquest_mute') === '1'; } catch { /* 저장 불가 */ }
@@ -97,6 +98,7 @@ export function play(name) {
   if (lastPlay[name] && now - lastPlay[name] < 0.035) return; // 같은 소리 겹침 제한
   lastPlay[name] = now;
   SOUNDS[name](now);
+  if (name === 'jump' && useSamples) sample('heroHup');   // 점프할 때 가끔 '흡' (점프 소리는 주인공만 냄)
 }
 
 // 전기톱 엔진 소리 (켜고 끄기)
@@ -148,3 +150,41 @@ export function engineLoop(on, k = 0) {
     engNodes.flt.frequency.setTargetAtTime(300 + k * 500, t, 0.2);
   }
 }
+
+// ---------------- 녹음·생성 효과음 (audio/sfx/) ----------------
+// useSamples가 켜져 있으면 타격음·목소리를 파일로 냄 (무기방 옵션, 브라우저에 저장). 처음 켤 때 파일을 내려받아 해독
+let useSamples = false;
+try { useSamples = localStorage.getItem('pq_sfx_samples') === '1'; } catch { /* 저장 불가 */ }
+const buffers = {};      // 파일 → AudioBuffer (불러오는 중이면 'loading')
+export function samplesOn() { return useSamples; }
+export function setSamplesOn(on) {
+  useSamples = !!on;
+  try { localStorage.setItem('pq_sfx_samples', on ? '1' : '0'); } catch { /* 저장 불가 */ }
+  if (on) loadSamples();
+}
+export function loadSamples() {
+  if (!init()) return;
+  for (const set of Object.values(SFX_SAMPLES.sets)) for (const f of set.files) {
+    if (buffers[f]) continue;
+    buffers[f] = 'loading';
+    fetch('audio/sfx/' + f).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { buffers[f] = b; }).catch(() => { delete buffers[f]; });
+  }
+}
+// 묶음 하나를 재생 (확률·음량·음 높이 흔들기). force = 확률 무시(무기방 '듣기' 버튼). 재생했으면 true
+export function sample(setName, force = false) {
+  const S = SFX_SAMPLES.sets[setName];
+  if (!S || muted || !ctx || ctx.state !== 'running' || (!useSamples && !force)) return false;
+  if (!force && S.chance != null && Math.random() > S.chance) return false;
+  const now = ctx.currentTime;
+  if (!force && lastPlay['s:' + setName] && now - lastPlay['s:' + setName] < 0.06) return false;   // 같은 묶음 겹침 제한
+  const f = S.files[Math.floor(Math.random() * S.files.length)], b = buffers[f];
+  if (!b || b === 'loading') { if (!b) loadSamples(); return false; }
+  lastPlay['s:' + setName] = now;
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = b; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * SFX_SAMPLES.pitch;
+  g.gain.value = S.vol ?? .8;
+  src.connect(g); g.connect(master); src.start(now);
+  return true;
+}
+if (useSamples) addEventListener('pointerdown', () => loadSamples(), { once: true, passive: true });
+if (useSamples) addEventListener('keydown', () => loadSamples(), { once: true, passive: true });

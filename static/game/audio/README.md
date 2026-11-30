@@ -14,3 +14,14 @@
 |---|---|
 | `bgm/title.mp3` | 타이틀 화면 |
 | `bgm/stage1.mp3` | 챕터마다 첫 번째 스테이지 (`MUSIC.stages[0]`) |
+
+## 효과음 (시범, `config.js` `SFX_SAMPLES`)
+| 폴더 | 파일 |
+|---|---|
+| `sfx/hit/` | punch_light · punch_heavy · blunt_bone · blade_flesh |
+| `sfx/voice_hero/` | kiai · roar · hup |
+| `sfx/voice_enemy/` | hurt · death · brute_groan |
+| `sfx/robot/` | happy · down |
+
+- 힉스필드 Mirelo(효과음 생성)로 만듦. 넣을 때 앞 무음을 자르고 최대 음량을 -1.5dB로 맞춤(ffmpeg, 96kbps 모노).
+- 같은 묶음에 변형을 더 넣으려면 파일을 추가하고 `SFX_SAMPLES.sets.<묶음>.files`에 이름을 넣으면 무작위로 골라 재생.

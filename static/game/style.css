@@ -384,3 +384,7 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 .titlescr .thero { top: 4vh; bottom: -4vh; }
 @media (min-aspect-ratio: 19/10) { .titlescr .thero { top: 16vh; bottom: -16vh; } }
 @media (max-aspect-ratio: 3/2) { .titlescr .thero { top: 4vh; bottom: -4vh; } }
+/* 무기방: 새 효과음 하나씩 듣기 버튼 목록 */
+#labui .labsfx { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 2px 0 4px; }
+#labui .labsfx .btn { font-size: 11px; padding: 4px 6px; text-align: left; }
+#labui { max-height: calc(100% - 84px); overflow-y: auto; }   /* 옵션이 늘어나도(효과음 듣기 목록) 화면 아래로 넘치지 않게 스크롤 */

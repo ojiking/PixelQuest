@@ -662,6 +662,7 @@ export class Game {
     if (v.goItem) { const gi = v.goItem.gib ?? v.goItem; if (gi.claimed === v) gi.claimed = null; v.goItem = null; }
     this.releaseToken(v);
     this.run.kills++; this.stageKill(v);
+    this.sample?.(v.type === 'brute' || v.isBoss ? 'bruteGroan' : 'enemyDeath');   // 새 효과음: 죽을 때 비명 (무기방에서 켬)
     if (h.explosion) { this.stat('blast'); this.goreBonus(v, 'blast'); }
     if (v.isBoss) { this.stat('boss_' + v.type); if (this.player.hp <= 10 && this.player.alive) this.stat('clutch'); }
     if (this.run.perks.has('ration')) this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3);
@@ -713,7 +714,7 @@ export class Game {
     v.weapon && v === this.player && this.dropWeapon(v);
     if (v.carry) this.dropCarry(v);
     if (v === this.bot) {
-      v.koT = BOT.koTime;
+      v.koT = BOT.koTime; this.sample?.('robotDown');
       this.say(v, '펄리수 다운… 자가 수리 중');
       if (this.rescuePending) { this.explodeHero(this.player, h.dir || 1); this.endTimer = 2.6; }
       return;
@@ -1117,6 +1118,7 @@ export class Game {
     e.grabbedBy = p; e.facing = -p.facing; e.vx = e.vz = 0;
     e.setState('hurt'); e.hitstun = 99;
     p.setState('grab');
+    this.sample?.('heroRoar');   // 새 효과음: 번쩍 들 때 포효
     // 덩치(슈퍼아머)는 금방 뿌리침
     e.grabEscape = e.def.poise ? LIFT.hold[1] : LIFT.hold[0];
     this.sfx?.('thud');
