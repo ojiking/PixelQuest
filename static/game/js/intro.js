@@ -1,5 +1,5 @@
 // 게임 인트로 컷신: PRESS START 뒤 픽셀 아트 컷이 천천히 움직이며 넘어가고, 아래에 자막이 타자기처럼 찍힘.
-// 컷 목록·자막·시간은 config.js INTRO. 아무 키·클릭·터치로 바로 건너뜀. 타이틀 음악은 그대로 이어짐 (게임 시작 때 멈춤)
+// 컷 목록·자막·시간은 config.js INTRO. 아무 키·클릭·터치로 바로 건너뜀. 음악은 인트로 곡(MUSIC.tracks.intro, main.js가 틂 — 게임 시작 때 멈춤)
 import { INTRO } from './config.js';
 
 // screen: 오버레이 요소, done: 끝나거나 건너뛰면 한 번 부름. 반환값 = { skip } (밖에서 Enter 등으로 건너뛸 때)

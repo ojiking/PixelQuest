@@ -319,7 +319,7 @@ function startFromTitle() {
   introSeen = true; mode = 'intro';
   // 컷 그림이 하나라도 없으면(아직 준비 전 등) 인트로 없이 바로 시작
   const imgs = INTRO.cuts.map(c => new Promise(ok => { const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = c.img; }));
-  Promise.all(imgs).then(r => { if (mode !== 'intro') return; if (r.every(Boolean)) playIntro(screen, () => { if (mode === 'intro') startRun(); }); else startRun(); });
+  Promise.all(imgs).then(r => { if (mode !== 'intro') return; if (r.every(Boolean)) { playMusic('intro'); playIntro(screen, () => { if (mode === 'intro') startRun(); }); } else startRun(); });
 }
 function startRun() {
   stopMusic();

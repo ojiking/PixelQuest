@@ -15,7 +15,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     if (!fs.existsSync(f)) { broken.push(rel); return route.fulfill({ status: 404, body: '' }); }
     route.fulfill({ status: 200, contentType: TYPES[path.extname(rel)], body: fs.readFileSync(f) });
   });
-  await page.addInitScript(() => { window.__intro = true; });   // 자동 테스트에서도 인트로를 보여 줌
+  await page.addInitScript(() => { window.__intro = true;   // 자동 테스트에서도 인트로를 보여 줌
+    window.__plays = []; const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__plays.push(this.src.split('/').pop()); return pl.call(this).catch(() => {}); }; });
   await page.goto('http://game.test/PixelQuest/static/game/index.html'); await page.waitForTimeout(1500);
   const ev = f => page.evaluate(f);
   await page.keyboard.press('Enter'); await page.waitForTimeout(400);
@@ -33,6 +34,10 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   if (Object.keys(rec.cuts).length < 5) fails.push('컷 5장이 모두 나오지 않음');
   if (Object.values(rec.cuts).some(t => t.length < 5)) fails.push('자막이 안 찍힘');
   if (!(rec.end > 20)) fails.push('인트로가 너무 일찍 끝남');
+  const plays = await ev(() => window.__plays);
+  console.log('재생된 음악:', plays.join(' → '));
+  if (!plays.includes('intro.mp3')) fails.push('인트로 음악이 안 나옴');
+  if (plays.indexOf('stage1.mp3') < plays.indexOf('intro.mp3')) fails.push('인트로 뒤 스테이지 음악으로 안 바뀜');
   const end = await st();
   console.log('인트로 끝난 뒤:', JSON.stringify({ intro: end.intro, running: end.running }));
   if (end.intro || !end.running) fails.push('인트로가 끝나고 게임이 시작되지 않음');

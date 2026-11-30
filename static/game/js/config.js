@@ -493,7 +493,7 @@ export const LIFT = { lift: .22, speed: .72, hold: [3.0, 1.3], jump: .85, air: {
 
 // 배경 음악: 이름 → 파일(audio/bgm/), 음량(0~1), 반복 여부. 화면에서 playMusic('이름')으로 재생 (js/music.js)
 // 게임 인트로 컷신 (PRESS START 뒤, 페이지를 연 뒤 첫 판에만. 아무 키·클릭·터치로 건너뜀): js/intro.js
-// 컷 그림은 힉스필드(GPT Image 2.6)로 만든 픽셀 아트 img/intro/*.png — 프롬프트는 docs/art/intro/PROMPTS.md. 그림만 바꾸려면 같은 이름으로 덮어쓰기
+// 음악: MUSIC.tracks.intro (타이틀 곡 → 인트로 곡으로 바뀜). 컷 그림은 힉스필드(GPT Image 2.6)로 만든 픽셀 아트 img/intro/*.png — 프롬프트는 docs/art/intro/PROMPTS.md. 그림만 바꾸려면 같은 이름으로 덮어쓰기
 // from/to = [배율, 가로 이동 %, 세로 이동 %]: 컷이 보이는 동안 천천히 당기거나 흘러감
 export const INTRO = {
   fade: .7,          // 컷이 서로 겹쳐 바뀌는 시간(초)
@@ -513,7 +513,8 @@ export const MUSIC = {
   fade: .8,                                                        // 곡이 바뀌거나 멈출 때 서서히 줄어드는 시간(초)
   stages: ['stage1', null],                                        // 스테이지 번호(0부터)별 곡 이름 — null = 아직 곡 없음(조용히). 곡이 생기면 이름만 채우면 됨
   tracks: {
-    title: { src: 'audio/bgm/title.mp3', vol: .55, loop: true },   // 타이틀 화면 (사용자 제공 곡)
+    title: { src: 'audio/bgm/title.mp3', vol: .55, loop: true },
+    intro: { src: 'audio/bgm/intro.mp3', vol: .55, loop: false },  // 인트로 컷신 (사용자 제공 곡 앞 30초, 끝 3.5초 서서히 줄어듦 — 인트로 약 25초, 게임 시작 때 페이드아웃)   // 타이틀 화면 (사용자 제공 곡)
     stage1: { src: 'audio/bgm/stage1.mp3', vol: .52, loop: true }, // 챕터마다 첫 번째 스테이지 (사용자 제공 곡, 2026-11-30 교체 — 1분 44초, 예전 곡보다 1.2dB 작아 음량을 .45→.52로 맞춤) — 효과음이 묻히지 않게 조금 작게
   },
 };
