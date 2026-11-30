@@ -270,7 +270,7 @@ function labOption(k) {
     const first = game.enemies.filter(e => !e.dead).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
     if (first) game.ignite(first, 3, p, 0);
   }
-  if (k === 'scream') setScreamOn(!screamOn(), true);   // 비명 장치 켬/끔 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 본 게임은 꺼짐)
+  if (k === 'scream') setScreamOn(!screamOn(), true);   // 비명 장치 켬/끔 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 켬)
   if (k === 'rage') { const p = game.player; if (!p.berserk) { p.rageCd = 0; p.enterBerserk(); } }   // 바로 광폭 (대기 시간 무시)
   if (k === 'punchy') setSoundSet((soundSet() + 1) % 3);   // 타격음 3단 순환: 예전 → 강화 → 강화2 → 예전 (직접 싸우며 비교, 저장 안 함 — 나가면 본 게임 설정 = 강화2)
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
@@ -297,7 +297,7 @@ function leaveLab() {
   labUI.classList.add('hidden'); labTags.classList.add('hidden');
   restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 강화2 타격음 SOUNDS3)으로
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
-  restoreScream();   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 꺼짐)으로
+  restoreScream();   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 켬)으로
   $('hp-bot').closest('.unit').classList.remove('hidden');
   if (game.run?.lab) { game.running = false; game.run.lab = false; preview(); }
 }

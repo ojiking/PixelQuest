@@ -6,11 +6,13 @@
 import { SCREAM } from './config.js';
 import { audioOut } from './sfx.js';
 
-let on = false;
-try { on = localStorage.getItem('pq_scream') === '1'; } catch { /* 저장 불가 */ }   // 저장값 없으면 본 게임은 꺼짐 (사용자 승인 전)
+// 2026-12-01 사용자 승인: 기본 = 켬. 저장 키를 pq_scream2로 바꿔 시험 때 '끔'으로 저장된 값은 무시 (무기방 ; 키로 끄면 저장)
+const KEY = 'pq_scream2';
+const saved = () => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } };
+let on = saved();
 export function screamOn() { return on; }
-export function setScreamOn(v, save = false) { on = !!v; if (save) try { localStorage.setItem('pq_scream', on ? '1' : '0'); } catch { /* 저장 불가 */ } if (on) loadScreams(); }
-export function restoreScream() { try { on = localStorage.getItem('pq_scream') === '1'; } catch { on = false; } }
+export function setScreamOn(v, save = false) { on = !!v; if (save) try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* 저장 불가 */ } if (on) loadScreams(); }
+export function restoreScream() { on = saved(); }
 
 const bufs = {};          // 파일 → AudioBuffer ('loading' = 불러오는 중)
 let live = [];            // 울리고 있는 비명 { end, src, g }

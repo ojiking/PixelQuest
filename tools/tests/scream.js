@@ -1,5 +1,5 @@
 // 비명 장치 확인 (무기방): 상황마다 맞는 비명이 실제로 나는지 — 맞음(억!) · 팔다리 잘림 · 머리 날아감(뚝 끊김+꾸르륵) · 죽음 · 불 패닉(반복) · 낭떠러지 · 보스 최후
-// 그리고 ; 키 토글·저장, 무기방을 나가면 본 게임 기본값(꺼짐)으로 돌아가는지
+// 그리고 ; 키 토글·저장, 무기방을 나가면 본 게임 기본값(켬)으로 돌아가는지
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp' };
@@ -11,7 +11,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.goto('http://game.test/index.html'); await page.waitForTimeout(1500);
   const ev = (f, a) => page.evaluate(f, a);
   console.log('본 게임 기본 비명:', await ev(async () => (await import('./js/scream.js')).screamOn()));
-  if (await ev(async () => (await import('./js/scream.js')).screamOn())) fails.push('저장값 없이 본 게임에서 비명이 켜져 있음');
+  if (!(await ev(async () => (await import('./js/scream.js')).screamOn()))) fails.push('저장값 없이 본 게임에서 비명이 꺼져 있음 (기본 = 켬)');
   await page.mouse.click(640, 360);
   await ev(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(1500);
   await page.keyboard.press('KeyX'); await page.waitForTimeout(1200);   // 입력 한 번 → 비명 재료 불러오기
@@ -51,12 +51,12 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   console.log('목소리 높이(예):', vo.join(' '));
   // 토글: ; 키로 끄고 저장, 나가면 저장값
   await page.keyboard.press('Semicolon'); await wait(200);
-  const off = await ev(() => ({ label: document.querySelector('[data-lab="scream"]')?.textContent, saved: localStorage.getItem('pq_scream') }));
+  const off = await ev(() => ({ label: document.querySelector('[data-lab="scream"]')?.textContent, saved: localStorage.getItem('pq_scream2') }));
   console.log('; 키 →', JSON.stringify(off));
   if (!/끔/.test(off.label || '') || off.saved !== '0') fails.push('; 토글/저장 실패');
-  await ev(() => localStorage.removeItem('pq_scream'));
+  await ev(() => localStorage.removeItem('pq_scream2'));
   await ev(() => document.querySelector('[data-lab="exit"]').click()); await wait(400);
-  if (await ev(async () => (await import('./js/scream.js')).screamOn())) fails.push('무기방을 나간 뒤 본 게임 기본값(꺼짐)으로 안 돌아감');
+  if (!(await ev(async () => (await import('./js/scream.js')).screamOn()))) fails.push('무기방을 나간 뒤 본 게임 기본값(켬)으로 안 돌아감');
   console.log('errors', errs.length ? errs : 'none');
   console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok');
   await browser.close();
