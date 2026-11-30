@@ -407,7 +407,7 @@ function showTally({ title, sub = '', rows, total, runTotal, calm = false }, nex
     <div class="row"><button class="btn primary" data-act="tallynext">계속 (Enter)</button></div></div>`, 'wide');
   const els = [...screen.querySelectorAll('.brow')];
   tally = { next, t: 0, start: performance.now(), els, step: calm ? .1 : .22, count: calm ? .18 : .32, win: !calm, done: false };
-  if (!calm) playSfx('heavy');
+  if (!calm) { playSfx('heavy'); playMusic('clear'); }   // 승리 결과 화면: 승리 곡 (다음 스테이지에서 스테이지 곡으로 바뀜)
 }
 // 프레임마다: 줄이 차례로 튀어나오고 숫자가 올라감 (실제 시간 기준 — 화면이 느려도 같은 속도). 마지막 '번 부품'은 조금 뒤에 더 오래 올라감
 function updateTally() {

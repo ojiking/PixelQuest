@@ -17,7 +17,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     if (!file.startsWith(ROOT) || !fs.existsSync(file)) return route.fulfill({ status: 404, body: 'nf' });
     route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
   });
-  await page.addInitScript(() => { window.__flat = true; });
+  await page.addInitScript(() => { window.__flat = true;
+    window.__plays = []; const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__plays.push(this.src.split('/').pop()); return pl.call(this); }; });   // 어떤 곡이 나왔는지 기록
   await page.goto('http://game.test/index.html');
   await page.waitForFunction(() => window.__game);
   await page.evaluate(() => { const g = window.__game; const orig = g.loadStage.bind(g); g.loadStage = i => { orig(i); g.stage.hmap.clear(); }; });
@@ -77,6 +78,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   }
   await page.waitForTimeout(300);
   if (!(await passTally('stage 1', SP + '/06_tally.png'))) errs.push('no STAGE CLEAR tally after stage 1');
+  if (!(await page.evaluate(() => window.__plays.includes('clear.mp3')))) errs.push('no victory music on STAGE CLEAR');   // 결과 화면 승리 곡
   await page.screenshot({ path: SP + '/06_perk.png' });
   console.log('screen after stage1:', await page.evaluate(() => document.querySelector('#screen h1')?.textContent));
   await page.keyboard.press('Digit1');
