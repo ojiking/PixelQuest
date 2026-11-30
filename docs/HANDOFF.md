@@ -100,7 +100,8 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
 - 원인 미확정: 적이 없는데 구역이 25초간 안 풀린 적 1회(강제 해제로 진행됨).
 
 ## 9-1. 마지막 테스트 결과 (2026-11-30, 세션 끝)
-(결과 기록 예정)
+주요 테스트 19개 모두 통과: full_run · bonus_road · title_screen · music_title · punchy_lab · grab_hint · spike_trap · hideout · unlocks_difficulty · weapon_lab · lab_mobile · softlock · pits · cars_biker · kill_break · headless · head_pickup · boss_death · boss_idle.
+- `kill_break.js`가 가끔 실패하던 것은 게임 오류가 아니라 테스트 문제였음: 무기에 맞은 순간 머리가 날아가면 '머리 없는 몸'이 먼저 비틀거리는데(정상) 이를 실패로 셌음 → 고침(2번 연속 통과 확인).
 
 ## 10. 세션에서 한 일 (요약)
 **2026-11-30**: 효과음 개편 시도 — 힉스필드 효과음 생성(Mirelo)으로 타격음·기합·비명·로봇 소리 28개를 만들어 무기방에서 시험 → 사용자 반려(싱크·노이즈) → 기존 합성음을 여러 겹으로 강화한 '강화 타격음'을 만들어 무기방에서 시험 → 사용자 '전보다 낫다' → 본 게임 기본값. 타이틀 음악이 첫 입력에 바로 나오게 수정, 음악만 끄는 버튼(타이틀 ♪·일시정지 메뉴·N 키).

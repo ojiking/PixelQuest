@@ -26,16 +26,16 @@ const CASES = (process.env.WEAPONS || 'machete,bat,sledge,axe,shotgun,golf,fist'
     let res = null;
     for (let i = 0; i < 80; i++) {
       await page.waitForTimeout(50);
-      res = await ev(() => { const g = window.__game, e = window.__e; if (e.dead && e.__deadT == null) e.__deadT = g.time; if (e.remove && e.__rmT == null) e.__rmT = g.time;
-        return { dead: e.dead, removed: e.remove, deadT: e.__deadT, rmT: e.__rmT, gibs: g.gibs.list.length - window.__g0 }; });
+      res = await ev(() => { const g = window.__game, e = window.__e; if (e.state === 'headless') e.__headless = true; if (e.dead && e.__deadT == null) e.__deadT = g.time; if (e.remove && e.__rmT == null) e.__rmT = g.time;
+        return { headless: !!e.__headless, dead: e.dead, removed: e.remove, deadT: e.__deadT, rmT: e.__rmT, gibs: g.gibs.list.length - window.__g0 }; });
       if (res.removed) break;
       if (!res.dead && i % 10 === 9) await ev(() => window.__game.input.just.add('KeyJ'));   // 아직 안 맞았으면 다시 공격
     }
     if (process.env.HQ) { await page.waitForTimeout(120); await page.screenshot({ path: `${SP}/kill_${w}.png` }); }
     const gap = res.removed && res.deadT != null ? +(res.rmT - res.deadT).toFixed(2) : null;
-    console.log(w.padEnd(8), 'dead', res.dead, 'broke', res.removed, 'dead→break(s)', gap, 'pieces', res.gibs);
+    console.log(w.padEnd(8), res.headless ? '(head cut → headless stagger)' : '', 'dead', res.dead, 'broke', res.removed, 'dead→break(s)', gap, 'pieces', res.gibs);
     if (w === 'fist') { if (!(gap === null || gap > 0.2)) fails.push('fist jab broke instantly'); }
-    else if (!res.removed || gap > 0.05) fails.push(w + ' did not break on impact');
+    else if (!res.removed || (gap > 0.05 && !res.headless)) fails.push(w + ' did not break on impact');   // 머리가 날아가면 '머리 없는 몸' 비틀거림이 먼저 (정상, v0.12)
     await ev(() => { const g = window.__game; g.gibs.list.length = 0; for (const e of g.enemies) { e.remove = true; e.dead = true; } });
     await page.waitForTimeout(400);
   }
