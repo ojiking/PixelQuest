@@ -301,7 +301,7 @@ export class BonusRoad {
       this.stat.streak = this.streakT > 0 ? this.stat.streak + 1 : 1; this.streakT = B.streakTime;
       this.stat.best = Math.max(this.stat.best, this.stat.streak);
       const brute = e.type === 'brute';
-      g.sample?.('killGore', false, 1.1);   // 새 효과음: 깔아뭉갤 때 뼈·살 터짐
+      g.sample?.('killGore', false, 1.1); g.sfx?.('kill', 1.25, true);   // 깔아뭉갤 때 뼈·살 터짐 (강화 타격음일 때)
       this.award(e.x, e.y + 2.2 * e.scale, e.z, o.label ?? (brute ? '덩치 깔아뭉갬' : '깔아뭉갬'), o.scrap ?? (brute ? B.scrap.brute : B.scrap.kill), this.stat.streak);
     }
     if (e.weapon) { mat4.identity(M); mat4.translate(M, e.x, 1, e.z); g.debris.burst(getModel(g.r, WEAPON_MODEL[e.weapon.type]).voxels, M, { frac: .7, size: .1, impulse: [sp * .9, 4, 0], spread: 2 }); e.weapon = null; }

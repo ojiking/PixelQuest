@@ -1,6 +1,6 @@
 // 합성 효과음 (WebAudio로 생성) + 녹음·생성 효과음 파일(audio/sfx/, config.js SFX_SAMPLES — 무기방에서 켜고 끔)
 import { SFX_SAMPLES } from './config.js';
-let ctx = null, master = null, noiseBuf = null, sawNodes = null, engNodes = null;
+let ctx = null, master = null, noiseBuf = null, sawNodes = null, engNodes = null, hitBus = null;
 let muted = false;
 try { muted = localStorage.getItem('pixelquest_mute') === '1'; } catch { /* 저장 불가 */ }
 const lastPlay = {};
@@ -13,6 +13,12 @@ function init() {
     master.gain.value = muted ? 0 : 0.55;
     const comp = ctx.createDynamicsCompressor();
     master.connect(comp); comp.connect(ctx.destination);
+    // 타격 전용 버스: 살짝 일그러뜨려(소프트 클리핑) 거칠고 크게 들리게 → 휴대폰 작은 스피커에서도 저음 '쿵'의 배음이 들림
+    const shaper = ctx.createWaveShaper(), N = 2048, curve = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const x = i / (N - 1) * 2 - 1; curve[i] = Math.tanh(2.6 * x) / Math.tanh(2.6); }
+    shaper.curve = curve; shaper.oversample = '2x';
+    hitBus = ctx.createGain(); hitBus.gain.value = .9; hitBus.connect(shaper); shaper.connect(master);
+    window.__sfx = { ctx, master };   // 테스트용 (소리 크기·시작 시점 측정)
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -35,34 +41,79 @@ export function setMuted(m) {
   if (m) { sawLoop(false); engineLoop(false); }
 }
 
-function gainEnv(t, peak, attack, decay) {
+function gainEnv(t, peak, attack, decay, dest = master) {
   const g = ctx.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(peak, t + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
-  g.connect(master);
+  g.connect(dest);
   return g;
 }
 
-function noise(t, dur, { type = 'bandpass', f0 = 1000, f1 = f0, q = 1, peak = 0.5, attack = 0.005 } = {}) {
+function noise(t, dur, { type = 'bandpass', f0 = 1000, f1 = f0, q = 1, peak = 0.5, attack = 0.005, dest } = {}) {
   const src = ctx.createBufferSource();
   src.buffer = noiseBuf;
   const flt = ctx.createBiquadFilter();
   flt.type = type; flt.Q.value = q;
   flt.frequency.setValueAtTime(f0, t);
   flt.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-  src.connect(flt); flt.connect(gainEnv(t, peak, attack, dur));
+  src.connect(flt); flt.connect(gainEnv(t, peak, attack, dur, dest));
   src.start(t, Math.random() * 0.5); src.stop(t + dur + attack + 0.05);
 }
 
-function tone(t, dur, { wave = 'sine', f0 = 440, f1 = f0, peak = 0.4, attack = 0.005 } = {}) {
+function tone(t, dur, { wave = 'sine', f0 = 440, f1 = f0, peak = 0.4, attack = 0.005, dest } = {}) {
   const o = ctx.createOscillator();
   o.type = wave;
   o.frequency.setValueAtTime(f0, t);
   o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-  o.connect(gainEnv(t, peak, attack, dur));
+  o.connect(gainEnv(t, peak, attack, dur, dest));
   o.start(t); o.stop(t + dur + attack + 0.05);
 }
+
+// ---------------- 강화 합성 타격음 (2026-11-30, 무기방에서 시험 중 — 사용자 승인 전까지 본 게임은 예전 소리) ----------------
+// 여러 겹: ① 맞는 순간 날카로운 '탁'(1~2ms 고음 잡음) ② 몸통 '퍽'(중음 잡음) ③ 저음 '쿵'(음 높이가 뚝 떨어지는 사인파) ④ 필요하면 뼈 '우직'·살 '철퍽'
+// 모두 hitBus(살짝 일그러뜨림)를 거침. k = 세기(피해량에 따라 0.8~1.4: 클수록 크고 낮고 길게), 매번 음 높이를 ±10% 흔듦
+const H = () => ({ dest: hitBus });
+const jit = () => 0.9 + Math.random() * 0.2;
+function crack(t, k, n = 3, spread = .012) {   // 뼈 '우직': 아주 짧은 고음 잡음 여러 번
+  for (let i = 0; i < n; i++) noise(t + i * spread * (0.6 + Math.random() * 0.8), .012, { f0: 2200 + Math.random() * 2200, q: 5, peak: .45 * k, attack: .001, ...H() });
+}
+const SOUNDS2 = {
+  hit: (t, k = 1) => { const r = jit();   // 잽·가벼운 주먹: 짧고 날카롭게
+    noise(t, .014, { type: 'highpass', f0: 3200, peak: .55 * k, attack: .001, ...H() });
+    noise(t, .05, { f0: 1100 * r, f1: 500, q: 1.3, peak: .5 * k, attack: .001, ...H() });
+    tone(t, .09 * k, { f0: 190 * r, f1: 55, peak: .85 * k, attack: .001, ...H() }); },
+  heavy: (t, k = 1) => { const r = jit();   // 묵직한 주먹·발: 두 번 겹친 '쿵' + 저음 꼬리
+    noise(t, .016, { type: 'highpass', f0: 2600, peak: .6 * k, attack: .001, ...H() });
+    noise(t, .09, { type: 'lowpass', f0: 1600 * r, f1: 180, peak: .75 * k, attack: .001, ...H() });
+    tone(t, .14 * k, { f0: 150 * r, f1: 42, peak: 1.0 * k, attack: .001, ...H() });
+    tone(t + .022, .2 * k, { f0: 85 * r, f1: 30, peak: .8 * k, attack: .002, ...H() }); },
+  blunt: (t, k = 1) => { SOUNDS2.heavy(t, k); crack(t + .004, k, 3);   // 둔기: 묵직한 타격 + 나무·뼈 '딱'
+    noise(t, .03, { f0: 900, q: 6, peak: .35 * k, attack: .001, ...H() }); },
+  cut: (t, k = 1) => { const r = jit();   // 칼날: 쇳소리 '샥' + 살 '철퍽'
+    noise(t, .05, { type: 'highpass', f0: 3500, f1: 8000, peak: .5 * k, attack: .001, ...H() });
+    tone(t, .06, { wave: 'triangle', f0: 2600 * r, f1: 1800, peak: .12 * k, attack: .001, ...H() });
+    noise(t + .015, .11, { type: 'lowpass', f0: 900, f1: 220, peak: .55 * k, attack: .002, ...H() });
+    tone(t, .08, { f0: 140 * r, f1: 50, peak: .55 * k, attack: .001, ...H() }); },
+  crush: (t, k = 1) => { SOUNDS2.heavy(t, k * 1.1); crack(t + .01, k, 5, .016);   // 분쇄: 묵직함 + 뼈 여러 번
+    noise(t + .03, .16, { type: 'lowpass', f0: 700, f1: 150, peak: .6 * k, attack: .003, ...H() }); },
+  kill: (t, k = 1) => { const r = jit();   // 처치(부서짐): 가장 크고 길게 — 뼈 으스러짐 + 살 터짐 + 낮은 붐
+    crack(t + .006, k, 6, .014);
+    noise(t + .02, .22, { type: 'lowpass', f0: 1100, f1: 120, peak: .7 * k, attack: .002, ...H() });
+    for (let i = 0; i < 4; i++) noise(t + .04 + i * .03, .03, { f0: 400 + Math.random() * 700, q: 4, peak: .3 * k, attack: .001, ...H() });
+    tone(t, .32 * k, { f0: 95 * r, f1: 26, peak: 1.0 * k, attack: .001, ...H() }); },
+  slam: (t, k = 1) => { const r = jit();   // 내동댕이: 바닥 '쿠웅' + 잔해 달그락
+    noise(t, .02, { type: 'highpass', f0: 2000, peak: .5 * k, attack: .001, ...H() });
+    tone(t, .38 * k, { f0: 75 * r, f1: 24, peak: 1.0 * k, attack: .001, ...H() });
+    noise(t, .3, { type: 'lowpass', f0: 600, f1: 80, peak: .8 * k, attack: .002, ...H() });
+    crack(t + .03, k * .8, 4, .03); },
+};
+let punchy = false;   // 강화 합성 타격음 사용 여부 (무기방에 들어가면 켜짐, 나가면 저장된 설정)
+try { punchy = localStorage.getItem('pq_punchy') === '1'; } catch { /* 저장 불가 */ }
+const savedPunchy = punchy;
+export function punchyOn() { return punchy; }
+export function setPunchy(on, save = false) { punchy = !!on; if (save) try { localStorage.setItem('pq_punchy', on ? '1' : '0'); } catch { /* 저장 불가 */ } }
+export function restorePunchy() { try { punchy = localStorage.getItem('pq_punchy') === '1'; } catch { punchy = savedPunchy; } }
 
 const SOUNDS = {
   hit: t => { noise(t, .06, { f0: 1800, q: .8, peak: .35 }); tone(t, .08, { f0: 160, f1: 60, peak: .45 }); },
@@ -92,8 +143,18 @@ const SOUNDS = {
   hurt: t => { tone(t, .12, { wave: 'square', f0: 300, f1: 120, peak: .12 }); noise(t, .06, { f0: 1200, peak: .25 }); },
 };
 
-export function play(name) {
-  if (muted || !ctx || ctx.state !== 'running' || !SOUNDS[name]) return;
+export function play(name, k = 1, onlyPunchy = false) {
+  if (onlyPunchy && !punchy) return;   // 강화 타격음에만 있는 소리 (예: 처치 'kill')
+  if (muted || !ctx || ctx.state !== 'running' || (!SOUNDS[name] && !SOUNDS2[name])) return;
+  if (punchy && SOUNDS2[name]) {   // 강화 합성 타격음
+    const now = ctx.currentTime;
+    if (lastPlay['p:' + name] && now - lastPlay['p:' + name] < 0.03) return;
+    lastPlay['p:' + name] = now;
+    SOUNDS2[name](now, Math.max(.7, Math.min(1.45, k)));
+    return;
+  }
+  if (!SOUNDS[name]) name = name === 'blunt' ? 'heavy' : name === 'kill' ? 'crush' : name === 'slam' ? 'heavy' : name;   // 예전 소리에 없는 이름은 비슷한 것으로
+  if (!SOUNDS[name]) return;
   const now = ctx.currentTime;
   if (lastPlay[name] && now - lastPlay[name] < 0.035) return; // 같은 소리 겹침 제한
   lastPlay[name] = now;
