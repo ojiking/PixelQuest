@@ -64,6 +64,13 @@ function loadFileSfx() {
   }
 }
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, loadFileSfx, { once: true, passive: true });
+// 타격음 녹음(시험 중): 켜져 있으면 해당 타격은 합성음 대신 녹음 (무기방 / 키, 저장 키 pq_rechits — 저장값 없으면 본 게임은 꺼짐)
+let recHits = false;
+try { recHits = localStorage.getItem('pq_rechits') === '1'; } catch { /* 저장 불가 */ }
+export function recHitsOn() { return recHits; }
+export function setRecHits(on, save = false) { recHits = !!on; if (save) try { localStorage.setItem('pq_rechits', on ? '1' : '0'); } catch { /* 저장 불가 */ } }
+export function restoreRecHits() { try { recHits = localStorage.getItem('pq_rechits') === '1'; } catch { recHits = false; } }
+export function recHit(name, volMul = 1) { return recHits && fileSfx(name, volMul); }
 // 냈으면 true (아직 못 불러왔거나 소리가 꺼져 있으면 false → 부른 쪽이 합성음으로 대신)
 export function fileSfx(name, volMul = 1) {
   const d = FILE_SFX[name];

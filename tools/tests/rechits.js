@@ -1,0 +1,36 @@
+// 타격음 녹음(시험 중) 확인: 무기방에서 가벼운 주먹이 녹음(FILE_SFX.punchLight)으로 나고, / 키로 끄면 합성음, 본 게임 기본은 꺼짐
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '../../static/game');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp' };
+(async () => {
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const page = await browser.newPage();
+  const errs = [], fails = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.route('http://game.test/**', route => { const rel = new URL(route.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); route.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(rel)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
+  await page.goto('http://game.test/index.html'); await page.waitForTimeout(1500);
+  const ev = f => page.evaluate(f);
+  if (await ev(async () => (await import('./js/sfx.js')).recHitsOn())) fails.push('본 게임 기본이 녹음으로 켜져 있음');
+  await page.mouse.click(400, 300);
+  await ev(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(2000);
+  const hit = () => ev(async () => {
+    const g = window.__game, { applyHit } = await import('./js/combat.js');
+    const rec = []; const st = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer) rec.push(+this.buffer.duration.toFixed(2)); return st.apply(this, a); };
+    for (const e of g.enemies) { e.remove = true; e.dead = true; }
+    const e = g.spawnEnemy('grunt', 1); e.x = g.player.x + 1; e.z = g.player.z; e.cool = 99; e.hp = 999;
+    for (let i = 0; i < 4; i++) { applyHit(g, e, { attacker: g.player, dmg: 4, knock: 1, dir: 1, zone: 'high', sever: 0, hitstop: .03, shake: .02 }); await new Promise(r => setTimeout(r, 120)); }
+    AudioBufferSourceNode.prototype.start = st;
+    return rec.filter(d => d >= .11 && d <= .31 && d !== .74);   // 녹음 주먹 길이(0.12~0.3초)
+  });
+  const on = await hit();
+  console.log('녹음 켬: 재생된 주먹 녹음 길이', on.join(', '));
+  if (on.length < 3) fails.push('가벼운 주먹에 녹음이 안 남');
+  await page.keyboard.press('Slash'); await page.waitForTimeout(200);
+  const label = await ev(() => document.querySelector('[data-lab="rechits"]')?.textContent);
+  const off = await hit();
+  console.log('/ 키 →', label, '| 녹음 재생', off.length);
+  if (!/끔/.test(label) || off.length) fails.push('/ 키로 끄면 합성음이어야 함');
+  await ev(() => localStorage.removeItem('pq_rechits'));
+  console.log('errors', errs.length ? errs : 'none');
+  console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok');
+  await browser.close(); process.exit(fails.length || errs.length ? 1 : 0);
+})();
