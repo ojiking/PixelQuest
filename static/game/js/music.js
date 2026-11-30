@@ -16,9 +16,28 @@ export function setMusicOn(on) {
 }
 let wanted = null;         // 재생하려던 곡 이름 (자동재생이 막혔을 때 첫 입력에서 다시 시도)
 
+// 재생기 두 개를 계속 돌려 씀 (곡이 바뀔 때 하나는 줄어들고 하나는 커짐).
+// 사파리·아이폰은 '누른 순간 시작한 재생기'만 나중에 스스로 소리를 낼 수 있음 → 매번 new Audio()를 만들면
+// 인트로·결과 화면처럼 게임이 스스로 트는 곡이 막힘. 그래서 첫 입력 때 두 재생기를 무음으로 한 번 틀어 '허락'을 받아 둠
+const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+const pool = [new Audio(), new Audio()];
+for (const el of pool) el.preload = 'auto';
+let unlocked = false;
+function unlock() {
+  if (unlocked) return;
+  unlocked = true;
+  for (const el of pool) {
+    if (el.src && !el.src.startsWith('data:')) continue;   // 이미 곡을 틀고 있는 재생기는 그대로
+    el.src = SILENCE; el.play().then(() => { if (el.src === SILENCE) el.pause(); }).catch(() => { unlocked = false; });
+  }
+}
+// 지금 곡에 쓰지 않는 재생기 (줄어드는 중인 것도 피함)
+const freeEl = () => pool.find(el => el !== cur?.el && !el.__fading) ?? pool.find(el => el !== cur?.el);
+
 function fade(el, to, sec, done) {
-  const from = el.volume, t0 = performance.now();
+  const from = el.volume, t0 = performance.now(), id = el.__fid = (el.__fid || 0) + 1;   // 같은 재생기에 새 페이드가 걸리면 앞의 것은 멈춤
   const step = () => {
+    if (el.__fid !== id) return;
     const k = Math.min(1, (performance.now() - t0) / (sec * 1000));
     el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
     if (k < 1) requestAnimationFrame(step); else done?.();
@@ -32,8 +51,10 @@ export function playMusic(name) {
   if (cur?.name === name) { wanted = name; if (cur.el.paused && !silent()) cur.el.play().catch(() => {}); return; }
   stopMusic();
   wanted = name;   // stopMusic가 wanted를 지우므로 그 뒤에 기록 (예전엔 순서가 반대라, 첫 화면에서 막힌 곡을 다시 틀지 못했음)
-  const el = new Audio(T.src);
-  el.loop = T.loop !== false; el.preload = 'auto'; el.volume = 0;
+  const el = freeEl();
+  el.__fading = false; el.pause();
+  el.src = T.src; el.currentTime = 0;
+  el.loop = T.loop !== false; el.volume = 0;
   cur = { name, el, vol: T.vol ?? .6 };
   if (silent()) return;
   el.play().then(() => fade(el, cur?.el === el ? cur.vol : 0, MUSIC.fade)).catch(() => {});   // 막히면 첫 입력에서 retry()
@@ -43,7 +64,8 @@ export function stopMusic(sec = MUSIC.fade) {
   wanted = null;
   if (!cur) return;
   const el = cur.el; cur = null;
-  fade(el, 0, sec, () => { el.pause(); el.src = ''; });
+  el.__fading = true;
+  fade(el, 0, sec, () => { if (!el.__fading) return; el.__fading = false; el.pause(); });   // 재생기는 버리지 않고 다음 곡에 다시 씀 (도중에 다시 쓰이면 그대로 둠)
 }
 
 // M 키(소리 전체)·음악 끄기를 따라감
@@ -55,6 +77,7 @@ export function syncMusicMute() {
 export function musicPlaying() { return !!cur && !cur.el.paused; }
 
 function retry() {
+  unlock();
   if (!wanted || silent()) return;
   if (cur && cur.el.paused) { const c = cur; c.el.play().then(() => fade(c.el, c.vol, MUSIC.fade)).catch(() => {}); }
   else if (!cur) playMusic(wanted);
