@@ -3,7 +3,7 @@ import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
 import { Game } from './game.js';
-import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC } from './config.js';
+import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO } from './config.js';
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT } from './level.js';
@@ -12,6 +12,7 @@ import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy } from './sfx.js';
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
+import { playIntro } from './intro.js';
 
 const $ = id => document.getElementById(id);
 import { PART_NAME as CARRY_NAME } from './game.js';
@@ -310,6 +311,16 @@ function placeLabTags() {
   }
 }
 
+// 타이틀에서 시작: 페이지를 연 뒤 첫 판이면 인트로 컷신 → 게임. 자동 테스트(navigator.webdriver)는 인트로를 건너뜀 (window.__intro = true면 보여 줌)
+let introSeen = false;
+function startFromTitle() {
+  if (mode !== 'title') return;
+  if (introSeen || (navigator.webdriver && !window.__intro)) { startRun(); return; }
+  introSeen = true; mode = 'intro';
+  // 컷 그림이 하나라도 없으면(아직 준비 전 등) 인트로 없이 바로 시작
+  const imgs = INTRO.cuts.map(c => new Promise(ok => { const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = c.img; }));
+  Promise.all(imgs).then(r => { if (mode !== 'intro') return; if (r.every(Boolean)) playIntro(screen, () => { if (mode === 'intro') startRun(); }); else startRun(); });
+}
 function startRun() {
   stopMusic();
   leaveHub(); hubCont = false;
@@ -559,6 +570,7 @@ function act(a) {
     case 'lab': startLab(); break;
     case 'start':
       if (mode === 'hub' && hubCont && game.run) { leaveHub(); setScreen(''); hubCont = false; mode = 'run'; game.continueRun(computeStats(meta)); hud.classList.remove('hidden'); }
+      else if (mode === 'title') startFromTitle();
       else startRun();
       break;
     case 'resume': togglePause(); break;
@@ -587,7 +599,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyN') toggleMusic();
   if (e.code === 'KeyM') { setMuted(!isMuted()); syncMusicMute(); showBanner(isMuted() ? '소리 꺼짐' : '소리 켜짐', 1); }
   if (e.code === 'Enter') {
-    if (mode === 'title') startRun();
+    if (mode === 'title') startFromTitle();
     else if (mode === 'result') { panel = null; showHub(); }
     else if (mode === 'tally') tallyNext();
     else if (mode === 'hub' && !panel) act('start');

@@ -492,6 +492,23 @@ export const LIFT = { lift: .22, speed: .72, hold: [3.0, 1.3], jump: .85, air: {
   slam: { dmg: 22, radius: 1.5, splash: 9, bounce: 3.2 } };
 
 // 배경 음악: 이름 → 파일(audio/bgm/), 음량(0~1), 반복 여부. 화면에서 playMusic('이름')으로 재생 (js/music.js)
+// 게임 인트로 컷신 (PRESS START 뒤, 페이지를 연 뒤 첫 판에만. 아무 키·클릭·터치로 건너뜀): js/intro.js
+// 컷 그림은 힉스필드(GPT Image 2.6)로 만든 픽셀 아트 img/intro/*.png — 프롬프트는 docs/art/intro/PROMPTS.md. 그림만 바꾸려면 같은 이름으로 덮어쓰기
+// from/to = [배율, 가로 이동 %, 세로 이동 %]: 컷이 보이는 동안 천천히 당기거나 흘러감
+export const INTRO = {
+  fade: .7,          // 컷이 서로 겹쳐 바뀌는 시간(초)
+  typeMs: 70,        // 자막 한 글자 찍히는 간격(밀리초)
+  textDelay: .5,     // 컷이 나타나고 자막이 시작되기까지(초)
+  embers: 46,        // 불티 수
+  cuts: [
+    { img: 'img/intro/1_city.png',    dur: 5.0, from: [1.18, 0, 3],   to: [1.02, 0, -1],  embers: true, text: '불타고 무너진 도시, 뉴욕.' },
+    { img: 'img/intro/2_gang.png',    dur: 5.0, from: [1.04, -2, 0],  to: [1.12, 2, 0],   embers: true, text: '폐허의 주인은 놈들이었다.' },
+    { img: 'img/intro/3_skulls.png',  dur: 5.0, from: [1.02, 0, -2],  to: [1.16, 0, 2],   shake: true,  text: '놈들의 발밑엔… 수많은 해골이 깔려 있었다.' },
+    { img: 'img/intro/4_shadows.png', dur: 5.0, from: [1.0, 0, 0],    to: [1.14, 0, 1],   embers: true, text: '그날 밤, 두 그림자가 다가왔다.' },
+    { img: 'img/intro/5_face.png',    dur: 4.2, from: [1.05, 0, 0],   to: [1.22, 0, -2],  flash: true,  text: '복수의 시간이다.' },
+  ],
+};
+
 export const MUSIC = {
   fade: .8,                                                        // 곡이 바뀌거나 멈출 때 서서히 줄어드는 시간(초)
   stages: ['stage1', null],                                        // 스테이지 번호(0부터)별 곡 이름 — null = 아직 곡 없음(조용히). 곡이 생기면 이름만 채우면 됨

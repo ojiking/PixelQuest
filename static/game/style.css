@@ -397,3 +397,26 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 /* 타이틀 오른쪽 위: 음악만 끄기/켜기 */
 .titlescr .tmusicbox { position: absolute; right: 2vw; top: 2vh; z-index: 3; }
 .titlescr .tmusic { font-size: 13px; padding: 5px 10px; background: rgba(10, 8, 6, .72); }
+
+/* ---------------- 인트로 컷신 (js/intro.js, config.js INTRO): 픽셀 아트 컷 + 위아래 검은 띠 + 타자기 자막 + 불티 + 브라운관 ---------------- */
+.overlay.introscr { background: #000; padding: 0; overflow: hidden; display: block; }
+.introscr .istage { position: absolute; inset: 0; overflow: hidden; }
+.introscr .icut { position: absolute; inset: 0; background: center / cover no-repeat; image-rendering: pixelated; will-change: transform, opacity; }
+.introscr .ishake { animation: ishake .09s steps(2) infinite; }
+@keyframes ishake { 0% { margin-left: -2px; } 50% { margin-left: 2px; } }
+.introscr .ibar { position: absolute; left: 0; right: 0; height: 9vh; background: #000; z-index: 2; }
+.introscr .ibar.top { top: 0; } .introscr .ibar.bot { bottom: 0; }
+.introscr .icap { position: absolute; left: 0; right: 0; bottom: 1.6vh; z-index: 3; text-align: center; color: #f2e6c8; font-size: clamp(15px, 2.4vw, 28px); letter-spacing: 2px; text-shadow: 3px 3px 0 #000; min-height: 1.3em; padding: 0 16px; }
+.introscr .icur { color: #ffd21a; animation: tblink .6s steps(1) infinite; margin-left: 2px; }
+.introscr .iskip { position: absolute; right: 2.2vw; top: 2.6vh; z-index: 3; font-size: 12px; color: #bfb4a0; letter-spacing: 1px; opacity: .75; }
+.introscr .iembers { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .8s; }
+.introscr .iembers.on { opacity: 1; }
+.introscr .iembers i { position: absolute; bottom: -10px; background: #ffb03a; box-shadow: 0 0 6px #ff6a1a; animation: iember linear infinite; }
+@keyframes iember { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(6vw, -110vh); opacity: 0; } }
+.introscr .iflash { position: absolute; inset: 0; z-index: 4; background: #fff; opacity: 0; pointer-events: none; }
+.introscr .iflash.go { animation: iflash .5s ease-out forwards; }
+@keyframes iflash { 0% { opacity: 0; } 30% { opacity: 1; background: #fff; } 100% { opacity: 1; background: #000; } }
+.introscr .crt { position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: 18px / 26px;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.3) 2px 3px), radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 88%, rgba(0,0,0,.92) 100%);
+  box-shadow: inset 0 0 60px rgba(0,0,0,.8); }
+@media (max-height: 520px) { .introscr .ibar { height: 6vh; } .introscr .icap { font-size: 15px; bottom: .6vh; } }
