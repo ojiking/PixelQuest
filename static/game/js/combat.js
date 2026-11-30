@@ -61,6 +61,7 @@ function buildHit(att, d, v) {
   return {
     attacker: att, dmg, knock, dir, zone, knockdown: !!d.knockdown, sever, mode, fling, bisect, strong, weaponHit: !!held,
     launch: d.launch, hitstun: d.hitstun, ignite: d.ignite, otg: d.otg || att.otgAll, otgWeak: !d.otg && att.otgAll, hitstop: d.hitstop ?? .05, shake: d.shake ?? (d.knockdown ? .12 : .04),
+    finisher: !!d.finisher,   // 콤보 마무리 공격 (강화2 타격음이 크고 두껍게 냄)
   };
 }
 
@@ -151,7 +152,7 @@ export function applyHit(game, v, h) {
     const hs = v.team === 'hero' ? null : h.mode === 'cut' || h.mode === 'saw' ? 'hitBlade' : h.mode === 'crush' || (h.weaponHit && h.mode !== 'shoot') ? 'hitBlunt' : (dmg >= 15 || h.knockdown) ? 'hitHeavy' : 'hitLight';
     const vm = Math.max(.8, Math.min(1.3, .8 + dmg / 40));   // 센 공격일수록 크게
     // 타격음: 베기 / 분쇄 / 무기 둔기(뼈 '딱') / 묵직한 주먹 / 맞는 주인공 / 가벼운 주먹 — 세기(vm)는 피해량에 따라 (강화 합성음일 때 크기·낮이·길이에 반영)
-    if (!(hs && game.sample?.(hs, false, vm))) game.sfx?.(h.mode === 'cut' || h.mode === 'saw' ? 'cut' : h.mode === 'crush' ? 'crush' : v.team === 'hero' ? ((dmg >= 15 || h.knockdown) ? 'heavy' : 'hurt') : (h.weaponHit && h.mode !== 'shoot') ? 'blunt' : (dmg >= 15 || h.knockdown) ? 'heavy' : 'hit', vm);
+    if (!(hs && game.sample?.(hs, false, vm))) game.sfx?.(h.mode === 'cut' || h.mode === 'saw' ? 'cut' : h.mode === 'crush' ? 'crush' : v.team === 'hero' ? ((dmg >= 15 || h.knockdown) ? 'heavy' : 'hurt') : (h.weaponHit && h.mode !== 'shoot') ? 'blunt' : (dmg >= 15 || h.knockdown) ? 'heavy' : 'hit', vm, false, { fin: h.finisher, kd: h.knockdown });   // 마지막 인자: 강화2 타격음의 강약 (마무리·넘어뜨림 = 크고 두껍게)
     if (v.team === 'enemy' && v.hp > 0) game.sample?.(v.type === 'brute' || v.isBoss ? 'bruteGroan' : 'enemyHurt');   // 살아 있는 적: 아픈 소리 (확률)
   }
   game.debris.sparks(v.x - h.dir * 0.1, v.y + 1.1 * v.scale, v.z + 0.3, back ? 0xffb03a : 0xfff3a0, back ? 14 : 8);
