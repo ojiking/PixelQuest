@@ -195,8 +195,28 @@ export const GORE_BONUS = {
   crushHead: { label: '머리 분쇄', v: 3 }, crush: { label: '분쇄', v: 1 },
   homerun: { label: '홈런', v: 4 }, golf: { label: '헤드샷', v: 3 }, shatter: { label: '산산조각', v: 4 }, bisect: { label: '두 동강', v: 4 },
   blast: { label: '폭사', v: 2 }, knee: { label: '내동댕이', v: 1 },
+  burn: { label: '연쇄 화형', v: 1 },   // 내가 붙인 불이 다른 적에게 옮을 때마다
 };
 export const ZONE_HEAL = 0;
+
+// ---------------- 불 (화염 스프레이) ----------------
+// 불붙은 적은 패닉에 빠져 허우적대며 뛰어다니고, 닿은 다른 적에게 불이 옮음 (화끈하게 번짐).
+// 연출은 크게, 피해는 작게: 한 번 불붙어 깎이는 체력은 최대 체력의 maxFrac까지 → 불만으로는 멀쩡한 적이 죽지 않음(이미 다친 적만 숯덩이)
+// 주인공·펄리수에게는 옮지 않음. 덩치·보스는 패닉에 빠지지 않고 덜 탐
+export const BURN = {
+  time: 3.2,            // 직접 붙인 불이 타는 시간(초) — 화염 스프레이 ATTACKS.flame.ignite 값이 우선
+  tick: .3,             // 불 피해 간격(초)
+  dmg: 2,               // 한 번에 깎는 체력 (직접 붙인 불)
+  spreadDmg: .6,        // 옮은 불 피해 배율
+  spreadTime: .85,      // 옮은 불 타는 시간 배율
+  maxFrac: .3,          // 한 번 불붙어 깎이는 체력 상한 (최대 체력 대비, 옮은 불은 여기에 spreadDmg를 곱함)
+  bigMul: .5,           // 덩치·보스: 피해 상한·타는 시간 배율
+  noPanic: ['brute'],   // 패닉에 빠지지 않는 적 (보스도 빠지지 않음)
+  immune: 1.2,          // 불이 꺼진 뒤 다시 옮아붙지 않는 시간(초) — 둘이 서로 계속 옮기며 끝없이 타지 않게
+  panic: { time: [2.6, 3.4], speed: 3.3, turn: [.25, .55] },   // 패닉 시간(초) 범위, 뛰는 속도(m/s), 방향을 바꾸는 간격(초)
+  spread: { radius: .55, z: .5, y: 1.2, contact: .1, maxGen: 4 },  // 옮는 거리(몸 둘레에 더하는 m)·라인 깊이·높이 차, 닿아 있어야 하는 시간(초), 최대 몇 단계까지 옮는지
+  barrel: .7,           // 불붙은 적이 폭발 드럼통에 이 거리(m) 안으로 닿으면 도화선에 불
+};
 // 초반(첫 스테이지)에 동시에 나올 수 있는 돌격 헬멧 수
 export const EARLY_CHARGER_MAX = 1;
 export const HEAT = { max: 5, enemyHp: .2, enemyPow: .12, scrap: .25 };

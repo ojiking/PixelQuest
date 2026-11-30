@@ -227,10 +227,11 @@ function renderLabUI() {
     <button class="btn small" data-lab="hitfeel">타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])</button>
     <button class="btn small" data-lab="crt">브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)</button>
     <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
+    <button class="btn small" data-lab="fire">불 번짐 시험: 적 무리에 불붙이기 (\\)</button>
     <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
     <button class="btn small" data-lab="punchy">타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)</button>
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
-  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]]\)/g, '');
+  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]\\]\)/g, '');
   labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
 }
 function labOption(k) {
@@ -255,6 +256,12 @@ function labOption(k) {
     p.modelKey = key; p.model = getModel(game.r, key);
   }
   if (k === 'puddle') { const p = game.player, fy = p.floor ?? game.floorAt(p.x, p.z); for (let i = 0; i < 14; i++) game.stains.add(p.x + (Math.random() - .5) * 1.4, fy, p.z + (Math.random() - .5) * 1.0, 1, 1, 0.5); }   // 발자국 시험용
+  if (k === 'fire') {   // 불 번짐 시험: 앞에 깡패 무리를 뭉쳐 세우고 맨 앞 한 명에 불 (주인공이 붙인 불로 쳐서 연쇄 화형 보너스도 확인)
+    const p = game.player;
+    for (let i = 0; i < 6; i++) { const e = game.spawnEnemy(i === 5 ? 'brute' : 'grunt', 1); e.x = p.x + p.facing * (2.4 + (i % 3) * .75); e.z = Math.max(-3, Math.min(4.5, p.z + (Math.floor(i / 3) - .5) * .7)); e.cool = 3; }
+    const first = game.enemies.filter(e => !e.dead).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+    if (first) game.ignite(first, 3, p, 0);
+  }
   if (k === 'rage') { const p = game.player; if (!p.berserk) { p.rageCd = 0; p.enterBerserk(); } }   // 바로 광폭 (대기 시간 무시)
   if (k === 'punchy') setSoundSet((soundSet() + 1) % 3);   // 타격음 3단 순환: 예전 → 강화 → 강화2 → 예전 (직접 싸우며 비교, 저장 안 함 — 나가면 본 게임 설정 = 강화2)
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
@@ -587,6 +594,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Minus') labOption('hitstop');
   if (mode === 'run' && game.run?.lab && e.code === 'BracketLeft') labOption('punchy');
   if (mode === 'run' && game.run?.lab && e.code === 'BracketRight') labOption('hitfeel');
+  if (mode === 'run' && game.run?.lab && e.code === 'Backslash') labOption('fire');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption('bonus');
   if (mode === 'run' && game.run?.lab && !game.bonus && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) labOption(e.code === 'Digit0' ? 'boss' : ['attack', 'count', 'infinite', 'rage', 'puddle', 'model', 'light', 'hq', 'crt'][+e.code.slice(5) - 1]);
 });

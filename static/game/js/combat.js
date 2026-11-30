@@ -135,7 +135,7 @@ export function applyHit(game, v, h) {
   v.hp -= dmg;
   v.flash = h.ignite ? 0 : 0.09; // 화염은 하얀 번쩍임 대신 불타는 색이 보이게
   game.onDamage(v, dmg, h, back);
-  if (h.ignite && !v.dead) { v.burnT = Math.max(v.burnT || 0, h.ignite); v.burnBy = h.attacker; }
+  if (h.ignite && !v.dead) game.ignite(v, h.ignite, h.attacker, 0);   // 불붙이기 (패닉·번짐은 game.ignite, 수치 BURN)
 
   if (v.destructible) {
     const k = pickPart(v, h.zone);

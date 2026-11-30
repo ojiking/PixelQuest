@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
@@ -287,6 +287,7 @@ export class Game {
       this.lastSafe = { x: P.x, z: P.z, y: P.floor };
     }
     this.separate();
+    this.updateFire(dt);
     this.updateFlung();
     this.clampHeroes();
     this.updateProjectiles(dt);
@@ -789,6 +790,45 @@ export class Game {
     this.sfx?.('death');
   }
 
+  // ------------------------------------------------ 불 (화염 스프레이): 불붙이기 · 패닉 · 번짐
+  // gen = 몇 번째로 옮은 불인지 (0 = 직접 붙임). 옮은 불은 적에게만. 새로 불붙었으면 true
+  ignite(a, time, by, gen = 0) {
+    if (!a || a.dead || a.remove) return false;
+    if (gen > 0 && (a.team !== 'enemy' || a.burnT > 0 || a.burnCd > 0 || gen > BURN.spread.maxGen)) return false;
+    const big = a.isBoss || BURN.noPanic.includes(a.type);
+    const fresh = !(a.burnT > 0);
+    const t = time * (gen ? BURN.spreadTime : 1) * (big ? BURN.bigMul : 1);
+    a.burnT = Math.max(a.burnT || 0, t); a.burnBy = by ?? a.burnBy;
+    if (fresh) {
+      a.burnGen = gen; a.burnDealt = 0; a.burnTick = BURN.tick;
+      const k = (gen ? BURN.spreadDmg : 1) * (big ? BURN.bigMul : 1);
+      a.burnDmgK = k; a.burnCap = (a.maxHp ?? 50) * BURN.maxFrac * k;
+    } else a.burnGen = Math.min(a.burnGen ?? gen, gen);
+    if (a.team === 'enemy' && !big && !(a.panicT > 0)) {
+      a.panicT = Math.min(a.burnT, rand(BURN.panic.time[0], BURN.panic.time[1])); a.panicTurn = 0;
+      if (['idle', 'walk', 'attack', 'jump'].includes(a.state) && !a.grabbedBy && !a.mounted) { if (a.state === 'attack') a.interrupt(); a.setState('panic'); }
+      this.releaseToken(a);
+    }
+    if (fresh && gen > 0) { this.sfx?.('flame'); this.flashLight(a.x, a.y + 1, a.z, { r: 3, k: .9, life: .3 }); }   // 옮아붙는 순간 확 번쩍
+    return fresh;
+  }
+  // 불붙은 적끼리 닿으면 옮겨붙음 (잠깐 닿아 있어야), 폭발 드럼통에 닿으면 도화선에 불
+  updateFire(dt) {
+    const S = BURN.spread;
+    this.fireFrame = (this.fireFrame || 0) + 1;
+    for (const a of this.actors) {
+      if (!(a.burnT > 0) || a.dead || a.remove || a.team !== 'enemy') continue;
+      if ((a.burnGen ?? 0) < S.maxGen) for (const o of this.actors) {
+        if (o === a || o.team !== 'enemy' || o.dead || o.remove || o.burnT > 0 || o.burnCd > 0) continue;
+        if (Math.abs(o.x - a.x) > a.radius + o.radius + S.radius || Math.abs(o.z - a.z) > S.z || Math.abs(o.y - a.y) > S.y) continue;
+        if (o.fireTouchF !== this.fireFrame - 1 && o.fireTouchF !== this.fireFrame) o.fireTouch = 0;
+        o.fireTouchF = this.fireFrame; o.fireTouch += dt;
+        if (o.fireTouch >= S.contact && this.ignite(o, BURN.time, a.burnBy, (a.burnGen ?? 0) + 1) && a.burnBy === this.player) this.goreBonus(o, 'burn');
+      }
+      for (const p of this.props) if (p.kind === 'barrel' && !p.broken && p.fuse < 0 && Math.abs(p.x - a.x) < BURN.barrel && Math.abs(p.z - a.z) < BURN.barrel * .8) p.fuse = TRAPS.barrel.fuse;
+    }
+  }
+
   // ------------------------------------------------ 날아가는 몸 (볼링)
   // 세게 맞아 날아가는 적이 다른 적과 부딪히면 둘 다 피해. 맞은 적도 날아가며 연쇄
   updateFlung() {
@@ -808,6 +848,7 @@ export class Game {
           sever: 0.8, hitstop: .07, shake: .14,
         });
         if (o.flung) o.flung.hit.add(a);
+        if (a.burnT > 0 && this.ignite(o, BURN.time, a.burnBy, (a.burnGen ?? 0) + 1) && a.burnBy === this.player) this.goreBonus(o, 'burn');   // 불덩이 볼링: 날아가는 불붙은 몸이 부딪힌 적에게 불을 옮김
         if (!a.dead) { a.hp -= 5; if (a.hp <= 0) this.kill(a, { dir, knock: spd * 0.4 }); }
         a.vx *= 0.45;
 

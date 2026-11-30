@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
-import { mat4, clamp } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT } from './config.js';
+import { mat4, clamp, rand } from './math.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE } from './config.js';
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { tryHits } from './combat.js';
@@ -246,18 +246,26 @@ export class Actor {
     return mat4.point([0, 0, 0], RP, len / this.scale, 0.05, 0);
   }
 
-  // 불붙은 상태: 3초 동안 지속 피해 + 몸에서 불길
+  // 불붙은 상태: 지속 피해(상한 있음, BURN) + 몸에서 불길. 꺼지면 잠깐 다시 옮아붙지 않음
   updateBurn(dt) {
+    if (this.burnCd > 0) this.burnCd -= dt;
     if (!(this.burnT > 0) || this.remove) return;
     const g = this.game;
     this.burnT -= dt;
-    if (Math.random() < dt * 25) g.debris.puff(this.x + (Math.random() - .5) * .4, this.y + 0.4 + Math.random() * 1.3 * this.scale, this.z, [0xffe14a, 0xff8a1f, 0xd94a2a], 2, .6, .13, .4, -0.6);
-    this.burnTick = (this.burnTick ?? 0.3) - dt;
+    if (this.burnT <= 0) { this.burnCd = FIRE.immune; return; }
+    if (Math.random() < dt * (this.state === 'panic' ? 45 : 25)) g.debris.puff(this.x + (Math.random() - .5) * .4, this.y + 0.4 + Math.random() * 1.3 * this.scale, this.z, [0xffe14a, 0xff8a1f, 0xd94a2a], 2, .6, .13, .4, -0.6);
+    if (this.state === 'panic' && Math.random() < dt * 6) g.debris.puff(this.x, this.y + 1.6 * this.scale, this.z, [0x3a3632, 0x55504a], 1, .5, .16, .9, -0.4);   // 검은 연기
+    this.burnTick = (this.burnTick ?? FIRE.tick) - dt;
     if (this.burnTick > 0 || this.dead) return;
-    this.burnTick = 0.3;
-    this.hp -= 2;
+    this.burnTick = FIRE.tick;
+    const cap = this.burnCap ?? Infinity;
+    if ((this.burnDealt ?? 0) >= cap) return;   // 이번 불로 깎을 만큼 다 깎음: 불길만 남음
+    const d = Math.min(FIRE.dmg * (this.burnDmgK ?? 1), cap - (this.burnDealt ?? 0));
+    this.burnDealt = (this.burnDealt ?? 0) + d;
+    this.hp -= d;
     if (this.hp <= 0) { this.charred = true; g.kill(this, { dir: this.facing, knock: 2, attacker: this.burnBy, mode: 'burn' }); }
   }
+  panicking() { return this.panicT > 0 && this.burnT > 0 && !this.dead; }
 
   // ------------------------------------------------ 물리 / 공통 상태
   physics(dt) {
@@ -317,18 +325,35 @@ export class Actor {
   updateCommon(dt) {
     switch (this.state) {
       case 'hurt':
-        if (this.st >= this.hitstun) this.setState('idle');
+        if (this.st >= this.hitstun) this.setState(this.panicking() ? 'panic' : 'idle');
         return true;
       case 'down':
         if (this.grounded) this.downT += dt;
         if (this.downT > 0.8) this.setState('getup');
         return true;
       case 'getup':
-        if (this.st > 0.35) { this.setState('idle'); this.invuln = this.getupInvuln ?? 0.4; }
+        if (this.st > 0.35) { this.setState(this.panicking() ? 'panic' : 'idle'); this.invuln = this.getupInvuln ?? 0.4; }
         return true;
       case 'dying':
         if ((this.grounded && this.st > 0.55) || this.st > 2.5) this.shatter();
         return true;
+      case 'panic': {   // 불붙어 패닉: 팔을 허우적대며 이리저리 뛰어다님 (공격 안 함, 화면·라인 안에서, 낭떠러지는 피함)
+        const g = this.game, P = FIRE.panic;
+        this.panicT -= dt; this.walkPhase += dt * 15;
+        if ((this.panicTurn = (this.panicTurn ?? 0) - dt) <= 0) {
+          this.panicTurn = rand(P.turn[0], P.turn[1]);
+          const a = Math.random() * Math.PI * 2; this.panicVx = Math.cos(a); this.panicVz = Math.sin(a) * .7;
+        }
+        const lo = g.camX - g.viewHalf + .8, hi = g.camX + g.viewHalf - .8;
+        if (this.x < lo) this.panicVx = Math.abs(this.panicVx) + .3; else if (this.x > hi) this.panicVx = -Math.abs(this.panicVx) - .3;
+        if (this.z < LANE.zMin + .15) this.panicVz = Math.abs(this.panicVz); else if (this.z > LANE.zMax - .15) this.panicVz = -Math.abs(this.panicVz);
+        const ax = this.x + Math.sign(this.panicVx) * .6, az = this.z + Math.sign(this.panicVz) * .4, fh = g.floorAt(ax, az);
+        if (fh < -50 || fh > this.y + .4) { this.panicVx = -this.panicVx; this.panicVz = -this.panicVz; this.panicTurn = .3; }   // 낭떠러지·벽 앞에서 돌아섬
+        if (this.grounded) { this.vx = this.panicVx * P.speed * this.legFactor(); this.vz = this.panicVz * P.speed * this.legFactor(); }
+        if (Math.abs(this.panicVx) > .15) this.facing = Math.sign(this.panicVx);
+        if (!this.panicking()) { this.panicT = 0; this.setState('idle'); }
+        return true;
+      }
       case 'headless': {   // 머리 없는 몸: 비틀대며 몇 걸음 → 털썩 쓰러짐 (쓰러지면 보통 죽음처럼 토막)
         this.walkPhase += dt * 7;
         const wob = Math.sin(this.st * 3.1 + this.x) * .5 + Math.sin(this.st * 7.3) * .25;
@@ -404,6 +429,12 @@ export class Actor {
       case 'hurt': {   // 맞은 자세: 타격감 새 방식이면 세기에 따라 크기가 다름 (hurtK — 가벼운 타격은 작게, 센 타격은 크게 꺾임)
         const hk = this.hurtK ?? 1;
         T.torso = .3 * hk; T.head = .3 * hk; T.armF = -.6 * hk; T.armB = -.4 * hk; T.handF = .6; T.handB = .6; T.shinF = -.3 * hk; rate = 30; break;
+      }
+      case 'panic': {   // 불붙어 패닉: 두 팔을 머리 위로 마구 휘저으며 전력으로 뜀
+        const w = Math.sin(this.walkPhase), f = this.st * 19;
+        T.legF = w * .85; T.legB = -w * .85; T.shinF = -Math.max(0, -w) * 1.1 - .2; T.shinB = -Math.max(0, w) * 1.1 - .2;
+        T.armF = 2.5 + Math.sin(f) * .7; T.armB = 2.5 - Math.sin(f) * .7; T.handF = T.handB = .3;
+        T.torso = .12 + Math.sin(f * .5) * .08; T.head = -.35 + Math.sin(f * .7) * .2; rate = 26; break;
       }
       case 'headless': {   // 머리 없는 몸: 팔을 허우적대며 비틀비틀 걷고 상체는 앞으로 기울어 흔들림
         const w = Math.sin(this.walkPhase);
