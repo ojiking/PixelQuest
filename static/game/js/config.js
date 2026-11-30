@@ -559,24 +559,34 @@ export const SFX_SAMPLES = {
 };
 
 // ---------------- 비명 장치 (js/scream.js) ----------------
-// 적이 상황에 맞는 비명을 지름 (과장된 B급 호러). 비명 재료 파일 하나를 상황·적 종류에 따라 다르게 틀어 여러 목소리로 씀
-// (재생 속도 = 목소리 높이, 앞부분만 / 뚝 끊기 / 떨리게 반복 / 낮아지며 멀어지기). 재료를 더 넣으면(files) 무작위로 골라 씀
+// 적이 상황에 맞는 비명을 지름 (과장된 B급 호러). 비명 재료를 상황·적 종류에 따라 다르게 틀어 여러 목소리로 씀
+// (재생 속도 = 목소리 높이, 길이 자르기 / 뚝 끊기 / 떨리게 반복 / 낮아지며 멀어지기). 상황마다 어느 재료 묶음(pool)에서 고를지 정함
 // 무기방은 켜고 시작(; 키로 끔·켬, 고른 값은 브라우저에 저장 → 본 게임에도 적용). 저장값이 없으면 본 게임은 꺼짐 — 사용자가 무기방에서 들어 보고 승인하면 기본값으로
 export const SCREAM = {
-  files: ['scream/scream_mix.wav'],   // 비명 재료 (audio/sfx/ 기준, 사용자 제공 2026-11-30)
+  // 재료 묶음 (audio/sfx/ 기준, 모두 사용자 제공 2026-11-30 — 잡음 없음, 소리 시작 즉시, 최대 -1.5dB로 맞춤)
+  // short_1: 0.74초 비명 / long_1: 2.3초 높게 찢어지는 비명(약 670Hz, 끝까지 셈) / long_2: 2.5초 낮게 시작해 잦아드는 비명(약 370Hz) / long_3: 2.1초 점점 커지는 비명(약 445Hz)
+  pools: {
+    short: ['scream/short_1.wav'],
+    all: ['scream/short_1.wav', 'scream/long_1.wav', 'scream/long_2.wav', 'scream/long_3.wav'],
+    long: ['scream/long_1.wav', 'scream/long_2.wav', 'scream/long_3.wav'],
+    shrill: ['scream/long_1.wav', 'scream/long_3.wav'],
+    fade: ['scream/long_2.wav'],
+  },
   vol: .8,             // 전체 음량
   max: 3,              // 동시에 나는 비명 수 (넘으면 새 비명은 버림 — 광역기로 여럿 죽어도 시끄럽지 않게)
   actorGap: .45,       // 한 적이 다시 비명을 지르기까지 최소 간격(초)
   jitter: .06,         // 매번 목소리 높이를 ±6% 흔듦
+  endFade: .09,        // 길이를 잘라 쓸 때 끝을 줄이는 시간(초)
   // 적 종류별 목소리 높이 (재생 속도 배율: 1보다 작으면 낮고 굵게, 크면 높게). 같은 적은 태어날 때 ±8% 다르게
   voice: { grunt: 1, thrower: 1.08, charger: .9, shield: .92, ninja: 1.12, biker: .96, bomber: 1.5, brute: .7, boss: .62, cyborg: .66 },
-  pain:    { chance: .3, len: [.2, .3], rate: 1.05, vol: .5 },      // 살아서 맞음: 앞부분만 짧게 '억!'
-  death:   { chance: .9, rate: 1, vol: .9 },                         // 죽을 때 단말마
-  sever:   { rate: 1.2, vol: 1 },                                    // 살아 있는데 팔다리가 잘림: 더 높고 찢어지게
-  headOff: { cut: [.1, .17], rate: 1.1, vol: 1, gurgle: [1.0, 1.5], gurgleVol: .5 },   // 머리가 날아감: 비명이 뚝 끊기고 목에서 꾸르륵
-  burn:    { rate: .92, vol: .75, gap: [.12, .4], vibrato: 7, depth: .05 },   // 불붙어 패닉: 떨리는 비명을 틈틈이 반복 (패닉이 끝나면 멈춤)
-  fall:    { rate: 1.05, drop: .5, vol: .95 },                       // 낭떠러지로 떨어짐: 음이 뚝 떨어지며 멀어짐
-  boss:    { rate: .55, vol: 1.1 },                                  // 보스 최후: 아주 낮고 길게
+  // 상황별: pool = 재료 묶음, len = 앞에서부터 이만큼(초)만 쓰고 끝을 줄임 (없으면 끝까지)
+  pain:    { pool: 'all',    chance: .3, len: [.2, .3], rate: 1.05, vol: .5 },     // 살아서 맞음: 앞부분만 짧게 '억!'
+  death:   { pool: 'all',    chance: .9, len: [.6, 1.2], rate: 1, vol: .9 },       // 죽을 때 단말마
+  sever:   { pool: 'shrill', len: [.8, 1.3], rate: 1.12, vol: 1 },               // 살아 있는데 팔다리가 잘림: 높고 찢어지게
+  headOff: { pool: 'all',    cut: [.1, .17], rate: 1.1, vol: 1, gurgle: [1.0, 1.5], gurgleVol: .5 },   // 머리가 날아감: 비명이 뚝 끊기고 목에서 꾸르륵
+  burn:    { pool: 'long',   len: [1.0, 1.6], rate: .95, vol: .75, gap: [.12, .4], vibrato: 7, depth: .05 },   // 불붙어 패닉: 긴 비명을 1~1.6초씩 떨리게, 틈틈이 반복 (패닉이 끝나면 멈춤)
+  fall:    { pool: 'fade',   rate: 1.05, drop: .45, vol: .95 },                     // 낭떠러지로 떨어짐: 잦아드는 비명이 음까지 뚝 떨어지며 멀어짐
+  boss:    { pool: 'long',   len: [2.6, 3.2], rate: .85, vol: 1.1 },               // 보스 최후: 긴 비명을 아주 낮게 (보스 목소리 .62~.66 × .85 ≈ 반 속도), 3초 안팎에서 줄임
 };
 
 export const TRAPS = {

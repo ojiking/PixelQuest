@@ -1,5 +1,5 @@
 // 비명 장치: 적이 상황에 맞는 비명을 지름 (과장된 B급 호러). 수치는 config.js SCREAM.
-// 비명 재료 파일을 상황·적 종류에 따라 다르게 틀어 여러 목소리로 씀:
+// 비명 재료(config.js SCREAM.pools)를 상황·적 종류에 따라 다르게 틀어 여러 목소리로 씀:
 //   pain(맞음: 앞부분만 짧게) · death(단말마) · sever(팔다리 잘림: 높게) · headOff(머리 날아감: 뚝 끊기고 꾸르륵)
 //   burn(불붙어 패닉: 떨리는 비명 반복) · fall(낭떠러지: 음이 떨어지며 멀어짐) · boss(보스 최후: 아주 낮고 길게)
 // 소리는 sfx.js의 같은 출력(M 키 음소거 따라감)으로 냄
@@ -16,7 +16,7 @@ const bufs = {};          // 파일 → AudioBuffer ('loading' = 불러오는 �
 let live = [];            // 울리고 있는 비명 { end, src, g }
 export function loadScreams() {
   const o = audioOut(); if (!o) return;
-  for (const f of SCREAM.files) {
+  for (const f of new Set(Object.values(SCREAM.pools).flat())) {
     if (bufs[f]) continue;
     bufs[f] = 'loading';
     fetch('audio/sfx/' + f).then(r => r.arrayBuffer()).then(a => o.ctx.decodeAudioData(a)).then(b => { bufs[f] = b; }).catch(() => { delete bufs[f]; });
@@ -44,7 +44,8 @@ export function scream(kind, a, force = false) {
   if (a && !urgent && a.screamAt != null && now - a.screamAt < SCREAM.actorGap) return 0;
   if (a && urgent && a.screamNode) { try { a.screamNode.g.gain.setTargetAtTime(0, now, .01); a.screamNode.src.stop(now + .05); } catch { /* 이미 끝남 */ } }
   if (live.length >= SCREAM.max && !urgent) return 0;
-  const f = SCREAM.files[Math.floor(Math.random() * SCREAM.files.length)], b = bufs[f];
+  const pool = SCREAM.pools[S.pool] ?? SCREAM.pools.all;
+  const f = pool[Math.floor(Math.random() * pool.length)], b = bufs[f];
   if (!b || b === 'loading') { if (!b) loadScreams(); return 0; }
 
   const rate = (S.rate ?? 1) * (a ? voiceOf(a) : 1) * (1 + rnd(-1, 1) * SCREAM.jitter);
@@ -53,10 +54,12 @@ export function scream(kind, a, force = false) {
   let dest = g, len = b.duration / rate;
   const vol = SCREAM.vol * (S.vol ?? 1);
   g.gain.value = vol;
-  if (kind === 'pain') {   // 앞부분만 짧게 '억!'
-    len = rnd(S.len[0], S.len[1]);
-    g.gain.setValueAtTime(vol, now + len * .6); g.gain.linearRampToValueAtTime(0, now + len);
-  } else if (kind === 'headOff') {   // 비명이 뚝 끊김 → 목에서 꾸르륵
+  if (S.len && kind !== 'headOff') {   // 앞에서부터 일부만 쓰고 끝을 줄임 (맞음 '억!'·단말마·팔다리 잘림)
+    len = Math.min(len, rnd(S.len[0], S.len[1]));
+    const fd = Math.min(SCREAM.endFade, len * .4);
+    g.gain.setValueAtTime(vol, now + len - fd); g.gain.linearRampToValueAtTime(0, now + len);
+  }
+  if (kind === 'headOff') {   // 비명이 뚝 끊김 → 목에서 꾸르륵
     len = rnd(S.cut[0], S.cut[1]);
     g.gain.setValueAtTime(vol, now + len - .008); g.gain.linearRampToValueAtTime(0, now + len);
     gurgle(o, now + len + .03, rnd(S.gurgle[0], S.gurgle[1]), S.gurgleVol * SCREAM.vol);
@@ -76,6 +79,7 @@ export function scream(kind, a, force = false) {
   const node = { end: now + len, src, g };
   live.push(node);
   if (a) { a.screamAt = now; a.screamNode = node; }
+  window.__screamLog?.push({ kind, f, len });   // 테스트용 기록 (tools/tests/scream.js)
   return len;
 }
 

@@ -19,7 +19,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   console.log('무기방 버튼:', label);
   if (!/켬/.test(label || '')) fails.push('무기방이 비명 켬으로 시작하지 않음');
   await ev(() => { const g = window.__game; g.lab.count = 0; g.lab.attack = false; for (const e of g.enemies) { e.remove = true; e.dead = true; }
-    window.__log = []; const sc = g.scream; g.scream = (k, a) => { const len = sc(k, a); window.__log.push({ k, len, type: a?.type }); return len; }; });
+    window.__screamLog = []; window.__log = []; const sc = g.scream; g.scream = (k, a) => { const len = sc(k, a); window.__log.push({ k, len, type: a?.type }); return len; }; });
   const spawn = (type = 'grunt', dx = 2) => ev(([type, dx]) => { const g = window.__game, p = g.player, e = g.spawnEnemy(type, 1); e.x = p.x + dx; e.z = p.z; e.cool = 99; e.weapon = null; window.__e = e; }, [type, dx]);
   const wait = ms => page.waitForTimeout(ms);
   // 맞음: 여러 번 때림 (확률 30%)
@@ -36,7 +36,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await spawn('grunt', 3); await ev(() => window.__game.scream('fall', window.__e)); await wait(400);
   // 불 패닉: 무리에 불 → 떨리는 비명이 틈틈이
   await ev(() => { const g = window.__game; for (const e of g.enemies) { e.remove = true; e.dead = true; } });
-  await page.keyboard.press('Backslash'); await wait(3000);
+  await page.keyboard.press('Backslash'); await wait(7000);   // 테스트 브라우저는 게임 시간이 느리게 흐름 → 불이 번질 시간을 넉넉히
   const log = await ev(() => window.__log);
   const ok = k => log.filter(x => x.k === k && x.len > 0);
   const row = k => `${k}: 부름 ${log.filter(x => x.k === k).length} / 실제로 남 ${ok(k).length} (길이 ${ok(k).map(x => x.len.toFixed(2)).slice(0, 4).join(', ')}초)`;
@@ -44,6 +44,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   for (const k of ['pain', 'sever', 'headOff', 'death', 'boss', 'fall']) if (!ok(k).length) fails.push(k + ' 비명이 안 남');
   if (ok('burn').length < 3) fails.push('불 패닉 비명이 반복되지 않음');
   if (ok('headOff').some(x => x.len > .2)) fails.push('머리 날아감 비명이 뚝 끊기지 않음');
+  const files = await ev(() => { const m = {}; for (const x of window.__screamLog) (m[x.kind] ||= new Set()).add(x.f.split('/').pop()); return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, [...v].join(',')])); });
+  console.log('상황별 쓴 재료:', JSON.stringify(files));
+  if (!Object.values(files).join(',').includes('long_')) fails.push('새 긴 비명 재료가 안 쓰임');
   const vo = await ev(() => { const g = window.__game; return [...new Set(g.actors.filter(a => a.screamVoice).map(a => a.type + ':' + a.screamVoice.toFixed(2)))].slice(0, 6); });
   console.log('목소리 높이(예):', vo.join(' '));
   // 토글: ; 키로 끄고 저장, 나가면 저장값
