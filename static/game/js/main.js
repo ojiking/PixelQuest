@@ -10,7 +10,7 @@ import { STAGE_COUNT } from './level.js';
 import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked } from './meta.js';
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
-import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, punchyOn, setPunchy, restorePunchy } from './sfx.js';
+import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy } from './sfx.js';
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 
 const $ = id => document.getElementById(id);
@@ -228,7 +228,7 @@ function renderLabUI() {
     <button class="btn small" data-lab="crt">브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)</button>
     <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
     <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
-    <button class="btn small" data-lab="punchy">타격음: <b>${punchyOn() ? '강화 합성음' : '예전 합성음'}</b> ([)</button>
+    <button class="btn small" data-lab="punchy">타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)</button>
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
   if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]]\)/g, '');
   labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
@@ -256,7 +256,7 @@ function labOption(k) {
   }
   if (k === 'puddle') { const p = game.player, fy = p.floor ?? game.floorAt(p.x, p.z); for (let i = 0; i < 14; i++) game.stains.add(p.x + (Math.random() - .5) * 1.4, fy, p.z + (Math.random() - .5) * 1.0, 1, 1, 0.5); }   // 발자국 시험용
   if (k === 'rage') { const p = game.player; if (!p.berserk) { p.rageCd = 0; p.enterBerserk(); } }   // 바로 광폭 (대기 시간 무시)
-  if (k === 'punchy') setPunchy(!punchyOn());   // 강화 합성 타격음 ↔ 예전: 직접 싸우며 비교 (무기방 안에서만, 나가면 본 게임 설정 = 강화)
+  if (k === 'punchy') setSoundSet((soundSet() + 1) % 3);   // 타격음 3단 순환: 예전 → 강화 → 강화2 → 예전 (직접 싸우며 비교, 저장 안 함 — 나가면 본 게임 설정 = 강화)
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
   if (k === 'exit') { leaveLab(); showTitle(); return; }
   if (k === 'bonus') { labUI.classList.add('hidden'); labTags.classList.add('hidden'); game.startBonus('lab'); return; }   // 보너스 스테이지 바로 시험 (끝나면 무기방으로)
@@ -264,7 +264,7 @@ function labOption(k) {
 }
 function startLab() {
   stopMusic();
-  setPunchy(true);   // 무기방은 강화 합성 타격음으로 시작 ([ 키로 예전 소리와 비교)
+  setSoundSet(2);   // 무기방은 강화2 타격음(SOUNDS3, 시험 중)으로 시작 ([ 키로 예전 → 강화 → 강화2 순환 비교)
   game.hitfeel = 1;   // 무기방은 타격감 새 방식으로 시작 (] 키로 예전 방식과 비교)
   leaveHub(); hubCont = false;
   game.startLab(computeStats(meta));
@@ -278,7 +278,7 @@ function startLab() {
 }
 function leaveLab() {
   labUI.classList.add('hidden'); labTags.classList.add('hidden');
-  restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 예전 타격음)으로
+  restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 강화 타격음 SOUNDS2)으로
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 예전 방식)으로
   $('hp-bot').closest('.unit').classList.remove('hidden');
   if (game.run?.lab) { game.running = false; game.run.lab = false; preview(); }
