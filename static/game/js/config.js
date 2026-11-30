@@ -511,12 +511,24 @@ export const INTRO = {
 
 export const MUSIC = {
   fade: .8,                                                        // 곡이 바뀌거나 멈출 때 서서히 줄어드는 시간(초)
-  stages: ['stage1', null],                                        // 스테이지 번호(0부터)별 곡 이름 — null = 아직 곡 없음(조용히). 곡이 생기면 이름만 채우면 됨
+  // 어느 장면에 어떤 곡: 지역(스테이지 바이옴)별 → 보스 구역에 들어가면 보스 곡 → 결과 화면 clear → 보너스·아지트. 곡이 없는 지역은 fallback
+  biome: { city: 'city', plains: 'plains', desert: 'desert', snow: 'snow' },
+  boss: { boss: 'boss_demolition', cyborg: 'boss_cyborg' },        // 최종 보스 종류 → 곡 (보스 구역에 들어서는 순간 바뀜)
+  fallback: 'stage1',                                              // 곡이 정해지지 않은 지역 (예전 스테이지 1 곡)
+  // 곡 목록: 모두 사용자가 Suno로 만든 곡 (2026-11-30). 음량은 곡마다 크기(LUFS)를 재서 체감 크기를 맞춤. 지역·보스·보너스·아지트 곡은 끝의 페이드를 잘라 반복
   tracks: {
-    title: { src: 'audio/bgm/title.mp3', vol: .55, loop: true },
-    clear: { src: 'audio/bgm/clear.mp3', vol: .6, loop: true },    // 결과 화면 STAGE CLEAR!! / BOSS DOWN!! / GOOD JOB!! (사용자 제공 Victory Groove, 끝의 페이드 0.4초만 잘라 반복). 다음 스테이지 곡이 나오면 바뀜
-    intro: { src: 'audio/bgm/intro.mp3', vol: .55, loop: false },  // 인트로 컷신 (사용자 제공 곡 앞 30초, 끝 3.5초 서서히 줄어듦 — 인트로 약 25초, 게임 시작 때 페이드아웃)   // 타이틀 화면 (사용자 제공 곡)
-    stage1: { src: 'audio/bgm/stage1.mp3', vol: .52, loop: true }, // 챕터마다 첫 번째 스테이지 (사용자 제공 곡, 2026-11-30 교체 — 1분 44초, 예전 곡보다 1.2dB 작아 음량을 .45→.52로 맞춤) — 효과음이 묻히지 않게 조금 작게
+    title: { src: 'audio/bgm/title.mp3', vol: .55, loop: true },   // 타이틀 화면
+    intro: { src: 'audio/bgm/intro.mp3', vol: .55, loop: false },  // 인트로 컷신 (앞 30초, 끝 3.5초 서서히 줄어듦 — 인트로 약 25초, 게임 시작 때 페이드아웃)
+    clear: { src: 'audio/bgm/clear.mp3', vol: .6, loop: true },    // 결과 화면 STAGE CLEAR!! / BOSS DOWN!! / GOOD JOB!! (Victory Groove)
+    stage1: { src: 'audio/bgm/stage1.mp3', vol: .52, loop: true }, // 예전 스테이지 1 곡 — 지금은 fallback으로만
+    city: { src: 'audio/bgm/city.mp3', vol: .53, loop: true },     // 폐허 뉴욕 거리
+    plains: { src: 'audio/bgm/plains.mp3', vol: .41, loop: true }, // 폐허 초원
+    desert: { src: 'audio/bgm/desert.mp3', vol: .45, loop: true }, // 모래 공업지대
+    snow: { src: 'audio/bgm/snow.mp3', vol: .53, loop: true },     // 얼어붙은 항구
+    boss_demolition: { src: 'audio/bgm/boss_demolition.mp3', vol: .46, loop: true },   // 보스전: 철거반장 굴삭
+    boss_cyborg: { src: 'audio/bgm/boss_cyborg.mp3', vol: .47, loop: true },           // 보스전: 사이보그 폭주왕 쇠톱
+    bonus: { src: 'audio/bgm/bonus.mp3', vol: .51, loop: true },   // 보너스 스테이지 '캐딜락 돌진'
+    hideout: { src: 'audio/bgm/hideout.mp3', vol: .51, loop: true }, // 아지트 (무너진 벽돌 정비소)
   },
 };
 

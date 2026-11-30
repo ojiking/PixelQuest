@@ -30,7 +30,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.keyboard.press('Enter'); await page.waitForTimeout(2000);
   const s3 = await st(); console.log('in game:', JSON.stringify(s3));
   if (s3.some(a => /title/.test(a.src) && !a.paused)) fails.push('title music still playing in game');
-  if (!s3.some(a => /audio\/bgm\/stage1\.mp3/.test(a.src) && !a.paused && a.t > 0)) fails.push('stage 1 music not playing');
+  const want = await page.evaluate(async () => { const { MUSIC } = await import('./js/config.js'); const g = window.__game; return MUSIC.tracks[MUSIC.biome[g.run.biomes[g.run.stage]] ?? MUSIC.fallback].src; });   // 첫 스테이지 지역의 곡
+  console.log('first stage music should be:', want);
+  if (!s3.some(a => a.src.endsWith(want) && !a.paused && a.t > 0)) fails.push('stage music (region theme) not playing');
   if (bad.length) fails.push(bad.join(', '));
   console.log('checks:', fails.length ? 'FAIL ' + fails.join(' | ') : 'all ok');
   await browser.close();

@@ -43,8 +43,9 @@ const hideout = new Hideout(renderer);
 const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
   onStageStart: i => { if (game.run?.lab || (mode !== 'run' && mode !== 'perk' && mode !== 'tally')) return;   // 타이틀 뒤에서 미리 만든 판·무기방은 조용히
-    const m = MUSIC.stages[i]; if (m) playMusic(m); else stopMusic(); },   // 스테이지별 곡 (무기방은 조용히)
-  onBonusStart: () => stopMusic(),
+    playMusic(MUSIC.biome[game.run?.biomes?.[i]] ?? MUSIC.fallback); },   // 지역(바이옴)별 곡 (무기방은 조용히)
+  onBossZone: type => { if (!game.run?.lab) playMusic(MUSIC.boss[type] ?? MUSIC.boss.boss); },   // 보스 구역에 들어서면 보스 곡
+  onBonusStart: () => { if (!game.run?.lab) playMusic('bonus'); else stopMusic(); },   // 보너스 스테이지 '캐딜락 돌진' (무기방에서 시험할 땐 조용히)
   onBonusResult: (r, next) => showBonusResult(r, next),
   onBonusDone: () => { setScreen(''); mode = 'run'; hud.classList.remove('hidden'); game.afterBonus(); },   // 챕터 2 시작 보너스가 끝남 → 챕터 첫 스테이지   // 보너스 스테이지 결과 화면 (GOOD JOB!! / 얌전한 정리)
   onStageClear: final => showStageClear(final, () => (final ? finishChapter() : showPerks())),   // 결과 화면(STAGE CLEAR!!) → 특성 고르기 / 챕터 결과   // final = 챕터 끝 (보스 처치)
@@ -173,6 +174,7 @@ function panelHtml(kind, msg) {
 
 function showHub(msg = '') {
   mode = 'hub';
+  playMusic('hideout');   // 아지트 곡 (같은 곡이 이미 나오면 그대로 이어짐)
   hud.classList.add('hidden');
   $('banner').classList.add('hidden'); bannerT = 0;
   hideout.setState(meta, BOT.classes[meta.botClass === 'tank' ? 'tank' : 'attack'].model, unlocked(meta).bosses);

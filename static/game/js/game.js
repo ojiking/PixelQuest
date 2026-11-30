@@ -221,7 +221,7 @@ export class Game {
   // ------------------------------------------------ 보너스 스테이지 (캐딜락 돌진, bonus.js)
   // from: 'chapter' = 챕터 보스를 잡은 뒤 (끝나면 챕터 결과) / 'lab' = 무기방 = 키 (끝나면 무기방으로)
   startBonus(from = 'chapter') {
-    this.hooks.onBonusStart?.();     // 보너스 스테이지: 아직 곡이 없으니 음악 멈춤
+    this.hooks.onBonusStart?.();     // 보너스 스테이지 곡 (main.js)
     if (this.stage) this.stage.dispose(this.r);
     this.stage = new Stage(this, this.run.stage, 'city', { bonus: BONUS_ROAD });
     this.stains.init(this.stage.L, BONUS_ROAD.stainWindow);   // 긴 코스: 핏자국 맵은 창만 만들고 차를 따라 밂
@@ -412,6 +412,7 @@ export class Game {
       const z = zones[this.zoneIdx];
       if (z && this.player.x >= z.trigger) {
         this.lock = { cx: z.trigger + this.viewHalf * 0.35, zone: z, wave: -1, queue: [], spawnT: 0, nextT: 0.4 };
+        if (z.boss) this.hooks.onBossZone?.(this.run.boss ?? 'boss');   // 보스 구역: 보스 곡으로 (main.js)
       }
       return;
     }

@@ -137,6 +137,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   console.log('bonus at chapter 2 start:', bonusSeen);
   if (!bonusSeen) errs.push('no bonus stage at chapter 2 start');
   console.log('chapter 2:', await page.evaluate(() => { const g = window.__game; return g.running + ' ch' + g.run.chapter + ' ' + document.getElementById('stage-info').textContent; }));
+  // 장면별 곡: 지역 곡 → 보스 구역에서 보스 곡 → 결과 화면 → 아지트 → (챕터 2 시작) 보너스 곡
+  const plays = await page.evaluate(() => window.__plays.filter((p, i, a) => p !== a[i - 1] && !p.startsWith('wav')));
+  console.log('music:', plays.join(' → '));
+  for (const [name, why] of [[/^(city|plains|desert|snow|stage1)\.mp3$/, 'region theme'], [/^boss_(demolition|cyborg)\.mp3$/, 'boss theme'], [/^clear\.mp3$/, 'victory'], [/^hideout\.mp3$/, 'hideout theme'], [/^bonus\.mp3$/, 'bonus theme']])
+    if (!plays.some(p => name.test(p))) errs.push('no ' + why + ' music');
   console.log('ERRORS:', errs.length ? errs.join('\n') : 'none');
   await browser.close();
 })();

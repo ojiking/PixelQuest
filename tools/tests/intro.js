@@ -37,7 +37,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const plays = await ev(() => window.__plays);
   console.log('재생된 음악:', plays.join(' → '));
   if (!plays.includes('intro.mp3')) fails.push('인트로 음악이 안 나옴');
-  if (plays.indexOf('stage1.mp3') < plays.indexOf('intro.mp3')) fails.push('인트로 뒤 스테이지 음악으로 안 바뀜');
+  const regions = ['city.mp3', 'plains.mp3', 'desert.mp3', 'snow.mp3', 'stage1.mp3'];
+  if (!plays.slice(plays.indexOf('intro.mp3') + 1).some(p => regions.includes(p))) fails.push('인트로 뒤 지역 곡으로 안 바뀜');
   const end = await st();
   console.log('인트로 끝난 뒤:', JSON.stringify({ intro: end.intro, running: end.running }));
   if (end.intro || !end.running) fails.push('인트로가 끝나고 게임이 시작되지 않음');
