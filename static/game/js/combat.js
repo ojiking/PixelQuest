@@ -180,6 +180,7 @@ export function applyHit(game, v, h) {
   if (v.carry?.kind === 'barrel' || v.carry?.kind === 'moto') game.dropCarry(v);
   if (!v.blocks) v.facing = -h.dir; // 방패병은 맞아도 바로 돌아서지 않음 (뒤잡기 유지)
   if (knockdown) {
+    if (v === game.player && h.attacker?.team === 'enemy') game.queueTaunt?.('knock', h.attacker);   // 주인공을 넘어뜨린 적이 비웃음 (TAUNT)
     v.setState('down');
     v.downT = 0;
     v.vx = h.dir * h.knock * (h.launch && h.launch > 5 ? 0.4 : 1);

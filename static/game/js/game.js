@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
@@ -229,6 +229,7 @@ export class Game {
     this.projectiles = []; this.enemies = []; this.tokens.clear(); this.flashes = [];
     this.debris.clear(); this.gibs.clear(); this.texts.clear();
     this.lock = null; this.zoneIdx = 0; this.curSeg = null; this.endTimer = -1; this.rescuePending = false;
+    this.tauntQ = null; this.lastTaunt = -99;
     this.slowT = 0; this.bannerLater = null; this.hitstopT = 0; this.hsEaseT = 0; this.hsHeat = 0; this.camK = [0, 0]; this.camKV = [0, 0]; this.hfSnap = []; this.combo = 0; this.goT = 0;
     for (const h of [this.player, this.bot]) {
       h.interrupt(); h.vx = h.vy = h.vz = 0; h.grounded = true; h.fellOut = false; h.hidden = false; h.facing = 1; h.invuln = 0;
@@ -288,6 +289,7 @@ export class Game {
     }
     this.separate();
     this.updateFire(dt);
+    this.updateTaunt(dt);
     this.updateFlung();
     this.clampHeroes();
     this.updateProjectiles(dt);
@@ -413,6 +415,7 @@ export class Game {
       if (z && this.player.x >= z.trigger) {
         this.lock = { cx: z.trigger + this.viewHalf * 0.35, zone: z, wave: -1, queue: [], spawnT: 0, nextT: 0.4 };
         if (z.boss) this.hooks.onBossZone?.(this.run.boss ?? 'boss');   // 보스 구역: 보스 곡으로 (main.js)
+        this.queueTaunt('zone');   // 무리가 나타나면 가끔 하나가 비웃음
       }
       return;
     }
@@ -732,6 +735,7 @@ export class Game {
   }
 
   heroDown(v, h) {
+    this.queueTaunt('ko', h.attacker?.team === 'enemy' ? h.attacker : null);   // 주인공·펄리수가 쓰러지면 비웃음
     v.hp = 0;
     v.interrupt();
     v.setState('ko');
@@ -791,6 +795,35 @@ export class Game {
 
     this.hitstop(0.3); this.shake(0.8);
     this.sfx?.('death');
+  }
+
+  // ------------------------------------------------ 갱스터 도발 (TAUNT): 근처 적 하나가 멈춰 서서 비웃음 (그동안 공격 안 함)
+  // why = 'knock'(주인공을 넘어뜨림) / 'ko'(주인공·펄리수 쓰러짐) / 'zone'(무리가 나타남). prefer = 먼저 고려할 적(때린 적)
+  queueTaunt(why, prefer = null) {
+    const T = TAUNT[why];
+    if (!T || this.tauntQ || this.bonus || Math.random() > T.chance) return;
+    this.tauntQ = { t: T.delay, prefer };
+  }
+  updateTaunt(dt) {
+    if (!this.tauntQ || (this.tauntQ.t -= dt) > 0) return;
+    const pref = this.tauntQ.prefer; this.tauntQ = null;
+    this.tauntNear(pref);
+  }
+  canTaunt(e) {
+    return e && !e.dead && !e.remove && e.team === 'enemy' && ['idle', 'walk'].includes(e.state) && e.grounded && !e.grabbedBy && !e.mounted && !(e.panicT > 0)
+      && Math.abs(e.x - this.player.x) < TAUNT.range;
+  }
+  tauntNear(prefer, force = false) {
+    if (!force && this.time - (this.lastTaunt ?? -99) < TAUNT.gap) return false;
+    const p = this.player;
+    const e = this.canTaunt(prefer) ? prefer : this.enemies.filter(o => this.canTaunt(o)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+    if (!e) return false;
+    const len = this.scream?.('taunt', e) || 0;   // 비명 장치가 꺼져 있으면 소리 없이 자세만
+    this.lastTaunt = this.time;
+    e.interrupt?.(); e.setState('taunt'); e.tauntT = Math.min(TAUNT.maxT, len || TAUNT.maxT); e.vx = e.vz = 0;
+    e.facing = Math.sign(p.x - e.x) || e.facing;
+    this.releaseToken(e);
+    return true;
   }
 
   // ------------------------------------------------ 불 (화염 스프레이): 불붙이기 · 패닉 · 번짐

@@ -338,6 +338,10 @@ export class Actor {
       case 'dying':
         if ((this.grounded && this.st > 0.55) || this.st > 2.5) this.shatter();
         return true;
+      case 'taunt':   // 도발: 멈춰 서서 고개를 젖히고 비웃음 (공격 안 함 → 응징할 틈)
+        this.vx *= .8; this.vz *= .8;
+        if (this.st >= (this.tauntT ?? 1)) this.setState('idle');
+        return true;
       case 'panic': {   // 불붙어 패닉: 팔을 허우적대며 이리저리 뛰어다님 (공격 안 함, 화면·라인 안에서, 낭떠러지는 피함)
         const g = this.game, P = FIRE.panic;
         this.panicT -= dt; this.walkPhase += dt * 15;
@@ -431,6 +435,11 @@ export class Actor {
       case 'hurt': {   // 맞은 자세: 타격감 새 방식이면 세기에 따라 크기가 다름 (hurtK — 가벼운 타격은 작게, 센 타격은 크게 꺾임)
         const hk = this.hurtK ?? 1;
         T.torso = .3 * hk; T.head = .3 * hk; T.armF = -.6 * hk; T.armB = -.4 * hk; T.handF = .6; T.handB = .6; T.shinF = -.3 * hk; rate = 30; break;
+      }
+      case 'taunt': {   // 도발: 상체·고개를 뒤로 젖히고 배를 잡고 들썩이며 웃음
+        const k = Math.sin(this.st * 26) * .5 + .5;
+        T.torso = -.32 - k * .08; T.head = -.55 - k * .12; T.armF = .55; T.armB = .45; T.handF = T.handB = 1.3;
+        T.legF = .12; T.legB = -.12; T.shinF = T.shinB = -.08; rate = 22; break;
       }
       case 'panic': {   // 불붙어 패닉: 두 팔을 머리 위로 마구 휘저으며 전력으로 뜀
         const w = Math.sin(this.walkPhase), f = this.st * 19;

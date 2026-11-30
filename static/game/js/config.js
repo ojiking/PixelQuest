@@ -571,6 +571,7 @@ export const SCREAM = {
     long: ['scream/long_1.wav', 'scream/long_2.wav', 'scream/long_3.wav'],
     shrill: ['scream/long_1.wav', 'scream/long_3.wav'],
     fade: ['scream/long_2.wav'],
+    laugh: ['taunt/laugh_1.wav', 'taunt/laugh_2.wav', 'taunt/laugh_3.wav'],   // 갱스터의 굵은 비웃음 (사용자 제공 Kling 파일을 잘라 씀, 2.1·2.8·3.3초)
   },
   vol: .8,             // 전체 음량
   max: 3,              // 동시에 나는 비명 수 (넘으면 새 비명은 버림 — 광역기로 여럿 죽어도 시끄럽지 않게)
@@ -586,7 +587,19 @@ export const SCREAM = {
   headOff: { pool: 'all',    cut: [.1, .17], rate: 1.1, vol: 1, gurgle: [1.0, 1.5], gurgleVol: .5 },   // 머리가 날아감: 비명이 뚝 끊기고 목에서 꾸르륵
   burn:    { pool: 'long',   len: [1.0, 1.6], rate: .95, vol: .75, gap: [.12, .4], vibrato: 7, depth: .05 },   // 불붙어 패닉: 긴 비명을 1~1.6초씩 떨리게, 틈틈이 반복 (패닉이 끝나면 멈춤)
   fall:    { pool: 'fade',   rate: 1.05, drop: .45, vol: .95 },                     // 낭떠러지로 떨어짐: 잦아드는 비명이 음까지 뚝 떨어지며 멀어짐
-  boss:    { pool: 'long',   len: [2.6, 3.2], rate: .85, vol: 1.1 },               // 보스 최후: 긴 비명을 아주 낮게 (보스 목소리 .62~.66 × .85 ≈ 반 속도), 3초 안팎에서 줄임
+  boss:    { pool: 'long',   len: [2.6, 3.2], rate: .85, vol: 1.1 },
+  taunt:   { pool: 'laugh',  len: [1.2, 2.2], rate: 1, vol: .85 },              // 도발 웃음 (적 종류별 목소리 높이도 따름: 덩치는 더 굵게, 꼬마는 깔깔)               // 보스 최후: 긴 비명을 아주 낮게 (보스 목소리 .62~.66 × .85 ≈ 반 속도), 3초 안팎에서 줄임
+};
+
+// 갱스터 도발: 주인공을 넘어뜨리거나·쓰러뜨리거나·펄리수가 다운되거나·새 무리가 나타나면 근처 적 하나가 멈춰 서서 고개를 젖히고 비웃음
+// 도발하는 동안은 공격하지 않음 → 응징할 틈. 소리는 비명 장치의 taunt (비명이 꺼져 있으면 자세만)
+export const TAUNT = {
+  gap: 5,              // 도발과 도발 사이 최소 간격(초, 게임 시간) — 너무 자주 웃지 않게
+  knock: { chance: .7, delay: .45 },   // 적이 주인공을 넘어뜨림 → 때린 적(아니면 가까운 적)이 비웃음
+  ko:    { chance: .9, delay: .6 },    // 주인공·펄리수가 쓰러짐
+  zone:  { chance: .4, delay: 1.4 },   // 전투 구역에 들어서 무리가 나타남
+  maxT: 1.3,           // 도발 자세를 취하는 최대 시간(초) — 웃음이 더 길어도 이만큼만 서 있음
+  range: 9,            // 도발할 적을 고르는 거리(m, 주인공 기준)
 };
 
 export const TRAPS = {
