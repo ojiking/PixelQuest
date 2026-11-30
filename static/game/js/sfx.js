@@ -155,13 +155,13 @@ export function engineLoop(on, k = 0) {
 // ---------------- 녹음·생성 효과음 (audio/sfx/) ----------------
 // useSamples가 켜져 있으면(기본) 타격음·목소리를 파일로 냄 (무기방 옵션으로 끄고 켬, 브라우저에 저장). 첫 입력 때 파일을 내려받아 해독
 let useSamples = false;
-try { useSamples = localStorage.getItem('pq_sfx_samples') !== '0'; } catch { useSamples = true; }   // 기본 = 새 효과음 (무기방에서 끄면 예전 합성음)
+try { useSamples = localStorage.getItem('pq_sfx_samples2') === '1'; } catch { /* 저장 불가 */ }   // 기본 = 예전 합성음. 생성 효과음은 품질 문제(싱크·노이즈)로 사용자 반려(2026-11-30) — 무기방에서만 켜서 비교 가능
 const buffers = {};
 const SYNTH_TO_SAMPLE = { swing: 'whooshLight', batswing: 'whooshHeavy', thud: 'bodyFall' };   // 합성음 이름 → 대신 낼 녹음 묶음      // 파일 → AudioBuffer (불러오는 중이면 'loading')
 export function samplesOn() { return useSamples; }
 export function setSamplesOn(on) {
   useSamples = !!on;
-  try { localStorage.setItem('pq_sfx_samples', on ? '1' : '0'); } catch { /* 저장 불가 */ }
+  try { localStorage.setItem('pq_sfx_samples2', on ? '1' : '0'); } catch { /* 저장 불가 */ }
   if (on) loadSamples();
 }
 export function loadSamples() {

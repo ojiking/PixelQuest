@@ -218,7 +218,7 @@ function renderLabUI() {
     <button class="btn small" data-lab="crt">브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)</button>
     <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
     <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
-    <button class="btn small" data-lab="sfxnew">새 효과음 적용: <b>${samplesOn() ? '켬' : '끔 (예전 합성음)'}</b> ([)</button>
+    <button class="btn small" data-lab="sfxnew">생성 효과음(반려됨): <b>${samplesOn() ? '켬' : '끔 — 합성음'}</b> ([)</button>
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
   if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]]\)/g, '');
   labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
@@ -252,7 +252,6 @@ function labOption(k) {
 }
 function startLab() {
   stopMusic();
-  setSamplesOn(true);   // 무기방은 새 효과음을 켠 채로 시작 (파일을 미리 불러와 첫 타격부터 들림) — 비교하려면 [ 키로 끔
   leaveHub(); hubCont = false;
   game.startLab(computeStats(meta));
   mode = 'run';
