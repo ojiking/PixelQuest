@@ -611,6 +611,9 @@ export const FILE_SFX = {
   punchLight: { files: ['punch/light_1.wav', 'punch/light_2.wav', 'punch/light_3.wav', 'punch/light_4.wav', 'punch/light_5.wav'], vol: .9, pitch: .07, gap: .03 },
   // 묵직한 주먹·발차기(마무리·넘어뜨림·피해 15 이상, 맨손) 녹음: 사용자 제공 2번 파일의 8개 (0.19~0.32초, 소리 시작 6~32ms 안에 최대).
   // 녹음은 저음이 약해(150Hz 아래 11~17%) 밑에 합성 저음 '쿵'(thump)을 깔아 무게를 더함
+  // 둔기(쇠파이프·배트·오함마·분쇄 등 무기 타격, 칼날 제외) 녹음: 사용자 제공 3번 파일의 7개. 앞의 휘두르는 바람 소리를 버리고 맞는 순간부터 (0.25~0.34초, 8~28ms 안에 최대).
+  // 녹음이 '딱' 하는 고음 위주(150Hz 아래 5~9%)라 밑에 저음 '쿵'을 더 세게 깔아 무기의 무게를 더함
+  blunt: { files: ['blunt/blunt_1.wav', 'blunt/blunt_2.wav', 'blunt/blunt_3.wav', 'blunt/blunt_4.wav', 'blunt/blunt_5.wav', 'blunt/blunt_6.wav', 'blunt/blunt_7.wav'], vol: .95, pitch: .06, gap: .04, thump: .75 },
   punchHeavy: { files: ['punch/heavy_1.wav', 'punch/heavy_2.wav', 'punch/heavy_3.wav', 'punch/heavy_4.wav', 'punch/heavy_5.wav', 'punch/heavy_6.wav', 'punch/heavy_7.wav', 'punch/heavy_8.wav'], vol: .95, pitch: .06, gap: .04, thump: .55 },   // pitch = 매번 ±6% 흔듦, thump = 밑에 깔 저음 '쿵' 세기, gap = 이보다 가까이 연달아 터지면 하나만
 };
 

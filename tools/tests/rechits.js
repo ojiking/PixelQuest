@@ -30,6 +30,15 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   });
   console.log('묵직한 타격: 재생된 녹음 길이', heavy.join(', '));
   if (heavy.length < 2) fails.push('묵직한 타격에 녹음이 안 남');
+  const blunt = await ev(async () => {   // 무기 둔기 타격 → 둔기 녹음 (0.25~0.34초)
+    const g = window.__game, { applyHit } = await import('./js/combat.js'); const rec = []; const st = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { if (this.buffer) rec.push(+this.buffer.duration.toFixed(2)); return st.apply(this, a); };
+    for (let i = 0; i < 3; i++) { const e = g.spawnEnemy('grunt', 1); e.x = g.player.x + 1; e.z = g.player.z; e.cool = 99; e.hp = 999;
+      applyHit(g, e, { attacker: g.player, dmg: 8, knock: 2, dir: 1, zone: 'mid', weaponHit: true, mode: 'knock', sever: 0, hitstop: .07, shake: .05 }); await new Promise(r => setTimeout(r, 150)); }
+    AudioBufferSourceNode.prototype.start = st; return rec.filter(d => d >= .25 && d <= .35);
+  });
+  console.log('둔기 타격: 재생된 녹음 길이', blunt.join(', '));
+  if (blunt.length < 2) fails.push('둔기 타격에 녹음이 안 남');
   const on = await hit();
   console.log('녹음 켬: 재생된 주먹 녹음 길이', on.join(', '));
   if (on.length < 3) fails.push('가벼운 주먹에 녹음이 안 남');

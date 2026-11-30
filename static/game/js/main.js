@@ -240,7 +240,7 @@ function renderLabUI() {
     <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
     <button class="btn small" data-lab="taunt">갱스터 도발 시험 (')</button>
     <button class="btn small" data-lab="scream">비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)</button>
-    <button class="btn small" data-lab="rechits">타격음 녹음(맨손): <b>${recHitsOn() ? '켬' : '끔'}</b> (/)</button>
+    <button class="btn small" data-lab="rechits">타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)</button>
     <button class="btn small" data-lab="punchy">타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)</button>
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
   if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]\\;'\/]\)/g, '');
