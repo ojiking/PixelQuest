@@ -503,9 +503,9 @@ export const INTRO = {
   cuts: [
     { img: 'img/intro/1_city.png',    dur: 5.0, from: [1.18, 0, 3],   to: [1.02, 0, -1],  embers: true, text: '불타고 무너진 도시, 뉴욕.' },
     { img: 'img/intro/2_gang.png',    dur: 5.0, from: [1.04, -2, 0],  to: [1.12, 2, 0],   embers: true, text: '폐허의 주인은 놈들이었다.' },
-    { img: 'img/intro/3_skulls.png',  dur: 5.0, from: [1.02, 0, -2],  to: [1.16, 0, 2],   shake: true,  text: '놈들의 발밑엔… 수많은 해골이 깔려 있었다.' },
+    { img: 'img/intro/3_skulls.png',  dur: 5.0, from: [1.02, 0, -2],  to: [1.16, 0, 2],   shake: true,  text: '놈들의 발밑엔… 죽은 자들이 깔려 있다.' },
     { img: 'img/intro/4_shadows.png', dur: 5.0, from: [1.0, 0, 0],    to: [1.14, 0, 1],   embers: true, text: '그날 밤, 두 그림자가 다가왔다.' },
-    { img: 'img/intro/5_face.png',    dur: 4.2, from: [1.05, 0, 0],   to: [1.22, 0, -2],  flash: true,  text: '복수의 시간이다.' },
+    { img: 'img/intro/5_face.png',    dur: 4.2, from: [1.05, 0, 0],   to: [1.22, 0, -2],  flash: true,  text: '이젠 여긴 우리 구역이다.' },
   ],
 };
 
