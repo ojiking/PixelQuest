@@ -14,6 +14,12 @@
 3. 테스트가 통과하는지 확인: `cd tools/tests && NODE_PATH=$(npm root -g) node full_run.js` → 마지막 줄 `ERRORS: none`.
 4. 사용자에게는 **한국어로**, 바꾼 것을 짧게 보고하고 스크린샷을 보낸다. 커밋 메시지는 영어.
 
+## 0-1. 진행 중: 타격감 개선 (2026-11-30, 사용자 승인 대기)
+- 무기방에서만 켜지는 두 가지 시험 기능. **사용자가 무기방에서 싸워 보고 승인하면 본 게임 기본값으로 바꿀 것.**
+  - 타격감 새 방식(`config.js` `HITFEEL`, `]` 키): 맞은 적 떨림·방향 있는 화면 밀림·콤보 강약(잽 짧게, 마무리·처치 길게). 측정 `tools/tests/hitfeel.js`.
+  - 강화2 타격음(`sfx.js` `SOUNDS3`, `config.js` `SFX3`, `[` 키 = 예전 → 강화 → 강화2): 마무리-잽 크기 차 +7dB → +13dB, 휴대폰 대응 배음. 측정 `tools/tests/sfx_measure.js`, 보고 `docs/sfx_v3_report.md`.
+- 본 게임 기본값으로 바꾸려면: `game.js` `savedHitfeel()`의 기본값을 1로, `sfx.js` 저장값 없을 때 소리 세트를 2로.
+
 ## 1. 폴더 구성
 | 경로 | 내용 |
 |---|---|
