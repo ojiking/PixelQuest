@@ -18,10 +18,10 @@
 ## 효과음 (시범, `config.js` `SFX_SAMPLES`)
 | 폴더 | 파일 |
 |---|---|
-| `sfx/hit/` | punch_light · punch_heavy · blunt_bone · blade_flesh |
+| `sfx/hit/` | punch_light(_2,_3) · punch_heavy(_2,_3) · blunt_bone(_2,_3) · blade_flesh(_2,_3) · kill_gore_1~3 · body_slam_1~2 · body_fall_1 · whoosh_light · whoosh_heavy |
 | `sfx/voice_hero/` | kiai · roar · hup |
 | `sfx/voice_enemy/` | hurt · death · brute_groan |
 | `sfx/robot/` | happy · down |
 
-- 힉스필드 Mirelo(효과음 생성)로 만듦. 넣을 때 앞 무음을 자르고 최대 음량을 -1.5dB로 맞춤(ffmpeg, 96kbps 모노).
+- 힉스필드 Mirelo(효과음 생성)로 만듦. 넣을 때 앞 무음을 자르고 최대 음량을 -1.5dB로 맞춤(ffmpeg, 96kbps 모노). 타격음은 연타 때 뭉개지지 않게 꼬리를 짧게(주먹 0.7초, 휘두름 0.45초, 나머지 약 1.1초).
 - 같은 묶음에 변형을 더 넣으려면 파일을 추가하고 `SFX_SAMPLES.sets.<묶음>.files`에 이름을 넣으면 무작위로 골라 재생.

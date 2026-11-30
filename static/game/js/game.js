@@ -663,6 +663,7 @@ export class Game {
     this.releaseToken(v);
     this.run.kills++; this.stageKill(v);
     this.sample?.(v.type === 'brute' || v.isBoss ? 'bruteGroan' : 'enemyDeath');   // 새 효과음: 죽을 때 비명 (무기방에서 켬)
+    if (h.strong || h.mode === 'blast' || h.mode === 'crush' || h.bisect || h.explosion || h.spike || v.isBoss) this.sample?.('killGore', false, 1.15);   // 부서지는 처치: 뼈·살 터지는 소리 + 저음 쿵
     if (h.explosion) { this.stat('blast'); this.goreBonus(v, 'blast'); }
     if (v.isBoss) { this.stat('boss_' + v.type); if (this.player.hp <= 10 && this.player.alive) this.stat('clutch'); }
     if (this.run.perks.has('ration')) this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3);
@@ -1162,7 +1163,7 @@ export class Game {
     this.bleed(e.x, 0.5, e.z, dir, 18);
     this.addCombo();
     if (e.dead) { this.stat('knee'); this.goreBonus(e, 'knee'); }
-    this.sfx?.('heavy');
+    if (!this.sample?.('bodySlam', false, air ? 1.25 : 1)) this.sfx?.('heavy');   // 새 효과음: 바닥에 쿵 (점프 내동댕이는 더 크게)
   }
 
   // 든 상태에서 L: 앞으로 던지기 → 날아가는 몸이 되어 다른 적과 부딪힘 (볼링)

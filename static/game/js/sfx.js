@@ -97,6 +97,7 @@ export function play(name) {
   const now = ctx.currentTime;
   if (lastPlay[name] && now - lastPlay[name] < 0.035) return; // 같은 소리 겹침 제한
   lastPlay[name] = now;
+  if (useSamples && SYNTH_TO_SAMPLE[name] && sample(SYNTH_TO_SAMPLE[name])) return;   // 새 효과음이 켜져 있으면 휘두름·쓰러짐은 녹음으로
   SOUNDS[name](now);
   if (name === 'jump' && useSamples) sample('heroHup');   // 점프할 때 가끔 '흡' (점프 소리는 주인공만 냄)
 }
@@ -155,7 +156,8 @@ export function engineLoop(on, k = 0) {
 // useSamples가 켜져 있으면 타격음·목소리를 파일로 냄 (무기방 옵션, 브라우저에 저장). 처음 켤 때 파일을 내려받아 해독
 let useSamples = false;
 try { useSamples = localStorage.getItem('pq_sfx_samples') === '1'; } catch { /* 저장 불가 */ }
-const buffers = {};      // 파일 → AudioBuffer (불러오는 중이면 'loading')
+const buffers = {};
+const SYNTH_TO_SAMPLE = { swing: 'whooshLight', batswing: 'whooshHeavy', thud: 'bodyFall' };   // 합성음 이름 → 대신 낼 녹음 묶음      // 파일 → AudioBuffer (불러오는 중이면 'loading')
 export function samplesOn() { return useSamples; }
 export function setSamplesOn(on) {
   useSamples = !!on;
@@ -171,7 +173,7 @@ export function loadSamples() {
   }
 }
 // 묶음 하나를 재생 (확률·음량·음 높이 흔들기). force = 확률 무시(무기방 '듣기' 버튼). 재생했으면 true
-export function sample(setName, force = false) {
+export function sample(setName, force = false, volMul = 1) {
   const S = SFX_SAMPLES.sets[setName];
   if (!S || muted || !ctx || ctx.state !== 'running' || (!useSamples && !force)) return false;
   if (!force && S.chance != null && Math.random() > S.chance) return false;
@@ -182,8 +184,9 @@ export function sample(setName, force = false) {
   lastPlay['s:' + setName] = now;
   const src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = b; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * SFX_SAMPLES.pitch;
-  g.gain.value = S.vol ?? .8;
+  g.gain.value = (S.vol ?? .8) * volMul;
   src.connect(g); g.connect(master); src.start(now);
+  if (S.thump) tone(now, .18, { f0: 95, f1: 32, peak: .75 * S.thump * Math.min(1.3, volMul) });   // 저음 '쿵' 겹치기 (몸으로 느끼는 무게)
   return true;
 }
 if (useSamples) addEventListener('pointerdown', () => loadSamples(), { once: true, passive: true });

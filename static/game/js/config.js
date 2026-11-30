@@ -433,11 +433,17 @@ export const MUSIC = {
 // 무기방 '효과음' 옵션으로 합성음 ↔ 새 효과음을 바꿔 들어 봄 (선택은 브라우저에 저장 → 본 게임에도 적용). 묶음에 파일을 더 넣으면 무작위로 골라 재생
 export const SFX_SAMPLES = {
   pitch: .08,                                   // 재생할 때마다 음 높이를 ±8% 흔듦 (같은 소리 반복이 덜 질리게)
+  // thump = 밑에 저음 '쿵'을 겹쳐 몸으로 느껴지는 무게를 더함 (묵직한 타격·처치·내동댕이)
   sets: {
-    hitLight:   { name: '주먹 (가벼움)',        files: ['hit/punch_light.mp3'],   vol: .8 },
-    hitHeavy:   { name: '주먹 (묵직함)',        files: ['hit/punch_heavy.mp3'],   vol: .85 },
-    hitBlunt:   { name: '둔기 + 뼈 부러짐',      files: ['hit/blunt_bone.mp3'],    vol: .85 },
-    hitBlade:   { name: '칼날 베기',            files: ['hit/blade_flesh.mp3'],   vol: .8 },
+    hitLight:   { name: '주먹 (가벼움)',        files: ['hit/punch_light.mp3', 'hit/punch_light_2.mp3', 'hit/punch_light_3.mp3'], vol: .8 },
+    hitHeavy:   { name: '주먹 (묵직함)',        files: ['hit/punch_heavy.mp3', 'hit/punch_heavy_2.mp3', 'hit/punch_heavy_3.mp3'], vol: .9, thump: .7 },
+    hitBlunt:   { name: '둔기 + 뼈 부러짐',      files: ['hit/blunt_bone.mp3', 'hit/blunt_bone_2.mp3', 'hit/blunt_bone_3.mp3'], vol: .9, thump: .55 },
+    hitBlade:   { name: '칼날 베기',            files: ['hit/blade_flesh.mp3', 'hit/blade_flesh_2.mp3', 'hit/blade_flesh_3.mp3'], vol: .85 },
+    killGore:   { name: '처치 (뼈·살 터짐)',     files: ['hit/kill_gore_1.mp3', 'hit/kill_gore_2.mp3', 'hit/kill_gore_3.mp3'], vol: .85, thump: 1 },
+    bodySlam:   { name: '내동댕이 (바닥 쿵)',     files: ['hit/body_slam_1.mp3', 'hit/body_slam_2.mp3'], vol: .95, thump: 1 },
+    bodyFall:   { name: '쓰러지는 몸',           files: ['hit/body_fall_1.mp3'], vol: .6 },
+    whooshLight:{ name: '휘두름 (주먹·발)',      files: ['hit/whoosh_light.mp3'], vol: .45 },
+    whooshHeavy:{ name: '휘두름 (무기)',         files: ['hit/whoosh_heavy.mp3'], vol: .55 },
     heroKiai:   { name: '주인공 기합 (하앗)',    files: ['voice_hero/kiai.mp3'],   vol: .75, chance: .35 },
     heroRoar:   { name: '주인공 포효 (들기)',    files: ['voice_hero/roar.mp3'],   vol: .8 },
     heroHup:    { name: '주인공 점프 (흡)',      files: ['voice_hero/hup.mp3'],    vol: .6, chance: .5 },

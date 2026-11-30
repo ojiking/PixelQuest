@@ -149,7 +149,8 @@ export function applyHit(game, v, h) {
   if (!h.explosion) {
     // 새 효과음(무기방에서 켬): 적이 맞으면 베기 / 둔기·뼈 / 묵직한 주먹 / 가벼운 주먹 녹음으로, 꺼져 있거나 아직 못 불러왔으면 예전 합성음
     const hs = v.team === 'hero' ? null : h.mode === 'cut' || h.mode === 'saw' ? 'hitBlade' : h.mode === 'crush' || (h.weaponHit && h.mode !== 'shoot') ? 'hitBlunt' : (dmg >= 15 || h.knockdown) ? 'hitHeavy' : 'hitLight';
-    if (!(hs && game.sample?.(hs))) game.sfx?.(h.mode === 'cut' || h.mode === 'saw' ? 'cut' : h.mode === 'crush' ? 'crush' : (dmg >= 15 || h.knockdown) ? 'heavy' : v.team === 'hero' ? 'hurt' : 'hit');
+    const vm = Math.max(.8, Math.min(1.3, .8 + dmg / 40));   // 센 공격일수록 크게
+    if (!(hs && game.sample?.(hs, false, vm))) game.sfx?.(h.mode === 'cut' || h.mode === 'saw' ? 'cut' : h.mode === 'crush' ? 'crush' : (dmg >= 15 || h.knockdown) ? 'heavy' : v.team === 'hero' ? 'hurt' : 'hit');
     if (v.team === 'enemy' && v.hp > 0) game.sample?.(v.type === 'brute' || v.isBoss ? 'bruteGroan' : 'enemyHurt');   // 살아 있는 적: 아픈 소리 (확률)
   }
   game.debris.sparks(v.x - h.dir * 0.1, v.y + 1.1 * v.scale, v.z + 0.3, back ? 0xffb03a : 0xfff3a0, back ? 14 : 8);

@@ -47,7 +47,7 @@ node full_run.js
 | `car_scale.js` | 주차 차량 크기 고품질 스크린샷 |
 | `lab_mobile.js` | 휴대폰에서 무기방 메뉴(접기) |
 | `char_lineup.js` / `biome_shots.js` / `nyc_stage.js` / `puddle_shots.js` / `puddle_reflect.js` / `blood_biomes.js` | 고품질 그래픽 확인용 스크린샷 (캐릭터 줄 세우기, 바이옴, 뉴욕 거리, 물웅덩이, 바이옴별 피) |
-| `sfx_lab.js` | 새 효과음(시범): 무기방 옵션 켜기, 듣기 버튼 12개 실제 재생, 처치 때 목소리 (Pages 주소 구조) |
+| `sfx_lab.js` | 새 효과음(시범): 무기방 옵션 켜기, 듣기 버튼 17개 실제 재생, 변형 파일 28개 모두 있음, 처치 때 소리 (Pages 주소 구조) |
 | `perf.js` | 핏자국 1.5만 개일 때 프레임 시간 |
 | `play.js` + `bot.js` | **자동 플레이어**: 실제 키 입력만으로 여러 판 플레이하고 피해 원인·사망·막힘·프레임을 기록 (`RUNS=3 MAXMIN=25 node play.js`) |
 
