@@ -386,3 +386,6 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 @media (max-aspect-ratio: 3/2) { .titlescr .thero { top: 4vh; bottom: -4vh; } }
 /* 무기방: 새 효과음 하나씩 듣기 버튼 목록 */
 #labui { max-height: calc(100% - 84px); overflow-y: auto; }   /* 옵션이 늘어나도(효과음 듣기 목록) 화면 아래로 넘치지 않게 스크롤 */
+/* 타이틀 오른쪽 위: 음악만 끄기/켜기 */
+.titlescr .tmusicbox { position: absolute; right: 2vw; top: 2vh; z-index: 3; }
+.titlescr .tmusic { font-size: 13px; padding: 5px 10px; background: rgba(10, 8, 6, .72); }

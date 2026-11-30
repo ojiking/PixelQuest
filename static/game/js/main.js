@@ -11,7 +11,7 @@ import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, l
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, punchyOn, setPunchy, restorePunchy } from './sfx.js';
-import { playMusic, stopMusic, syncMusicMute } from './music.js';
+import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 
 const $ = id => document.getElementById(id);
 import { PART_NAME as CARRY_NAME } from './game.js';
@@ -69,6 +69,13 @@ function setScreen(html, cls = '') {
   screen.classList.toggle('hidden', !html);
 }
 
+// 음악만 끄기/켜기 (효과음은 그대로, 브라우저에 저장) — 타이틀 ♪ 버튼·일시정지 메뉴·N 키
+function musicLabel() { return `♪ 음악 ${musicOn() ? '켬' : '끔'}${IS_MOBILE ? '' : ' (N)'}`; }
+function toggleMusic() {
+  setMusicOn(!musicOn());
+  for (const b of document.querySelectorAll('[data-act="music"]')) b.textContent = musicLabel();
+  showBanner(musicOn() ? '음악 켜짐' : '음악 꺼짐', 1);
+}
 function showTitle() {
   mode = 'title';
   playMusic('title');   // 타이틀 곡 (audio/bgm/title.mp3)
@@ -83,6 +90,8 @@ function showTitle() {
         <div class="tcoin">INSERT COIN</div>
         <div class="tstart"><button class="btn primary blink" data-act="start">PRESS START (Enter)</button></div>
         <div class="row"><button class="btn ghost small" data-act="lab">🔧 무기방 (개발자 전용)</button></div>
+      </div>
+      <div class="tmusicbox"><button class="btn small tmusic" data-act="music">${musicLabel()}</button>
       </div>
       <details class="tcontrols"><summary>조작법</summary>
       ${IS_MOBILE ? `<div class="controls">
@@ -218,7 +227,7 @@ function renderLabUI() {
     <button class="btn small" data-lab="crt">브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)</button>
     <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
     <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
-    <button class="btn small" data-lab="punchy">타격음: <b>${punchyOn() ? '강화 합성음 (시험)' : '예전 합성음'}</b> ([)</button>
+    <button class="btn small" data-lab="punchy">타격음: <b>${punchyOn() ? '강화 합성음' : '예전 합성음'}</b> ([)</button>
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
   if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]]\)/g, '');
   labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
@@ -245,7 +254,7 @@ function labOption(k) {
   }
   if (k === 'puddle') { const p = game.player, fy = p.floor ?? game.floorAt(p.x, p.z); for (let i = 0; i < 14; i++) game.stains.add(p.x + (Math.random() - .5) * 1.4, fy, p.z + (Math.random() - .5) * 1.0, 1, 1, 0.5); }   // 발자국 시험용
   if (k === 'rage') { const p = game.player; if (!p.berserk) { p.rageCd = 0; p.enterBerserk(); } }   // 바로 광폭 (대기 시간 무시)
-  if (k === 'punchy') setPunchy(!punchyOn());   // 강화 합성 타격음 ↔ 예전: 직접 싸우며 비교 (무기방 안에서만, 본 게임은 사용자 승인 뒤 기본값으로)
+  if (k === 'punchy') setPunchy(!punchyOn());   // 강화 합성 타격음 ↔ 예전: 직접 싸우며 비교 (무기방 안에서만, 나가면 본 게임 설정 = 강화)
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
   if (k === 'exit') { leaveLab(); showTitle(); return; }
   if (k === 'bonus') { labUI.classList.add('hidden'); labTags.classList.add('hidden'); game.startBonus('lab'); return; }   // 보너스 스테이지 바로 시험 (끝나면 무기방으로)
@@ -487,7 +496,8 @@ function togglePause() {
     setScreen(`<div class="panel"><h1>일시정지</h1>
       <p class="dim">펄리수 전술: <b>${game.bot.tacticDef.name}</b> — ${game.bot.tacticDef.desc}</p>
       <div class="controls">${IS_MOBILE ? HELP_MOBILE : HELP_DESKTOP}</div>
-      <button class="btn small" data-act="mute">소리: ${isMuted() ? '꺼짐' : '켜짐'} (M)</button>
+      <div class="row"><button class="btn small" data-act="mute">소리 전체: ${isMuted() ? '꺼짐' : '켜짐'} (M)</button>
+      <button class="btn small" data-act="musicp">음악: ${musicOn() ? '켜짐' : '꺼짐'} (N)</button></div>
       <div class="row"><button class="btn primary" data-act="resume">계속 (Esc)</button>
       <button class="btn ghost" data-act="giveup">포기하고 정비소로</button></div></div>`);
   } else if (mode === 'pause') {
@@ -540,6 +550,8 @@ function act(a) {
       break;
     case 'resume': togglePause(); break;
     case 'mute': setMuted(!isMuted()); syncMusicMute(); mode = 'run'; togglePause(); break;
+    case 'musicp': setMusicOn(!musicOn()); mode = 'run'; togglePause(); break;   // 일시정지 메뉴: 음악만 끄기/켜기
+    case 'music': toggleMusic(); break;   // 타이틀 ♪ 버튼
     case 'giveup':
       if (game.bonus && !game.bonus.done) { mode = 'run'; setScreen(''); game.bonus.skip(); break; }   // 보너스 스테이지: 건너뛰기만 (챕터 클리어는 그대로)
       if (game.run?.lab) { leaveLab(); showTitle(); break; } game.running = false; finishRun(false); break;
@@ -559,6 +571,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'Escape') { if (mode === 'hub' && panel) { panel = null; showHub(); } else togglePause(); }
   if (e.code === 'KeyH' && mode === 'run') helpT = helpT > 0 ? 0 : 9999;
+  if (e.code === 'KeyN') toggleMusic();
   if (e.code === 'KeyM') { setMuted(!isMuted()); syncMusicMute(); showBanner(isMuted() ? '소리 꺼짐' : '소리 켜짐', 1); }
   if (e.code === 'Enter') {
     if (mode === 'title') startRun();

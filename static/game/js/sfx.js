@@ -70,7 +70,7 @@ function tone(t, dur, { wave = 'sine', f0 = 440, f1 = f0, peak = 0.4, attack = 0
   o.start(t); o.stop(t + dur + attack + 0.05);
 }
 
-// ---------------- 강화 합성 타격음 (2026-11-30, 무기방에서 시험 중 — 사용자 승인 전까지 본 게임은 예전 소리) ----------------
+// ---------------- 강화 합성 타격음 (2026-11-30, 사용자 승인 → 본 게임 기본값) ----------------
 // 여러 겹: ① 맞는 순간 날카로운 '탁'(1~2ms 고음 잡음) ② 몸통 '퍽'(중음 잡음) ③ 저음 '쿵'(음 높이가 뚝 떨어지는 사인파) ④ 필요하면 뼈 '우직'·살 '철퍽'
 // 모두 hitBus(살짝 일그러뜨림)를 거침. k = 세기(피해량에 따라 0.8~1.4: 클수록 크고 낮고 길게), 매번 음 높이를 ±10% 흔듦
 const H = () => ({ dest: hitBus });
@@ -108,12 +108,12 @@ const SOUNDS2 = {
     noise(t, .3, { type: 'lowpass', f0: 600, f1: 80, peak: .8 * k, attack: .002, ...H() });
     crack(t + .03, k * .8, 4, .03); },
 };
-let punchy = false;   // 강화 합성 타격음 사용 여부 (무기방에 들어가면 켜짐, 나가면 저장된 설정)
-try { punchy = localStorage.getItem('pq_punchy') === '1'; } catch { /* 저장 불가 */ }
+let punchy = true;   // 강화 합성 타격음 사용 여부 — 사용자 승인(2026-11-30)으로 본 게임 기본값. 무기방 [ 키로 예전 소리와 비교 (저장된 '0'이면 예전 소리)
+try { punchy = localStorage.getItem('pq_punchy') !== '0'; } catch { /* 저장 불가 */ }
 const savedPunchy = punchy;
 export function punchyOn() { return punchy; }
 export function setPunchy(on, save = false) { punchy = !!on; if (save) try { localStorage.setItem('pq_punchy', on ? '1' : '0'); } catch { /* 저장 불가 */ } }
-export function restorePunchy() { try { punchy = localStorage.getItem('pq_punchy') === '1'; } catch { punchy = savedPunchy; } }
+export function restorePunchy() { try { punchy = localStorage.getItem('pq_punchy') !== '0'; } catch { punchy = savedPunchy; } }
 
 const SOUNDS = {
   hit: t => { noise(t, .06, { f0: 1800, q: .8, peak: .35 }); tone(t, .08, { f0: 160, f1: 60, peak: .45 }); },

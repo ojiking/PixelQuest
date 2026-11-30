@@ -1,5 +1,5 @@
 // 강화 합성 타격음: 무기방이 '타격음: 강화 합성음'으로 시작 → J 연타·무기로 싸우며 어떤 타격음이 나는지,
-// 소리 크기가 찢어지지 않는지(출력 최대값 < 1), [ 키로 예전 소리로 바뀌는지, 무기방을 나가면 본 게임은 예전 소리인지
+// 소리 크기가 찢어지지 않는지(출력 최대값 < 1), [ 키로 예전 소리로 바뀌는지, 무기방을 나가면 본 게임은 강화 타격음(기본값)인지
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const REPO = path.resolve(__dirname, '../..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
@@ -40,7 +40,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const l2 = await label(); console.log('after [ :', l2); if (!/예전/.test(l2)) fails.push('[ did not switch to old sounds');
   await page.evaluate(() => document.querySelector('[data-lab="exit"]').click()); await page.waitForTimeout(400);
   const outside = await page.evaluate(async () => (await import('./js/sfx.js')).punchyOn());
-  console.log('punchy outside the lab:', outside); if (outside) fails.push('punchy leaked into the main game');
+  console.log('punchy outside the lab:', outside); if (!outside) fails.push('main game should use punchy sounds by default');
   if (bad.length) fails.push(bad.join(', '));
   console.log('checks:', fails.length ? 'FAIL ' + fails.join(' | ') : 'all ok');
   await browser.close();
