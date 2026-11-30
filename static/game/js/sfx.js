@@ -137,9 +137,9 @@ const SOUNDS2 = {
     crack(t + .03, k * .8, 4, .03); },
 };
 // 타격음 세트: 0 = 예전(SOUNDS), 1 = 강화(SOUNDS2, 사용자 승인 2026-11-30 → 본 게임 기본값), 2 = 강화2(SOUNDS3, 무기방 시험용)
-// 저장 키 pq_punchy: '0' 예전 / '1' 또는 없음 = 강화 / '2' 강화2 (예전 저장 값과 호환). 무기방의 [ 키 순환은 저장하지 않음
+// 저장 키 pq_punchy: '0' 예전 / 그 밖(없음·'1'·'2') = 강화2 (2026-11-30 사용자 승인으로 기본값을 강화2로). 무기방의 [ 키 순환은 저장하지 않음
 let soundSetN = readSet();
-function readSet() { try { const v = localStorage.getItem('pq_punchy'); return v === '0' ? 0 : v === '2' ? 2 : 1; } catch { return 1; } }
+function readSet() { try { const v = localStorage.getItem('pq_punchy'); return v === '0' ? 0 : 2; } catch { return 2; } }
 export function soundSet() { return soundSetN; }
 export function setSoundSet(n, save = false) { soundSetN = n | 0; if (save) try { localStorage.setItem('pq_punchy', String(soundSetN)); } catch { /* 저장 불가 */ } }
 export function punchyOn() { return soundSetN > 0; }

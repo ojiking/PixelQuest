@@ -97,10 +97,10 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const after = await ev(() => { const g = window.__game; return { off: g.actors.map(a => a.hitShakeOffset()).reduce((s, v) => s + Math.abs(v), 0), applied: g.actors.some(a => a.hfApplied), cam: Math.hypot(g.camK[0], g.camK[1]) }; });
   console.log('정지 끝난 뒤:', JSON.stringify(after));
   if (after.off > 1e-6 || after.applied || after.cam > 0.005) fails.push('정지가 끝난 뒤에도 떨림/밀림이 남음');
-  // 토글: ] 키로 예전 ↔ 새 방식, 저장(pq_hitfeel), 나가면 저장값으로
+  // 토글: ] 키로 예전 ↔ 새 방식, 저장(pq_hitfeel2), 나가면 저장값으로
   await ev(() => { window.__game.hitfeel = 1; });
   await page.keyboard.press('BracketRight'); await page.waitForTimeout(200);
-  const tg = await ev(() => ({ mode: window.__game.hitfeel, saved: localStorage.getItem('pq_hitfeel'), label: document.querySelector('[data-lab="hitfeel"]')?.textContent }));
+  const tg = await ev(() => ({ mode: window.__game.hitfeel, saved: localStorage.getItem('pq_hitfeel2'), label: document.querySelector('[data-lab="hitfeel"]')?.textContent }));
   console.log('] 키 →', JSON.stringify(tg));
   if (tg.mode !== 0 || tg.saved !== '0') fails.push('] 토글/저장 실패');
   // '-' 히트스톱 끔과 함께: 새 방식에서 정지 없이 떨림·밀림만
@@ -114,7 +114,10 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const exitMode = await ev(() => window.__game.hitfeel);
   console.log('무기방 나간 뒤(저장값 0):', exitMode);
   if (exitMode !== 0) fails.push('나간 뒤 저장값으로 돌아가지 않음');
-  await ev(() => localStorage.removeItem('pq_hitfeel'));
+  await ev(() => localStorage.removeItem('pq_hitfeel2'));
+  const def = await ev(() => window.__game.savedHitfeel());   // 저장값이 없으면 본 게임 기본 = 새 방식 (2026-11-30 승인)
+  console.log('저장값 없을 때 본 게임 기본:', def);
+  if (def !== 1) fails.push('본 게임 기본값이 새 방식이 아님');
   console.log('errors', errs.length ? errs : 'none');
   console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'PASS');
   await browser.close();

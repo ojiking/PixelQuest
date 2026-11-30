@@ -48,7 +48,7 @@ export class Game {
     this.tokens = new Map();
     this.hitstopT = 0; this.shakeMag = 0;
     try { const v = localStorage.getItem('pq_hitstop'); this.hitstopMode = v == null ? 1 : +v; } catch { this.hitstopMode = 1; }
-    // 타격감 방식: 0 = 예전(세계 전체 정지 + 무작위 흔들림), 1 = 새 방식(HITFEEL: 맞은 적 떨림·방향 있는 흔들림·콤보 강약). 저장값 없으면 예전
+    // 타격감 방식: 0 = 예전(세계 전체 정지 + 무작위 흔들림), 1 = 새 방식(HITFEEL: 맞은 적 떨림·방향 있는 흔들림·콤보 강약). 저장값 없으면 새 방식(기본)
     this.hitfeel = this.savedHitfeel();
     this.camK = [0, 0]; this.camKV = [0, 0];   // 방향 있는 화면 흔들림(스프링) 변위·속도 (x, y)
     this.hsHeat = 0; this.hsEaseT = 0; this.hsEaseOn = false; this.hfSnap = [];
@@ -1426,7 +1426,7 @@ export class Game {
     this.hitstopT = Math.max(this.hitstopT, Math.min(HITSTOP.cap, m === 2 ? t * HITSTOP.mul : t));
   }
   // ------------------------------------------------ 타격감 새 방식 (HITFEEL, 무기방 ] 키)
-  savedHitfeel() { try { return localStorage.getItem('pq_hitfeel') === '1' ? 1 : 0; } catch { return 0; } }
+  savedHitfeel() { try { return localStorage.getItem('pq_hitfeel2') === '0' ? 0 : 1; } catch { return 1; } }   // 2026-11-30 사용자 승인: 기본 = 새 방식 (예전 시험 때 저장된 pq_hitfeel은 무시)
   // 정지 시작: chain이면 최근 정지 누적(hsHeat)에 따라 줄임. 실제로 늘어난 만큼만 누적
   stopFor(t, chain) {
     const F = HITFEEL;

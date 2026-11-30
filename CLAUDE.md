@@ -57,7 +57,7 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 | `puddles.js` | 얕은 물웅덩이 (바이옴별 `BIOMES[*].puddles`, 물 재질은 `gl.js`) |
 | `env_models.js` | 도심 소품·차 고밀도 모델 |
 | `nyc.js` | 폐허 뉴욕 거리(도심 바이옴): 0.2m 복셀 외벽, 영어 간판, 바랜 도로, 거리 장식, 반투명 안개막 |
-| `sfx.js` | WebAudio 합성 효과음. 타격음은 여러 겹 '강화 타격음'(`SOUNDS2`, 기본값 — 무기방 [ 키로 예전 `SOUNDS`와 비교). 파일 효과음 재생기 `sample()`(+ `config.js` `SFX_SAMPLES`)는 있으나 생성 효과음은 사용자 반려로 꺼져 있음. **Claude는 소리를 들을 수 없으니 새 소리는 사용자가 무기방에서 싸우며 승인한 뒤에만 기본값으로** |
+| `sfx.js` | WebAudio 합성 효과음. 타격음은 '강화2'(`SOUNDS3`, 기본값, 수치 `config.js` `SFX3`) — 무기방 [ 키로 예전 `SOUNDS`·강화 `SOUNDS2`와 비교. 히트스톱·떨림·화면 밀림은 `config.js` `HITFEEL`(무기방 ] 키로 예전 방식과 비교). 파일 효과음 재생기 `sample()`(+ `config.js` `SFX_SAMPLES`)는 있으나 생성 효과음은 사용자 반려로 꺼져 있음. **Claude는 소리를 들을 수 없으니 새 소리는 사용자가 무기방에서 싸우며 승인한 뒤에만 기본값으로** |
 | `music.js` | 배경 음악 재생(`playMusic`/`stopMusic`, M 키 음소거 연동). 곡 목록은 `config.js` `MUSIC`, 파일은 `static/game/audio/bgm/` (효과음 파일은 `audio/sfx/`, 규칙은 `audio/README.md`) |
 | `touch.js` / `input.js` | 모바일 터치 UI(휴대폰에서만) / 키보드 입력 |
 

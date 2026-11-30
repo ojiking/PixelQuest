@@ -41,6 +41,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.evaluate(() => document.querySelector('[data-lab="exit"]').click()); await page.waitForTimeout(400);
   const outside = await page.evaluate(async () => (await import('./js/sfx.js')).punchyOn());
   console.log('punchy outside the lab:', outside); if (!outside) fails.push('main game should use punchy sounds by default');
+  const setOut = await page.evaluate(async () => (await import('./js/sfx.js')).soundSet());   // 본 게임 기본 = 강화2(2) (2026-11-30 승인)
+  console.log('sound set outside the lab:', setOut); if (setOut !== 2) fails.push('main game should default to SOUNDS3');
   if (bad.length) fails.push(bad.join(', '));
   console.log('checks:', fails.length ? 'FAIL ' + fails.join(' | ') : 'all ok');
   await browser.close();
