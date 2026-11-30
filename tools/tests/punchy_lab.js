@@ -15,6 +15,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.addInitScript(() => { try { localStorage.removeItem('pixelquest_mute'); localStorage.removeItem('pq_punchy'); } catch {} });
   await page.goto('http://game.test/PixelQuest/static/game/'); await page.waitForTimeout(800);
   await page.mouse.click(640, 200); await page.evaluate(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(1500);
+  await page.evaluate(async () => (await import('./js/sfx.js')).setRecHits(false));   // 이 테스트는 합성 타격음을 잼 → 녹음 타격음(무기방 기본 켬)은 끔
   const label = () => page.evaluate(() => document.querySelector('[data-lab="punchy"]').textContent.trim());
   const l1 = await label(); console.log('lab:', l1); if (!/강화/.test(l1)) fails.push('lab did not start with punchy sounds');
   // 출력 측정: master 뒤에 분석기 → 매 프레임 최대 진폭 기록
