@@ -10,6 +10,7 @@ import { planBiome, buildBiome } from './biomes.js';
 import { buildObstacles } from './obstacles.js';
 import { makeElev, buildFactoryMesh } from './factory.js';
 import { buildFactoryProps, jerkyRackSpots } from './factory_props.js';
+import { buildFactoryVista, disposeFactoryVista } from './factory_vista.js';   // [vista] 먼 풍경
 
 const AIR = 0, GRASS = 1, DIRT = 2, LANEB = 3, STONE = 4, WALL = 5, WALL2 = 6, GLASS = 7, WOOD = 8, LEAVES = 9, VOID = 10;
 const SIDE = 11, TRIM = 12, FAR = 13, RAIL = 14, GHOST = 15, BUILD0 = 20;   // GHOST: 장애물 칸 (그리지 않고 틈새 그늘만) // 도시용 블록 (BUILD0~ 건물 외벽 색)
@@ -412,6 +413,7 @@ export class Stage {
     this.biome = { ...this.biome, ...FACTORY.env };       // 공장 안 조명·안개
     this.factoryProps = buildFactoryProps(game.r, lay, this.elev);   // 철망 울타리·갈고리 레일·뼈 장식 (factory_props.js, game.drawFactoryProps)
     for (const [x, z] of jerkyRackSpots(lay)) this.props.push(new Prop('jerkyRack', x, z, this.floorBase(x)));   // 부술 수 있는 육포 건조대 → 인간 육포(회복)
+    this.vista = buildFactoryVista(game.r, lay, this.elev);   // [vista] 길 뒤 낮은 홀·먼 시설·갱도 (factory_vista.js, game.render가 그림)
     this.hazardN = 0; this.puddles = null;
     this.buildMs = { terrain: Math.round(performance.now() - t0), obstacles: 0, env: 0 };
   }
@@ -496,6 +498,7 @@ export class Stage {
     if (this.glow) r.deleteMesh(this.glow);
     if (this.slab) { r.deleteMesh(this.slab.mesh); for (const c of this.slab.chunks) r.deleteMesh(c.mesh); }
     for (const c of this.factoryProps?.chunks ?? []) r.deleteMesh(c.mesh);
+    disposeFactoryVista(r, this.vista);   // [vista]
     if (this.roadMarks) r.deleteMesh(this.roadMarks);
     for (const s of this.signs ?? []) r.deleteMesh(s.mesh);
     for (const f of this.facades ?? []) r.deleteMesh(f.mesh);

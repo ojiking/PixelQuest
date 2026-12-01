@@ -56,6 +56,7 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 | `obstacles.js` | 지형 장애물(벽·바리케이드·잔해 더미·낭떠러지 단면)을 바이옴별 개연성 있는 물건으로 그림 (충돌 칸은 그대로) |
 | `factory.js` | 육포 공장(챕터 3) 층 이동 기반: 층 높이 함수(`makeElev`), 공장 구조물 모양(바닥·흐르는 컨베이어·꼬챙이 구덩이·뒤 벽 철골·통로·작업등 불빛 `stage.lamps`·`stage.glow`), 경사·바닥 컨베이어, 꼬챙이 구덩이 배치 (무기방 F 키 = 층 시험장, 수치 `config.js` `FACTORY`). 계획·컨셉아트 `docs/level/meatfactory/`, `docs/art/meatfactory/` |
 | `factory_props.js` | 육포 공장 소품·장식: 철망 울타리+철조망, 1층 우리(갇힌 인간돼지), 흔들리는 고기 갈고리 레일, 뼈 장식·해골 더미·갈비뼈 아치·도살 도구 벽·돼지 도장 포대, 부술 수 있는 육포 건조대(`Prop` 'jerkyRack' → 회복 인간 육포). 수치 `config.js` `FACTORY_PROPS` |
+| `factory_vista.js` | 육포 공장 먼 풍경(판정 없음): 길 뒤 z < -7의 낮은 홀·먼 시설과 피날레 갱도 뒷벽. `lay.vista` 구간마다 테마(breeding·slaughter·conveyors·lowerHall·bosshall·corpsepit) — 인간돼지 무리·사육사, 흐르는 도축 레일·칼질하는 일꾼, 먼 컨베이어 짐, 시체 산. 미리 칠한 빛 웅덩이·빛줄기·안개막. 수치 `config.js` `FACTORY_VISTA`, 그리기 `drawFactoryVista`(game.render) |
 | `puddles.js` | 얕은 물웅덩이 (바이옴별 `BIOMES[*].puddles`, 물 재질은 `gl.js`) |
 | `env_models.js` | 도심 소품·차 고밀도 모델 |
 | `nyc.js` | 폐허 뉴욕 거리(도심 바이옴): 0.2m 복셀 외벽, 영어 간판, 바랜 도로, 거리 장식, 반투명 안개막 |

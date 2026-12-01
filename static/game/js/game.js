@@ -13,6 +13,7 @@ import { Companion } from './companion.js';
 import { Enemy } from './enemy.js';
 import { Stage, STAGE_COUNT, PIT, SEG_HINTS } from './level.js';
 import { chunkVisible } from './env.js';
+import { drawFactoryVista } from './factory_vista.js';   // [vista] 육포 공장 먼 풍경
 import { Item, Prop } from './props.js';
 const CAR_FLASH = [1, 1, 1, .6], CAR_WARN = [1, .5, .1, .5], CAR_ALARM = [1, .85, .3, .18];
 import { applyHit } from './combat.js';
@@ -2061,6 +2062,7 @@ export class Game {
     if (this.stage.glow) r.drawMesh(this.stage.glow, IDENT, FACTORY.lamp.glow, 0);   // 육포 공장 작업등 전구 (빛을 받지 않고 빛남)
     this.drawFactoryProps(r);
     this.drawSlab(r);
+    drawFactoryVista(r, this);   // [vista]
     this.drawBiome(r);
     if (this.stage.hazardN) r.drawInstances(this.stage.hazard, this.stage.hazardN);
     this.drawFogCards(r);
