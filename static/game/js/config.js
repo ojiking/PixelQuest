@@ -618,6 +618,9 @@ export const FILE_SFX = {
   // 칼날(마체테·도끼·카타나 등 베기, 전기톱 제외) 녹음: 사용자 제공 4번 파일. 한 번에 '찍' 하지 않고 서서히 커지며 썰리는 소리 3개 →
   // 가장 큰 썰림 구간 0.3초 남짓을 잘라 1.15배 빠르게(더 날렵하게), 재생은 터지는 곳부터. 사이사이 작은 부스러기 소리는 버림
   blade: { files: ['blade/blade_1.wav', 'blade/blade_2.wav', 'blade/blade_3.wav'], vol: .95, pitch: .08, gap: .05, thump: .3, punchIn: true, click: .35 },
+  // 처치(부서지는 마지막 일격: 무기·강한 일격·분쇄·두 동강·샷건·폭발·가시·보스, 캐딜락으로 깔아뭉갬) 녹음: 사용자 제공 5번 파일의 큰 소리 5개를
+  // 뒤따르는 뼈 '우두둑' 잔소리까지 함께 잘라 씀(0.5~0.8초). 너무 짧고 약한 것 하나는 버림. 저음이 약해(6~8%) 저음 '쿵'을 가장 세게
+  kill: { files: ['kill/kill_1.wav', 'kill/kill_3.wav', 'kill/kill_4.wav', 'kill/kill_5.wav', 'kill/kill_6.wav'], vol: 1, pitch: .06, gap: .06, thump: 1, punchIn: true, click: .4 },
   punchHeavy: { files: ['punch/heavy_1.wav', 'punch/heavy_2.wav', 'punch/heavy_3.wav', 'punch/heavy_4.wav', 'punch/heavy_5.wav', 'punch/heavy_6.wav', 'punch/heavy_7.wav', 'punch/heavy_8.wav'], vol: .95, pitch: .06, gap: .04, thump: .55 , punchIn: true, click: .35 },   // pitch = 매번 ±6% 흔듦, thump = 밑에 깔 저음 '쿵' 세기, gap = 이보다 가까이 연달아 터지면 하나만
 };
 

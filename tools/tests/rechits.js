@@ -47,6 +47,14 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   });
   console.log('칼날 베기:', blade.join(' '));
   if (blade.filter(x => x === 'blade:true').length < 2) fails.push('칼날 베기에 녹음이 안 남');
+  const kills = await ev(async () => {   // 강한 일격 처치 → 처치 녹음
+    const g = window.__game, { applyHit } = await import('./js/combat.js'); const log = []; const rh = g.recHit; g.recHit = (n, k) => { const ok = rh(n, k); log.push(n + ':' + ok); return ok; };
+    for (let i = 0; i < 2; i++) { const e = g.spawnEnemy('grunt', 1); e.x = g.player.x + 1; e.z = g.player.z; e.cool = 99;
+      applyHit(g, e, { attacker: g.player, dmg: 999, knock: 6, dir: 1, zone: 'mid', weaponHit: true, mode: 'knock', strong: true, sever: 0, hitstop: .1, shake: .1 }); await new Promise(r => setTimeout(r, 200)); }
+    g.recHit = rh; return log.filter(x => x.startsWith('kill'));
+  });
+  console.log('처치:', kills.join(' '));
+  if (!kills.includes('kill:true')) fails.push('처치에 녹음이 안 남');
   const on = await hit();
   console.log('녹음 켬: 재생된 주먹 녹음 길이', on.join(', '));
   if (on.length < 3) fails.push('가벼운 주먹에 녹음이 안 남');

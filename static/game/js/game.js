@@ -684,7 +684,9 @@ export class Game {
     this.run.kills++; this.stageKill(v);
     // 비명 장치: 머리가 날아감 = 뚝 끊기고 꾸르륵 / 보스 = 아주 낮고 길게 / 그 밖 = 단말마 (꺼져 있으면 예전 생성 효과음, 그것도 기본은 꺼짐)
     if (!this.scream?.(h.headless ? 'headOff' : v.isBoss ? 'boss' : 'death', v)) this.sample?.(v.type === 'brute' || v.isBoss ? 'bruteGroan' : 'enemyDeath');
-    if (h.strong || h.mode === 'blast' || h.mode === 'crush' || h.bisect || h.explosion || h.spike || v.isBoss) { this.sample?.('killGore', false, 1.15); this.sfx?.('kill', v.isBoss ? 1.45 : 1.2, true); }   // 부서지는 처치: 뼈 으스러짐·살 터짐·낮은 붐 (강화 타격음일 때)
+    if (h.strong || h.mode === 'blast' || h.mode === 'crush' || h.bisect || h.explosion || h.spike || v.isBoss) {
+      if (!this.recHit?.('kill', v.isBoss ? 1.15 : 1)) { this.sample?.('killGore', false, 1.15); this.sfx?.('kill', v.isBoss ? 1.45 : 1.2, true); }   // 부서지는 처치: 녹음(시험 중, 무기방 / 키) 또는 합성음
+    }   // 부서지는 처치: 뼈 으스러짐·살 터짐·낮은 붐 (강화 타격음일 때)
     if (h.explosion) { this.stat('blast'); this.goreBonus(v, 'blast'); }
     if (v.isBoss) { this.stat('boss_' + v.type); if (this.player.hp <= 10 && this.player.alive) this.stat('clutch'); }
     if (this.run.perks.has('ration')) this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3);
