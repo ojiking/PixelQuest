@@ -39,6 +39,12 @@
 - 무기방·본 게임 모두 녹음이 기본, / 키로 합성음과 비교(끄면 저장). 확인 `rechits.js`. 주인공 기합: 힉스필드 ElevenLabs v4 'Barrett' 목소리로 확정(본 게임 기본). 공격 '얍'·마무리 '하앗'·점프 '흡'·번쩍 들기 힘쓰는 소리·맞는 소리·광폭 포효·대쉬 공격 'Gold Rush!!!'. 더 뽑을 땐 `higgsfield generate create elevenlabs_v4 --dialogue @파일.json`(text + voice_id d603a8cd-3fe1-55e0-9245-617a2589131e + voice_type preset, '[shouting] ...' 태그), 결과는 `result_url`.
 - 사용자는 블루투스 이어폰 사용(0.15~0.25초 지연) — 타이밍 판단은 폰 스피커·유선으로. 당분간 '소리 느낌'(질감·무게) 위주로 진행하기로 함.
 
+## 0-6. 연출 추가 (2026-12-01, 사용자 확인 '좋다')
+- 골드러쉬: 주인공 대쉬 공격 = 'Gold Rush!!!' 외침(Barrett) + 금빛 잔상 4개·금가루 (`config.js` `GOLD_RUSH`).
+- 승리 결과 화면 바탕 도트 일러스트 `img/clear_bg.png`(시체 더미 위 보물상자 금화, 결과 창은 왼쪽).
+- 보스 등장 소개: 보스가 나타나는 순간 멈춤 + 잔혹한 도트 일러스트 `img/boss/*.png` + 큰 이름(Black Han Sans 부분 글꼴 `fonts/`, 보스 추가 시 글자 다시 받기) (`config.js` `BOSS_INTRO`, `main.js` `showBossIntro`, 테스트 `boss_intro.js`).
+- 일러스트 만드는 법: 힉스필드 `gpt_image_2_6`(16:9, 2k, high) + 참고 이미지(게임 속 모습을 고화질로 찍기) + 인트로와 같은 16비트 프롬프트(`docs/art/intro/generate.sh`) → `python3 tools/pixelize_intro.py 원본 결과`(384x216·48색).
+
 ## 1. 폴더 구성
 | 경로 | 내용 |
 |---|---|
