@@ -151,7 +151,7 @@ export function applyHit(game, v, h) {
     const hs = v.team === 'hero' ? null : h.mode === 'cut' || h.mode === 'saw' ? 'hitBlade' : h.mode === 'crush' || (h.weaponHit && h.mode !== 'shoot') ? 'hitBlunt' : (dmg >= 15 || h.knockdown) ? 'hitHeavy' : 'hitLight';
     const vm = Math.max(.8, Math.min(1.3, .8 + dmg / 40));   // 센 공격일수록 크게
     // 타격음: 베기 / 분쇄 / 무기 둔기(뼈 '딱') / 묵직한 주먹 / 맞는 주인공 / 가벼운 주먹 — 세기(vm)는 피해량에 따라 (강화 합성음일 때 크기·낮이·길이에 반영)
-    if ((hs === 'hitLight' && game.recHit?.('punchLight', vm)) || (hs === 'hitHeavy' && game.recHit?.('punchHeavy', vm)) || (hs === 'hitBlunt' && game.recHit?.('blunt', vm))) { /* 맨손 가벼운·묵직한 타격, 둔기: 녹음 (시험 중, 무기방 / 키) */ }
+    if ((hs === 'hitLight' && game.recHit?.('punchLight', vm)) || (hs === 'hitHeavy' && game.recHit?.('punchHeavy', vm)) || (hs === 'hitBlunt' && game.recHit?.('blunt', vm)) || (hs === 'hitBlade' && h.mode === 'cut' && game.recHit?.('blade', vm))) { /* 맨손 가벼운·묵직한 타격, 둔기, 칼날(전기톱 제외): 녹음 (시험 중, 무기방 / 키) */ }
     else if (!(hs && game.sample?.(hs, false, vm))) game.sfx?.(h.mode === 'cut' || h.mode === 'saw' ? 'cut' : h.mode === 'crush' ? 'crush' : v.team === 'hero' ? ((dmg >= 15 || h.knockdown) ? 'heavy' : 'hurt') : (h.weaponHit && h.mode !== 'shoot') ? 'blunt' : (dmg >= 15 || h.knockdown) ? 'heavy' : 'hit', vm, false, { fin: h.finisher, kd: h.knockdown });   // 마지막 인자: 강화2 타격음의 강약 (마무리·넘어뜨림 = 크고 두껍게)
     if (v.team === 'enemy' && v.hp > 0 && !game.scream?.('pain', v)) game.sample?.(v.type === 'brute' || v.isBoss ? 'bruteGroan' : 'enemyHurt');   // 살아 있는 적: 비명 장치 '억!'(확률) — 꺼져 있으면 예전 생성 효과음(그것도 기본은 꺼짐)
   }
