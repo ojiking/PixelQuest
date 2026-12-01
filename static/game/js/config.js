@@ -642,12 +642,21 @@ export const KIAI = {
   main: 'barrett',     // 본 게임 기본 목소리 (2026-12-01 사용자 선택)
   names: { knox: 'Knox', barrett: 'Barrett', grady: 'Grady', desmond: 'Desmond' },
   hupChance: .5,       // 점프할 때 '흡' 확률
+  hurtChance: .6,      // 주인공이 맞을 때 '윽!' 확률 (Barrett만 있음)
 };
 for (const v of KIAI.voices) {
   FILE_SFX[`kiai_${v}_short`] = { files: [1, 2, 3, 4].map(n => `kiai/${v}_short_${n}.wav`), vol: .8, pitch: .05, gap: .09 };
   FILE_SFX[`kiai_${v}_big`] = { files: [`kiai/${v}_big.wav`], vol: .95, pitch: .04, gap: .2 };
   FILE_SFX[`kiai_${v}_hup`] = { files: [`kiai/${v}_hup.wav`], vol: .6, pitch: .06, gap: .2 };
 }
+// Barrett(본 게임 목소리) 추가분 (2026-12-01, 같은 방법으로 더 뽑음): 짧은 '얍' 8개 더(Yap Hyah Hut Tah…), 긴 기합 4개 더(Hiyaaah·Aaaa-tchah…),
+// 힘쓰는 소리(번쩍 들 때) 5 · 맞는 소리 10 · 광폭 포효 2 · 대쉬 공격 기술명 'Gold Rush!!!' 5 (사용자 요청: 원어민 발음으로 외치기)
+FILE_SFX.kiai_barrett_short.files = Array.from({ length: 12 }, (_, i) => `kiai/barrett_short_${i + 1}.wav`);
+FILE_SFX.kiai_barrett_big.files = ['kiai/barrett_big.wav', ...[2, 3, 4, 5].map(n => `kiai/barrett_big_${n}.wav`)];
+FILE_SFX.kiai_barrett_effort = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_effort_${n}.wav`), vol: .9, pitch: .03, gap: .5 };
+FILE_SFX.kiai_barrett_hurt = { files: Array.from({ length: 10 }, (_, i) => `kiai/barrett_hurt_${i + 1}.wav`), vol: .75, pitch: .04, gap: .35 };
+FILE_SFX.kiai_barrett_rage = { files: [1, 2].map(n => `kiai/barrett_rage_${n}.wav`), vol: 1, pitch: .02, gap: 1 };
+FILE_SFX.kiai_barrett_dash = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_dash_${n}.wav`), vol: 1, pitch: .02, gap: .4 };
 
 export const TRAPS = {
   // 가시 함정: height = 솟은 가시 높이(m, 사람 허리쯤), peek = 경고 때 살짝 내민 비율, riseTime = 솟구치는 시간(초)

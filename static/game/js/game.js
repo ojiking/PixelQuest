@@ -1218,7 +1218,7 @@ export class Game {
     e.grabbedBy = p; e.facing = -p.facing; e.vx = e.vz = 0;
     e.setState('hurt'); e.hitstun = 99;
     p.setState('grab');
-    this.sample?.('heroRoar');   // 새 효과음: 번쩍 들 때 포효
+    if (!this.kiai?.('effort')) this.sample?.('heroRoar');   // 번쩍 들 때 힘쓰는 소리 (Barrett)   // 새 효과음: 번쩍 들 때 포효
     // 덩치(슈퍼아머)는 금방 뿌리침
     e.grabEscape = e.def.poise ? LIFT.hold[1] : LIFT.hold[0];
     this.sfx?.('thud');

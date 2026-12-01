@@ -20,6 +20,15 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   console.log('콤보 3번:', k1.join(' '));
   if (!k1.includes('short:true')) fails.push('공격할 때 짧은 기합이 안 남');
   if (!k1.includes('big:true')) fails.push('마무리 공격에 큰 기합이 안 남');
+  const more = await ev(async () => {   // 대쉬 공격 'Gold Rush!!!' · 맞을 때 '윽' · 광폭 포효
+    const g = window.__game, p = g.player, { applyHit } = await import('./js/combat.js'), { KIAI } = await import('./js/config.js'); window.__k.length = 0;
+    p.attack = null; p.setState('idle'); p.startAttack('dashAtk'); await new Promise(r => setTimeout(r, 500));
+    KIAI.hurtChance = 1; p.attack = null; p.setState('idle'); p.invuln = 0; p.hp = 100; const e = g.spawnEnemy('grunt', 1); e.x = p.x + 1; e.z = p.z; e.cool = 99;
+    applyHit(g, p, { attacker: e, dmg: 3, knock: 1, dir: -1, zone: 'mid', sever: 0, hitstop: 0, shake: 0 }); await new Promise(r => setTimeout(r, 500));
+    p.rageCd = 0; p.enterBerserk(); await new Promise(r => setTimeout(r, 300));
+    return window.__k.slice(); });
+  console.log('대쉬·맞음·광폭:', more.join(' '));
+  for (const k of ['dash', 'hurt', 'rage']) if (!more.includes(k + ':true')) fails.push(k + ' 목소리가 안 남');
   await page.keyboard.press('Comma'); await page.waitForTimeout(150);
   const l2 = await label(); console.log(', 키 →', l2);
   if (!/Grady/.test(l2)) fails.push(', 키로 목소리가 안 바뀜 (Barrett → Grady)');

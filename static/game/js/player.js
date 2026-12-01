@@ -75,7 +75,7 @@ export class Player extends Actor {
     const g = this.game;
     this.berserk = true; this.berserkT = BERSERK.duration; this.berserkMax = BERSERK.maxTime; this.steamT = 0; this.rage = 1;
     for (const k in this.parts) if (this.parts[k].alive) super.addBlood(k, 1);   // 진입 순간 온몸이 피로 물듦
-    g.sfx?.('rage'); g.shake(.35);
+    g.sfx?.('rage'); g.kiai?.('rage'); g.shake(.35);   // 광폭화: 합성 굉음 + 포효 (Barrett)
     g.texts.add(this.x, this.y + 2.5, this.z, '광폭화', 'rage');
     g.debris.puff(this.x, this.y + 1.2, this.z, [0xffffff, 0xd8d8d8, 0xbfbfbf], 26, 2.4, .14, .8, -0.7);
     g.stat?.('berserk');

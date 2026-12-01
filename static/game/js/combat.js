@@ -1,5 +1,5 @@
 // 판정 / 데미지 / 부위 파괴 규칙
-import { WEAPONS, FIST_SEVER, BLOOD, BERSERK } from './config.js';
+import { WEAPONS, FIST_SEVER, BLOOD, BERSERK, KIAI } from './config.js';
 import { sign } from './math.js';
 
 // 공격 zone별로 맞는 부위 확률 (torso = 부위 피해 없음)
@@ -135,6 +135,7 @@ export function applyHit(game, v, h) {
   v.hp -= dmg;
   v.flash = h.ignite ? 0 : 0.09; // 화염은 하얀 번쩍임 대신 불타는 색이 보이게
   game.onDamage(v, dmg, h, back);
+  if (v === game.player && v.hp > 0 && Math.random() < KIAI.hurtChance) game.kiai?.('hurt');   // 주인공이 맞으면 '윽!' (Barrett)
   if (h.ignite && !v.dead) game.ignite(v, h.ignite, h.attacker, 0);   // 불붙이기 (패닉·번짐은 game.ignite, 수치 BURN)
 
   if (v.destructible) {

@@ -109,7 +109,7 @@ export class Actor {
     this.attack = { key, def, t: 0, hit: new Set(), activated: false, ended: false, spawned: false };
     this.setState('attack');
     // 새 효과음(무기방에서 켬): 주인공은 공격할 때 가끔 기합, 펄리수는 가끔 삐비빅
-    if (this === this.game.player) { if (!this.game.kiai?.(def.finisher || def.big || def.anim === 'flykick' || def.anim === 'dashAtk' ? 'big' : 'short')) this.game.sample?.('heroKiai'); }   // 주인공 기합: 공격마다 '얍!', 마무리·큰 공격은 '하앗!' (무기방 , 키로 목소리 선택)
+    if (this === this.game.player) { if (!(def.anim === 'dashAtk' && this.game.kiai?.('dash')) && !this.game.kiai?.(def.finisher || def.big || def.anim === 'flykick' || def.anim === 'dashAtk' ? 'big' : 'short')) this.game.sample?.('heroKiai'); }   // 주인공 기합: 공격마다 '얍!', 마무리·큰 공격은 '하앗!' (무기방 , 키로 목소리 선택)
     else if (this === this.game.bot) this.game.sample?.('robotHappy');
     if (!def.air && this.grounded) { this.vx = 0; this.vz = 0; }
     if (def.lunge && this.grounded) this.vx = this.facing * def.lunge;   // 맨주먹: 한 걸음 내딛으며 침
