@@ -221,9 +221,13 @@ $('stage').appendChild(labTags);
 function renderLabUI() {
   const L = game.lab;
   // 휴대폰: 화면 위쪽 가운데에 [옵션] 버튼만 두고 눌러서 펼침 (조이스틱·공격 버튼을 가리지 않게)
-  const open = !IS_MOBILE || L.open;
-  labUI.classList.toggle('open', !!open);
-  labUI.innerHTML = (IS_MOBILE ? `<button class="btn small labtoggle" data-lab="toggle">🔧 무기방 옵션 ${L.open ? '▲ 접기' : '▼'}</button>` : '') + (!open ? '' : `<div class="lt">무기방 <span class="dim">개발자 전용</span></div><div class="labopts">
+  // PC: 오른쪽 옵션 창을 접고 펼 수 있음 (` 키 또는 버튼, 고른 상태는 브라우저에 저장 — 창을 작게 띄워 볼 때 화면을 덜 가리게)
+  if (L.open == null) { try { L.open = IS_MOBILE ? false : localStorage.getItem('pq_lab_open') !== '0'; } catch { L.open = !IS_MOBILE; } }
+  const open = !!L.open;
+  labUI.classList.toggle('open', open);
+  labUI.classList.toggle('folded', !open);
+  const tog = IS_MOBILE ? `🔧 무기방 옵션 ${open ? '▲ 접기' : '▼'}` : open ? '▲ 옵션 접기 (`)' : '🔧 무기방 옵션 펼치기 (`)';
+  labUI.innerHTML = `<button class="btn small labtoggle" data-lab="toggle">${tog}</button>` + (!open ? '' : `<div class="lt">무기방 <span class="dim">개발자 전용</span></div><div class="labopts">
     <button class="btn small" data-lab="attack">적 공격: <b>${L.attack ? '켬' : '끔'}</b> (1)</button>
     <button class="btn small" data-lab="count">적 수: <b>${L.count}</b> (2)</button>
     <button class="btn small" data-lab="infinite">내구도: <b>${L.infinite ? '무한' : '정상'}</b> (3)</button>
@@ -249,7 +253,7 @@ function renderLabUI() {
 function labOption(k) {
   const L = game.lab;
   if (!game.run?.lab || !L) return;
-  if (k === 'toggle') L.open = !L.open;   // 휴대폰: 옵션 패널 펼치기/접기
+  if (k === 'toggle') { L.open = !L.open; if (!IS_MOBILE) try { localStorage.setItem('pq_lab_open', L.open ? '1' : '0'); } catch {} }   // 옵션 패널 펼치기/접기 (PC는 저장)
   if (k === 'attack') L.attack = !L.attack;
   if (k === 'count') { L.count = L.count === 1 ? 3 : L.count === 3 ? 0 : 1; for (const e of game.enemies.filter(e => !e.dead).slice(L.count)) { e.dead = true; e.remove = true; game.releaseToken(e); } }
   if (k === 'infinite') L.infinite = !L.infinite;
@@ -628,6 +632,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Semicolon') labOption('scream');
   if (mode === 'run' && game.run?.lab && e.code === 'Quote') labOption('taunt');
   if (mode === 'run' && game.run?.lab && e.code === 'Slash') labOption('rechits');
+  if (mode === 'run' && game.run?.lab && e.code === 'Backquote') labOption('toggle');   // 옵션 창 접기/펼치기
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption('bonus');
   if (mode === 'run' && game.run?.lab && !game.bonus && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) labOption(e.code === 'Digit0' ? 'boss' : ['attack', 'count', 'infinite', 'rage', 'puddle', 'model', 'light', 'hq', 'crt'][+e.code.slice(5) - 1]);
 });
