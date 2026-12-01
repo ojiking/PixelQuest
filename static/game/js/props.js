@@ -1,6 +1,6 @@
 // 부술 수 있는 오브젝트, 함정, 바닥 아이템
 import { mat4, sign } from './math.js';
-import { TRAPS, WEAPONS } from './config.js';
+import { TRAPS, WEAPONS, FACTORY_PROPS } from './config.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { applyHit } from './combat.js';
 
@@ -10,10 +10,11 @@ const WARN = [1, .85, .2, .45];
 const COIN_GLINT = [1, 1, .8, .6];
 
 export class Prop {
-  constructor(kind, x, z) {
-    this.kind = kind; this.x = x; this.z = z; this.y = 0;
-    this.radius = kind === 'crate' ? 0.45 : kind === 'moto' ? 0.75 : 0.4;
-    this.hp = kind === 'crate' ? 18 : kind === 'moto' ? TRAPS.moto.hp : 1;
+  // y: 놓인 바닥 높이 (육포 공장 2층 등 — stage.floorBase(x)). 보통 스테이지는 0
+  constructor(kind, x, z, y = 0) {
+    this.kind = kind; this.x = x; this.z = z; this.y = y;
+    this.radius = kind === 'crate' ? 0.45 : kind === 'moto' ? 0.75 : kind === 'jerkyRack' ? FACTORY_PROPS.rackRadius : 0.4;
+    this.hp = kind === 'crate' ? 18 : kind === 'moto' ? TRAPS.moto.hp : kind === 'jerkyRack' ? FACTORY_PROPS.rackHp : 1;
     this.broken = false; this.flash = 0; this.fuse = -1;
     this.model = kind;
   }
@@ -32,13 +33,14 @@ export class Prop {
         this.broken = true;
         const T = this.kind === 'moto' ? TRAPS.moto : TRAPS.barrel;
         game.explode(this.x, this.z, T.radius, T.dmg, null);
-        if (this.kind === 'moto') { mat4.identity(M); mat4.translate(M, this.x, .3, this.z); game.debris.burst(getModel(game.r, 'moto').voxels, M, { frac: .6, size: .12, spread: 4 }); }
+        if (this.kind === 'moto') { mat4.identity(M); mat4.translate(M, this.x, this.y + .3, this.z); game.debris.burst(getModel(game.r, 'moto').voxels, M, { frac: .6, size: .12, spread: 4 }); }
       }
     }
   }
   draw(r, game) {
     if (this.broken) return;
-    mat4.identity(M); mat4.translate(M, this.x, 0, this.z);
+    mat4.identity(M); mat4.translate(M, this.x, this.y, this.z);
+    if (this.kind === 'jerkyRack' && this.flash > 0) mat4.rotateZ(M, Math.sin(game.time * 60) * .04);   // 맞으면 덜컹 흔들림
     if (this.kind === 'moto') { mat4.translate(M, 0, 0.28, 0); mat4.rotateX(M, Math.PI / 2); mat4.rotateY(M, this.tilt ?? 0); } // 옆으로 쓰러진 오토바이
     let tint = this.flash > 0 ? FLASH : null;
     if (this.fuse >= 0 && Math.floor(game.time * 20) % 2) tint = WARN;
@@ -99,8 +101,10 @@ export class Item {
     this.life = kind === 'scrap' ? 14 : Infinity;
     this.remove = false;
     this.radius = 0.3;
+    this.model = o.model ?? null;   // 모양만 다른 아이템 (예: 'jerky' = 인간 육포, kind는 'food')
+    this.heal = o.heal ?? null;     // 음식 회복량 (없으면 game.eatFood 기본값)
   }
-  get modelKey() { return this.kind === 'weapon' ? WEAPON_MODEL[this.type] : this.kind; }
+  get modelKey() { return this.model ?? (this.kind === 'weapon' ? WEAPON_MODEL[this.type] : this.kind); }
   update(dt, game) {
     this.life -= dt;
     if (this.life <= 0) { this.remove = true; return; }

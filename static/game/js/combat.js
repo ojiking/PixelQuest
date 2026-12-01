@@ -28,6 +28,7 @@ function pickPart(v, zone) {
 function inBox(att, v, d, r0, reach, isProp) {
   if (Math.abs(v.z - att.z) > d.depth * (isProp ? 1.3 : 1)) return false;
   if (!isProp && Math.abs(v.y - att.y) > 1.3) return false;
+  if (isProp && Math.abs((v.y ?? 0) - att.y) > 2) return false;   // 다른 층(육포 공장 1층↔2층) 소품은 안 맞음
   const rad = v.radius ?? 0.4;
   if (d.aoe) return Math.abs(v.x - att.x) <= reach + rad;
   const dx = (v.x - att.x) * att.facing;

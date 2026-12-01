@@ -5,6 +5,7 @@ import { buildHeroV2 } from './hero_model.js';
 import { ENV_BUILDERS } from './env_models.js';
 import { CHAR_BUILDERS } from './chars_enemies.js';
 import { ITEM_BUILDERS } from './items_hd.js';
+import { FACTORY_PROP_BUILDERS } from './factory_props.js';
 
 // 뱀돌이 모델 선택: 'player' = 새 고밀도 모델(v2, 기본), 'player_v1' = 예전 모델. 무기방 6번으로 바꿔 비교 (브라우저에 저장)
 export function heroModelKey() {
@@ -619,6 +620,8 @@ Object.assign(BUILDERS, ENV_BUILDERS);
 Object.assign(BUILDERS, CHAR_BUILDERS);
 // 무기·소품: 고밀도 모델(items_hd.js)로 교체 (손잡이 원점·길이는 예전과 같음)
 Object.assign(BUILDERS, ITEM_BUILDERS);
+// 육포 공장: 육포 건조대·인간 육포·매달린 자루·고깃덩이·새장 (factory_props.js)
+Object.assign(BUILDERS, FACTORY_PROP_BUILDERS);
 
 export const WEAPON_MODEL = {
   pipe: 'w_pipe', machete: 'w_machete', block: 'w_block', golf: 'w_golf', chainsaw: 'w_chainsaw',

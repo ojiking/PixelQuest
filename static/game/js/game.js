@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, BOSS_FF } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { factoryTestLayout } from './factory.js';
 import { Debris, Stains } from './fx.js';
@@ -374,7 +374,7 @@ export class Game {
       for (const p of this.props) {
         if (p.broken || (this.bonus && a.team === 'hero')) continue;
         const dx = a.x - p.x, dz = (a.z - p.z) * 1.4, d = Math.hypot(dx, dz), min = a.radius + p.radius;
-        if (d < min && d > 0.0001 && a.y < 0.8) {
+        if (d < min && d > 0.0001 && a.y - p.y < 0.8) {
           a.x += dx / d * (min - d); a.z += dz / d * (min - d) / 1.4;
           // 정면으로 밀고 들어가면 옆으로 미끄러져 돌아감 (상자·드럼통에 꽉 막히지 않게)
           if (Math.abs(a.vx) > 0.5 && Math.sign(a.vx) === -Math.sign(dx) && Math.abs(dz) < min * 0.8) {
@@ -921,7 +921,7 @@ export class Game {
       }
       for (const p of this.props) {
         if (p.broken || f.hit.has(p)) continue;
-        if (Math.abs(p.x - a.x) > a.radius + p.radius || Math.abs(p.z - a.z) > 0.6 || a.y > 1.2) continue;
+        if (Math.abs(p.x - a.x) > a.radius + p.radius || Math.abs(p.z - a.z) > 0.6 || a.y - p.y > 1.2) continue;
         f.hit.add(p);
         p.hit(this, 20, dir);
       }
@@ -1170,7 +1170,8 @@ export class Game {
   }
 
   eatFood(p, it) {
-    const heal = Math.min(p.maxHp - p.hp, 30);
+    const heal = Math.min(p.maxHp - p.hp, it.heal ?? 30);
+    this.lastEat = { model: it.model ?? 'food', heal, t: this.time };   // 자동 테스트 확인용
     p.hp += heal;
     this.texts.add(p.x, p.y + 2.3, p.z, `+${heal}`, 'heal');
     this.debris.puff(p.x, p.y + 1, p.z, [0x7af08f, 0xc8ffd0], 10, 1.4, .1, .5, -0.6);
@@ -1447,12 +1448,18 @@ export class Game {
 
   breakProp(p, dir) {
     p.broken = true;
-    mat4.identity(M); mat4.translate(M, p.x, 0, p.z);
-    this.debris.burst(getModel(this.r, p.model).voxels, M, { frac: 0.5, size: 0.14, impulse: [dir * 2, 1, 0] });
+    mat4.identity(M); mat4.translate(M, p.x, p.y, p.z);
+    this.debris.burst(getModel(this.r, p.model).voxels, M, { frac: 0.5, size: p.kind === 'jerkyRack' ? 0.09 : 0.14, impulse: [dir * 2, 1, 0] });
+    if (p.kind === 'jerkyRack') {   // 육포 건조대: 인간 육포(회복, 닿으면 자동 섭취)만 떨어짐
+      const [a, b] = FACTORY_PROPS.jerkyDrops;
+      for (let i = 0, n = randi(a, b); i < n; i++) this.items.push(new Item('food', null, p.x + rand(-.3, .3), p.z + rand(-.2, .2), { y: p.y + .6, vy: rand(3.5, 5), vx: rand(-1.5, 1.5), model: 'jerky', heal: FACTORY_PROPS.jerkyHeal }));
+      this.sfx?.('thud');
+      return;
+    }
     const roll = Math.random();
-    if (roll < 0.5) this.items.push(new Item('weapon', rollWeapon(), p.x, p.z, { y: 0.5, vy: 4 }));
-    else if (roll < 0.75) this.items.push(new Item('food', null, p.x, p.z, { y: 0.5, vy: 4 }));
-    else for (let i = 0; i < 2; i++) this.items.push(new Item('scrap', null, p.x, p.z, { y: .5, vy: rand(4, 6), vx: rand(-2, 2) }));
+    if (roll < 0.5) this.items.push(new Item('weapon', rollWeapon(), p.x, p.z, { y: p.y + 0.5, vy: 4 }));
+    else if (roll < 0.75) this.items.push(new Item('food', null, p.x, p.z, { y: p.y + 0.5, vy: 4 }));
+    else for (let i = 0; i < 2; i++) this.items.push(new Item('scrap', null, p.x, p.z, { y: p.y + .5, vy: rand(4, 6), vx: rand(-2, 2) }));
   }
 
   collectScrap(v) {
@@ -1495,7 +1502,7 @@ export class Game {
       }
       if (!pr.dead && pr.team === 'hero') {
         for (const p of this.props) {
-          if (p.broken || Math.abs(p.x - pr.x) > 0.5 || Math.abs(p.z - pr.z) > 0.6 || pr.y > 1.2) continue;
+          if (p.broken || Math.abs(p.x - pr.x) > p.radius + 0.1 || Math.abs(p.z - pr.z) > 0.6 || pr.y - p.y > 1.2) continue;
           if (pr.kind !== 'barrel' && pr.kind !== 'moto') p.hit(this, pr.dmg, sign(pr.vx));
           this.projectileEnd(pr);
           break;
@@ -1671,6 +1678,18 @@ export class Game {
       r.drawMesh(getModel(r, s.model).mesh, M, tint, 0, 1, null, true);
     }
   }
+  // 육포 공장 소품·장식 (factory_props.js): 합친 정적 메시(화면 근처 청크만) + 레일에 매달려 흔들리는 자루·고깃덩이·새장
+  drawFactoryProps(r) {
+    const fp = this.stage.factoryProps;
+    if (!fp) return;
+    for (const c of fp.chunks) if (chunkVisible(c, this.camX)) r.drawMesh(c.mesh, IDENT, null, 0, 1, null, true);
+    for (const h of fp.swing) {
+      if (Math.abs(h.x - this.camX) > this.viewHalf + 4) continue;
+      mat4.identity(M); mat4.translate(M, h.x, h.y, h.z);
+      mat4.rotateZ(M, Math.sin(this.time * h.w + h.ph) * h.amp); mat4.rotateX(M, Math.sin(this.time * h.w * .7 + h.ph * 2) * h.amp * .4);
+      r.drawMesh(getModel(r, h.model).mesh, M, null, 0, 1, null, true);
+    }
+  }
   // 배경 한 벌 (off: 반복 구간 복사본의 x 오프셋, 보통 스테이지는 0)
   drawScenery(r, off) {
     const st = this.stage, cx = this.camX - off;
@@ -1793,6 +1812,7 @@ export class Game {
       r.drawMesh(b.mesh, M, null, 0);
     }
     if (this.stage.glow) r.drawMesh(this.stage.glow, IDENT, FACTORY.lamp.glow, 0);   // 육포 공장 작업등 전구 (빛을 받지 않고 빛남)
+    this.drawFactoryProps(r);
     this.drawBiome(r);
     if (this.stage.hazardN) r.drawInstances(this.stage.hazard, this.stage.hazardN);
     this.drawFogCards(r);
