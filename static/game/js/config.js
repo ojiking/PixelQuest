@@ -195,7 +195,8 @@ export const GORE_BONUS = {
   crushHead: { label: '머리 분쇄', v: 3 }, crush: { label: '분쇄', v: 1 },
   homerun: { label: '홈런', v: 4 }, golf: { label: '헤드샷', v: 3 }, shatter: { label: '산산조각', v: 4 }, bisect: { label: '두 동강', v: 4 },
   blast: { label: '폭사', v: 2 }, knee: { label: '내동댕이', v: 1 },
-  burn: { label: '연쇄 화형', v: 1 },   // 내가 붙인 불이 다른 적에게 옮을 때마다
+  burn: { label: '연쇄 화형', v: 1 },
+  impale: { label: '꼬치', v: 3 },   // 육포 공장: 꼬챙이 구덩이에 떨어뜨림   // 내가 붙인 불이 다른 적에게 옮을 때마다
 };
 export const ZONE_HEAL = 0;
 
@@ -207,6 +208,14 @@ export const AGGRO = {
   new: { tokens: 3, first: [.25, .7], wait: [1.7, 2.5], cool: [.55, 1.1], combo: .35, comboGap: .12 },
   old: { tokens: 2, first: [.6, 1.4], wait: [2.3, 3.4], cool: [1.0, 1.9], combo: 0, comboGap: .12 },
 };
+// ---------------- 육포 공장(챕터 3) 층 이동 기반 (factory.js, 1단계 회색 상자 시험장 = 무기방 '층 시험장') ----------------
+// floorH: 한 층 높이(m) · rampBelt: 경사 컨베이어가 위로 실어 나르는 속도(m/s, 서 있기만 해도 올라감) · floorBelt: 바닥 컨베이어가 미는 속도
+// spikeDepth: 꼬챙이 구덩이 깊이(층 바닥에서 꼬챙이 받침까지) · camFollow: 카메라가 높이를 따라가는 빠르기(클수록 빨리) · impaleGold: 적을 꼬챙이에 꽂았을 때 골드
+export const FACTORY = {
+  floorH: 3, rampBelt: 1.2, floorBelt: 1.8, spikeDepth: 2.6, camFollow: 3, impaleGold: 3,
+  color: { floor: 0x5d5550, wall: 0x3b3430, belt: 0x34302d, beltLine: 0x5a524a, rail: 0x7a5a3c, pit: 0x140f0d, spike: 0x8a8a86, spikeTip: 0xb2141c, haz: 0xd9a92a, hazDark: 0x2a2420, back: 0x2e2724 },
+};
+
 // 맨홀 방패병 (2026-12-01 사용자: '대쉬 공격 외에는 방법이 거의 없다')
 // 원인: 정면 공격을 막을 때마다 주인공이 2.5 m/s로 밀려나 콤보 마지막 킥(가드 브레이크)까지 못 감 + 막자마자 0.25초 만에 반격
 // guard: 막을 수 있는 피해 총량(넘으면 가드 브레이크, 잽 6·크로스 8 → 잽·크로스·잽·크로스 4대) · regen: 이 시간(초) 동안 안 맞으면 다시 꽉 참

@@ -1,0 +1,62 @@
+// 육포 공장 층 이동 기반(1단계 회색 상자) 확인: 무기방 F 키 = 층 시험장
+// ① 걸어서 경사 컨베이어를 올라 2층(높이 3) 도착 + 카메라 높이가 따라감(각도는 그대로) ② 경사 컨베이어에 가만히 서 있어도 위로 실려 감
+// ③ 바닥 컨베이어가 왼쪽으로 밂(주인공·움직이지 않는 적) ④ 적이 꼬챙이 구덩이에 떨어지면 꿰뚫려 걸리고 죽음 + 꼬치 골드 ⑤ F 키로 원래 무기방 복귀
+// 스크린샷 out/floors_*.png (고품질: __forceHQ)
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '../../static/game'), SP = path.join(__dirname, 'out'); fs.mkdirSync(SP, { recursive: true });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' };
+const HQ = process.argv.includes('hq');
+(async () => {
+  const browser = await chromium.launch(); const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = [], fails = [];
+  page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(rel)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
+  if (HQ) await page.addInitScript(() => { window.__forceHQ = true; });
+  await page.goto('http://game.test/index.html'); await page.waitForTimeout(1500);
+  await page.evaluate(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(1500);
+  await page.keyboard.press('KeyF'); await page.waitForTimeout(800);
+  const ev = (f, a) => page.evaluate(f, a);
+  const gwait = s => ev(async s => { const g = window.__game, t0 = g.time; while (g.time - t0 < s) await new Promise(r => setTimeout(r, 50)); }, s);
+  const st = await ev(() => { const g = window.__game; g.lab.count = 0; for (const e of g.enemies) { e.dead = true; e.remove = true; } return { factory: !!g.stage.factory, label: document.querySelector('[data-lab="floors"]')?.textContent }; });
+  console.log('층 시험장:', JSON.stringify(st));
+  if (!st.factory) fails.push('F 키로 층 시험장이 안 열림');
+  await page.screenshot({ path: `${SP}/floors_1f.png` });
+  // ① 걸어 올라가기
+  await page.keyboard.down('KeyD');
+  const walk = await ev(async () => { const g = window.__game, p = g.player, t0 = g.time; while (p.x < 34 && g.time - t0 < 20) await new Promise(r => setTimeout(r, 50)); return { x: +p.x.toFixed(1), y: +p.y.toFixed(2), t: +(g.time - t0).toFixed(1) }; });
+  await page.keyboard.up('KeyD'); await gwait(1.5);
+  const cam = await ev(() => ({ camY: +window.__game.camY.toFixed(2), gy: window.__game.player.groundY }));
+  console.log('걸어 올라감:', JSON.stringify(walk), '카메라:', JSON.stringify(cam));
+  if (!(walk.x >= 33 && Math.abs(walk.y - 3) < .05)) fails.push('경사 컨베이어로 2층(높이 3)에 못 올라감');
+  if (!(Math.abs(cam.camY - 3) < .3)) fails.push('카메라가 층 높이를 따라가지 않음');
+  await page.screenshot({ path: `${SP}/floors_2f.png` });
+  // ② 경사 컨베이어에 가만히 서 있기
+  const ride = await ev(async () => { const g = window.__game, p = g.player; g.camX = 22; p.x = 20; p.z = 0; p.y = g.floorAt(20, 0); p.vx = p.vy = 0; await new Promise(r => setTimeout(r, 50)); const x0 = p.x, t0 = g.time; while (g.time - t0 < 2) await new Promise(r => setTimeout(r, 50)); return { dx: +(p.x - x0).toFixed(2), y: +p.y.toFixed(2) }; });
+  console.log('경사 컨베이어에 서 있기 2초:', JSON.stringify(ride));
+  if (!(ride.dx > 1.5)) fails.push('경사 컨베이어가 위로 실어 나르지 않음');
+  // ③ 바닥 컨베이어 (주인공 + 움직이지 않는 적)
+  const belt = await ev(async () => { const g = window.__game, p = g.player; g.camX = 50; g.camMax = 50; p.x = 52; p.z = 0.5; p.y = g.floorAt(52, .5); const e = g.spawnEnemy('grunt', 1); e.x = 53; e.z = 1.5; e.y = g.floorAt(53, 1.5); e.cool = 99;
+    const { applyHit } = await import('./js/combat.js'); e.setState('hurt'); e.hitstun = 99;   // 쓰러진 몸처럼 움직이지 않게 (AI 정지)
+    p.x = 52; const x0 = p.x, e0 = e.x, t0 = g.time; while (g.time - t0 < 2) await new Promise(r => setTimeout(r, 50)); const out = { hero: +(p.x - x0).toFixed(2), corpse: +(e.x - e0).toFixed(2) }; e.remove = true; return out; });
+  console.log('바닥 컨베이어 2초:', JSON.stringify(belt));
+  if (!(belt.hero < -2.5)) fails.push('바닥 컨베이어가 주인공을 밀지 않음');
+  if (!(belt.corpse < -2)) fails.push('바닥 컨베이어가 움직이지 않는 적을 싣고 가지 않음');
+  // ④ 꼬챙이 구덩이
+  const pit = await ev(async () => { const g = window.__game, p = g.player; g.camX = 36; p.x = 33; p.z = 0; p.y = 3; const gold0 = g.run.scrap, k0 = g.run.kills;
+    const e = g.spawnEnemy('grunt', 1); e.x = 37.2; e.z = 0.5; e.y = 3.4; e.cool = 99; e.vy = 0; const t0 = g.time;
+    while (!e.impaled && g.time - t0 < 4) await new Promise(r => setTimeout(r, 50));
+    return { impaled: !!e.impaled, dead: e.dead, y: +e.y.toFixed(2), gold: g.run.scrap - gold0, kills: g.run.kills - k0, remove: !!e.remove }; });
+  console.log('꼬챙이 구덩이:', JSON.stringify(pit));
+  if (!pit.impaled || !pit.dead || pit.remove) fails.push('적이 꼬챙이에 꿰뚫려 걸리지 않음');
+  if (!(pit.y > 0.5 && pit.y < 2)) fails.push('꿰뚫린 높이가 꼬챙이 끝이 아님');
+  if (!(pit.gold >= 1 && pit.kills === 1)) fails.push('꼬치 골드·처치 수가 안 오름');
+  await gwait(.6);
+  await page.screenshot({ path: `${SP}/floors_pit.png` });
+  // ⑤ 원래 무기방으로
+  await page.keyboard.press('KeyF'); await page.waitForTimeout(600);
+  const back = await ev(() => ({ factory: !!window.__game.stage.factory, elev: !!window.__game.stage.elev }));
+  if (back.factory || back.elev) fails.push('F 키로 원래 무기방에 안 돌아감');
+  console.log('errors', errs.length ? errs : 'none');
+  console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok');
+  await browser.close(); process.exit(fails.length || errs.length ? 1 : 0);
+})();

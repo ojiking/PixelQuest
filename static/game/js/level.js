@@ -8,6 +8,7 @@ import { buildCityBlocks, makeSigns, buildRoadMarks, buildPoles } from './city.j
 import { buildNYCBlocks, makeFacades, makeNYCSigns, buildNYCRoad, buildNYCDecor, buildFogCards } from './nyc.js';
 import { planBiome, buildBiome } from './biomes.js';
 import { buildObstacles } from './obstacles.js';
+import { makeElev, buildFactoryMesh } from './factory.js';
 
 const AIR = 0, GRASS = 1, DIRT = 2, LANEB = 3, STONE = 4, WALL = 5, WALL2 = 6, GLASS = 7, WOOD = 8, LEAVES = 9, VOID = 10;
 const SIDE = 11, TRIM = 12, FAR = 13, RAIL = 14, GHOST = 15, BUILD0 = 20;   // GHOST: 장애물 칸 (그리지 않고 틈새 그늘만) // 도시용 블록 (BUILD0~ 건물 외벽 색)
@@ -205,6 +206,8 @@ export class Stage {
     this.zones = [];
     this.hmap = new Map();
     this.segments = [];
+    this.elev = null;   // 층 높이 함수 (육포 공장 factory.js). 없으면 바닥 = 0
+    if (opts.factory) { this.initFactory(game, opts.factory); return; }
 
     const triggers = this.lab || this.bonus ? [] : stageTriggers(index);
 
@@ -377,14 +380,39 @@ export class Stage {
     this.hazardN = out.length / 7;
   }
 
-  // 셀 높이: PIT / 0 / 1 / 2
+  // 셀 높이: PIT / 0 / 1 / 2 (+ 층 높이: 육포 공장)
   heightAt(x, z) {
     const k = Math.floor(x) + ',' + Math.floor(z);
     const v = this.hmap.get(k);
     if (v === PIT) return PIT;
     const s = this.solid.get(k);
-    return Math.max(v === undefined ? 0 : v, s === undefined ? 0 : s);
+    const h = Math.max(v === undefined ? 0 : v, s === undefined ? 0 : s);
+    return this.elev ? h + this.elev(x) : h;
   }
+  // 그 자리의 층 바닥 높이 (낭떠러지여도 층 높이를 돌려줌: 카메라·꼬챙이 높이용)
+  floorBase(x) { return this.elev ? this.elev(x) : 0; }
+
+  // 육포 공장 층 시험장 (factory.js): 회색 상자 지형 + 꼬챙이 구덩이 + 컨베이어. 무기방처럼 구역·소품 없음
+  initFactory(game, lay) {
+    this.factory = lay;
+    this.L = lay.L;
+    this.elev = makeElev(lay);
+    for (const p of lay.pits) for (let x = Math.floor(p.a); x < Math.ceil(p.b); x++) for (let z = PIT_Z0; z <= PIT_Z1; z++) this.hmap.set(x + ',' + z, PIT);
+    this.belts = lay.belts;
+    this.solid = new Map(); this.solids = [];
+    this.terrain = buildFactoryMesh(game.r, lay, this.elev);
+    this.hazardN = 0; this.puddles = null;
+    this.buildMs = { terrain: 0, obstacles: 0, env: 0 };
+  }
+  // 이 자리의 바닥 컨베이어 속도 (없으면 0). 경사 컨베이어도 위로 실어 나름
+  beltAt(x, z) {
+    const f = this.factory; if (!f) return 0;
+    for (const b of f.belts) if (x >= b.a && x < b.b && z >= b.z0 && z < b.z1 + 1) return b.v;
+    for (const rp of f.ramps) if (x >= rp.a && x < rp.b) return rp.v;
+    return 0;
+  }
+  // 꼬챙이 구덩이인가 (떨어지면 꼬챙이에 꿰뚫림)
+  spikePit(x) { return !!this.factory?.pits.some(p => x >= Math.floor(p.a) && x < Math.ceil(p.b)); }
 
   // 도시: 길가에 주차된 차, 골목 쓰레기통 (올라설 수 있는 장애물)
   placeCityProps() {
@@ -429,7 +457,8 @@ export class Stage {
           for (const sz of [z + dz, z - dz]) {
             if (sz < LANE.zMin + 0.2 || sz > LANE.zMax - 0.2) continue;
             if (this.traps.some(t => Math.abs(sx - t.x) < 1.5 && Math.abs(sz - t.z) < 1.5)) continue;   // 가시 함정 위는 피함
-            if (this.heightAt(sx, sz) === 0 && this.heightAt(sx + .4, sz) === 0 && this.heightAt(sx - .4, sz) === 0 && this.heightAt(sx, sz + .4) === 0 && this.heightAt(sx, sz - .4) === 0) return { x: sx, z: sz };
+            const b0 = this.floorBase(sx), flat = (px, pz) => this.heightAt(px, pz) === (this.elev ? this.floorBase(px) : 0) && Math.abs(this.floorBase(px) - b0) < .01;   // 층(육포 공장): 그 층 바닥과 같은 높이 + 경사로 위는 피함
+            if (flat(sx, sz) && flat(sx + .4, sz) && flat(sx - .4, sz) && flat(sx, sz + .4) && flat(sx, sz - .4)) return { x: sx, z: sz };
           }
         }
       }

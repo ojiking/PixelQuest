@@ -1,7 +1,8 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY } from './config.js';
 import { BonusRoad } from './bonus.js';
+import { factoryTestLayout } from './factory.js';
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
 import { Gibs, bleed } from './gibs.js';
@@ -112,6 +113,17 @@ export class Game {
     this.banner('무기방 — 개발자 전용', 1.6);
   }
 
+  // 무기방 '층 시험장': 육포 공장 층 이동 기반(회색 상자) ↔ 평범한 무기방 마당 전환
+  labFloors() {
+    if (!this.run?.lab) return;
+    this.lab.floors = !this.lab.floors;
+    this.loadStage(0, this.lab.floors ? { factory: factoryTestLayout() } : {});
+    Object.assign(this.bot, { hidden: true, x: -40, koT: 1e9 }); this.bot.setState('ko');
+    for (const s of this.lab.slots) s.item = null;   // 진열대 무기는 updateLab이 다시 채움
+    this.player.x = 6; this.player.z = 0.6;
+    this.banner(this.lab.floors ? '층 시험장 — 경사 컨베이어로 2층, 꼬챙이 구덩이, 바닥 컨베이어' : '무기방 — 개발자 전용', 2);
+  }
+
   updateLab(dt) {
     const L = this.lab, p = this.player;
     p.hp = p.maxHp;                                            // 실험 중엔 죽지 않음
@@ -186,20 +198,21 @@ export class Game {
     return { types: { ...s.types }, severs: r.severs - s.severs0, scrap: Math.max(0, Math.floor(r.scrap - s.scrap0)), time: r.time - s.time0, combo: s.combo, stage: r.stage, chapter: r.chapter || 1 };
   }
 
-  loadStage(i) {
+  loadStage(i, opts = {}) {
     if (this.stage) this.stage.dispose(this.r);
     this.bonus = null;
     this.hooks.onStageStart?.(i);   // 스테이지 음악 (main.js)
     for (const h of [this.player, this.bot]) if (h) { h.seated = null; h.lean = 0; h.spin = 0; }   // 보너스 스테이지(캐딜락) 좌석 자세 풀기 — 안 풀면 다음 판에서도 앉은 자세로 굳음
     this.resetStageStat();
     this.run.stage = i;
-    this.stage = new Stage(this, i, this.run.biomes[i]);
+    this.stage = new Stage(this, i, this.run.biomes[i], opts);
+    this.camY = undefined;
     this.stains.init(this.stage.L);   // 스테이지 크기에 맞는 새 핏자국 맵
     this.props = this.stage.props; this.traps = this.stage.traps; this.items = this.stage.items;
     this.projectiles = []; this.enemies = []; this.tokens.clear();
     this.debris.clear(); this.gibs.clear(); this.texts.clear();
     for (const h of [this.player, this.bot]) {
-      h.vx = h.vy = h.vz = 0; h.y = 0; h.grounded = true; h.fellOut = false; h.hidden = false; h.facing = 1; h.attack = null; h.weapon = h === this.player ? h.weapon : null;
+      h.vx = h.vy = h.vz = 0; h.y = 0; h.groundY = 0; h.impaled = false; h.grounded = true; h.fellOut = false; h.hidden = false; h.facing = 1; h.attack = null; h.weapon = h === this.player ? h.weapon : null;
       if (h.state !== 'ko') h.setState('idle');
     }
     this.player.x = 3; this.player.z = 0;
@@ -389,6 +402,10 @@ export class Game {
     target = clamp(target, this.viewHalf - 1.5, this.stage.L - this.viewHalf + 1);
     if (this.camX === 0) this.camX = target;
     this.camX += (target - this.camX) * Math.min(1, dt * (this.bonus ? 8 : 4));
+    // 층(육포 공장): 카메라는 각도 그대로 높이만 주인공이 딛은 층을 따라감 + 핏자국 맵도 그 층으로 옮김
+    const fy = this.stage.elev ? (this.player?.groundY ?? 0) : 0;
+    this.camY = (this.camY ?? fy) + (fy - (this.camY ?? fy)) * Math.min(1, dt * FACTORY.camFollow);
+    this.stains.setFloor?.(Math.round(fy * 2) / 2);
     if (this.bonus) this.stains.follow(this.camX);
   }
 
@@ -931,6 +948,19 @@ export class Game {
   wallAt(x, z, y) { const h = this.stage.heightAt(x, z); return h !== PIT && h > y + 0.4; }
 
   // 낭떠러지로 떨어짐: 적은 즉사, 플레이어도 사망(구조 프로토콜이 있으면 마지막 안전 지점에서 부활 대기)
+  // 꼬챙이 구덩이(육포 공장): 꼬챙이 끝에 꿰뚫려 걸림. 적 = 그 자리에서 죽어 꽂힌 채 남음(+골드), 주인공·펄리수 = 추락과 같음
+  impale(a) {
+    const st = this.stage, tip = st.floorBase(a.x) - FACTORY.spikeDepth + 1.0;
+    if (a.team !== 'enemy') { a.y = Math.min(a.y, tip); if (!a.fellOut) { a.fellOut = true; this.fallOut(a); } return; }
+    a.impaled = true; a.y = tip; a.vx = a.vy = a.vz = 0;
+    this.bleed(a.x, tip + .9, a.z, a.facing, 18);
+    if (Math.abs(a.x - this.camX) < this.viewHalf + 2) { this.sfx?.('hitBlade'); this.scream?.('death', a); }
+    if (!a.dead) {
+      a.hp = 0; a.dead = true; a.state = 'dying'; this.releaseToken(a);
+      this.run.kills++; this.stageKill(a);
+      this.goreBonus(a, 'impale');
+    }
+  }
   fallOut(a) {
     a.vx = a.vz = 0;
     if (Math.abs(a.x - this.camX) < this.viewHalf + 2) this.sfx?.('fall');
@@ -1742,12 +1772,13 @@ export class Game {
     const sx = (Math.random() - .5) * this.shakeMag + this.camK[0], sy = (Math.random() - .5) * this.shakeMag + this.camK[1];   // 무작위 흔들림 + 방향 있는 밀림(새 방식)
     this.flushHitSnap();
     const Z = CAMERA.zoom, ly = CAMERA.look[0], lz = CAMERA.look[1];   // 바라보는 점에서 카메라까지의 거리를 zoom만큼 줄임
-    const eye = [this.camX + sx, ly + (CAMERA.eye[0] - ly) / Z + sy, lz + (CAMERA.eye[1] - lz) / Z];
+    const cy = this.stage.elev ? (this.camY ?? 0) : 0;   // 층 높이 (각도는 그대로, 위아래로만 평행 이동)
+    const eye = [this.camX + sx, cy + ly + (CAMERA.eye[0] - ly) / Z + sy, lz + (CAMERA.eye[1] - lz) / Z];
     mat4.perspective(this.proj, CAMERA.fov * Math.PI / 180, this.aspect, 0.3, 140);
-    mat4.lookAt(this.view, eye, [this.camX + sx * .5, ly, lz], [0, 1, 0]);
+    mat4.lookAt(this.view, eye, [this.camX + sx * .5, cy + ly, lz], [0, 1, 0]);
     mat4.multiply(this.vp, this.proj, this.view);
     const b = this.stage.biome;
-    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: b.fogNear ?? 34, fogFar: b.fogFar ?? 80, hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, 0, -1.5], blood: b.blood, vigCenter: this.heroScreenUV() });
+    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: b.fogNear ?? 34, fogFar: b.fogFar ?? 80, hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV() });
     this.stains.flush();
     for (const off of this.periodOffsets()) r.drawMesh(this.stage.terrain, off ? this.offM(off) : IDENT, null, 8, 1, null, true);
     this.drawBiome(r);

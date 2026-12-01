@@ -1,7 +1,8 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY } from './config.js';
+const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { tryHits } from './combat.js';
@@ -281,6 +282,10 @@ export class Actor {
     if (this.flash > 0) this.flash -= dt;
     if (this.invuln > 0) this.invuln -= dt;
     const g = this.game;
+    if (this.impaled) { this.vx = this.vy = this.vz = 0; return; }   // 꼬챙이에 꿰뚫려 걸려 있음 (육포 공장)
+    // 컨베이어(육포 공장): 바닥에 붙어 있는 모두를 밂 — 시체도 실려 감
+    const belt = this.grounded ? (g.stage.beltAt?.(this.x, this.z) ?? 0) : 0;
+    if (belt && !g.wallAt(this.x + belt * dt, this.z, this.y)) this.x += belt * dt;
     // 좌우 이동 (벽에 막힘. 날아가던 몸은 벽에 튕김)
     const nx = this.x + this.vx * dt;
     if (g.wallAt(nx, this.z, this.y)) {
@@ -294,6 +299,8 @@ export class Actor {
     // 바닥 (낭떠러지면 끝없이 떨어짐)
     const fl = g.floorAt(this.x, this.z);
     this.floor = fl;
+    // 내리막(경사 컨베이어)을 걸을 때는 바닥에 붙여 줌 (안 그러면 매 걸음 살짝 떠서 점프 자세가 됨)
+    if (this.grounded && this.vy <= 0 && fl > -50 && this.y > fl && this.y - fl < 0.3) this.y = fl;
     if (this.y > fl + 0.001 || this.vy > 0) {
       this.vy -= GRAVITY * dt;
       this.y += this.vy * dt;
@@ -304,8 +311,12 @@ export class Actor {
         this.onLand(impact);
       }
     } else { this.y = fl; this.grounded = true; }
-    if (this.y < -.8 && !this.fallScream && this.team === 'enemy' && !this.dead) { this.fallScream = true; g.scream?.('fall', this); }   // 비명 장치: 낭떠러지로 떨어짐 → 멀어지는 비명
-    if (this.y < -3.5 && !this.fellOut) { this.fellOut = true; g.fallOut(this); }
+    if (this.grounded && fl > -50) this.groundY = fl;   // 마지막으로 딛은 바닥 높이 (층이 있어도 '떨어짐'을 그 높이 기준으로 셈)
+    const gy = this.groundY ?? 0;
+    // 꼬챙이 구덩이(육포 공장): 꼬챙이 끝에 닿으면 꿰뚫려 걸림
+    if (fl === PIT_H && g.stage.spikePit?.(this.x) && this.y < g.stage.floorBase(this.x) - FACTORY.spikeDepth + 1.0) { g.impale(this); return; }
+    if (this.y < gy - .8 && !this.fallScream && this.team === 'enemy' && !this.dead) { this.fallScream = true; g.scream?.('fall', this); }   // 비명 장치: 낭떠러지로 떨어짐 → 멀어지는 비명
+    if (this.y < gy - 3.5 && !this.fellOut) { this.fellOut = true; g.fallOut(this); }
     const sliding = this.state === 'hurt' || ((this.state === 'down' || this.state === 'dying' || this.state === 'ko') && this.grounded);
     if (sliding) { const f = Math.pow(0.004, dt); this.vx *= f; this.vz *= f; }
     this.lowered = this.fall < 0.2 ? this.model.legLen - Math.max(this.sideLegLen('F'), this.sideLegLen('B')) : 0;

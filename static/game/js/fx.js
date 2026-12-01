@@ -160,6 +160,7 @@ export class Stains {
     this.res = 10;
     this.win = win;
     this.o = [-1, -0.5, -6];                       // 월드 원점
+    this.floorY = undefined;
     this.W = Math.ceil((win || L + 2) * this.res); this.H = Math.ceil(3.5 * this.res); this.D = Math.ceil(14 * this.res);
     this.data = new Uint8Array(this.W * this.H * this.D);
     this.dirty = null; this.n = 0;
@@ -179,6 +180,13 @@ export class Stains {
     this.o[0] += m;
     this.r.setStainOrigin(this.o);
     this.dirty = [0, W - 1, 0, this.H - 1, 0, this.D - 1];
+  }
+  // 층이 바뀌면(육포 공장) 핏자국 맵 높이 범위를 그 층으로 옮김 (예전 층 핏자국은 지움 — 화면 밖)
+  setFloor(y) {
+    if (!this.data || this.floorY === y) return;
+    const first = this.floorY === undefined; this.floorY = y;
+    if (first && y === 0) return;
+    this.o[1] = y - 0.5; this.r.setStainOrigin(this.o); this.clear();
   }
   clear() { if (this.data) { this.data.fill(0); this.dirty = [0, this.W - 1, 0, this.H - 1, 0, this.D - 1]; } this.n = 0; }
   cell(x, y, z) { return [Math.floor((x - this.o[0]) * this.res), Math.floor((y - this.o[1]) * this.res), Math.floor((z - this.o[2]) * this.res)]; }
