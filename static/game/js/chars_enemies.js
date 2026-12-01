@@ -4,6 +4,7 @@
 //  큰 체형: 다리 21 · 몸통 12 · 팔 20칸, 어깨·팔이 훨씬 굵음 (config 배율 1.3~1.7과 곱해 약 1.4배 이상)
 //  꼬마: 다리 13 · 몸통 7 · 팔 12칸, 머리가 큼
 import { VoxGrid, hash3 } from './voxel.js';
+import { HUMANPIG_BUILDERS } from './chars_humanpig.js';
 import { H, desat, shade, pick, tone, grime, mul, recolor, Sub, ell, rbox, spike, line, stamp, faceBase, torsoShape, armShape, legShape, assemble } from './chars_hd.js';
 import { CANNIBAL_BUILDERS } from './chars_cannibals.js';   // 육포 공장 식인종 셋
 
@@ -725,4 +726,5 @@ export const CHAR_BUILDERS = {
   grunt, charger, thrower, shielder, biker, ninja, bomber, brute, boss, cyborg,
   bot: r => robot(r, 'bot'), bot_tank: r => robot(r, 'tank'), bot_atk: r => robot(r, 'atk'),
   ...CANNIBAL_BUILDERS,
+  ...HUMANPIG_BUILDERS,   // 인간돼지 (네 발 뼈대, chars_humanpig.js)
 };

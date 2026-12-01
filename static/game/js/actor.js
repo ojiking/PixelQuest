@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL } from './config.js';
 const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -33,7 +33,7 @@ export class Actor {
     this.scale = o.scale ?? 1;
     this.team = o.team;
     this.maxHp = this.hp = o.hp;
-    this.radius = 0.32 * this.scale;
+    this.radius = (this.model.crawl ? CRAWL.radius : 0.32) * this.scale;   // 네 발 몸(인간돼지)은 몸이 길어서 판정 반경을 키움
     this.state = 'idle'; this.st = 0;
     this.walkPhase = 0; this.flash = 0; this.invuln = 0; this.hitstun = 0; this.downT = 0;
     this.fall = 0; this.spin = 0; this.lowered = 0; this.hopLift = 0; this.lean = 0; this.twist = 0; this.grip = -0.6;
@@ -400,7 +400,9 @@ export class Actor {
     const P = this.parts, t = this.game.time;
     const T = { legF: 0, shinF: 0, legB: 0, shinB: 0, armF: .12, handF: .3, armB: .12, handB: .3, torso: 0, head: 0, grip: -0.6, twist: 0 };
     let fallT = 0, rate = 18, lift = 0, spread = 0;
-    switch (this.state) {
+    // 네 발 뼈대(인간돼지 — model.crawl): 사람 자세 대신 전용 자세. 다른 캐릭터는 아래 switch 그대로
+    if (this.model.crawl) ({ fallT, rate, lift } = this.crawlPose(T, t));
+    else switch (this.state) {
       case 'idle':
         if (this.team === 'hero' && this.modelKey.startsWith('player') && !this.weapon && !this.carry) {
           // 맨손: 주먹을 턱 앞에 든 파이팅 자세 (살짝 들썩)
@@ -507,6 +509,70 @@ export class Actor {
     this.lean += (leanT - this.lean) * Math.min(1, dt * 10);
     this.fall += (fallT - this.fall) * Math.min(1, dt * 12);
     if (this.weapon && FLEX[this.weapon.type] && this.parts.handF.alive) this.simRope(dt); else this.rope = null;
+  }
+
+  // 네 발로 기는 몸(인간돼지) 자세: 모델의 기본 뼈대가 이미 네 발 모양(chars_humanpig.js — 머리·앞다리는 몸통의 자식 부위).
+  // 몸통 rz = 앞쪽을 드는 기울기(pitch), 팔·고개 각은 '세계 기준'으로 정한 뒤 몸통 기울기를 빼서 넣음 (몸통이 기울어도 앞발은 땅을 짚게)
+  // 수치 config.js CRAWL. 돌려주는 값: { fallT(쓰러짐 — rootMatrix에서 옆으로 눕힘), rate(따라가는 빠르기), lift(몸 들썩임 m) }
+  crawlPose(T, t) {
+    const C = CRAWL, cm = this.model.crawl, st = this.state, o = this.x * 1.7;   // o: 개체마다 박자를 어긋나게
+    let pitch = cm.pitch, aF = C.arm, aB = C.arm, head = C.head, fallT = 0, rate = 18, lift = 0;
+    T.legF = T.legB = C.thigh; T.shinF = T.shinB = C.knee; T.handF = T.handB = C.elbow;
+    const run = (ph, k = 1) => {   // 질주: 앞다리 둘과 뒷다리 둘이 번갈아 뻗고 모임 (몸통이 앞뒤로 흔들리며 들썩임)
+      const s = Math.sin(ph), s2 = Math.sin(ph - .6), c = Math.cos(ph), c2 = Math.cos(ph - .6);
+      aF = C.arm + s * C.swingA * k; aB = C.arm + s2 * C.swingA * k;
+      T.handF = C.elbow + Math.max(0, c) * .8 * k; T.handB = C.elbow + Math.max(0, c2) * .8 * k;    // 앞으로 내딛는 동안 팔꿈치를 접음
+      T.legF = C.thigh - s * C.swingL * k; T.legB = C.thigh - s2 * C.swingL * k;
+      T.shinF = C.knee - Math.max(0, -c) * .55 * k; T.shinB = C.knee - Math.max(0, -c2) * .55 * k;  // 뒷다리를 당길 때 무릎을 더 접음
+      pitch += s * C.rock * k; head -= s * C.rock * .7 * k; lift = Math.abs(Math.sin(ph)) * C.bob * k;
+    };
+    switch (st) {
+      case 'idle': {   // 헐떡이며 노려봄: 몸이 들썩이고 고개를 까딱, 앞발 하나로 땅을 긁음
+        const b = Math.sin(t * 8 + o);
+        pitch += b * .02; lift = b * .006; head += Math.sin(t * 3.1 + o) * .07;
+        aF = C.arm + Math.max(0, Math.sin(t * 1.6 + o)) * .35; T.handF = C.elbow + Math.max(0, Math.sin(t * 1.6 + o)) * .6;
+        break;
+      }
+      case 'walk': run(this.walkPhase * C.gallop); rate = 24; break;
+      case 'panic': run(this.walkPhase * C.gallop * 1.2); head += Math.sin(t * 21) * .35; rate = 28; break;   // 불붙음: 고개를 마구 흔들며 질주
+      case 'headless': run(this.walkPhase * C.gallop * .8, .7); pitch -= .22 + Math.sin(t * 5.3) * .1; rate = 12; break;   // 머리 없는 몸: 앞으로 고꾸라질 듯 비틀비틀
+      case 'jump': aF = aB = 1.05; T.handF = T.handB = .1; T.legF = T.legB = .15; T.shinF = T.shinB = -.35; pitch += .12; head += .1; break;   // 공중: 앞발을 뻗고 뒷다리는 뒤로 쭉
+      case 'attack': {   // 덮쳐 물기 (eBite, anim 'pounce'): 웅크림 → 앞발을 내뻗으며 도약 → 목덜미를 문 채 고개를 마구 흔듦
+        const a = this.attack; if (!a) break;
+        const d = a.def, ph = this.attackPhase(), P = C.pounce;
+        if (ph === 'startup') {
+          T.legF = T.legB = C.thigh + .35; T.shinF = T.shinB = C.knee - .5; aF = aB = C.arm - .2; T.handF = T.handB = .7;
+          pitch -= .14; head += .25; lift = P.crouch; rate = 20;
+        } else if (ph === 'active') {
+          const u = Math.min(1, (a.t - d.startup) / d.active);
+          aF = P.reach; aB = P.reach - .2; T.handF = T.handB = .15; T.legF = T.legB = -.05; T.shinF = T.shinB = -.35;
+          pitch -= .08; head += .2; lift = Math.sin(u * Math.PI) * P.leap; rate = 34;   // 몸은 수평으로 쭉 펴서 날아듦
+        } else {
+          aF = .55; aB = .35; T.handF = T.handB = .5; head = C.head - .25 + Math.sin(t * 30) * .3; pitch -= .06; rate = 26;
+        }
+        break;
+      }
+      case 'hurt': {   // 맞음: 앞발이 들리며 몸을 젖히고 고개가 뒤로 꺾임 (세기 hurtK)
+        const hk = this.hurtK ?? 1;
+        pitch += .32 * hk; head += .35 * hk; aF = C.arm + .6 * hk; aB = C.arm + .4 * hk; T.handF = T.handB = .5;
+        T.legF = T.legB = C.thigh + .15; T.shinF = T.shinB = C.knee - .2; rate = 30; break;
+      }
+      case 'taunt': {   // 도발: 앞발을 들고 고개를 젖혀 울부짖음
+        const k = Math.sin(this.st * 22) * .5 + .5;
+        pitch += .4; head += .5 + k * .15; aF = 1.0 + k * .3; aB = .8 - k * .2; T.handF = T.handB = .9; rate = 22; break;
+      }
+      case 'down': case 'dying': case 'ko': {   // 옆으로 픽 쓰러져 팔다리를 웅크림 (죽어 가면 팔다리를 버둥)
+        fallT = Math.PI / 2;
+        const tw = st === 'dying' ? Math.sin(t * 26 + o) * .3 * Math.max(0, 1 - this.st * 1.5) : 0;
+        aF = .9 + tw; aB = .7 - tw; T.handF = T.handB = 1.0; T.legF = 1.2 - tw; T.legB = 1.0 + tw; T.shinF = T.shinB = -1.6; head = -.25; pitch = 0;
+        break;
+      }
+      case 'getup': fallT = Math.PI / 2 * (1 - Math.min(1, this.st / .35)); break;
+    }
+    // 앞다리(팔)를 둘 다 잃으면 가슴·얼굴을 바닥에 끌며 뒷다리로 밀고 감
+    if (!fallT && !this.armOK('F') && !this.armOK('B')) { pitch -= .7; head += .5; }
+    T.torso = pitch; T.armF = aF - pitch; T.armB = aB - pitch; T.head = head - pitch;
+    return { fallT, rate, lift };
   }
 
   // 채찍·체인: 손잡이 끝에 매달린 마디들을 간단한 물리(Verlet)로 움직임
@@ -737,6 +803,7 @@ export class Actor {
         T.armF = 2.4; T.armB = 2.2; T.torso = .15; break;
       case 'throw':
         T.armF = S ? 2.9 : 1.2; T.handF = S ? .8 : 0; T.torso = S ? .25 : -.2; T.armB = .4; break;
+      case 'pounce':   // 덮쳐 물기 — 네 발 몸(인간돼지)은 crawlPose가 처리, 사람 몸이 쓰면 돌진 자세
       case 'charge':
         if (S) { T.torso = -.5; T.armF = T.armB = -.9; T.legF = .5; T.shinF = -.6; T.legB = -.5; T.shinB = -.4; }
         else if (A) { const w = Math.sin(t * 28); T.legF = w * .9; T.legB = -w * .9; T.shinF = -Math.max(0, -w) * 1.1; T.shinB = -Math.max(0, w) * 1.1; T.torso = -.6; T.armF = T.armB = -1.1; }
@@ -772,8 +839,15 @@ export class Actor {
     if (this.twist) mat4.rotateY(m, this.twist);
     if (this.flip) { const h = 0.9 * this.scale; mat4.translate(m, 0, h, 0); mat4.rotateZ(m, this.flip); mat4.translate(m, 0, -h, 0); }
     const ff = this.fall / (Math.PI / 2);
-    mat4.translate(m, 0, 0.22 * this.scale * ff - this.lowered * this.scale, 0);
-    mat4.rotateZ(m, this.fall);
+    if (this.model.crawl) {   // 네 발 몸: 앞뒤로 넘기면 엉덩이로 서 버리므로 몸 가운데 높이(c)를 축으로 옆으로 눕힘 (배·웅크린 팔다리가 카메라 쪽)
+      const c = this.model.crawl.c, sd = this.model.crawl.side;
+      mat4.translate(m, 0, (c + (sd - c) * ff - this.lowered) * this.scale, 0);
+      mat4.rotateX(m, -this.fall);
+      mat4.translate(m, 0, -c * this.scale, 0);
+    } else {
+      mat4.translate(m, 0, 0.22 * this.scale * ff - this.lowered * this.scale, 0);
+      mat4.rotateZ(m, this.fall);
+    }
     mat4.scale(m, this.scale, this.scale, this.scale);
     return m;
   }

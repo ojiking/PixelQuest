@@ -111,7 +111,7 @@ export const ATTACKS = {
   botSpin: { startup: .15, active: .30, recovery: .35, range: [0, 1.8],  depth: .9,  dmg: 11, knock: 6,   zone: 'mid',  hitstop: .08, anim: 'spin', knockdown: true, aoe: true },
   // 적
   // 인간돼지 물기: 짧게 몸을 던져 덮침 (예고 없음, 약함)
-  eBite:   { startup: .22, active: .28, recovery: .55, range: [-.1, .95], depth: .5, dmg: 6, knock: 2, zone: 'mid', hitstop: .05, anim: 'charge', dash: 6.5, needLegs: true },
+  eBite:   { startup: .22, active: .28, recovery: .55, range: [-.1, .95], depth: .5, dmg: 6, knock: 2, zone: 'mid', hitstop: .05, anim: 'pounce', dash: 6.5, needLegs: true },
   ePunch:  { startup: .38, active: .10, recovery: .45, range: [.1, 1.15], depth: .45, dmg: 7,  knock: 1.6, zone: 'high', hitstop: .06, anim: 'punchF', needArms: true },
   eKick:   { startup: .45, active: .10, recovery: .50, range: [.1, 1.3],  depth: .45, dmg: 8,  knock: 3,   zone: 'mid',  hitstop: .06, anim: 'kick' },
   eSlam:   { startup: .65, active: .12, recovery: .75, range: [-.2, 1.7], depth: .8,  dmg: 18, knock: 6,   zone: 'high', hitstop: .12, anim: 'slam', knockdown: true, telegraph: true, shake: .25, needArms: true },
@@ -134,7 +134,7 @@ export const ENEMIES = {
   ninja:   { name: '그림자 닌자',  model: 'ninja',    hp: 26,  speed: 3.6,  scale: .95,  ai: 'ninja',   attacks: ['eSlash', 'eShuriken'],      scrap: [2, 3], katana: true },
   biker:   { name: '폭주족',       model: 'biker',    hp: 55,  speed: 2.4,  scale: 1,    ai: 'biker',   attacks: ['ePunch'],                    scrap: [2, 4], pickup: true, bike: true },
   // 인간돼지(육포 공장, 1단계 임시 모델 = 깡패 축소): 이성이 없어 주인공을 보면 무작정 돌진 — 구덩이도 피하지 않음(reckless). sight: 알아채는 거리(m)
-  humanpig: { name: '인간돼지', model: 'grunt', hp: 22, speed: 3.4, scale: .82, ai: 'humanpig', attacks: ['eBite'], scrap: [1, 2], reckless: true, sight: 12 },
+  humanpig: { name: '인간돼지', model: 'humanpig', hp: 22, speed: 3.4, scale: 1.0, ai: 'humanpig', attacks: ['eBite'], scrap: [1, 2], reckless: true, sight: 12 },
   // 육포 공장 식인종 셋 (모델: chars_cannibals.js). 아직 출현 곡선(ENEMY_CURVE)에는 넣지 않음 — 챕터 3 연결은 나중에
   //  도살꾼: 깡패와 같은 싸움꾼이지만 늘 마체테를 듦 / 해체꾼: 고기칼 대신 마체테(식칼 무기 없음) / 조련사: 큰 체형, 체인(해금 전이면 맨손)
   cannibal: { name: '도살꾼', model: 'cannibal', hp: 44,  speed: 2.1,  scale: 1,    ai: 'brawler', attacks: ['ePunch'],          scrap: [2, 3], pickup: true, armed: { chance: 1, types: ['machete'] } },
@@ -423,6 +423,20 @@ export const HEADLESS = {
   time: [1.3, 2.3],   // 비틀거리는 시간(초) 범위
   speed: .9,          // 비틀대며 걷는 속도(m/s)
   spurt: 2.4,         // 목에서 피가 뿜어지는 시간(초)
+};
+
+// 네 발로 기는 적(인간돼지) 자세 — 모델 chars_humanpig.js(기본 자세 계산)와 actor.js crawlPose가 함께 씀. 각도 단위 rad
+// 부위 각: + = 앞쪽으로 듦(팔·허벅지), 정강이 - = 무릎을 굽혀 발이 뒤로. 팔 각은 '세계 기준'(몸통 기울기를 빼서 적용)
+export const CRAWL = {
+  thigh: .95, knee: -1.55,      // 뒷다리 기본: 허벅지를 앞으로 접고 무릎을 깊게 굽힘 (사냥개처럼 웅크림)
+  arm: .1, elbow: .12,          // 앞다리(팔) 기본: 거의 곧게 땅을 짚음
+  head: .2,                     // 고개를 들어 앞을 노려봄 (+ = 위로)
+  hipBack: .5,                  // 엉덩이 관절이 원점보다 뒤로 물러난 거리(m) → 꼬리~코끝의 가운데가 원점 근처 (맞기·물기 거리가 보이는 몸과 맞게)
+  radius: .45,                  // 판정·밀어내기 반경(m, 배율 곱함) — 사람(.32)보다 긴 몸
+  gallop: 1.45,                 // 걸음 위상(walkPhase) → 질주 위상 배율 (클수록 다리를 빨리 놀림)
+  swingA: .62, swingL: .5,      // 질주 때 앞다리·뒷다리 흔들림 폭
+  rock: .09, bob: .05,          // 질주 때 몸통이 앞뒤로 흔들리는 각 / 들썩이는 높이(m)
+  pounce: { crouch: -.07, leap: .26, reach: 1.35 },   // 물기(eBite '덮치기'): 웅크림 높이(m) / 도약 높이(m) / 앞다리를 내뻗는 각
 };
 
 // 머리 즉사: 체력이 이 비율 이하일 때만 머리가 날아가거나 짓이겨져 죽음 (그 전엔 머리 피해가 쌓여도 버팀)
