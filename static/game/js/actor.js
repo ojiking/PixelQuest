@@ -80,7 +80,8 @@ export class Actor {
     if (this.legCount() === 1) sp *= 0.15 + 1.25 * this.hopPulse();
     let vx = dx / d * sp, vz = dz / d * sp * 0.8;
     const g = this.game, look = 0.5;
-    const ok = (x, z) => { const h = g.floorAt(x, z); return h > -50 && h <= this.y + 0.4; };
+    const reckless = !!this.def?.reckless;   // 인간돼지: 구덩이를 피하지 않고 그대로 달려듦 (벽만 막힘)
+    const ok = (x, z) => { const h = g.floorAt(x, z); return h > -50 ? h <= this.y + 0.4 : reckless; };
     const ux = Math.abs(dx) > 0.05 ? Math.sign(dx) : 0, uz = Math.abs(dz) > 0.05 ? Math.sign(dz) : 0;
     if (!ok(this.x + ux * look, this.z + uz * look * 0.8)) {
       // 앞이 틈/벽: 건너편에 설 곳이 있으면 점프

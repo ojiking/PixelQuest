@@ -142,7 +142,7 @@ export class Game {
     const alive = this.enemies.filter(e => !e.dead && !e.remove);
     if (alive.length < L.count) {
       L.spawnT -= dt;
-      if (L.spawnT <= 0) { L.spawnT = 1.0; const e = this.spawnEnemy('grunt', Math.random() < .5 ? -1 : 1); e.weapon = null; }
+      if (L.spawnT <= 0) { L.spawnT = 1.0; const e = this.spawnEnemy(L.floors ? 'humanpig' : 'grunt', Math.random() < .5 ? -1 : 1); e.weapon = null; }
     }
     if (!L.attack) for (const e of alive) { e.cool = Math.max(e.cool, 1); if (e.state === 'attack' && e.attackPhase?.() === 'startup') { e.interrupt(); e.setState('idle'); } }
   }

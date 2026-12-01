@@ -63,6 +63,17 @@ const HQ = process.argv.includes('hq');
   if (!(pit.gold >= 1 && pit.kills === 1)) fails.push('꼬치 골드·처치 수가 안 오름');
   await gwait(.6);
   await page.screenshot({ path: `${SP}/floors_pit.png` });
+  // ⑥ 인간돼지: 구덩이 건너편 주인공을 보고 무작정 돌진 → 꼬챙이에 꽂힘 / 깡패는 구덩이 앞에서 멈춤(비교)
+  const pig = await ev(async () => { const g = window.__game, p = g.player; g.lab.count = 0;
+    for (const e of g.enemies) { e.dead = true; e.remove = true; }
+    const run = async type => { g.camX = 38; g.camMax = 38; p.x = 33; p.z = -2.5; p.y = 3; p.vx = 0;
+      const e = g.spawnEnemy(type, 1); e.x = 43; e.z = -2.5; e.y = g.floorAt(43, -2.5); e.weapon = null; const t0 = g.time;
+      while (!e.impaled && !e.remove && g.time - t0 < 6) { p.x = 33; await new Promise(r => setTimeout(r, 50)); }
+      const out = { impaled: !!e.impaled, x: +e.x.toFixed(1), t: +(g.time - t0).toFixed(1) }; e.dead = true; e.remove = true; return out; };
+    return { pig: await run('humanpig'), grunt: await run('grunt') }; });
+  console.log('구덩이 건너편 주인공에게:', JSON.stringify(pig));
+  if (!pig.pig.impaled) fails.push('인간돼지가 구덩이로 돌진해 빠지지 않음');
+  if (pig.grunt.impaled) fails.push('깡패까지 구덩이에 빠짐 (인간돼지만 무모해야 함)');
   // ⑤ 원래 무기방으로
   await page.keyboard.press('KeyF'); await page.waitForTimeout(600);
   const back = await ev(() => ({ factory: !!window.__game.stage.factory, elev: !!window.__game.stage.elev }));

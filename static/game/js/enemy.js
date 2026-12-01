@@ -376,6 +376,16 @@ export class Enemy extends Actor {
     g.spawnEnemy('biker', 1); g.spawnEnemy('biker', -1);
   }
 
+  // 인간돼지: 주인공을 알아채면 앞뒤 안 가리고 일직선으로 돌진 → 가까우면 덮쳐 물기. 구덩이도 안 피함 (actor.moveToward reckless)
+  humanpig(dt, t) {
+    const dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
+    this.face(t);
+    if (!this.mad && Math.hypot(dx, dz) > (this.def.sight ?? 12)) { this.vx *= .8; this.vz *= .8; return; }   // 아직 못 봄: 어슬렁
+    this.mad = true;
+    if (dx < 1.5 && dz < 0.45 && this.cool <= 0) { this.doAttack('eBite'); this.cool = rand(.7, 1.1); return; }
+    this.moveToward(t.x, t.z, this.def.speed);
+  }
+
   rusher(dt, t) {
     const dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
     this.moveToward(t.x, t.z, this.def.speed);
