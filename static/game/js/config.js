@@ -135,7 +135,12 @@ export const ENEMIES = {
   biker:   { name: '폭주족',       model: 'biker',    hp: 55,  speed: 2.4,  scale: 1,    ai: 'biker',   attacks: ['ePunch'],                    scrap: [2, 4], pickup: true, bike: true },
   // 인간돼지(육포 공장, 1단계 임시 모델 = 깡패 축소): 이성이 없어 주인공을 보면 무작정 돌진 — 구덩이도 피하지 않음(reckless). sight: 알아채는 거리(m)
   humanpig: { name: '인간돼지', model: 'grunt', hp: 22, speed: 3.4, scale: .82, ai: 'humanpig', attacks: ['eBite'], scrap: [1, 2], reckless: true, sight: 12 },
-  bomber:  { name: '폭죽 꼬마',    model: 'bomber',  hp: 14,  speed: 3.7,  scale: .72,  ai: 'rusher',  attacks: ['eFuse'],                     scrap: [1, 1] },
+  // 육포 공장 식인종 셋 (모델: chars_cannibals.js). 아직 출현 곡선(ENEMY_CURVE)에는 넣지 않음 — 챕터 3 연결은 나중에
+  //  도살꾼: 깡패와 같은 싸움꾼이지만 늘 마체테를 듦 / 해체꾼: 고기칼 대신 마체테(식칼 무기 없음) / 조련사: 큰 체형, 체인(해금 전이면 맨손)
+  cannibal: { name: '도살꾼', model: 'cannibal', hp: 44,  speed: 2.1,  scale: 1,    ai: 'brawler', attacks: ['ePunch'],          scrap: [2, 3], pickup: true, armed: { chance: 1, types: ['machete'] } },
+  skinner:  { name: '해체꾼', model: 'skinner',  hp: 40,  speed: 2.4,  scale: 1.05,  ai: 'brawler', attacks: ['ePunch'],          scrap: [2, 3], pickup: true, armed: { chance: 1, types: ['machete'] } },
+  handler:  { name: '조련사', model: 'handler',  hp: 110, speed: 1.4,  scale: 1.2,  ai: 'brawler', attacks: ['eSlam', 'ePunch'], scrap: [3, 5], poise: 10, pickup: true, armed: { chance: 1, types: ['chain'] } },
+  bomber:  { name: '폭죽 꼬마',   model: 'bomber',  hp: 14,  speed: 3.7,  scale: .72,  ai: 'rusher',  attacks: ['eFuse'],                     scrap: [1, 1] },
   cyborg:  { name: '사이보그 폭주왕 쇠톱', model: 'cyborg', hp: 700, speed: 1.9, scale: 1.7, ai: 'cyborg', attacks: ['eSawRush', 'eSawSweep', 'eSlam', 'eCharge'], scrap: [45, 45], poise: 34, boss: true, bike: true, saw: true },
   boss:    { name: '철거반장 굴삭', model: 'boss',    hp: 520, speed: 1.6,  scale: 1.55, ai: 'boss',    attacks: ['eSlam', 'eCharge', 'eThrow'], scrap: [30, 30], poise: 30, boss: true },
 };

@@ -18,7 +18,7 @@ const HQ = process.env.LQ ? false : true;
   // 모델 생성 시간 (캐시 비우고 새로 만듦)
   const times = await ev(async () => {
     const M = await import('/js/models.js'); const g = window.__game, out = {};
-    for (const k of ['player', 'grunt', 'charger', 'thrower', 'shielder', 'biker', 'ninja', 'bomber', 'brute', 'boss', 'cyborg', 'bot', 'bot_tank', 'bot_atk']) {
+    for (const k of ['player', 'grunt', 'charger', 'thrower', 'shielder', 'biker', 'ninja', 'bomber', 'brute', 'boss', 'cyborg', 'bot', 'bot_tank', 'bot_atk', 'cannibal', 'skinner', 'handler']) {
       const t0 = performance.now(); M.getModel(g.r, k); out[k] = Math.round(performance.now() - t0);
     }
     return out;
