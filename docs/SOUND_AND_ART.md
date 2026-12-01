@@ -1,0 +1,103 @@
+# 소리·그림 제작 노트 (사용자 취향 · 결정 · 만드는 법 · 파일 출처)
+
+> 2026-11-30 ~ 12-01 긴 세션에서 정한 것들을 잊지 않으려고 모아 둔 문서. 날짜별 자세한 변경은 `DESIGN.md` 9장, 현재 상태·다음 할 일은 `HANDOFF.md`.
+> **새 소리·그림 작업 전에 이 문서를 먼저 읽을 것.**
+
+## 1. 사용자 취향과 결정 (되돌리지 말 것)
+
+### 소리
+- 전체 톤: **과장된 B급 호러.** 비명·웃음·고어 소리는 과하게.
+- 타격음: 합성음은 질감이 마음에 안 든다 → **사용자가 Kling으로 만든 녹음**으로 교체(본 게임 기본). "대체로 싱크도 잘 맞고 만족"(PC).
+  - 둔기: "찢어지는 소리가 너무 커서 귀가 아프다, 묵직하게" → 고음 깎고 0.86배로 낮춤. **둔기 계열은 날카로운 고음 금지, 묵직하게.**
+  - 타이밍: 녹음 앞의 커지는 부분 때문에 밀리는 느낌 → 재생은 '터지는 지점'부터(`punchIn`) + 4ms '탁'(`click`).
+- 주인공 목소리: 힉스필드 **ElevenLabs v4 'Barrett'** (4종 중 사용자 선택). 쿵푸식 '얍! 얍! 얍!' 느낌.
+  - **'Aaaa-tchah(아아차~)'는 별로** → 뺌. 비슷한 늘어지는 외침 피할 것.
+  - 대쉬 공격(숄더 태클) 기술명 = **"Gold Rush!!!"** (원어민 발음). 뜻: 골든 드래곤 + 골드(돈) + 돌진(rush) + 역사 속 골드러시.
+- 생성 효과음(힉스필드 Mirelo, 2026-11-30)은 **반려**(싱크 어긋남·잡음·기합이 비명 같음). 지금은 꺼짐.
+- 사용자는 **블루투스 이어폰** 사용(0.15~0.25초 지연). 타이밍 판단은 폰 스피커·유선 기준. 당분간 '소리 느낌(질감·무게)' 위주.
+- **Claude는 소리를 들을 수 없음** → 숫자로 측정(크기·소리 시작·대역별 비중·잡음)하고, 새 소리는 무기방에서 사용자가 듣고 승인한 뒤에 본 게임 기본값으로.
+
+### 그림
+- 컷신·일러스트: **1990년대 초 16비트 콘솔·오락실 컷신** 그림체(사용자 레퍼런스: 저해상도 큰 도트, 굵은 외곽선, 평면 채색, 보랏빛 밤하늘 + 불꽃). 매끈한 일러스트·주황 한 색 화면은 반려.
+- 레퍼런스(기존 게임 화면)는 **그림체만** 참고, 캐릭터·장면은 우리 게임 것.
+- **세계관 복선 보호**: 살아 있는 여동생(빨간 재킷)이 일러스트에 또렷이 나오면 안 됨(펄리수 = 뇌만 남은 여동생). 생성 결과에 여동생이 그려지면 버림.
+- 보스 소개: "최대한 거칠고 잔혹하게, 이름은 커다랗게, 글꼴 자체도 강력하게" → Black Han Sans.
+- 게임 안 배경 아트 기준은 그대로: 채도 낮은 흙빛, 선명한 색은 피뿐(`ART_DIRECTION.md`). (컷신·일러스트는 위 16비트 팔레트로 따로)
+
+## 2. 소리 파일 지도
+
+모든 효과음은 `static/game/audio/sfx/`, 음악은 `static/game/audio/bgm/`. 원본은 `docs/audio_src/`(세션이 끝나면 업로드 파일이 사라지므로 보관).
+
+| 게임 파일 | 원본 (`docs/audio_src/`) | 편집 | 쓰는 곳 · 설정 |
+|---|---|---|---|
+| `punch/light_1~5` | `hit1_punch_light_kling` | 본 타격 3ms 앞에서 자름, 3번은 앞 두드림 버림 | 맨손 가벼운 타격 · `FILE_SFX.punchLight` |
+| `punch/heavy_1~8` | `hit2_punch_heavy_kling` | 시작에 맞춰 자름, 저음 '쿵' 깔기 | 마무리·넘어뜨림 · `punchHeavy` |
+| `blunt/blunt_1~7` | `hit3_blunt_kling` | 앞 바람 소리 버림, **0.86배·2.2kHz 위 -10dB·170Hz +8dB** | 무기 둔기·분쇄 · `blunt` |
+| `blade/blade_1~3` | `hit4_blade_kling` | 가장 큰 썰림 0.3초, **1.15배** | 칼날 베기(전기톱 제외) · `blade` |
+| `kill/kill_1,3~6` | `hit5_kill_kling` | 뒤따르는 '우두둑'까지, 약한 2번 버림 | 부서지는 처치·보스·캐딜락 · `kill` |
+| `slam/slam_1~5` | `hit6_slam_kling` | 시작에 맞춰 | 내동댕이 · `slam` |
+| `flame/flame_loop` | `sfx7_flame_loop_kling` | 압축·저음·살짝 일그러뜨림, +14dB, 끝 0.5초를 처음과 겹쳐 7초 반복 | 화염 스프레이 쏘는 동안 · `flameLoop` |
+| `shotgun/blast_1·2` | `sfx9_shotgun_blast_kling`(1발만 나옴) | 처음 40ms 뒤 빠르게 줄여 '쾅', 1.0·1.12배 | 샷건 발사 · `shotgun` |
+| `shotgun/pump_1~4` | `sfx10_shotgun_pump_kling` | '당기고 미는' 두 번 철컥만 | 샷건 장전 · `pump` |
+| `blast/barrel_1·2` | `explode_barrel_kling` | 시작에 맞춰, **1.2배** | 모든 폭발 · `explode` |
+| `scream/short_1` | `scream_short_user.wav` | 크기 키움 | 비명 장치 · `SCREAM.pools` |
+| `scream/long_1~3` | `scream_long3_kling` | 3개로 자름 | 비명 장치 |
+| `taunt/laugh_1~3` | `taunt_laugh_kling` | 3개로 자름 | 갱스터 도발 · `TAUNT` |
+| `kiai/<목소리>_*` | `kiai_elevenlabs/*` | 소리 시작 4ms 앞, 최대 -3dB | 주인공 기합 · `KIAI` |
+
+음악(모두 사용자 Suno, 끝의 페이드만 잘라 반복, 크기(LUFS)를 재서 `vol` 맞춤): title · intro(원곡 앞 30초, 전체는 `music_intro_full_suno.mp3`) · city · plains · desert · snow · boss_demolition · boss_cyborg · clear · bonus · hideout · stage1(예전 곡, fallback). 연결 `config.js` `MUSIC`.
+
+## 3. 소리 편집 방법 (레시피)
+1. **덩어리 찾기**: 10ms 크기 곡선에서 -40dB 위 구간 → 소리 하나하나.
+2. **소리 시작 맞추기**: 2ms 곡선에서 최대 -6dB에 처음 닿는 지점의 3ms 앞에서 자름. 앞에 바람 소리·작은 두드림이 있으면 본 타격부터.
+3. **크기**: 최대 -1.5 ~ -3dB로 맞춤(타격 -2~-3, 폭발·처치 -1.5). 끝 30~50%는 서서히 줄임.
+4. **측정해서 판단**: 150Hz 아래 비중(무게), 2kHz 위 비중(날카로움·귀 아픔), 소리 시작까지 ms(싱크), 바닥 잡음 dB.
+   - 저음이 약하면(15% 아래) `thump`(합성 저음 '쿵') 겹치기. 고음이 50% 넘으면 귀가 아플 수 있음 → 깎기.
+5. **재생 설정** (`config.js` `FILE_SFX`): `punchIn`(터지는 곳부터) · `click`(4ms '탁') · `thump` · `pitch`(매번 높이 흔들기) · `gap`(거의 동시에 여러 번이면 하나만).
+6. **반복음**: 일정한 구간을 고르고 끝 0.5초를 처음 위로 겹쳐(제곱근 곡선) 이음매를 없앰.
+7. 속도를 바꿀 땐 `asetrate=44100*배율,aresample=44100`(높이도 같이 변함 — 빠르게 = 짧고 날카롭게, 느리게 = 굵고 무겁게).
+
+## 4. 도구 사용법
+
+### Kling (사용자가 직접 만듦)
+- 프롬프트: **10초 한 파일에 같은 종류 4~8개 + 사이 1초 무음**, 영어, `dry close recording, no music, no voice, no reverb`.
+- 필터에 걸리는 말(사람·몸·피·뼈·살·gore·kill) 대신 **폴리 방식**: 칼날 = "cleaver chopping cabbage and raw meat", 처치 = "sledgehammer smashing a watermelon and celery", 내동댕이 = "sandbag slammed onto concrete", 총 = "movie prop cannon blast".
+- 기합(사람 목소리)은 Kling이 잘 못 만듦 → 힉스필드 ElevenLabs로.
+- 사용자에게 파일 이름을 번호로 바꿔 올려 달라고 하면 덜 헷갈림. **같은 파일을 두 번 올리는 실수**가 있었음 → 받으면 `md5sum`으로 확인.
+
+### 힉스필드 CLI (클라우드 세션마다 다시 설정)
+1. `npm i -g @higgsfield/cli`
+2. `higgsfield auth login` → 로그인 주소를 사용자에게 전달 → 사용자가 승인하면 브라우저가 `http://localhost:8765/callback?...`로 가며 실패 → 그 **주소 전체를 사용자가 붙여 주면** 컨테이너 안에서 `curl "그 주소"`로 넘김.
+3. `higgsfield workspace list` → `higgsfield workspace set <id>` (작업 공간 하나뿐: Private, ultimate 플랜).
+4. 스킬: `npx skills add higgsfield-ai/skills -g -a claude-code -y`.
+- **그림**: `higgsfield generate create gpt_image_2_6 --prompt "..." --aspect_ratio 16:9 --resolution 2k --quality high --image 참고.png --wait --json` → 결과 `result_url`. 16비트 프롬프트 원본은 `docs/art/intro/generate.sh`. 게임 속 캐릭터를 고화질로 찍어 참고 이미지로 넣으면 같은 인물로 나옴. → `python3 tools/pixelize_intro.py 원본.png 결과.png`(384x216·48색).
+- **목소리**: `higgsfield generate create elevenlabs_v4 --dialogue @파일.json --json < /dev/null` (stdin을 닫지 않으면 멈출 수 있음). 파일 = `[{"text": "[shouting] Hyah! ... [shouting] Hah!", "voice_id": "...", "voice_type": "preset"}]`. 결과는 `higgsfield generate wait <id> --json`의 **`result_url`** (다른 주소는 목소리 미리듣기 샘플이라 틀림).
+  - Barrett `d603a8cd-3fe1-55e0-9245-617a2589131e` · Knox `195e386a-cb61-5c1b-a53b-0e2f0669c408` · Grady `e2a2d2e6-9ed2-59cd-82af-feaa27f8a678` · Desmond `563f728c-e249-5a85-97ab-8461e8c09da6` (`higgsfield voices list`)
+  - 한 줄에 '...'로 나눠 여러 외침 → 사이 무음으로 잘림. 가끔 한 외침이 둘로 갈라지니 잘린 구간 길이로 확인.
+
+### GitHub Pages 배포
+- 작업 브랜치 `ccr-dfd63318-2julkh`에 푸시 → 1분 안팎. 확인: `curl 실제주소?x=$RANDOM | grep 새코드`.
+- 드물게 GitHub 서버 오류(500)로 배포 실패·대기열 멈춤 → `gh run rerun` 또는 빈 커밋으로 다시.
+
+## 5. 무기방 키 · 저장 키
+
+| 키 | 기능 | 저장 키 |
+|---|---|---|
+| 1~9 | 적 공격·적 수·내구도·광폭·피 웅덩이·모델·조명·그림자·브라운관 | `pq_hero_model`, `pq_crt` |
+| 0 | 보스 소환(등장 소개 포함) | |
+| - | 히트스톱 끔/보통/강하게 | `pq_hitstop` |
+| [ | 타격음 합성 세트 예전/강화/강화2 | `pq_punchy` |
+| ] | 타격감 예전/새 방식 | `pq_hitfeel2` |
+| / | **타격음 녹음** 켬/끔 | `pq_rechits2` |
+| , | **주인공 기합 목소리** 끔/Knox/Barrett/Grady/Desmond | `pq_kiai2` |
+| ; | 비명 장치 켬/끔 | `pq_scream2` |
+| ' | 갱스터 도발 바로 시험 | |
+| \ | 적 무리에 불붙이기 | |
+| = | 보너스 스테이지 | |
+| ` | 옵션 창 접기/펼치기(PC) | `pq_lab_open` |
+| M / N | 소리 전체 / 음악만 | `pixelquest_mute` / `pq_music_off` |
+
+저장 키 이름 끝의 숫자(`2`)는 "사용자 승인으로 기본값이 바뀌어 예전 시험 값을 무시하려고 이름을 바꾼 것".
+
+## 6. 확인 테스트 (소리·연출)
+`rechits.js`(타격 녹음 전부) · `kiai.js` · `scream.js` · `taunt.js` · `explode_sfx.js` · `flame_sfx.js` · `punchy_lab.js`(합성음) · `music_title.js` · `intro.js` · `boss_intro.js` · `burn_spread.js` — 그리고 늘 `full_run.js`.
