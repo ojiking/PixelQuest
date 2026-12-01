@@ -336,7 +336,7 @@ export class Game {
         this.say(this.bot, `전술: ${this.bot.tacticDef.name}`);
       } else this.say(this.bot, '전술 칩 미장착 (정비소)');
     }
-    if (inp.pressed('KeyB')) this.spawnEnemy(pick(Object.keys(ENEMIES).filter(k => !ENEMIES[k].boss)), Math.random() < .5 ? -1 : 1);
+    if (this.dev && inp.pressed('KeyB')) this.spawnEnemy(pick(Object.keys(ENEMIES).filter(k => !ENEMIES[k].boss)), Math.random() < .5 ? -1 : 1);
   }
 
   separate() {

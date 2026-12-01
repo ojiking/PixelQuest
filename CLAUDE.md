@@ -73,4 +73,5 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 - **그림·소리 경로**: CSS `url()`은 `style.css` 기준(`img/...`), HTML·JS는 `index.html` 기준. 타이틀·음악을 바꾸면 실제 웹 주소 구조로 여는 `title_screen.js`·`music_title.js`를 돌릴 것 (다른 테스트의 가상 주소는 경로 실수를 못 잡음). 반영 뒤 실제 웹(https://ojiking.github.io/PixelQuest/static/game/)을 직접 열어 확인하면 확실함.
 - 스테이지 클리어 뒤에는 결과 화면(STAGE CLEAR!!)이 있어 Enter 두 번이 필요 — 새 테스트에서 잊지 말 것 (`full_run.js`의 `passTally`).
 - 인수인계·현재 상태·다음 할 일은 `docs/HANDOFF.md`.
+- 무기방 버튼·B 키는 개발자 모드(주소 `?dev=1`, 저장 `pq_dev`, 자동 테스트는 늘 켜짐)에서만 보임 — 테스터에게 숨김.
 - **전투 시스템을 바꾸거나 새로 넣으면 무기방(개발자 전용 실험실)에서도 똑같이 동작해야 한다.** 사용자가 무기방에서 시스템을 실험함. 필요하면 무기방 옵션(`main.js`의 `renderLabUI`/`labOption`, 숫자키)에 바로 시험할 수 있는 버튼을 추가한다 (예: 4번 = 즉시 광폭).

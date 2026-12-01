@@ -37,6 +37,17 @@ let pausedFrom = null;
 let perkChoices = [];
 let bannerT = 0;
 let resetArmed = false;
+// 개발자 모드 (2026-12-01 사용자: '테스트하는 사람들이 생겨서 무기방 메뉴를 숨기고 나만 부르고 싶다')
+// 주소 끝에 ?dev=1 을 붙여 한 번 열면 그 브라우저에 기억(pq_dev) → 타이틀에 무기방 버튼·B 키 적 소환이 보임. ?dev=0 이면 다시 숨김
+// 자동 테스트(navigator.webdriver)는 늘 개발자 모드. 코드는 공개돼 있어 '보안'이 아니라 '테스터 눈에 안 띄게'가 목적
+const DEV = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('dev');
+    if (q === '1') localStorage.setItem('pq_dev', '1');
+    if (q === '0') localStorage.removeItem('pq_dev');
+    return navigator.webdriver || localStorage.getItem('pq_dev') === '1';
+  } catch { return !!navigator.webdriver; }
+})();
 let hubCont = false;      // 보스를 잡고 아지트에 온 경우: 다음 챕터로 이어서
 let panel = null;         // 아지트에서 열린 창: hero / bot / diff / trophy
 const hideout = new Hideout(renderer);
@@ -54,6 +65,7 @@ const game = new Game(renderer, input, texts, {
   onRunEnd: () => finishRun(false),
   onBonusEnd: r => { startLab(); showBanner(`보너스 결과 — ${bonusLine(r)}`, 3.2); },   // 무기방에서 시험한 보너스 스테이지 → 무기방으로
 });
+game.dev = DEV;   // 개발자 모드 (B 키 적 소환 등)
 game.sfx = playSfx;
 game.sample = playSample;
 game.fileSfx = (name, k) => fileSfx(name, k);
@@ -98,9 +110,9 @@ function showTitle() {
         <div class="tcoin">INSERT COIN</div>
         <div class="tstart"><button class="btn primary blink" data-act="start">PRESS START (Enter)</button></div>
       </div>
-      <div class="tmenu">
+      ${DEV ? `<div class="tmenu">
         <div class="row"><button class="btn ghost small" data-act="lab">🔧 무기방 (개발자 전용)</button></div>
-      </div>
+      </div>` : ''}
       <div class="tmusicbox"><button class="btn small tmusic" data-act="music">${musicLabel()}</button>
       </div>
       <details class="tcontrols"><summary>조작법</summary>
@@ -118,7 +130,7 @@ function showTitle() {
         <div><b>Shift</b> 또는 좌우 두 번: 대쉬 · 대쉬 중 <b>J</b> 숄더 태클 · 대쉬 중 <b>K</b> 멀리뛰기</div>
         <div><b>L</b> 줍기/던지기 · 팔·다리·머리를 들면 <b>J</b>로 휘두르기 · 폭탄 드럼통도 들어서 던지기</div>
         <div><b>T</b> 펄리수 전술 · <b>M</b> 소리 켜기/끄기 · <b>Esc</b> 일시정지</div>
-        <div class="dim"><b>P</b> 픽셀 크기 · <b>B</b> (테스트) 적 소환</div>
+        <div class="dim"><b>P</b> 픽셀 크기${DEV ? ' · <b>B</b> (테스트) 적 소환' : ''}</div>
       </div>`}
       </details>
     </div>
@@ -618,7 +630,7 @@ function act(a) {
   switch (a) {
     case 'hub': panel = null; showHub(); break;
     case 'close': panel = null; showHub(); break;
-    case 'lab': startLab(); break;
+    case 'lab': if (DEV) startLab(); break;
     case 'start':
       if (mode === 'hub' && hubCont && game.run) { leaveHub(); setScreen(''); hubCont = false; mode = 'run'; game.continueRun(computeStats(meta)); hud.classList.remove('hidden'); }
       else if (mode === 'title') startFromTitle();
