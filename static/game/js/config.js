@@ -114,7 +114,7 @@ export const ATTACKS = {
   eBite:   { startup: .22, active: .28, recovery: .55, range: [-.1, .95], depth: .5, dmg: 6, knock: 2, zone: 'mid', hitstop: .05, anim: 'pounce', dash: 6.5, needLegs: true },
   ePunch:  { startup: .38, active: .10, recovery: .45, range: [.1, 1.15], depth: .45, dmg: 7,  knock: 1.6, zone: 'high', hitstop: .06, anim: 'punchF', needArms: true },
   eKick:   { startup: .45, active: .10, recovery: .50, range: [.1, 1.3],  depth: .45, dmg: 8,  knock: 3,   zone: 'mid',  hitstop: .06, anim: 'kick' },
-  eSlam:   { startup: .65, active: .12, recovery: .75, range: [-.2, 1.7], depth: .8,  dmg: 18, knock: 6,   zone: 'high', hitstop: .12, anim: 'slam', knockdown: true, telegraph: true, shake: .25, needArms: true },
+  eSlam:   { startup: .65, active: .12, recovery: .75, range: [-.2, 1.7], depth: .8,  dmg: 18, knock: 6,   zone: 'high', hitstop: .12, bossFF: true, anim: 'slam', knockdown: true, telegraph: true, shake: .25, needArms: true },
   eCharge: { startup: .70, active: .85, recovery: .90, range: [-.2, .9],  depth: .55, dmg: 14, knock: 7,   zone: 'mid',  hitstop: .10, anim: 'charge', knockdown: true, telegraph: true, dash: 9.5, needLegs: true },
   // 사이보그 폭주왕: 전기톱 팔
   eSawRush:  { startup: .60, active: 1.1, recovery: .75, range: [.1, 1.25], depth: .6, dmg: 4, knock: .6, zone: 'all', mode: 'saw', sever: 2.6, tick: .1, hitstun: .26, hitstop: 0, anim: 'saw', telegraph: true, rush: 3.4 },
@@ -222,6 +222,11 @@ export const AGGRO = {
   new: { tokens: 3, first: [.25, .7], wait: [1.7, 2.5], cool: [.55, 1.1], combo: .35, comboGap: .12 },
   old: { tokens: 2, first: [.6, 1.4], wait: [2.3, 3.4], cool: [1.0, 1.9], combo: 0, comboGap: .12 },
 };
+// ---------------- 보스 공격에 졸개도 휘말림 (2026-12-01 사용자: '철거반장 폭탄 드럼통·보스 내려찍기에 휘말리게, 대신 죽은 만큼 다른 졸개가 더 나와 균형을 맞춰라')
+// 대상: 보스의 내려찍기(ATTACKS.eSlam.bossFF) · 철거반장이 던진 폭탄 드럼통 폭발. 보스 자신은 안 다침
+// replace: 이렇게 죽은 졸개 수만큼 같은 종류가 다시 나옴(전투 구역 안에서만) · delay: 첫 보충까지 기다림(초) · maxQueue: 보충 대기열 최대 수
+export const BOSS_FF = { replace: true, delay: 1.2, maxQueue: 6 };
+
 // ---------------- 육포 공장(챕터 3) 층 이동 기반 (factory.js, 1단계 회색 상자 시험장 = 무기방 '층 시험장') ----------------
 // floorH: 한 층 높이(m) · rampBelt: 경사 컨베이어가 위로 실어 나르는 속도(m/s, 서 있기만 해도 올라감) · floorBelt: 바닥 컨베이어가 미는 속도
 // spikeDepth: 꼬챙이 구덩이 깊이(층 바닥에서 꼬챙이 받침까지) · camFollow: 카메라가 높이를 따라가는 빠르기(클수록 빨리) · impaleGold: 적을 꼬챙이에 꽂았을 때 골드

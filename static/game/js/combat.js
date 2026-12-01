@@ -72,9 +72,11 @@ export function tryHits(game, att, a) {
   reach *= att.scale;
   const r0 = d.range[0] * att.scale;
   for (const v of game.actors) {
-    if (v.team === att.team || a.hit.has(v)) continue;
+    const ff = att.isBoss && d.bossFF && v !== att && v.team === att.team;   // 보스 내려찍기: 졸개도 휘말림 (config.js BOSS_FF)
+    if ((v.team === att.team && !ff) || a.hit.has(v)) continue;
     if (!inBox(att, v, d, r0, reach, false)) continue;
     const hit = buildHit(att, d, v);
+    if (ff) hit.ff = att;
     if (d.shot) hit.dmg *= Math.max(0.68, 1 - Math.abs(v.x - att.x) / reach * 0.32); // 산탄: 멀수록 약함
     if (applyHit(game, v, hit)) {
       a.hit.add(v);

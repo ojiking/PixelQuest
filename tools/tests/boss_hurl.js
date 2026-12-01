@@ -39,6 +39,20 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await new Promise(r => setTimeout(r, 200)); return { carry: e.carry?.kind ?? null, barrels: g.props.filter(q => q.kind === 'barrel').length - n0, proj: g.projectiles.filter(q => q.kind === 'barrel').length }; });
   console.log('끊기면:', JSON.stringify(drop));
   if (drop.carry || drop.barrels !== 1 || drop.proj) fails.push('맞아서 끊겼는데 드럼통을 떨어뜨리지 않음');
+  // ④ 졸개 휘말림 + 보충: 폭탄 드럼통 폭발·보스 내려찍기에 깡패가 죽으면 같은 종류가 대기열에 추가됨 (보스 자신은 안 다침)
+  await prep();
+  const ff = await ev(async () => { const g = window.__game, b = window.__b; for (let i = g.props.length - 1; i >= 0; i--) if (g.props[i].kind === 'barrel') g.props.splice(i, 1); const bhp = b.hp;
+    g.lock = { cx: g.camX, zone: { waves: [[]] }, wave: 0, queue: [], spawnT: 0, nextT: 99, fake: true };
+    const mk = (x) => { const e = g.spawnEnemy('grunt', 1); e.x = x; e.z = 0; e.hp = 5; e.cool = 99; return e; };
+    const a = mk(b.x - 0.5); g.explode(b.x - 0.5, 0, 2.2, 18, null, null, b);
+    const q1 = g.lock.queue.length;
+    const c = mk(b.x - 1.4); b.facing = -1; b.doAttack('eSlam'); const t0 = g.time; while (!c.dead && g.time - t0 < 3) await new Promise(r => setTimeout(r, 30));
+    const out = { blastKilled: a.dead, slamKilled: c.dead, queue: g.lock.queue.slice(), bossHurt: bhp - b.hp, afterBlast: q1 };
+    g.lock = null; return out; });
+  console.log('휘말림·보충:', JSON.stringify(ff));
+  if (!ff.blastKilled || ff.afterBlast !== 1) fails.push('폭탄 드럼통 폭발에 졸개가 휘말려 보충되지 않음');
+  if (!ff.slamKilled || ff.queue.length !== 2) fails.push('보스 내려찍기에 졸개가 휘말려 보충되지 않음');
+  if (ff.bossHurt > 0) fails.push('보스가 자기 폭발에 다침');
   console.log('errors', errs.length ? errs : 'none');
   console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok');
   await browser.close(); process.exit(fails.length || errs.length ? 1 : 0);

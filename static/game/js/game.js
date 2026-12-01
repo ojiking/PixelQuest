@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, BOSS_FF } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { factoryTestLayout } from './factory.js';
 import { Debris, Stains } from './fx.js';
@@ -683,6 +683,10 @@ export class Game {
 
   kill(v, h) {
     if (v.team === 'hero') return this.heroDown(v, h);
+    // 보스 공격에 휘말려 죽은 졸개: 같은 종류가 잠시 뒤 다시 나옴 (전투 구역 대기열에 추가 → 구역이 끝나지 않음)
+    if (h?.ff && v.team === 'enemy' && !v.isBoss && BOSS_FF.replace && this.lock?.queue && this.lock.queue.length < BOSS_FF.maxQueue) {
+      this.lock.queue.push(v.type); this.lock.spawnT = Math.max(this.lock.spawnT ?? 0, BOSS_FF.delay);
+    }
     v.dead = true;
     if (h?.attacker === this.player) this.player.feedRage?.();   // 광폭 중 처치 → 광폭 연장
     v.interrupt();
@@ -1018,7 +1022,8 @@ export class Game {
     }
   }
 
-  explode(x, z, radius, dmg, source, spareTeam = null) {
+  // ff: 이 폭발을 일으킨 보스 (졸개도 휘말리되 보스 자신은 안 다침, 죽은 졸개는 보충 — config.js BOSS_FF)
+  explode(x, z, radius, dmg, source, spareTeam = null, ff = null) {
     this.flashLight(x, 1.2, z, LIGHT.blast);                    // 폭발 순간 주변이 번쩍
     if (this.stats?.player.fx?.has('pyro')) radius *= 1.25;
     if (source && source.type === 'bomber') {
@@ -1032,11 +1037,11 @@ export class Game {
     this.shake(0.45);
     this.hitstop(0.07);
     for (const a of this.actors) {
-      if (a === source || a.dead || a.team === spareTeam) continue;
+      if (a === source || a === ff || a.dead || a.team === spareTeam) continue;
       const d = Math.hypot(a.x - x, (a.z - z) * 1.2);
       if (d > radius) continue;
       const heroMul = a.team === 'hero' ? HERO_BLAST : 1;
-      applyHit(this, a, { attacker: null, explosion: true, dmg: dmg * (1 - d / radius * 0.5) * heroMul, knock: 6, dir: sign(a.x - x) || 1, zone: 'all', knockdown: true, sever: 2, hitstop: 0, shake: 0 });
+      applyHit(this, a, { attacker: null, ff: a.team === 'enemy' ? ff : null, explosion: true, dmg: dmg * (1 - d / radius * 0.5) * heroMul, knock: 6, dir: sign(a.x - x) || 1, zone: 'all', knockdown: true, sever: 2, hitstop: 0, shake: 0 });
     }
     for (const p of this.props) {
       if (p.broken) continue;
@@ -1510,7 +1515,7 @@ export class Game {
     pr.dead = true;
     if (pr.kind === 'barrel') {
       // 던진 드럼통: 닿는 순간 폭발 (조금 더 강력)
-      if (pr.blast) { this.explode(pr.x, pr.z, pr.blast.radius, pr.blast.dmg, null, pr.team); return; }   // 철거반장이 던진 드럼통 (config.js ATTACKS.eHurl.blast)
+      if (pr.blast) { this.explode(pr.x, pr.z, pr.blast.radius, pr.blast.dmg, null, null, pr.owner); return; }   // 졸개도 휘말림 (BOSS_FF)   // 철거반장이 던진 드럼통 (config.js ATTACKS.eHurl.blast)
       this.explode(pr.x, pr.z, TRAPS.barrel.radius * 1.1, TRAPS.barrel.dmg * 1.2 * (pr.owner === this.player ? this.stats.player.throwMul : 1), null, pr.team); // 던진 쪽 편은 피해 없음
       return;
     }
