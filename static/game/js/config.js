@@ -669,6 +669,15 @@ export const GOLD_RUSH = {
   spark: { color: [1, .82, .15], size: .07, life: .5, grav: .5 },   // 금가루 색·크기·수명(초)·떨어지는 정도
 };
 
+// 보스 등장 소개 (2026-12-01 사용자 요청: '최대한 거칠고 잔혹한 일러스트 + 보스 이름이 커다랗게'): 보스가 실제로 나타나는 순간 게임을 멈추고
+// 도트 일러스트(힉스필드 GPT Image 2.6, 게임 속 보스 모습을 참고 이미지로 → 384x216·48색)가 쾅 하고 들어오며 붉게 번쩍, 이름이 크게 내리꽂힘. 아무 키로 건너뜀
+export const BOSS_INTRO = {
+  time: 3.2,           // 소개 화면 길이(초)
+  skipAfter: .6,       // 이 시간이 지나야 키로 건너뛸 수 있음 (공격하던 키가 바로 건너뛰지 않게)
+  boss:   { img: 'img/boss/boss.png',   tag: '모든 걸 박살 내는 철거반의 우두머리' },
+  cyborg: { img: 'img/boss/cyborg.png', tag: '피로 달리는 폭주족의 왕' },
+};
+
 export const TRAPS = {
   // 가시 함정: height = 솟은 가시 높이(m, 사람 허리쯤), peek = 경고 때 살짝 내민 비율, riseTime = 솟구치는 시간(초)
   // hitY = 이 높이보다 낮게 떠 있으면 찔림 / shred = 가시에 걸린 시체·조각이 붉게 부서지는 정도 (frac 가루 비율, blood 피색 비율)

@@ -3,7 +3,7 @@ import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
 import { Game } from './game.js';
-import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI } from './config.js';
+import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, BOSS_INTRO } from './config.js';
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT } from './level.js';
@@ -46,6 +46,7 @@ const game = new Game(renderer, input, texts, {
   onStageStart: i => { if (game.run?.lab || (mode !== 'run' && mode !== 'perk' && mode !== 'tally')) return;   // 타이틀 뒤에서 미리 만든 판·무기방은 조용히
     playMusic(MUSIC.biome[game.run?.biomes?.[i]] ?? MUSIC.fallback); },   // 지역(바이옴)별 곡 (무기방은 조용히)
   onBossZone: type => { if (!game.run?.lab) playMusic(MUSIC.boss[type] ?? MUSIC.boss.boss); },   // 보스 구역에 들어서면 보스 곡
+  onBossSpawn: type => showBossIntro(type),   // 보스가 나타나는 순간: 일러스트 + 큰 이름
   onBonusStart: () => { if (!game.run?.lab) playMusic('bonus'); else stopMusic(); },   // 보너스 스테이지 '캐딜락 돌진' (무기방에서 시험할 땐 조용히)
   onBonusResult: (r, next) => showBonusResult(r, next),
   onBonusDone: () => { setScreen(''); mode = 'run'; hud.classList.remove('hidden'); game.afterBonus(); },   // 챕터 2 시작 보너스가 끝남 → 챕터 첫 스테이지   // 보너스 스테이지 결과 화면 (GOOD JOB!! / 얌전한 정리)
@@ -260,7 +261,7 @@ function labOption(k) {
   if (k === 'count') { L.count = L.count === 1 ? 3 : L.count === 3 ? 0 : 1; for (const e of game.enemies.filter(e => !e.dead).slice(L.count)) { e.dead = true; e.remove = true; game.releaseToken(e); } }
   if (k === 'infinite') L.infinite = !L.infinite;
   if (k === 'boss') {   // 보스 처치 연출(슬로우 모션·산산조각) 시험용: 철거반장 / 사이보그 폭주왕 번갈아
-    const type = L.nextBoss === 'cyborg' ? 'cyborg' : 'boss', e = game.spawnEnemy(type, 1);
+    const type = L.nextBoss === 'cyborg' ? 'cyborg' : 'boss', e = game.spawnEnemy(type, 1); setTimeout(() => showBossIntro(type), 0);   // 무기방에서도 등장 소개
     e.x = game.player.x + 4; e.z = game.player.z; L.nextBoss = type === 'boss' ? 'cyborg' : 'boss';
   }
   if (k === 'hitfeel') { game.hitfeel = game.hitfeel ? 0 : 1; try { localStorage.setItem('pq_hitfeel2', String(game.hitfeel)); } catch {} }   // 타격감 예전/새 방식 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
@@ -346,6 +347,27 @@ function startFromTitle() {
   const imgs = INTRO.cuts.map(c => new Promise(ok => { const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = c.img; }));
   Promise.all(imgs).then(r => { if (mode !== 'intro') return; if (r.every(Boolean)) { playMusic('intro'); playIntro(screen, () => { if (mode === 'intro') startRun(); }); } else startRun(); });
 }
+// 보스 등장 소개: 게임을 멈추고 일러스트가 쾅 들어오며 이름이 크게 (BOSS_INTRO). 끝나거나 아무 키를 누르면 이어서
+let bossIntro = null;
+function showBossIntro(type) {
+  const B = BOSS_INTRO[type];
+  if (!B || game.bonus || mode !== 'run' || bossIntro) return;
+  mode = 'bossintro';
+  setScreen(`<div class="bimg" style="background-image:url(${B.img})"></div><div class="bshade"></div><div class="ibar top"></div><div class="ibar bot"></div>
+    <div class="bwrap"><div class="bwarn">WARNING · BOSS</div><div class="bname">${ENEMIES[type].name}</div><div class="btag">${B.tag}</div></div><div class="bflash"></div><div class="crt"></div>`, 'bossintro');
+  playSfx('boom'); game.fileSfx?.('explode', 1.1); game.shake(.6);
+  const t0 = performance.now();
+  bossIntro = { t0, timer: setTimeout(endBossIntro, BOSS_INTRO.time * 1000) };
+}
+function endBossIntro() {
+  if (!bossIntro) return;
+  clearTimeout(bossIntro.timer); bossIntro = null;
+  if (mode === 'bossintro') { mode = 'run'; setScreen(''); }
+}
+function skipBossIntro() { if (bossIntro && performance.now() - bossIntro.t0 > BOSS_INTRO.skipAfter * 1000) endBossIntro(); }
+addEventListener('keydown', e => { if (mode === 'bossintro' && !e.repeat) skipBossIntro(); });
+addEventListener('pointerup', () => { if (mode === 'bossintro') skipBossIntro(); });
+
 function startRun() {
   stopMusic();
   leaveHub(); hubCont = false;
@@ -733,7 +755,7 @@ function frame(now) {
     if (game.update(dt)) input.endFrame();
   } else {
     input.endFrame();
-    if (mode !== 'pause' && mode !== 'perk' && game.stage) {
+    if (mode !== 'pause' && mode !== 'perk' && mode !== 'bossintro' && game.stage) {
       game.time += dt;
       game.camX += dt * 0.4;
       if (game.camX > game.stage.L - 12) game.camX = 9;

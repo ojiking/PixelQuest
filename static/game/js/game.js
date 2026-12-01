@@ -432,6 +432,7 @@ export class Game {
         }
         const type = L.queue.splice(qi, 1)[0];
         this.spawnEnemy(type, ENEMIES[type].boss ? 1 : (Math.random() < 0.5 ? -1 : 1));
+        if (ENEMIES[type].boss) this.hooks.onBossSpawn?.(type);   // 보스 등장 소개 화면 (main.js)
       }
       return;
     }
