@@ -652,7 +652,7 @@ for (const v of KIAI.voices) {
 // Barrett(본 게임 목소리) 추가분 (2026-12-01, 같은 방법으로 더 뽑음): 짧은 '얍' 8개 더(Yap Hyah Hut Tah…), 긴 기합 4개 더(Hiyaaah·Aaaa-tchah…),
 // 힘쓰는 소리(번쩍 들 때) 5 · 맞는 소리 10 · 광폭 포효 2 · 대쉬 공격 기술명 'Gold Rush!!!' 5 (사용자 요청: 원어민 발음으로 외치기)
 FILE_SFX.kiai_barrett_short.files = Array.from({ length: 12 }, (_, i) => `kiai/barrett_short_${i + 1}.wav`);
-FILE_SFX.kiai_barrett_big.files = ['kiai/barrett_big.wav', ...[2, 3, 4, 5].map(n => `kiai/barrett_big_${n}.wav`)];
+FILE_SFX.kiai_barrett_big.files = ['kiai/barrett_big.wav', ...[2, 4, 5].map(n => `kiai/barrett_big_${n}.wav`)];   // 3번 'Aaaa-tchah(아아차~)'는 사용자 의견으로 뺌 (2026-12-01)
 FILE_SFX.kiai_barrett_effort = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_effort_${n}.wav`), vol: .9, pitch: .03, gap: .5 };
 FILE_SFX.kiai_barrett_hurt = { files: Array.from({ length: 10 }, (_, i) => `kiai/barrett_hurt_${i + 1}.wav`), vol: .75, pitch: .04, gap: .35 };
 FILE_SFX.kiai_barrett_rage = { files: [1, 2].map(n => `kiai/barrett_rage_${n}.wav`), vol: 1, pitch: .02, gap: 1 };
