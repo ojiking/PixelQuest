@@ -629,6 +629,8 @@ export const FILE_SFX = {
   // 샷건 발사: 사용자 제공 9번 파일은 4발 중 1발만 나옴(나머지는 무음), 소리 시작은 즉시지만 몸통이 0.5초 내내 평평한 '쏴아' →
   // 처음 40ms는 그대로 두고 그 뒤를 빠르게 줄여 '쾅'으로 만들고(0.75초에서 끝), 1발뿐이라 1.0배·1.12배 두 가지로. 저음이 약해(14%) 저음 '쿵'을 세게
   shotgun: { files: ['shotgun/blast_1.wav', 'shotgun/blast_2.wav'], vol: 1, pitch: .05, gap: .08, thump: 1, punchIn: true, click: .5 },
+  // 샷건 장전 '철컥철컥'(쏜 뒤 펌프): 사용자 제공 10번 파일에서 당기고 미는 두 번의 '철컥'이 또렷한 것 4개 (0.27~0.48초). 미끄러지는 앞소리도 살림 (punchIn 없음)
+  pump: { files: ['shotgun/pump_1.wav', 'shotgun/pump_2.wav', 'shotgun/pump_3.wav', 'shotgun/pump_4.wav'], vol: .8, pitch: .04, gap: .1 },
   punchHeavy: { files: ['punch/heavy_1.wav', 'punch/heavy_2.wav', 'punch/heavy_3.wav', 'punch/heavy_4.wav', 'punch/heavy_5.wav', 'punch/heavy_6.wav', 'punch/heavy_7.wav', 'punch/heavy_8.wav'], vol: .95, pitch: .06, gap: .04, thump: .55 , punchIn: true, click: .35 },   // pitch = 매번 ±6% 흔듦, thump = 밑에 깔 저음 '쿵' 세기, gap = 이보다 가까이 연달아 터지면 하나만
 };
 

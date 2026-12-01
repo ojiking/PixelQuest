@@ -63,6 +63,10 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   if (!slam.includes('slam:true')) fails.push('내동댕이에 녹음이 안 남');
   const shot = await ev(async () => { const g = window.__game, log = []; const rh = g.recHit; g.recHit = (n, k) => { const ok = rh(n, k); log.push(n + ':' + ok); return ok; };   // 샷건 발사 → 샷건 녹음
     g.muzzleFlash([g.player.x + .8, 1.2, g.player.z], 1); await new Promise(r => setTimeout(r, 200)); g.recHit = rh; return log; });
+  const pump = await ev(async () => { const g = window.__game, log = []; const rh = g.recHit; g.recHit = (n, k) => { const ok = rh(n, k); log.push(n + ':' + ok); return ok; };
+    g.shellEject(g.player); await new Promise(r => setTimeout(r, 150)); g.recHit = rh; return log; });
+  console.log('샷건 장전:', pump.join(' '));
+  if (!pump.includes('pump:true')) fails.push('샷건 장전에 녹음이 안 남');
   console.log('샷건:', shot.join(' '));
   if (!shot.includes('shotgun:true')) fails.push('샷건 발사에 녹음이 안 남');
   const pellets = await ev(async () => { const g = window.__game, { applyHit } = await import('./js/combat.js'), log = []; const rh = g.recHit; g.recHit = (n, k) => { log.push(n); return rh(n, k); };   // 샷건 산탄 명중 → 맞는 녹음 없음 (발사음이 맡음)

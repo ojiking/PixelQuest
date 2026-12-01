@@ -1320,7 +1320,7 @@ export class Game {
     this.debris.spawn(x, y, a.z + .1, -f * (1.0 + Math.random()), 3.2 + Math.random(), (Math.random() - .5) * .8, .85, .66, .2, .05, 2.2, 1);
     const tip = a.weaponTip ? a.weaponTip(1.1) : [x + f, y, a.z];
     this.debris.puff(tip[0], tip[1] + .05, tip[2], [0x8a8a8a, 0x6a6a6a], 4, .5, .16, .9, -0.6);
-    this.sfx?.('pump');
+    if (!this.recHit?.('pump')) this.sfx?.('pump');   // 샷건 장전 철컥: 녹음(시험 중, 무기방 / 키) 또는 합성음
   }
 
   // 화염 분사 입자 (위로 피어오르는 불길)
