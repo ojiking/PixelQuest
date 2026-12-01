@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
@@ -50,6 +50,7 @@ export class Game {
     try { const v = localStorage.getItem('pq_hitstop'); this.hitstopMode = v == null ? 1 : +v; } catch { this.hitstopMode = 1; }
     // 타격감 방식: 0 = 예전(세계 전체 정지 + 무작위 흔들림), 1 = 새 방식(HITFEEL: 맞은 적 떨림·방향 있는 흔들림·콤보 강약). 저장값 없으면 새 방식(기본)
     this.hitfeel = this.savedHitfeel();
+    this.aggro = this.savedAggro();   // 적 공격성: 1 = 새 방식(기본), 0 = 예전
     this.camK = [0, 0]; this.camKV = [0, 0];   // 방향 있는 화면 흔들림(스프링) 변위·속도 (x, y)
     this.hsHeat = 0; this.hsEaseT = 0; this.hsEaseOn = false; this.hfSnap = [];
     this.camX = 8; this.viewHalf = 7; this.aspect = 16 / 9;
@@ -543,13 +544,17 @@ export class Game {
     return c[0][0];
   }
 
+  savedAggro() { try { return localStorage.getItem('pq_aggro') === '0' ? 0 : 1; } catch { return 1; } }
+  // 지금 쓰는 적 공격성 수치 (config.js AGGRO)
+  aggroP() { return this.aggro === 0 ? AGGRO.old : AGGRO.new; }
+
   requestToken(e, t) {
     if (e.tokenTarget === t) return true;
     if (e.tokenTarget) this.releaseToken(e);
     let s = this.tokens.get(t);
     if (!s) { s = new Set(); this.tokens.set(t, s); }
     for (const o of s) if (o.dead || o.remove) s.delete(o);
-    const max = t === this.player ? 2 : 1;
+    const max = t === this.player ? this.aggroP().tokens : 1;
     if (s.size >= max) return false;
     s.add(e); e.tokenTarget = t;
     return true;

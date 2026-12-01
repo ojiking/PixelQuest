@@ -240,6 +240,7 @@ function renderLabUI() {
     <button class="btn small" data-lab="boss">보스 소환: ${L.nextBoss === 'cyborg' ? '사이보그 폭주왕' : '철거반장'} (0)</button>
     <button class="btn small" data-lab="hitstop">히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)</button>
     <button class="btn small" data-lab="hitfeel">타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])</button>
+    <button class="btn small" data-lab="aggro">적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)</button>
     <button class="btn small" data-lab="crt">브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)</button>
     <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
     <button class="btn small" data-lab="fire">불 번짐 시험: 적 무리에 불붙이기 (\\)</button>
@@ -264,6 +265,7 @@ function labOption(k) {
     const type = L.nextBoss === 'cyborg' ? 'cyborg' : 'boss', e = game.spawnEnemy(type, 1); setTimeout(() => showBossIntro(type), 0);   // 무기방에서도 등장 소개
     e.x = game.player.x + 4; e.z = game.player.z; L.nextBoss = type === 'boss' ? 'cyborg' : 'boss';
   }
+  if (k === 'aggro') { game.aggro = game.aggro ? 0 : 1; try { localStorage.setItem('pq_aggro', String(game.aggro)); } catch {} }   // 적 공격성 예전/새 방식 (저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
   if (k === 'hitfeel') { game.hitfeel = game.hitfeel ? 0 : 1; try { localStorage.setItem('pq_hitfeel2', String(game.hitfeel)); } catch {} }   // 타격감 예전/새 방식 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
   if (k === 'hitstop') { game.hitstopMode = ((game.hitstopMode ?? 1) + 1) % 3; try { localStorage.setItem('pq_hitstop', String(game.hitstopMode)); } catch {} }   // 히트스톱 끔/보통/강하게 (본 게임에도 적용)
   if (k === 'crt') { game.r.crt = game.r.crt ? 0 : 1; try { localStorage.setItem('pq_crt', game.r.crt ? '1' : '0'); } catch {} }   // 레트로 브라운관 효과 (본 게임에도 적용)
@@ -295,6 +297,7 @@ function labOption(k) {
 function startLab() {
   stopMusic();
   setSoundSet(2);   // 무기방은 강화2 타격음(SOUNDS3, 시험 중)으로 시작 ([ 키로 예전 → 강화 → 강화2 순환 비교)
+  game.aggro = 1;   // 무기방은 적 공격성 새 방식으로 시작 (. 키로 예전과 비교)
   game.hitfeel = 1;   // 무기방은 타격감 새 방식으로 시작 (] 키로 예전 방식과 비교)
   setScreamOn(true);   // 무기방은 비명 장치를 켜고 시작 (; 키로 끔·켬 비교, 저장 안 함)
   setRecHits(true);    // 무기방은 타격음 녹음을 켜고 시작 (/ 키로 합성음과 비교)
@@ -312,6 +315,7 @@ function startLab() {
 function leaveLab() {
   labUI.classList.add('hidden'); labTags.classList.add('hidden');
   restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 강화2 타격음 SOUNDS3)으로
+  game.aggro = game.savedAggro();
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
   restoreScream();
   restoreRecHits();
@@ -657,6 +661,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'BracketRight') labOption('hitfeel');
   if (mode === 'run' && game.run?.lab && e.code === 'Backslash') labOption('fire');
   if (mode === 'run' && game.run?.lab && e.code === 'Semicolon') labOption('scream');
+  if (mode === 'run' && game.run?.lab && e.code === 'Period') labOption('aggro');
   if (mode === 'run' && game.run?.lab && e.code === 'Quote') labOption('taunt');
   if (mode === 'run' && game.run?.lab && e.code === 'Slash') labOption('rechits');
   if (mode === 'run' && game.run?.lab && e.code === 'Backquote') labOption('toggle');

@@ -11,11 +11,12 @@ export class Enemy extends Actor {
     this.def = def;
     this.type = type;
     this.isBoss = !!def.boss;
-    this.cool = rand(0.6, 1.4);
+    const P = game.aggroP?.() ?? { first: [.6, 1.4], wait: [2.3, 3.4] };   // 적 공격성 (config.js AGGRO)
+    this.cool = rand(...P.first);
     this.think = 0;
     this.target = null;
     this.slot = rand(-1, 1);
-    this.wait = rand(2.3, 3.4);
+    this.wait = rand(...P.wait);
     this.getupInvuln = 0.3;
     this.phase2 = false;
     this.facing = x > game.player.x ? -1 : 1;
@@ -164,7 +165,7 @@ export class Enemy extends Actor {
     if (this.think <= 0) {
       this.think = rand(0.6, 1.0);
       this.target = g.pickTarget(this);
-      if (Math.random() < 0.3) { this.slot = rand(-1, 1); this.wait = rand(2.3, 3.4); }
+      if (Math.random() < 0.3) { this.slot = rand(-1, 1); this.wait = rand(...g.aggroP().wait); }
     }
     const t = this.target;
     if (!t || !t.alive) { this.vx = this.vz = 0; this.state = 'idle'; this.pose(dt); return; }
@@ -241,6 +242,11 @@ export class Enemy extends Actor {
       if (this.type === 'brute') key = Math.random() < 0.55 ? 'eSlam' : 'ePunch';
       this.doAttack(key);
       this.cool = rand(1.0, 1.9);
+      if (this.type === 'grunt') {   // 골목 깡패: 더 자주, 가끔 원투 (config.js AGGRO)
+        const P = g.aggroP();
+        if (!this.comboed && Math.random() < P.combo) { this.cool = P.comboGap; this.comboed = true; }
+        else { this.cool = rand(...P.cool); this.comboed = false; }
+      }
     }
   }
 

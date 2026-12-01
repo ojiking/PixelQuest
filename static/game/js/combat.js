@@ -1,5 +1,5 @@
 // 판정 / 데미지 / 부위 파괴 규칙
-import { WEAPONS, FIST_SEVER, BLOOD, BERSERK, KIAI } from './config.js';
+import { WEAPONS, FIST_SEVER, BLOOD, BERSERK, KIAI, SHIELD_GUARD } from './config.js';
 import { sign } from './math.js';
 
 // 공격 zone별로 맞는 부위 확률 (torso = 부위 피해 없음)
@@ -103,6 +103,7 @@ export function tryHits(game, att, a) {
 }
 
 export function applyHit(game, v, h) {
+  const SG = () => game.aggro === 0 ? SHIELD_GUARD.old : SHIELD_GUARD.new;   // 방패병 수치 (무기방 . 키로 예전과 비교)
   if (v.team === 'hero' && game.bonus) return false;   // 보너스 스테이지: 차에 탄 골든 드래곤·펄리수는 다치지 않음 (차 체력만 깎임)
   if (v.dead || v.invuln > 0 || v.state === 'ko') return false;
   if (v.attack?.def.armor && v.attack.t < v.attack.def.startup + v.attack.def.active) return false;   // 숄더 태클 돌진 중엔 무적
@@ -115,12 +116,18 @@ export function applyHit(game, v, h) {
     if (h.knockdown && Math.abs(h.knock) >= 5) {
       v.guardBroken = 1.2; dmg *= 0.5;
       game.texts.add(v.x, v.y + 2.3 * v.scale, v.z, '가드 브레이크!', 'back');
+    } else if ((v.guardHp = (game.time - (v.guardT ?? -99) > SG().regen ? SG().guard : v.guardHp) - dmg, v.guardT = game.time, v.guardHp <= 0)) {
+      // 막을 수 있는 양을 넘김 → 가드 브레이크 (config.js SHIELD_GUARD)
+      v.guardBroken = 1.2; v.guardHp = SG().guard; dmg *= 0.5;
+      game.texts.add(v.x, v.y + 2.3 * v.scale, v.z, '가드 브레이크!', 'back');
+      game.debris.sparks(v.x + v.facing * 0.45, v.y + 1.0 * v.scale, v.z + 0.1, 0xe8f0ff, 14, 4);
+      game.sfx?.('clang');
     } else {
       game.texts.add(v.x, v.y + 2.2 * v.scale, v.z, '막음!', 'item');
       game.debris.sparks(v.x + v.facing * 0.45, v.y + 1.0 * v.scale, v.z + 0.1, 0xe8f0ff, 8, 3);
       game.sfx?.('clang');
-      v.cool = Math.min(v.cool, 0.25); // 막고 나서 바로 반격
-      if (h.attacker.team === 'hero') h.attacker.vx = -h.dir * 2.5;
+      v.cool = Math.min(v.cool, SG().counter); // 막고 나서 반격
+      if (h.attacker.team === 'hero') h.attacker.vx = -h.dir * SG().push;
       return true;
     }
   }
