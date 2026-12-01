@@ -61,6 +61,15 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await new Promise(r => setTimeout(r, 300)); g.recHit = rh; return log; });
   console.log('내동댕이:', slam.join(' '));
   if (!slam.includes('slam:true')) fails.push('내동댕이에 녹음이 안 남');
+  const shot = await ev(async () => { const g = window.__game, log = []; const rh = g.recHit; g.recHit = (n, k) => { const ok = rh(n, k); log.push(n + ':' + ok); return ok; };   // 샷건 발사 → 샷건 녹음
+    g.muzzleFlash([g.player.x + .8, 1.2, g.player.z], 1); await new Promise(r => setTimeout(r, 200)); g.recHit = rh; return log; });
+  console.log('샷건:', shot.join(' '));
+  if (!shot.includes('shotgun:true')) fails.push('샷건 발사에 녹음이 안 남');
+  const pellets = await ev(async () => { const g = window.__game, { applyHit } = await import('./js/combat.js'), log = []; const rh = g.recHit; g.recHit = (n, k) => { log.push(n); return rh(n, k); };   // 샷건 산탄 명중 → 맞는 녹음 없음 (발사음이 맡음)
+    const e = g.spawnEnemy('grunt', 1); e.x = g.player.x + 2; e.z = g.player.z; e.hp = 999; e.cool = 99;
+    applyHit(g, e, { attacker: g.player, dmg: 20, knock: 5, dir: 1, zone: 'all', weaponHit: true, mode: 'blast', knockdown: true, sever: 0, hitstop: .1, shake: .1 });
+    g.recHit = rh; return log; });
+  if (pellets.length) fails.push('샷건 산탄 명중에 타격 녹음이 남: ' + pellets.join(','));
   const on = await hit();
   console.log('녹음 켬: 재생된 주먹 녹음 길이', on.join(', '));
   if (on.length < 3) fails.push('가벼운 주먹에 녹음이 안 남');

@@ -1310,7 +1310,7 @@ export class Game {
     }
     this.debris.puff(x + dir * .6, y + .1, z, [0x9c9c9c, 0x6a6a6a], 8, 1.2, .2, .7, -0.4);
     this.shake(0.38);
-    this.sfx?.('shot');
+    if (!this.recHit?.('shotgun')) this.sfx?.('shot');   // 샷건 발사: 녹음(시험 중, 무기방 / 키) 또는 합성음
   }
 
   // 펌프 장전: 철컥 소리와 함께 붉은 탄피가 뒤로 튀어 나감, 총구에선 연기
