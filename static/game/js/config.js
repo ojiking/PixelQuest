@@ -143,6 +143,8 @@ export const ENEMIES = {
   bomber:  { name: '폭죽 꼬마',   model: 'bomber',  hp: 14,  speed: 3.7,  scale: .72,  ai: 'rusher',  attacks: ['eFuse'],                     scrap: [1, 1] },
   cyborg:  { name: '사이보그 폭주왕 쇠톱', model: 'cyborg', hp: 700, speed: 1.9, scale: 1.7, ai: 'cyborg', attacks: ['eSawRush', 'eSawSweep', 'eSlam', 'eCharge'], scrap: [45, 45], poise: 34, boss: true, bike: true, saw: true },
   boss:    { name: '철거반장 굴삭', model: 'boss',    hp: 520, speed: 1.6,  scale: 1.55, ai: 'boss',    attacks: ['eSlam', 'eCharge', 'eThrow'], scrap: [30, 30], poise: 30, boss: true },
+  // 육포 공장 보스(모델 1단계, 챕터 진행에는 아직 안 넣음): 강철 가면 + 양손 거대 마체테(모델 손에 붙어 있음). 전용 AI는 나중에 — 지금은 철거반장 AI 재사용
+  butcher: { name: '강철 가면 도살자', model: 'butcher', hp: 800, speed: 1.5, scale: 1.7, ai: 'boss', attacks: ['eSlam', 'eCharge'], scrap: [45, 45], poise: 34, boss: true },
 };
 
 // 난이도 곡선: 런 진행도 t (0 = 첫 전투 구역, 1 = 보스 직전 구역)
@@ -628,7 +630,7 @@ export const SCREAM = {
   jitter: .06,         // 매번 목소리 높이를 ±6% 흔듦
   endFade: .09,        // 길이를 잘라 쓸 때 끝을 줄이는 시간(초)
   // 적 종류별 목소리 높이 (재생 속도 배율: 1보다 작으면 낮고 굵게, 크면 높게). 같은 적은 태어날 때 ±8% 다르게
-  voice: { grunt: 1, thrower: 1.08, charger: .9, shield: .92, ninja: 1.12, biker: .96, bomber: 1.5, brute: .7, boss: .62, cyborg: .66 },
+  voice: { grunt: 1, thrower: 1.08, charger: .9, shield: .92, ninja: 1.12, biker: .96, bomber: 1.5, brute: .7, boss: .62, cyborg: .66, butcher: .58 },
   // 상황별: pool = 재료 묶음, len = 앞에서부터 이만큼(초)만 쓰고 끝을 줄임 (없으면 끝까지)
   pain:    { pool: 'all',    chance: .3, len: [.2, .3], rate: 1.05, vol: .5 },     // 살아서 맞음: 앞부분만 짧게 '억!'
   death:   { pool: 'all',    chance: .9, len: [.6, 1.2], rate: 1, vol: .9 },       // 죽을 때 단말마

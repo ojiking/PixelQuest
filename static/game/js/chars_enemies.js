@@ -5,6 +5,7 @@
 //  꼬마: 다리 13 · 몸통 7 · 팔 12칸, 머리가 큼
 import { VoxGrid, hash3 } from './voxel.js';
 import { HUMANPIG_BUILDERS } from './chars_humanpig.js';
+import { BUTCHER_BUILDERS } from './chars_butcher.js';
 import { H, desat, shade, pick, tone, grime, mul, recolor, Sub, ell, rbox, spike, line, stamp, faceBase, torsoShape, armShape, legShape, assemble } from './chars_hd.js';
 import { CANNIBAL_BUILDERS } from './chars_cannibals.js';   // 육포 공장 식인종 셋
 
@@ -724,6 +725,7 @@ function robot(r, k) {
 
 export const CHAR_BUILDERS = {
   grunt, charger, thrower, shielder, biker, ninja, bomber, brute, boss, cyborg,
+  ...BUTCHER_BUILDERS,   // 육포 공장 보스 '강철 가면 도살자' (chars_butcher.js)
   bot: r => robot(r, 'bot'), bot_tank: r => robot(r, 'tank'), bot_atk: r => robot(r, 'atk'),
   ...CANNIBAL_BUILDERS,
   ...HUMANPIG_BUILDERS,   // 인간돼지 (네 발 뼈대, chars_humanpig.js)
