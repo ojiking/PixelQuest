@@ -113,7 +113,7 @@ export class Game {
     this.banner('무기방 — 개발자 전용', 1.6);
   }
 
-  // 무기방 '층 시험장': 육포 공장 층 이동 기반(회색 상자) ↔ 평범한 무기방 마당 전환
+  // 무기방 '층 시험장': 육포 공장 층 이동 기반(구조물 모양 포함) ↔ 평범한 무기방 마당 전환
   labFloors() {
     if (!this.run?.lab) return;
     this.lab.floors = !this.lab.floors;
@@ -1792,6 +1792,7 @@ export class Game {
       mat4.identity(M); mat4.translate(M, o, o * b.slope, 0);
       r.drawMesh(b.mesh, M, null, 0);
     }
+    if (this.stage.glow) r.drawMesh(this.stage.glow, IDENT, FACTORY.lamp.glow, 0);   // 육포 공장 작업등 전구 (빛을 받지 않고 빛남)
     this.drawBiome(r);
     if (this.stage.hazardN) r.drawInstances(this.stage.hazard, this.stage.hazardN);
     this.drawFogCards(r);
@@ -1877,6 +1878,11 @@ export class Game {
       if (a.flaming > 0 && a.weaponTip) { const p = a.weaponTip(1.6); out.push({ x: p[0], y: p[1], z: p[2], r: LIGHT.flame.r, k: LIGHT.flame.k * (0.85 + 0.15 * Math.random()), c: F }); }
     }
     out.sort((p, q) => Math.abs(p.x - this.camX) - Math.abs(q.x - this.camX));
+    if (this.stage.lamps) {                                        // 육포 공장 작업등: 고정 불빛, 순간 불빛 다음 남는 자리에 가까운 것부터
+      const Lp = FACTORY.lamp, cy = this.camY ?? 0;
+      const ls = this.stage.lamps.filter(l => near(l.x) && Math.abs(l.y - cy - 2.4) < 3.5).sort((p, q) => Math.abs(p.x - this.camX) - Math.abs(q.x - this.camX));
+      for (const l of ls) out.push({ x: l.x, y: l.y, z: l.z, r: Lp.r, k: Lp.k, c: Lp.c });
+    }
     const p = this.player, H = LIGHT.hero;                         // 주인공 주변 빛은 항상 포함
     const hk = H.k * (this.stage.biome.heroLight ?? 1);             // 바닥이 밝은 바이옴(모래·눈)은 약하게 → 발밑이 하얗게 날아가지 않게
     if (p && !p.hidden && hk > 0) return [{ x: p.x, y: p.y + H.up, z: p.z + H.front, r: H.r, k: hk, c: H.c }, ...out.slice(0, 7)];

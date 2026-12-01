@@ -54,7 +54,7 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 | `city.js` | (예전) 한국식 도심 건물·간판·전봇대. `makeSign`(캔버스 글씨 → 복셀 간판)은 계속 사용 |
 | `biomes.js` / `env.js` | 초원·공업지대·항구 배경 (`docs/art/ref/biome_*.webp`) / 환경 메시 공용 도구(덩어리 합치기·화면 밖 제외) |
 | `obstacles.js` | 지형 장애물(벽·바리케이드·잔해 더미·낭떠러지 단면)을 바이옴별 개연성 있는 물건으로 그림 (충돌 칸은 그대로) |
-| `factory.js` | 육포 공장(챕터 3) 층 이동 기반: 층 높이 함수(`makeElev`), 회색 상자 지형, 경사·바닥 컨베이어, 꼬챙이 구덩이 배치 (무기방 F 키 = 층 시험장, 수치 `config.js` `FACTORY`). 계획·컨셉아트 `docs/level/meatfactory/`, `docs/art/meatfactory/` |
+| `factory.js` | 육포 공장(챕터 3) 층 이동 기반: 층 높이 함수(`makeElev`), 공장 구조물 모양(바닥·흐르는 컨베이어·꼬챙이 구덩이·뒤 벽 철골·통로·작업등 불빛 `stage.lamps`·`stage.glow`), 경사·바닥 컨베이어, 꼬챙이 구덩이 배치 (무기방 F 키 = 층 시험장, 수치 `config.js` `FACTORY`). 계획·컨셉아트 `docs/level/meatfactory/`, `docs/art/meatfactory/` |
 | `puddles.js` | 얕은 물웅덩이 (바이옴별 `BIOMES[*].puddles`, 물 재질은 `gl.js`) |
 | `env_models.js` | 도심 소품·차 고밀도 모델 |
 | `nyc.js` | 폐허 뉴욕 거리(도심 바이옴): 0.2m 복셀 외벽, 영어 간판, 바랜 도로, 거리 장식, 반투명 안개막 |

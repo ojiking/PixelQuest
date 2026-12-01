@@ -227,12 +227,28 @@ export const AGGRO = {
 // replace: 이렇게 죽은 졸개 수만큼 같은 종류가 다시 나옴(전투 구역 안에서만) · delay: 첫 보충까지 기다림(초) · maxQueue: 보충 대기열 최대 수
 export const BOSS_FF = { replace: true, delay: 1.2, maxQueue: 6 };
 
-// ---------------- 육포 공장(챕터 3) 층 이동 기반 (factory.js, 1단계 회색 상자 시험장 = 무기방 '층 시험장') ----------------
+// ---------------- 육포 공장(챕터 3) 층 이동 기반 (factory.js, 구조물 모양 포함, 시험장 = 무기방 '층 시험장') ----------------
 // floorH: 한 층 높이(m) · rampBelt: 경사 컨베이어가 위로 실어 나르는 속도(m/s, 서 있기만 해도 올라감) · floorBelt: 바닥 컨베이어가 미는 속도
 // spikeDepth: 꼬챙이 구덩이 깊이(층 바닥에서 꼬챙이 받침까지) · camFollow: 카메라가 높이를 따라가는 빠르기(클수록 빨리) · impaleGold: 적을 꼬챙이에 꽂았을 때 골드
 export const FACTORY = {
   floorH: 3, rampBelt: 1.2, floorBelt: 1.8, spikeDepth: 2.6, camFollow: 3, impaleGold: 3,
-  color: { floor: 0x5d5550, wall: 0x3b3430, belt: 0x34302d, beltLine: 0x5a524a, rail: 0x7a5a3c, pit: 0x140f0d, spike: 0x8a8a86, spikeTip: 0xb2141c, haz: 0xd9a92a, hazDark: 0x2a2420, back: 0x2e2724 },
+  // 구조물 색 (factory.js 모양 — 흙빛·녹슨 쇠·때 낀 콘크리트, 선명한 색은 피와 작업등뿐). docs/art/meatfactory/s3v2_floors·s5v2_boss_arena 톤
+  color: {
+    concrete: 0x57504a, grime: 0x37302b, joint: 0x2a2421, gutter: 0x1c1816,          // 1층 바닥: 때 낀 콘크리트 · 얼룩 · 이음 · 피 배수로
+    deck: 0x5a5550, deckRust: 0x6b4a36, seam: 0x2a2624, rivet: 0x837a70,              // 2층 바닥: 리벳 박은 녹슨 철판
+    belt: 0x1e1c1a, slat: 0x57534d, slatHi: 0x6c665e,                                 // 컨베이어: 검은 고무 바탕 · 쇠 발판(살)
+    frame: 0x3a3836, frameRust: 0x5e4232, bolt: 0x8a8076, roller: 0x5c5853,           // 컨베이어 틀 · 볼트 · 롤러
+    haz: 0xa4822e, hazDark: 0x26221e,                                                 // 경고 줄무늬 (바랜 노랑 · 검정)
+    rail: 0x6a4630,                                                                   // 녹슨 난간
+    pit: 0x161211, pitWall: 0x2e2825, spike: 0x8e877e, spikeRust: 0x5a4232, spikeBlood: 0x6a0c12, spikeTip: 0xa8121a,   // 꼬챙이 구덩이
+    tile: 0x847e72, grout: 0x4a443c, sheet: 0x4c4440, sheetRust: 0x6a4834, trim: 0x2e2a28,   // 뒤 벽: 때 낀 타일 · 골함석(녹)
+    beam: 0x4e3a2e, beamDark: 0x2c2622, pipe: 0x46413d, pipeRust: 0x684834,           // 철골 · 배관
+    shade: 0x2a2826, cage: 0x4a443c, dried: 0x461214, dark: 0x120f0e, soot: 0x221d1a, // 작업등 갓·철망 · 마른 피 · 어둠 · 그을음
+  },
+  // 작업등 (노란 철망 등): 불빛 반경(m)·세기·색, glow = 전구 자체 색(빛을 받지 않고 빛나 보이게), every = 간격(m, 철골 기둥 사이)
+  lamp: { r: 8.5, k: 1.5, c: [1.25, .92, .5], glow: [1.0, .82, .45, 1], every: 6, fwd: 2.6 },   // fwd: 불빛을 등보다 이만큼(m) 앞(길 쪽)에 둠 — 걷는 길에 노란 빛 웅덩이
+  // 공장 안 조명·안개 (바이옴 값을 덮어씀): 어둡고 따뜻한 실내, 작업등이 주된 빛
+  env: { sky: [.3, .27, .25], fog: [.25, .21, .18], fogNear: 22, fogFar: 70, hfog: [.3, 2.2], light: { sky: [.34, .31, .3], ground: [.22, .18, .15], sun: [.4, .34, .26] } },
 };
 
 // 맨홀 방패병 (2026-12-01 사용자: '대쉬 공격 외에는 방법이 거의 없다')

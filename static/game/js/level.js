@@ -1,5 +1,5 @@
 // 블록 지형 생성 + 스테이지 구성(전투 구역, 오브젝트, 함정 배치)
-import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR } from './config.js';
+import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY } from './config.js';
 import { hash3, hexToRgb, FACES, MeshBuilder, faceAO } from './voxel.js';
 import { rand, randi, weightedPick } from './math.js';
 import { Prop, SpikeTrap, Item } from './props.js';
@@ -392,7 +392,7 @@ export class Stage {
   // 그 자리의 층 바닥 높이 (낭떠러지여도 층 높이를 돌려줌: 카메라·꼬챙이 높이용)
   floorBase(x) { return this.elev ? this.elev(x) : 0; }
 
-  // 육포 공장 층 시험장 (factory.js): 회색 상자 지형 + 꼬챙이 구덩이 + 컨베이어. 무기방처럼 구역·소품 없음
+  // 육포 공장 층 시험장 (factory.js): 공장 구조물 지형 + 꼬챙이 구덩이 + 컨베이어. 무기방처럼 구역·소품 없음
   initFactory(game, lay) {
     this.factory = lay;
     this.L = lay.L;
@@ -400,10 +400,14 @@ export class Stage {
     for (const p of lay.pits) for (let x = Math.floor(p.a); x < Math.ceil(p.b); x++) for (let z = PIT_Z0; z <= PIT_Z1; z++) this.hmap.set(x + ',' + z, PIT);
     this.belts = lay.belts;
     this.solid = new Map(); this.solids = [];
+    const t0 = performance.now();
     const fm = buildFactoryMesh(game.r, lay, this.elev);
-    this.terrain = fm.mesh; this.beltMeshes = fm.belts;   // 흐르는 컨베이어 줄무늬 (game.render가 시간만큼 밀어 그림)
+    this.terrain = fm.mesh; this.beltMeshes = fm.belts;   // 흐르는 컨베이어 쇠 살 (game.render가 시간만큼 밀어 그림)
+    this.envNear = fm.near;                               // 뒤 벽·철골·컨베이어 틀·구덩이 벽 (x 청크, 화면 근처만 그림)
+    this.glow = fm.glow; this.lamps = fm.lamps;           // 작업등 전구(빛나는 색) · 불빛 위치 (game.collectLights)
+    this.biome = { ...this.biome, ...FACTORY.env };       // 공장 안 조명·안개
     this.hazardN = 0; this.puddles = null;
-    this.buildMs = { terrain: 0, obstacles: 0, env: 0 };
+    this.buildMs = { terrain: Math.round(performance.now() - t0), obstacles: 0, env: 0 };
   }
   // 이 자리의 바닥 컨베이어 속도 (없으면 0). 경사 컨베이어도 위로 실어 나름
   beltAt(x, z) {
@@ -477,6 +481,7 @@ export class Stage {
     for (const k of ['obstacles', 'pitEdges', 'envNear', 'envFar', 'envGround']) for (const c of this[k] ?? []) r.deleteMesh(c.mesh);
     if (this.puddles) r.deleteMesh(this.puddles.mesh);
     for (const b of this.beltMeshes ?? []) r.deleteMesh(b.mesh);
+    if (this.glow) r.deleteMesh(this.glow);
     if (this.roadMarks) r.deleteMesh(this.roadMarks);
     for (const s of this.signs ?? []) r.deleteMesh(s.mesh);
     for (const f of this.facades ?? []) r.deleteMesh(f.mesh);
