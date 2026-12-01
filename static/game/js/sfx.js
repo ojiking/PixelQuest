@@ -1,5 +1,5 @@
 // 합성 효과음 (WebAudio로 생성) + 녹음·생성 효과음 파일(audio/sfx/, config.js SFX_SAMPLES — 무기방에서 켜고 끔)
-import { SFX_SAMPLES, SFX3, FILE_SFX } from './config.js';
+import { SFX_SAMPLES, SFX3, FILE_SFX, KIAI } from './config.js';
 let ctx = null, master = null, noiseBuf = null, sawNodes = null, engNodes = null, hitBus = null, bus3 = null, out3 = null;
 let muted = false;
 try { muted = localStorage.getItem('pixelquest_mute') === '1'; } catch { /* 저장 불가 */ }
@@ -80,12 +80,12 @@ export function recHitsOn() { return recHits; }
 export function setRecHits(on, save = false) { recHits = !!on; if (save) try { localStorage.setItem(REC_KEY, on ? '1' : '0'); } catch { /* 저장 불가 */ } }
 export function restoreRecHits() { recHits = savedRec(); }
 export function recHit(name, volMul = 1) { return recHits && fileSfx(name, volMul); }
-// 주인공 기합 목소리 (KIAI.voices 중 하나, null = 끔). 저장 키 pq_kiai — 저장값 없으면 본 게임은 끔 (사용자가 목소리를 고르고 승인하기 전)
-let kiaiV = null;
-try { kiaiV = localStorage.getItem('pq_kiai') || null; } catch { /* 저장 불가 */ }
+// 주인공 기합 목소리 (KIAI.voices 중 하나, '' = 끔). 2026-12-01 사용자 선택: Barrett → 본 게임 기본 (저장 키 pq_kiai2, 무기방 , 키로 바꾸면 저장)
+const KIAI_KEY = 'pq_kiai2', savedKiai = () => { try { const v = localStorage.getItem(KIAI_KEY); return v == null ? KIAI.main : (v || null); } catch { return KIAI.main; } };
+let kiaiV = savedKiai();
 export function kiaiVoice() { return kiaiV; }
-export function setKiaiVoice(v, save = false) { kiaiV = v || null; if (save) try { localStorage.setItem('pq_kiai', kiaiV || ''); } catch { /* 저장 불가 */ } }
-export function restoreKiai() { try { kiaiV = localStorage.getItem('pq_kiai') || null; } catch { kiaiV = null; } }
+export function setKiaiVoice(v, save = false) { kiaiV = v || null; if (save) try { localStorage.setItem(KIAI_KEY, kiaiV || ''); } catch { /* 저장 불가 */ } }
+export function restoreKiai() { kiaiV = savedKiai(); }
 export function kiai(kind, volMul = 1) { return !!kiaiV && fileSfx(`kiai_${kiaiV}_${kind}`, volMul); }
 // 냈으면 true (아직 못 불러왔거나 소리가 꺼져 있으면 false → 부른 쪽이 합성음으로 대신)
 export function fileSfx(name, volMul = 1) {

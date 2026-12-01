@@ -639,6 +639,7 @@ export const FILE_SFX = {
 // short = 공격마다 짧은 '얍!'(4개) / big = 마무리·큰 공격의 긴 '하앗!' / hup = 점프 '흡'. 무기방 , 키로 목소리를 바꿔 들어 봄 (끔 → Knox → Barrett → Grady → Desmond)
 export const KIAI = {
   voices: ['knox', 'barrett', 'grady', 'desmond'],
+  main: 'barrett',     // 본 게임 기본 목소리 (2026-12-01 사용자 선택)
   names: { knox: 'Knox', barrett: 'Barrett', grady: 'Grady', desmond: 'Desmond' },
   hupChance: .5,       // 점프할 때 '흡' 확률
 };

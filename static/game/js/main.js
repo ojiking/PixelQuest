@@ -297,7 +297,7 @@ function startLab() {
   game.hitfeel = 1;   // 무기방은 타격감 새 방식으로 시작 (] 키로 예전 방식과 비교)
   setScreamOn(true);   // 무기방은 비명 장치를 켜고 시작 (; 키로 끔·켬 비교, 저장 안 함)
   setRecHits(true);    // 무기방은 타격음 녹음을 켜고 시작 (/ 키로 합성음과 비교)
-  if (!kiaiVoice()) setKiaiVoice(KIAI.voices[0]);   // 무기방은 기합을 켜고 시작 (저장된 목소리가 있으면 그것, 없으면 Knox — 저장 안 함)
+  if (!kiaiVoice()) setKiaiVoice(KIAI.main);   // 무기방은 기합을 켜고 시작 (저장된 목소리가 있으면 그것, 끔으로 저장했으면 Barrett — 저장 안 함)
   leaveHub(); hubCont = false;
   game.startLab(computeStats(meta));
   mode = 'run';
@@ -314,7 +314,7 @@ function leaveLab() {
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
   restoreScream();
   restoreRecHits();
-  restoreKiai();   // 기합도 본 게임 설정(저장된 목소리, 없으면 끔)으로   // 타격음 녹음도 본 게임 설정(저장된 값, 기본 = 켬)으로   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 켬)으로
+  restoreKiai();   // 기합도 본 게임 설정(저장된 목소리, 없으면 Barrett)으로   // 타격음 녹음도 본 게임 설정(저장된 값, 기본 = 켬)으로   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 켬)으로
   $('hp-bot').closest('.unit').classList.remove('hidden');
   if (game.run?.lab) { game.running = false; game.run.lab = false; preview(); }
 }
