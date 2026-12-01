@@ -400,7 +400,8 @@ export class Stage {
     for (const p of lay.pits) for (let x = Math.floor(p.a); x < Math.ceil(p.b); x++) for (let z = PIT_Z0; z <= PIT_Z1; z++) this.hmap.set(x + ',' + z, PIT);
     this.belts = lay.belts;
     this.solid = new Map(); this.solids = [];
-    this.terrain = buildFactoryMesh(game.r, lay, this.elev);
+    const fm = buildFactoryMesh(game.r, lay, this.elev);
+    this.terrain = fm.mesh; this.beltMeshes = fm.belts;   // 흐르는 컨베이어 줄무늬 (game.render가 시간만큼 밀어 그림)
     this.hazardN = 0; this.puddles = null;
     this.buildMs = { terrain: 0, obstacles: 0, env: 0 };
   }
@@ -475,6 +476,7 @@ export class Stage {
     r.deleteMesh(this.terrain);
     for (const k of ['obstacles', 'pitEdges', 'envNear', 'envFar', 'envGround']) for (const c of this[k] ?? []) r.deleteMesh(c.mesh);
     if (this.puddles) r.deleteMesh(this.puddles.mesh);
+    for (const b of this.beltMeshes ?? []) r.deleteMesh(b.mesh);
     if (this.roadMarks) r.deleteMesh(this.roadMarks);
     for (const s of this.signs ?? []) r.deleteMesh(s.mesh);
     for (const f of this.facades ?? []) r.deleteMesh(f.mesh);

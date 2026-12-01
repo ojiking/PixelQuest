@@ -14,7 +14,7 @@ export function factoryTestLayout() {
     floors: [{ a: -14, b: 18, y: 0 }, { a: 30, b: 82, y: H }],
     ramps: [{ a: 18, b: 30, from: 0, to: H, v: FACTORY.rampBelt }],
     pits: [{ a: 36, b: 38.5 }],
-    belts: [{ a: 44, b: 56, z0: -1, z1: 3, v: -FACTORY.floorBelt }],
+    belts: [{ a: 38.5, b: 56, z0: -1, z1: 3, v: -FACTORY.floorBelt }],   // 왼쪽 끝이 꼬챙이 구덩이: 실려 온 시체 조각이 떨어져 꽂힘
   };
 }
 
@@ -48,18 +48,18 @@ export function buildFactoryMesh(r, lay, elev) {
   // 경사 컨베이어: 0.25m 조각으로 잘라 계단처럼 (걸을 때는 elev가 매끈하게 이어짐)
   for (const rp of lay.ramps) {
     for (let x = rp.a; x < rp.b; x += .25) {
-      const y = elev(x + .125), belt = (Math.floor(x * 4) & 3) === 0;
-      box(x, bottom, -4.2, x + .25, y, Z1, belt ? C('beltLine') : C('belt'), C('wall'));
+      const y = elev(x + .125);
+      box(x, bottom, -4.2, x + .25, y, Z1, C('belt'), C('wall'));
       // 컨베이어 옆 난간 (뒤쪽)
       box(x, y, -4.6, x + .25, y + .9, -4.25, C('rail'));
     }
     // 경사로 아래 1층 바닥은 그대로 이어서 보이게
     for (let x = rp.a; x < rp.b; x++) box(x, bottom, Z0, x + 1, rp.from, -4.2, C('floor'), C('wall'));
   }
-  // 바닥 컨베이어 띠 (밀리는 방향 표시 줄무늬)
+  // 바닥 컨베이어 띠 (어두운 바탕 — 흐르는 줄무늬는 아래 beltMeshes가 따로 그림)
   for (const bt of lay.belts) for (let x = bt.a; x < bt.b; x += .5) {
-    const y = elev(x + .25), line = (Math.floor(x * 2) & 1) === 0;
-    box(x, y, bt.z0, x + .5, y + .04, bt.z1 + 1, line ? C('beltLine') : C('belt'));
+    const y = elev(x + .25);
+    box(x, y, bt.z0, x + .5, y + .04, bt.z1 + 1, C('belt'));
   }
   // 꼬챙이 구덩이: 바닥(꼬챙이 받침) + 촘촘한 꼬챙이 + 가장자리 경고 줄무늬
   for (const p of lay.pits) {
@@ -77,5 +77,20 @@ export function buildFactoryMesh(r, lay, elev) {
   // 뒤쪽 배경 벽 (층마다)
   for (const f of lay.floors) box(f.a, f.y, -9, f.b, f.y + 6, -8, C('back'), C('back'));
   for (const rp of lay.ramps) box(rp.a, rp.from, -9, rp.b, rp.to + 6, -8, C('back'), C('back'));
-  return mb.build(r);
+  // 흐르는 줄무늬: 1m 간격 줄을 따로 만들어 그릴 때마다 (시간 × 속도) 만큼 밀어 그림 → 벨트가 도는 것처럼 보임
+  const belts = [];
+  const lines = (a, b, z0, z1, y0, slope, h) => {
+    const lb = new MeshBuilder();
+    for (let x = a; x < b; x += 1) {
+      const y = y0 + (x - a) * slope;
+      for (const f of FACES) if (f.n[1] !== -1) lb.quad(f, x, y, z0, .32, h + .32 * Math.abs(slope), z1 - z0, C('beltLine'));
+    }
+    return lb.build(r);
+  };
+  for (const bt of lay.belts) belts.push({ mesh: lines(bt.a + 1, bt.b - 1, bt.z0, bt.z1 + 1, elev(bt.a + 1) + .04, 0, .012), v: bt.v, slope: 0 });
+  for (const rp of lay.ramps) {
+    const k = (rp.to - rp.from) / (rp.b - rp.a);
+    belts.push({ mesh: lines(rp.a + .5, rp.b - 1.5, -4.2, Z1, elev(rp.a + .5) - .02, k, .05), v: rp.v, slope: k });
+  }
+  return { mesh: mb.build(r), belts };
 }

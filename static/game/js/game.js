@@ -1781,6 +1781,11 @@ export class Game {
     r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: b.fogNear ?? 34, fogFar: b.fogFar ?? 80, hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV() });
     this.stains.flush();
     for (const off of this.periodOffsets()) r.drawMesh(this.stage.terrain, off ? this.offM(off) : IDENT, null, 8, 1, null, true);
+    for (const b of this.stage.beltMeshes ?? []) {   // 육포 공장: 컨베이어 줄무늬가 벨트 속도로 흐름 (1m 간격이라 1m마다 제자리)
+      const o = ((this.time * b.v) % 1 + 1) % 1;
+      mat4.identity(M); mat4.translate(M, o, o * b.slope, 0);
+      r.drawMesh(b.mesh, M, null, 0);
+    }
     this.drawBiome(r);
     if (this.stage.hazardN) r.drawInstances(this.stage.hazard, this.stage.hazardN);
     this.drawFogCards(r);

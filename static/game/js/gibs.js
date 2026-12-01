@@ -2,7 +2,7 @@
 import { mat4, rand } from './math.js';
 import { hexToRgb } from './voxel.js';
 import { WOUND } from './models.js';
-import { GIB_THROW, GIB_BOUNCE, SETTLE } from './config.js';
+import { GIB_THROW, GIB_BOUNCE, SETTLE, FACTORY } from './config.js';
 import { applyHit } from './combat.js';
 
 const M = mat4.create(), R = mat4.create();
@@ -105,6 +105,16 @@ export class Gibs {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const g = this.list[i];
       g.settle = g.rest ? (g.settle || 0) + dt : 0;          // 멈춰 있는 시간 (움직이면 0 → 원래 색)
+      // 육포 공장: 바닥에 멈춘 조각도 컨베이어에 실려 감 → 끝에 가면 떨어짐 (꼬챙이 구덩이면 꽂힘)
+      const st = this.game.stage;
+      if (g.rest && !g.impaled && st.beltAt) {
+        const bv = st.beltAt(g.pos[0], g.pos[2]);
+        if (bv) {
+          const nx = g.pos[0] + bv * dt, fl = this.game.floorAt(nx, g.pos[2]);
+          if (fl < -50 || fl < g.pos[1] - g.r - .12) { g.rest = false; g.vel[0] = bv * 1.3; g.vel[1] = 0; g.vel[2] = 0; g.pos[0] = nx; }   // 끝에서 굴러떨어짐
+          else if (fl <= g.pos[1] - g.r + .4) { g.pos[0] = nx; g.pos[1] = fl + g.r; g.settle = 0; }
+        }
+      }
       if (!g.rest) {
         g.vel[1] -= 22 * dt;
         g.pos[0] += g.vel[0] * dt; g.pos[1] += g.vel[1] * dt; g.pos[2] += g.vel[2] * dt;
@@ -112,7 +122,13 @@ export class Gibs {
         g.ax += g.wx * dt; g.az += g.wz * dt;
         if (g.thrown) this.hitCheck(g);
         const fl = this.game.floorAt(g.pos[0], g.pos[2]);
-        if (g.pos[1] < -8) { this.list.splice(i, 1); continue; }
+        const base = st.floorBase ? st.floorBase(g.pos[0]) : 0;
+        if (fl < -50 && st.spikePit?.(g.pos[0]) && g.pos[1] < base - FACTORY.spikeDepth + 0.7) {   // 꼬챙이에 꽂혀 멈춤
+          g.pos[1] = base - FACTORY.spikeDepth + 0.7; g.vel[0] = g.vel[1] = g.vel[2] = 0; g.wx = g.wz = 0; g.rest = true; g.impaled = true;
+          this.game.bleed(g.pos[0], g.pos[1], g.pos[2], 1, 6);
+          continue;
+        }
+        if (g.pos[1] < base - 8) { this.list.splice(i, 1); continue; }
         if (fl > -50 && g.pos[1] < fl + g.r && g.pos[1] > fl - 0.5) {
           g.pos[1] = fl + g.r;
           g.thrown = null;

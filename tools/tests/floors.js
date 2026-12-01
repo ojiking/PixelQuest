@@ -41,6 +41,17 @@ const HQ = process.argv.includes('hq');
   console.log('바닥 컨베이어 2초:', JSON.stringify(belt));
   if (!(belt.hero < -2.5)) fails.push('바닥 컨베이어가 주인공을 밀지 않음');
   if (!(belt.corpse < -2)) fails.push('바닥 컨베이어가 움직이지 않는 적을 싣고 가지 않음');
+  // ③-2 죽은 적의 조각이 컨베이어에 실려 가다 왼쪽 끝 꼬챙이 구덩이로 떨어져 꽂힘
+  const gib = await ev(async () => { const g = window.__game, p = g.player; g.camX = 44; g.camMax = 44; p.x = 50; p.z = -2.5; p.y = g.floorAt(50, -2.5);
+    const e = g.spawnEnemy('grunt', 1); e.x = 44; e.z = 1; e.y = g.floorAt(44, 1); e.cool = 99; e.hp = 3;
+    const { applyHit } = await import('./js/combat.js'); applyHit(g, e, { attacker: p, dmg: 6, knock: .2, dir: 1, zone: 'mid', sever: 0, hitstop: 0, shake: 0 });
+    const t0 = g.time; let rested = null;
+    while (g.time - t0 < 9) { await new Promise(r => setTimeout(r, 100)); if (!rested && g.gibs.list.some(q => q.rest && !q.impaled)) rested = Math.min(...g.gibs.list.filter(q => q.rest && !q.impaled).map(q => q.pos[0])); if (g.gibs.list.some(q => q.impaled)) break; }
+    const L = g.gibs.list;
+    return { pieces: L.length, impaled: L.filter(q => q.impaled).length, minX: +Math.min(...L.map(q => q.pos[0])).toFixed(1), firstRestX: rested && +rested.toFixed(1), t: +(g.time - t0).toFixed(1) }; });
+  console.log('조각 → 컨베이어 → 꼬챙이:', JSON.stringify(gib));
+  if (!(gib.pieces > 0 && gib.impaled > 0)) fails.push('시체 조각이 컨베이어에 실려 꼬챙이 구덩이로 떨어지지 않음');
+  await page.screenshot({ path: `${SP}/floors_gibs.png` });
   // ④ 꼬챙이 구덩이
   const pit = await ev(async () => { const g = window.__game, p = g.player; g.camX = 36; p.x = 33; p.z = 0; p.y = 3; const gold0 = g.run.scrap, k0 = g.run.kills;
     const e = g.spawnEnemy('grunt', 1); e.x = 37.2; e.z = 0.5; e.y = 3.4; e.cool = 99; e.vy = 0; const t0 = g.time;
