@@ -225,6 +225,7 @@ export class Enemy extends Actor {
     if (d.needArms && !this.hasArms()) key = 'eKick';
     if (d.needLegs && this.legCount() < 2) key = this.hasArms() ? 'ePunch' : 'eKick';
     this.startAttack(key);
+    if (ATTACKS[key].carry) this.carry = { kind: ATTACKS[key].carry };   // 폭탄 드럼통을 머리 위로 듦 (던질 때 날아감)
     if (ATTACKS[key].telegraph) this.warnMark();
   }
 
@@ -408,7 +409,7 @@ export class Enemy extends Actor {
     if (dz < 0.5 && dx < 1.9 * this.scale && this.cool <= 0) {
       this.doAttack('eSlam'); this.cool = rand(1.2, 2.0) * cd;
     } else if (dz < 0.45 && dx > 3 && this.cool <= 0 && this.onScreen(1.0)) {
-      this.doAttack(Math.random() < 0.6 ? 'eCharge' : 'eThrow'); this.cool = rand(1.4, 2.2) * cd;
+      this.doAttack(Math.random() < 0.6 || this.type !== 'boss' ? 'eCharge' : 'eHurl'); this.cool = rand(1.4, 2.2) * cd;   // 철거반장: 돌진 또는 폭탄 드럼통 던지기
     } else {
       this.moveToward(t.x + side * 1.7 * this.scale, t.z, this.def.speed);
     }

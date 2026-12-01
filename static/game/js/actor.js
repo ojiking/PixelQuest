@@ -191,7 +191,7 @@ export class Actor {
       if (!a.spawned) {
         a.spawned = true;
         if (this.carry?.kind === 'moto' && this.team === 'hero') g.stat('moto');
-        if (HEAVY.has(this.carry?.kind)) g.spawnProjectile({ kind: this.carry.kind, x: this.x + this.facing * 0.5, y: 1.7 * this.scale, z: this.z, dir: this.facing, team: this.team, dmg: 0, owner: this });
+        if (HEAVY.has(this.carry?.kind)) g.spawnProjectile({ kind: this.carry.kind, x: this.x + this.facing * 0.5, y: 1.7 * this.scale, z: this.z, dir: this.facing, team: this.team, dmg: 0, owner: this, blast: d.blast });
         this.carry = null;
       }
       return;
@@ -236,6 +236,7 @@ export class Actor {
   }
 
   interrupt() {
+    if (this.team === 'enemy' && HEAVY.has(this.carry?.kind)) this.game.dropCarry(this);   // 들고 있던 드럼통을 떨어뜨림 (주인공이 주워 되던질 수 있음)
     if (this.attack) { this.attack = null; this.spin = 0; this.onAttackEnd?.(true); }
     this.armorAcc = 0;
   }
@@ -801,6 +802,8 @@ export class Actor {
       case 'stomp': // 두 발로 내려찍기
         T.legF = S ? .9 : .15; T.shinF = S ? -1.4 : -.1; T.legB = S ? .7 : -.15; T.shinB = S ? -1.4 : -.1;
         T.armF = 2.4; T.armB = 2.2; T.torso = .15; break;
+      case 'hurl':   // 두 팔로 드럼통을 머리 위로 번쩍 → 앞으로 내던짐
+        T.armF = T.armB = S ? 3.0 : .9; T.handF = T.handB = S ? .4 : 0; T.torso = S ? .3 : -.35; T.legF = S ? .2 : -.3; T.legB = S ? -.2 : .3; break;
       case 'throw':
         T.armF = S ? 2.9 : 1.2; T.handF = S ? .8 : 0; T.torso = S ? .25 : -.2; T.armB = .4; break;
       case 'pounce':   // 덮쳐 물기 — 네 발 몸(인간돼지)은 crawlPose가 처리, 사람 몸이 쓰면 돌진 자세

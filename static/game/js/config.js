@@ -119,6 +119,9 @@ export const ATTACKS = {
   // 사이보그 폭주왕: 전기톱 팔
   eSawRush:  { startup: .60, active: 1.1, recovery: .75, range: [.1, 1.25], depth: .6, dmg: 4, knock: .6, zone: 'all', mode: 'saw', sever: 2.6, tick: .1, hitstun: .26, hitstop: 0, anim: 'saw', telegraph: true, rush: 3.4 },
   eSawSweep: { startup: .55, active: .14, recovery: .65, range: [-.3, 1.95], depth: .85, dmg: 20, knock: 6.5, zone: 'mid', mode: 'saw', sever: 2.2, anim: 'hslash', knockdown: true, telegraph: true, hitstop: .1, shake: .2 },
+  // 철거반장: 벽돌 대신 폭탄 드럼통을 머리 위로 번쩍 들어 던짐 (2026-12-01 사용자: '큰 덩치 보스가 코딱지만한 벽돌을 던지는 건 안 어울린다')
+  //  들고 있는 동안 맞아서 끊기면 드럼통을 떨어뜨림 → 주인공이 주워 되던질 수 있음. 닿으면 폭발 (같은 편 졸개는 안 다침)
+  eHurl:   { startup: .95, active: .05, recovery: .7, anim: 'hurl', projectile: 'barrel', telegraph: true, needArms: true, carry: 'barrel', blast: { radius: 2.2, dmg: 18 } },   // blast: 터질 때 반경(m)·피해
   eThrow:  { startup: .50, active: .05, recovery: .60, anim: 'throw', projectile: 'brick', dmg: 6, needArms: true },
   eFuse:   { startup: .80, active: .05, recovery: 0, anim: 'fuse', telegraph: true, explode: { radius: 1.9, dmg: 24 } },
 };
@@ -142,7 +145,7 @@ export const ENEMIES = {
   handler:  { name: '조련사', model: 'handler',  hp: 110, speed: 1.4,  scale: 1.2,  ai: 'brawler', attacks: ['eSlam', 'ePunch'], scrap: [3, 5], poise: 10, pickup: true, armed: { chance: 1, types: ['chain', 'pipe'] } },   // 사슬이 아직 해금 전이면 파이프 (weaponOk가 잠긴 무기를 뺌)
   bomber:  { name: '폭죽 꼬마',   model: 'bomber',  hp: 14,  speed: 3.7,  scale: .72,  ai: 'rusher',  attacks: ['eFuse'],                     scrap: [1, 1] },
   cyborg:  { name: '사이보그 폭주왕 쇠톱', model: 'cyborg', hp: 700, speed: 1.9, scale: 1.7, ai: 'cyborg', attacks: ['eSawRush', 'eSawSweep', 'eSlam', 'eCharge'], scrap: [45, 45], poise: 34, boss: true, bike: true, saw: true },
-  boss:    { name: '철거반장 굴삭', model: 'boss',    hp: 520, speed: 1.6,  scale: 1.55, ai: 'boss',    attacks: ['eSlam', 'eCharge', 'eThrow'], scrap: [30, 30], poise: 30, boss: true },
+  boss:    { name: '철거반장 굴삭', model: 'boss',    hp: 520, speed: 1.6,  scale: 1.55, ai: 'boss',    attacks: ['eSlam', 'eCharge', 'eHurl'], scrap: [30, 30], poise: 30, boss: true },
   // 육포 공장 보스(모델 1단계, 챕터 진행에는 아직 안 넣음): 강철 가면 + 양손 거대 마체테(모델 손에 붙어 있음). 전용 AI는 나중에 — 지금은 철거반장 AI 재사용
   butcher: { name: '강철 가면 도살자', model: 'butcher', hp: 800, speed: 1.5, scale: 1.7, ai: 'boss', attacks: ['eSlam', 'eCharge'], scrap: [45, 45], poise: 34, boss: true },
 };

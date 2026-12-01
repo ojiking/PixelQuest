@@ -1510,6 +1510,7 @@ export class Game {
     pr.dead = true;
     if (pr.kind === 'barrel') {
       // 던진 드럼통: 닿는 순간 폭발 (조금 더 강력)
+      if (pr.blast) { this.explode(pr.x, pr.z, pr.blast.radius, pr.blast.dmg, null, pr.team); return; }   // 철거반장이 던진 드럼통 (config.js ATTACKS.eHurl.blast)
       this.explode(pr.x, pr.z, TRAPS.barrel.radius * 1.1, TRAPS.barrel.dmg * 1.2 * (pr.owner === this.player ? this.stats.player.throwMul : 1), null, pr.team); // 던진 쪽 편은 피해 없음
       return;
     }
