@@ -55,6 +55,12 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   });
   console.log('처치:', kills.join(' '));
   if (!kills.includes('kill:true')) fails.push('처치에 녹음이 안 남');
+  const slam = await ev(async () => { const g = window.__game, e = g.spawnEnemy('grunt', 1); e.x = g.player.x + .8; e.z = g.player.z; e.cool = 99;   // 번쩍 들어 내동댕이 → 내동댕이 녹음
+    const log = []; const rh = g.recHit; g.recHit = (n, k) => { const ok = rh(n, k); log.push(n + ':' + ok); return ok; };
+    const p = g.player; p.grabbing = e; e.grabbedBy = p; p.grabT = 9; try { g.grabSlam(p); } catch (err) { log.push('err:' + err.message); }
+    await new Promise(r => setTimeout(r, 300)); g.recHit = rh; return log; });
+  console.log('내동댕이:', slam.join(' '));
+  if (!slam.includes('slam:true')) fails.push('내동댕이에 녹음이 안 남');
   const on = await hit();
   console.log('녹음 켬: 재생된 주먹 녹음 길이', on.join(', '));
   if (on.length < 3) fails.push('가벼운 주먹에 녹음이 안 남');

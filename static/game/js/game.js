@@ -1262,7 +1262,7 @@ export class Game {
     this.bleed(e.x, 0.5, e.z, dir, 18);
     this.addCombo();
     if (e.dead) { this.stat('knee'); this.goreBonus(e, 'knee'); }
-    if (!this.sample?.('bodySlam', false, air ? 1.25 : 1)) this.sfx?.('slam', air ? 1.35 : 1.1);   // 바닥 '쿠웅' (예전 소리에선 heavy)   // 새 효과음: 바닥에 쿵 (점프 내동댕이는 더 크게)
+    if (!this.recHit?.('slam', air ? 1.15 : 1) && !this.sample?.('bodySlam', false, air ? 1.25 : 1)) this.sfx?.('slam', air ? 1.35 : 1.1);   // 녹음(시험 중, 무기방 / 키) 또는 합성음   // 바닥 '쿠웅' (예전 소리에선 heavy)   // 새 효과음: 바닥에 쿵 (점프 내동댕이는 더 크게)
   }
 
   // 든 상태에서 L: 앞으로 던지기 → 날아가는 몸이 되어 다른 적과 부딪힘 (볼링)

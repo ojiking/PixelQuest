@@ -621,6 +621,8 @@ export const FILE_SFX = {
   // 처치(부서지는 마지막 일격: 무기·강한 일격·분쇄·두 동강·샷건·폭발·가시·보스, 캐딜락으로 깔아뭉갬) 녹음: 사용자 제공 5번 파일의 큰 소리 5개를
   // 뒤따르는 뼈 '우두둑' 잔소리까지 함께 잘라 씀(0.5~0.8초). 너무 짧고 약한 것 하나는 버림. 저음이 약해(6~8%) 저음 '쿵'을 가장 세게
   kill: { files: ['kill/kill_1.wav', 'kill/kill_3.wav', 'kill/kill_4.wav', 'kill/kill_5.wav', 'kill/kill_6.wav'], vol: 1, pitch: .06, gap: .06, thump: 1, punchIn: true, click: .4 },
+  // 내동댕이(번쩍 들어 바닥에 패대기) 녹음: 사용자 제공 6번 파일의 '쿠웅' 5개 (0.55~0.7초, 소리 시작 즉시). 저음이 넉넉해(23~31%) 저음 '쿵'은 살짝만
+  slam: { files: ['slam/slam_1.wav', 'slam/slam_2.wav', 'slam/slam_3.wav', 'slam/slam_4.wav', 'slam/slam_5.wav'], vol: 1, pitch: .05, gap: .08, thump: .5, punchIn: true, click: .25 },
   punchHeavy: { files: ['punch/heavy_1.wav', 'punch/heavy_2.wav', 'punch/heavy_3.wav', 'punch/heavy_4.wav', 'punch/heavy_5.wav', 'punch/heavy_6.wav', 'punch/heavy_7.wav', 'punch/heavy_8.wav'], vol: .95, pitch: .06, gap: .04, thump: .55 , punchIn: true, click: .35 },   // pitch = 매번 ±6% 흔듦, thump = 밑에 깔 저음 '쿵' 세기, gap = 이보다 가까이 연달아 터지면 하나만
 };
 
