@@ -1,0 +1,30 @@
+// 주인공 기합 (시험 중) 확인: 무기방은 Knox로 시작, 공격하면 '얍!'(short)·마무리 '하앗!'(big), , 키로 목소리 순환, 본 게임 기본은 끔
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '../../static/game');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp' };
+(async () => {
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const page = await browser.newPage();
+  const errs = [], fails = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.route('http://game.test/**', route => { const rel = new URL(route.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); route.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(rel)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
+  await page.goto('http://game.test/index.html'); await page.waitForTimeout(1500);
+  const ev = f => page.evaluate(f);
+  if (await ev(async () => (await import('./js/sfx.js')).kiaiVoice())) fails.push('본 게임 기본이 기합 켬');
+  await page.mouse.click(400, 300); await ev(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(2500);
+  const label = () => ev(() => document.querySelector('[data-lab="kiai"]')?.textContent);
+  console.log('무기방 시작:', await label());
+  await ev(() => { const g = window.__game; g.lab.count = 0; for (const e of g.enemies) { e.remove = true; e.dead = true; } window.__k = []; const k0 = g.kiai; g.kiai = (kind, v) => { const ok = k0(kind, v); window.__k.push(kind + ':' + ok); return ok; }; });
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('KeyJ'); await page.waitForTimeout(250); }
+  await page.waitForTimeout(600);
+  const k1 = await ev(() => window.__k.slice());
+  console.log('콤보 3번:', k1.join(' '));
+  if (!k1.includes('short:true')) fails.push('공격할 때 짧은 기합이 안 남');
+  if (!k1.includes('big:true')) fails.push('마무리 공격에 큰 기합이 안 남');
+  await page.keyboard.press('Comma'); await page.waitForTimeout(150);
+  const l2 = await label(); console.log(', 키 →', l2);
+  if (!/Barrett/.test(l2)) fails.push(', 키로 목소리가 안 바뀜');
+  await ev(() => localStorage.removeItem('pq_kiai'));
+  console.log('errors', errs.length ? errs : 'none');
+  console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok');
+  await browser.close(); process.exit(fails.length || errs.length ? 1 : 0);
+})();

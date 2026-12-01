@@ -3,14 +3,14 @@ import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
 import { Game } from './game.js';
-import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO } from './config.js';
+import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI } from './config.js';
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT } from './level.js';
 import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked } from './meta.js';
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
-import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop } from './sfx.js';
+import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai } from './sfx.js';
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 import { playIntro } from './intro.js';
 import { scream, screamOn, setScreamOn, restoreScream } from './scream.js';
@@ -56,7 +56,8 @@ const game = new Game(renderer, input, texts, {
 game.sfx = playSfx;
 game.sample = playSample;
 game.fileSfx = (name, k) => fileSfx(name, k);
-game.recHit = (name, k) => recHit(name, k);   // 타격음 녹음 (시험 중, 무기방 / 키)   // 파일 효과음 (config.js FILE_SFX, 예: 폭발)
+game.recHit = (name, k) => recHit(name, k);
+game.kiai = (kind, k) => kiai(kind, k);   // 주인공 기합 (config.js KIAI, 무기방 , 키)   // 타격음 녹음 (시험 중, 무기방 / 키)   // 파일 효과음 (config.js FILE_SFX, 예: 폭발)
 game.scream = (kind, a) => scream(kind, a);   // 비명 장치 (config.js SCREAM, 무기방 ; 키)   // 녹음·생성 효과음 묶음 (config.js SFX_SAMPLES, 무기방 '효과음' 옵션으로 켬)
 window.__game = game; // 디버그용
 
@@ -244,10 +245,11 @@ function renderLabUI() {
     <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
     <button class="btn small" data-lab="taunt">갱스터 도발 시험 (')</button>
     <button class="btn small" data-lab="scream">비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)</button>
+    <button class="btn small" data-lab="kiai">주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)</button>
     <button class="btn small" data-lab="rechits">타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)</button>
     <button class="btn small" data-lab="punchy">타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)</button>
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
-  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]\\;'\/]\)/g, '');
+  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]\\;'\/,]\)/g, '');
   labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
 }
 function labOption(k) {
@@ -278,6 +280,7 @@ function labOption(k) {
     const first = game.enemies.filter(e => !e.dead).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
     if (first) game.ignite(first, 3, p, 0);
   }
+  if (k === 'kiai') { const list = [null, ...KIAI.voices], i = list.indexOf(kiaiVoice()); setKiaiVoice(list[(i + 1) % list.length], true); }   // 기합 목소리: 끔 → Knox → Barrett → Grady → Desmond (저장 → 본 게임에도 적용)
   if (k === 'rechits') setRecHits(!recHitsOn(), true);   // 타격음 녹음 켬/끔 (고른 값은 저장 → 본 게임에도 적용)
   if (k === 'taunt') { if (!game.enemies.some(e => !e.dead)) { const e = game.spawnEnemy('grunt', 1); e.x = game.player.x + 3; e.z = game.player.z; } game.tauntNear(null, true); }   // 가장 가까운 적이 바로 비웃음 (없으면 깡패를 세움)
   if (k === 'scream') setScreamOn(!screamOn(), true);   // 비명 장치 켬/끔 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 켬)
@@ -294,6 +297,7 @@ function startLab() {
   game.hitfeel = 1;   // 무기방은 타격감 새 방식으로 시작 (] 키로 예전 방식과 비교)
   setScreamOn(true);   // 무기방은 비명 장치를 켜고 시작 (; 키로 끔·켬 비교, 저장 안 함)
   setRecHits(true);    // 무기방은 타격음 녹음을 켜고 시작 (/ 키로 합성음과 비교)
+  if (!kiaiVoice()) setKiaiVoice(KIAI.voices[0]);   // 무기방은 기합을 켜고 시작 (저장된 목소리가 있으면 그것, 없으면 Knox — 저장 안 함)
   leaveHub(); hubCont = false;
   game.startLab(computeStats(meta));
   mode = 'run';
@@ -309,7 +313,8 @@ function leaveLab() {
   restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 강화2 타격음 SOUNDS3)으로
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
   restoreScream();
-  restoreRecHits();   // 타격음 녹음도 본 게임 설정(저장된 값, 기본 = 켬)으로   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 켬)으로
+  restoreRecHits();
+  restoreKiai();   // 기합도 본 게임 설정(저장된 목소리, 없으면 끔)으로   // 타격음 녹음도 본 게임 설정(저장된 값, 기본 = 켬)으로   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 켬)으로
   $('hp-bot').closest('.unit').classList.remove('hidden');
   if (game.run?.lab) { game.running = false; game.run.lab = false; preview(); }
 }
@@ -632,7 +637,8 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Semicolon') labOption('scream');
   if (mode === 'run' && game.run?.lab && e.code === 'Quote') labOption('taunt');
   if (mode === 'run' && game.run?.lab && e.code === 'Slash') labOption('rechits');
-  if (mode === 'run' && game.run?.lab && e.code === 'Backquote') labOption('toggle');   // 옵션 창 접기/펼치기
+  if (mode === 'run' && game.run?.lab && e.code === 'Backquote') labOption('toggle');
+  if (mode === 'run' && game.run?.lab && e.code === 'Comma') labOption('kiai');   // 옵션 창 접기/펼치기
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption('bonus');
   if (mode === 'run' && game.run?.lab && !game.bonus && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) labOption(e.code === 'Digit0' ? 'boss' : ['attack', 'count', 'infinite', 'rage', 'puddle', 'model', 'light', 'hq', 'crt'][+e.code.slice(5) - 1]);
 });

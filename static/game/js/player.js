@@ -1,6 +1,6 @@
 import { Actor } from './actor.js';
 import { heroModelKey } from './models.js';
-import { PLAYER, WEAPONS, LIMB_WEAPONS, BERSERK, FOOTPRINT, LIFT } from './config.js';
+import { PLAYER, WEAPONS, LIMB_WEAPONS, BERSERK, FOOTPRINT, LIFT, KIAI } from './config.js';
 
 const FIST_COMBO = ['jab', 'cross', 'kick'];
 const FIST_COMBO4 = ['jab', 'cross', 'elbow', 'kick'];
@@ -181,7 +181,7 @@ export class Player extends Actor {
         } else if (this.jumpBuf > 0) {
           this.jumpBuf = 0;
           this.setState('jump'); this.vy = PLAYER.jump; this.grounded = false; this.airAttacked = false; this.airDashed = false; this.doubleJumped = false;
-          this.game.sfx?.('jump');
+          this.game.sfx?.('jump'); if (Math.random() < KIAI.hupChance) this.game.kiai?.('hup');
         } else if (inp.pressed('KeyL')) {
           g.interact(this);
         } else if (this.buffer > 0) {
@@ -203,7 +203,7 @@ export class Player extends Actor {
         if (this.jumpBuf > 0 && this.st8.djump && !this.doubleJumped && this.st > 0.08) {
           this.jumpBuf = 0; this.doubleJumped = true; this.vy = PLAYER.jump * 0.9;
           this.game.debris.puff(this.x, this.y, this.z, [0xffffff, 0xd8e8ff], 8, 1.5, .12, .3, -0.2);
-          this.game.sfx?.('jump');
+          this.game.sfx?.('jump'); if (Math.random() < KIAI.hupChance) this.game.kiai?.('hup');
         }
         if (this.buffer > 0 && !this.airAttacked) {
           this.buffer = 0; this.airAttacked = true;
@@ -234,7 +234,7 @@ export class Player extends Actor {
           // 대쉬 점프: 멀리 뛰기
           this.setState('jump'); this.vy = PLAYER.jump; this.grounded = false; this.airAttacked = false;
           this.vx = this.dashDir * (PLAYER.dashSpeed * this.st8.speedMul) * 0.75;
-          this.game.sfx?.('jump');
+          this.game.sfx?.('jump'); if (Math.random() < KIAI.hupChance) this.game.kiai?.('hup');
           break;
         }
         if (this.st > PLAYER.dashTime) { this.setState(this.grounded ? 'idle' : 'jump'); this.dashAtkWindow = 0.15; }

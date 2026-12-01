@@ -80,6 +80,13 @@ export function recHitsOn() { return recHits; }
 export function setRecHits(on, save = false) { recHits = !!on; if (save) try { localStorage.setItem(REC_KEY, on ? '1' : '0'); } catch { /* 저장 불가 */ } }
 export function restoreRecHits() { recHits = savedRec(); }
 export function recHit(name, volMul = 1) { return recHits && fileSfx(name, volMul); }
+// 주인공 기합 목소리 (KIAI.voices 중 하나, null = 끔). 저장 키 pq_kiai — 저장값 없으면 본 게임은 끔 (사용자가 목소리를 고르고 승인하기 전)
+let kiaiV = null;
+try { kiaiV = localStorage.getItem('pq_kiai') || null; } catch { /* 저장 불가 */ }
+export function kiaiVoice() { return kiaiV; }
+export function setKiaiVoice(v, save = false) { kiaiV = v || null; if (save) try { localStorage.setItem('pq_kiai', kiaiV || ''); } catch { /* 저장 불가 */ } }
+export function restoreKiai() { try { kiaiV = localStorage.getItem('pq_kiai') || null; } catch { kiaiV = null; } }
+export function kiai(kind, volMul = 1) { return !!kiaiV && fileSfx(`kiai_${kiaiV}_${kind}`, volMul); }
 // 냈으면 true (아직 못 불러왔거나 소리가 꺼져 있으면 false → 부른 쪽이 합성음으로 대신)
 export function fileSfx(name, volMul = 1) {
   const d = FILE_SFX[name];

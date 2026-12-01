@@ -635,6 +635,19 @@ export const FILE_SFX = {
   punchHeavy: { files: ['punch/heavy_1.wav', 'punch/heavy_2.wav', 'punch/heavy_3.wav', 'punch/heavy_4.wav', 'punch/heavy_5.wav', 'punch/heavy_6.wav', 'punch/heavy_7.wav', 'punch/heavy_8.wav'], vol: .95, pitch: .06, gap: .04, thump: .55 , punchIn: true, click: .35 },   // pitch = 매번 ±6% 흔듦, thump = 밑에 깔 저음 '쿵' 세기, gap = 이보다 가까이 연달아 터지면 하나만
 };
 
+// 주인공 기합 (시험 중, 2026-12-01): 힉스필드 ElevenLabs v4로 남자 목소리 4종에 '소리치며' Hyah! Hah! Yah! Hup! Hyaah! Ha! 를 읽힘 → 잘라 씀 (audio/sfx/kiai/)
+// short = 공격마다 짧은 '얍!'(4개) / big = 마무리·큰 공격의 긴 '하앗!' / hup = 점프 '흡'. 무기방 , 키로 목소리를 바꿔 들어 봄 (끔 → Knox → Barrett → Grady → Desmond)
+export const KIAI = {
+  voices: ['knox', 'barrett', 'grady', 'desmond'],
+  names: { knox: 'Knox', barrett: 'Barrett', grady: 'Grady', desmond: 'Desmond' },
+  hupChance: .5,       // 점프할 때 '흡' 확률
+};
+for (const v of KIAI.voices) {
+  FILE_SFX[`kiai_${v}_short`] = { files: [1, 2, 3, 4].map(n => `kiai/${v}_short_${n}.wav`), vol: .8, pitch: .05, gap: .09 };
+  FILE_SFX[`kiai_${v}_big`] = { files: [`kiai/${v}_big.wav`], vol: .95, pitch: .04, gap: .2 };
+  FILE_SFX[`kiai_${v}_hup`] = { files: [`kiai/${v}_hup.wav`], vol: .6, pitch: .06, gap: .2 };
+}
+
 export const TRAPS = {
   // 가시 함정: height = 솟은 가시 높이(m, 사람 허리쯤), peek = 경고 때 살짝 내민 비율, riseTime = 솟구치는 시간(초)
   // hitY = 이 높이보다 낮게 떠 있으면 찔림 / shred = 가시에 걸린 시체·조각이 붉게 부서지는 정도 (frac 가루 비율, blood 피색 비율)
