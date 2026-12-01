@@ -100,7 +100,9 @@ export function fileSfx(name, volMul = 1) {
   src.buffer = b; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * (d.pitch ?? 0);
   g.gain.value = (d.vol ?? .9) * volMul;
   src.connect(g); g.connect(master);
-  src.start(now, d.punchIn ? b.__on ?? 0 : 0);   // punchIn: 앞의 커지는 부분을 건너뛰고 '퍽'부터 (타격음 녹음)
+  const off = d.punchIn ? b.__on ?? 0 : d.randomStart ? Math.random() * Math.max(0, b.duration - (d.dur ?? 0) - .05) : 0;
+  src.start(now, off);
+  if (d.dur) { g.gain.setValueAtTime(g.gain.value, now + d.dur * .7); g.gain.linearRampToValueAtTime(0, now + d.dur); src.stop(now + d.dur + .02); }   // dur: 이만큼만 틀고 끝을 줄임   // punchIn: 앞의 커지는 부분을 건너뛰고 '퍽'부터 (타격음 녹음)
   if (d.click) noise(now, .004, { type: 'highpass', f0: 3000, peak: d.click * volMul, attack: .0005, dest: master });   // 맞는 순간 아주 짧은 '탁' — 귀가 타격 시점을 바로 잡게
   if (d.thump) tone(now, .22, { f0: 90, f1: 30, peak: .8 * d.thump * volMul });   // 밑에 저음 '쿵'
   return true;
@@ -156,6 +158,19 @@ export function sawRec(on, grinding = false) {
   return !!sawRecNodes;
 }
 
+// 캐딜락 톱날 윙윙 (k = 속도 비율 → 높이). 녹음을 못 불러왔으면 조용히
+let whine = null;
+export function bladeLoop(on, k = 0) {
+  if (!ctx || ctx.state !== 'running') return;
+  const d = FILE_SFX.sawWhine, b = fileBufs[d.files[0]], t = ctx.currentTime;
+  if (on && !whine && !muted) {
+    if (!b || b === 'loading') { loadFileSfx(); return; }
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(d.vol, t + .4);
+    s.connect(g); g.connect(master); s.start(t, Math.random() * b.duration); whine = { s, g };
+  } else if (!on && whine) { const { s, g } = whine; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .3); s.stop(t + .32); whine = null; }
+  if (whine) whine.s.playbackRate.setTargetAtTime(1.15 + Math.max(0, Math.min(1.3, k)) * .35, t, .15);
+}
+
 // 다른 모듈(비명 장치 scream.js)이 같은 오디오 출력에 소리를 낼 때: 소리가 꺼져 있거나 아직 못 열었으면 null
 export function audioOut() { return init() && !muted && ctx.state === 'running' ? { ctx, dest: master, noise: noiseBuf } : null; }
 
@@ -172,7 +187,7 @@ export function setMuted(m) {
   try { localStorage.setItem('pixelquest_mute', m ? '1' : '0'); } catch { /* 저장 불가 */ }
   if (master) master.gain.value = m ? 0 : 0.55;
   if (out3) out3.gain.value = m ? 0 : SFX3.out;
-  if (m) { sawLoop(false); engineLoop(false); flameLoop(false); sawRec(false); }
+  if (m) { sawLoop(false); engineLoop(false); flameLoop(false); sawRec(false); bladeLoop(false); }
 }
 
 function gainEnv(t, peak, attack, decay, dest = master) {

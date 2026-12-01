@@ -631,6 +631,8 @@ export const FILE_SFX = {
   // 13번은 '부릉'이 따로 없이 계속 도는 소리라 → 켜는 순간 반복음을 느리게 시작해 빠르게 끌어올리며(살짝 넘쳤다 제자리) '부릉!', 떼면 느려지며 '부우웅'
   sawRun: { files: ['saw/saw_run.wav'], vol: .6 },
   sawGrind: { files: ['saw/saw_grind.wav'], vol: .8 },
+  sawBite: { files: ['saw/saw_grind.wav'], vol: 1, pitch: .08, gap: .06, dur: .45, randomStart: true, thump: .5 },   // 캐딜락 톱날에 갈릴 때: 갈리는 소리를 0.45초만 (매번 다른 곳에서)
+  sawWhine: { files: ['saw/saw_run.wav'], vol: .22 },   // 캐딜락 톱날이 도는 윙윙 소리 (속도에 따라 높아짐)
   // 샷건 발사: 사용자 제공 9번 파일은 4발 중 1발만 나옴(나머지는 무음), 소리 시작은 즉시지만 몸통이 0.5초 내내 평평한 '쏴아' →
   // 처음 40ms는 그대로 두고 그 뒤를 빠르게 줄여 '쾅'으로 만들고(0.75초에서 끝), 1발뿐이라 1.0배·1.12배 두 가지로. 저음이 약해(14%) 저음 '쿵'을 세게
   shotgun: { files: ['shotgun/blast_1.wav', 'shotgun/blast_2.wav'], vol: 1, pitch: .05, gap: .08, thump: 1, punchIn: true, click: .5 },
@@ -706,6 +708,8 @@ export const BONUS_ROAD = {
   speed: { base: 10, boost: 16.5, brake: 5, accel: 6, decel: 11, steer: 5.2, steerResp: 9 },
   // 차: 체력(드럼통 5번이면 대파 — 처음 3은 너무 어려웠음), 판정 길이·폭(m), 이 속도 이상이면 깔아뭉갬(그 아래는 옆으로 밀어냄), 차 중심이 다닐 수 있는 깊이(z)
   car: { hp: 5, len: 5.8, wid: 2.1, flattenMin: 3.5, z: [-2.1, 3.6] },
+  // 앞 범퍼의 회전 톱날 2개 (2026-12-01): 앞에 서 있는 적은 깔리는 대신 톱날에 갈려 나감 (피가 위·앞으로 뿜고 불꽃, 톱날이 점점 피범벅)
+  saw: { on: true, x: 3.4, y: .7, z: [.82, -.82], reach: 1.1, spin: 16, spinPerV: 1.6, scrapBonus: 1, label: '톱날로 갈아버림', bloodUp: 14, sparks: 10 },
   bruteSpeed: 13,          // 철거 덩치는 이 속도 이상으로 들이받아야 깔아뭉갬 (느리면 튕겨 날아가고 차가 느려짐 → 가속할 이유)
   bruteBump: .55,          // 느리게 덩치를 들이받으면 남는 속도 비율
   barrelSlow: .45,         // 드럼통에 부딪히면 남는 속도 비율

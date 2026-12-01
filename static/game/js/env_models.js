@@ -317,3 +317,26 @@ function paintCadWheel(g) {
 ENV_BUILDERS.cadBody = r => model(r, 132, 36, 48, [66, 0, 24], g => { paintCadillac(g); for (let x = CAD_NOSE; x < 132; x++) for (let y = 0; y < 36; y++) for (let z = 0; z < 48; z++) g.set(x, y, z, -1); }, 2);
 ENV_BUILDERS.cadNose = r => model(r, 132, 36, 48, [66, 0, 24], g => { paintCadillac(g); for (let x = 0; x < CAD_NOSE; x++) for (let y = 0; y < 36; y++) for (let z = 0; z < 48; z++) g.set(x, y, z, -1); }, 2);
 ENV_BUILDERS.cadWheel = r => model(r, 18, 18, 7, [9, 9, 7], paintCadWheel, 1);
+// 보너스 스테이지 캐딜락 앞 회전 톱날 (2026-12-01 사용자 요청 '살벌한 회전톱날'): 지름 30칸(1.35m), 날카로운 톱니 24개, 붉은 위험 띠, 볼트 박힌 허브
+function paintCadSaw(g) {
+  const N = 24;
+  for (let x = 0; x < 30; x++) for (let y = 0; y < 30; y++) {
+    const dx = x + .5 - 15, dy = y + .5 - 15, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const f = ((a + Math.PI) / (Math.PI * 2) * N) % 1;   // 톱니 하나 안에서의 위치 (0 → 1: 천천히 올라가다 뚝 떨어지는 톱니)
+    const rim = 12.2 + f * 2.8;                          // 톱니 끝까지의 반지름
+    if (d > rim) continue;
+    for (let z = 0; z < 3; z++) {
+      let c;
+      if (d > 12.2) c = f > .75 ? 0xf2f0ea : 0xb9bcc0;              // 톱니: 끝은 번쩍이는 날
+      else if (d > 11.2) c = 0x6f7378;                              // 톱니 뿌리 (어두운 홈)
+      else if (d > 9.6) c = (Math.floor((a + 3.2) * 8) % 2) ? 0xa01a14 : 0xd9c21c;   // 붉은·노란 위험 띠
+      else if (d > 3.2) c = (Math.abs(Math.sin(a * 3)) < .12) ? 0x55595e : (z === 2 ? 0x9da2a8 : 0x7d8288);   // 강철 원판 + 방사형 홈 3줄
+      else if (d > 2.2) c = Math.abs(Math.sin(a * 3)) > .9 ? 0xe8e4d8 : 0x2a2a2c;   // 허브 볼트 6개
+      else c = 0x3a3a3c;
+      g.set(x, y, z, c);
+    }
+  }
+}
+ENV_BUILDERS.cadSaw = r => model(r, 30, 30, 3, [15, 15, 1.5], paintCadSaw, 1);
+// 톱날 받침대: 범퍼에서 톱날 축까지 뻗은 강철 각재
+ENV_BUILDERS.cadSawArm = r => model(r, 22, 3, 3, [0, 1.5, 1.5], g => { for (let x = 0; x < 22; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < 3; z++) g.set(x, y, z, y === 2 ? 0x5c5f63 : (x % 6 === 0 ? 0xd9c21c : 0x3c3f43)); }, 1);

@@ -191,6 +191,10 @@ export class BonusRoad {
     // 차체 출렁임 (스프링) + 노면 잔떨림
     c.bv += (-c.by * 160 - c.bv * 12) * dt; c.by += c.bv * dt;
     c.wheel += c.v * dt / .38;
+    if (B.saw.on) { c.saw = (c.saw || 0) + dt * (B.saw.spin + c.v * B.saw.spinPerV); c.sawBlood = Math.max(0, (c.sawBlood || 0) - dt * .02); }   // 톱날 회전 (빠를수록 빠르게), 피는 아주 천천히 마름
+    if (B.saw.on && c.v > 4 && Math.random() < dt * 14) {   // 톱날 아래쪽이 땅을 긁으며 불꽃
+      this.g.debris.sparks(c.x + B.saw.x, .08, c.z + B.saw.z[0], 0xffd27a, 2, 3);
+    }
     if (c.flash > 0) c.flash -= dt;
     if (this.streakT > 0) { this.streakT -= dt; if (this.streakT <= 0) this.stat.streak = 0; }
     this.seat(g.player, 'driver', dt);
@@ -252,7 +256,7 @@ export class BonusRoad {
 
   collide() {
     const g = this.g, c = this.car, hl = B.car.len / 2, hw = B.car.wid / 2;
-    const front = c.x + hl, back = c.x - hl;
+    const front = c.x + hl + (B.saw.on ? B.saw.reach : 0), back = c.x - hl;   // 톱날이 앞으로 튀어나온 만큼 더 앞에서 닿음
     for (const e of g.enemies) {
       if (e.remove || e === this.chase.e) continue;
       if (e.x < back - e.radius || e.x > front + e.radius || Math.abs(e.z - c.z) > hw + .2) continue;
@@ -260,7 +264,7 @@ export class BonusRoad {
       if (e.bumpT > g.time) continue;
       if (c.v < B.car.flattenMin) { e.z = clamp(e.z + Math.sign(e.z - c.z || 1) * .08, LANE.zMin, LANE.zMax); continue; }   // 너무 느리면 옆으로 밀어냄
       if (e.type === 'brute' && c.v < B.bruteSpeed) { this.bump(e); continue; }
-      this.roadKill(e);
+      this.roadKill(e, B.saw.on ? { saw: true } : {});
     }
     for (const p of g.props) {
       if (p.broken) continue;
@@ -302,7 +306,15 @@ export class BonusRoad {
       this.stat.best = Math.max(this.stat.best, this.stat.streak);
       const brute = e.type === 'brute';
       if (!g.recHit?.('kill', 1.05)) { g.sample?.('killGore', false, 1.1); g.sfx?.('kill', 1.25, true); }   // 깔아뭉갤 때 뼈·살 터짐 (강화 타격음일 때)
-      this.award(e.x, e.y + 2.2 * e.scale, e.z, o.label ?? (brute ? '덩치 깔아뭉갬' : '깔아뭉갬'), o.scrap ?? (brute ? B.scrap.brute : B.scrap.kill), this.stat.streak);
+      if (o.saw) g.fileSfx?.('sawBite');   // 톱날에 갈리는 '위잉-콰직'
+      const label = o.label ?? (o.saw ? B.saw.label : brute ? '덩치 깔아뭉갬' : '깔아뭉갬');
+      this.award(e.x, e.y + 2.2 * e.scale, e.z, label, (o.scrap ?? (brute ? B.scrap.brute : B.scrap.kill)) + (o.saw ? B.saw.scrapBonus : 0), this.stat.streak);
+    }
+    if (o.saw) {   // 톱날: 피가 위·앞으로 분수처럼 뿜고 쇳불꽃, 톱날이 피범벅
+      const sx = c.x + B.saw.x, sy = B.saw.y + .5;
+      for (let i = 0; i < B.saw.bloodUp; i++) { const [r, gg, b] = BLOOD_C[i % 3]; g.debris.spawn(sx + rand(-.2, .3), sy + rand(0, .5), e.z + rand(-.3, .3), c.v * rand(.2, .9), rand(5, 10), rand(-1.5, 1.5), r, gg, b, rand(.07, .13), 1.6, 1, 1); }
+      g.debris.sparks(sx, sy, e.z, 0xfff3a0, B.saw.sparks, 4);
+      c.sawBlood = Math.min(1, (c.sawBlood || 0) + .25);
     }
     if (e.weapon) { mat4.identity(M); mat4.translate(M, e.x, 1, e.z); g.debris.burst(getModel(g.r, WEAPON_MODEL[e.weapon.type]).voxels, M, { frac: .7, size: .1, impulse: [sp * .9, 4, 0], spread: 2 }); e.weapon = null; }
     e.blocks = false; e.carry = null;
@@ -445,6 +457,13 @@ export class BonusRoad {
     for (const wx of CAD_WHEELS) {
       mat4.copy(MW, M); mat4.translate(MW, (wx - 66) * V, .36, .95); mat4.rotateZ(MW, -c.wheel);
       r.drawMesh(getModel(r, 'cadWheel').mesh, MW, tint, 0, 1, c.blood > .01 ? this.wsplat : null);
+    }
+    if (B.saw.on) {   // 앞 범퍼의 회전 톱날 2개 + 받침대 (피범벅이 될수록 붉게)
+      const S = B.saw; this.sawSplat ||= new Float32Array(this.splat.length); this.sawSplat.set(this.splat); this.sawSplat[0] = Math.min(1, (c.sawBlood || 0) * 1.4);
+      for (const z of S.z) {
+        mat4.copy(MW, M); mat4.translate(MW, S.x - 1.0, S.y, z); r.drawMesh(getModel(r, 'cadSawArm').mesh, MW, tint);
+        mat4.copy(MW, M); mat4.translate(MW, S.x, S.y, z); mat4.rotateZ(MW, -c.saw); r.drawMesh(getModel(r, 'cadSaw').mesh, MW, tint, 0, 1, (c.sawBlood || 0) > .01 ? this.sawSplat : null);
+      }
     }
     for (const f of this.flyers) {
       mat4.identity(M2); mat4.translate(M2, f.x, f.y, f.z); mat4.rotateZ(M2, -f.a); mat4.rotateX(M2, f.b);
