@@ -16,3 +16,7 @@ wait
 if [ "$1" = boss ]; then
 gen s5v2_boss_arena "Stage boss arena 'the killing floor': a large slaughterhouse floor fenced in on all sides by tall rusty chain-link fences topped with barbed wire like a cage fight ring, conveyor belts running around the arena edge carrying meat crates, chains and hooks hanging from the ceiling, a huge blood-stained chopping block, the obese butcher boss from the reference wearing the heavy riveted welded steel mask with eye slits and an iron bar mouth grille, riveted steel shoulder plates, two giant rusty machetes, waiting in the center. Not a hockey mask." --image $T --image $M/c5v2_boss.webp --image $M/c1v2_cannibals.webp
 fi
+# 낙사 함정 (2026-12-01 사용자: '낙사 함정에 해당하는 부분엔 모두 금속 꼬챙이 — 떨어지면 찔려 죽을 것처럼')
+if [ "$1" = pit ]; then
+gen s6_spike_pits "Stage gimmick 'death pits': gaps in the factory floor and gaps between conveyor belts and catwalks where you can fall, and the bottom of every pit is densely packed with tall sharp rusty steel spikes and iron stakes pointing up, some spikes with impaled cannibal corpses and bloody meat on them, blood dripping down the spikes. Show it clearly from the game camera: the walkway, the edge of the pit with hazard stripes, the drop, and the spike bed below; also a second higher catwalk over a spike pit, and a conveyor belt that ends at a spike pit. Chain-link fences and barbed wire around." --image $T --image $M/c1v2_cannibals.webp
+fi
