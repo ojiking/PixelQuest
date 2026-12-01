@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH } from './config.js';
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { tryHits } from './combat.js';
@@ -18,6 +18,7 @@ const HEAVY = new Set(['barrel', 'moto']); // 머리 위로 들어 던지는 물
 const BURN = [1, .45, .08, .35];
 const WARN = [.55, 1, 1, .62];   // 공격 예고: 피(빨강)와 겹치지 않는 밝은 청록
 const GHOST = [.6, .9, 1, .7];   // 숄더 태클 잔상 색
+const GOLD_GHOST = [1, .78, .18, .75];   // 골드러쉬 금빛 잔상 색 (마지막 값 = 물드는 정도, GOLD_RUSH.tint)
 
 export class Actor {
   constructor(game, modelKey, o) {
@@ -270,6 +271,12 @@ export class Actor {
   // ------------------------------------------------ 물리 / 공통 상태
   physics(dt) {
     this.st += dt;
+    // 골드러쉬(주인공 숄더 태클): 몸 주변에서 금가루가 흩날림
+    if (this === this.game.player && this.attack?.def.anim === 'dashAtk' && this.attack.t < this.attack.def.startup + this.attack.def.active && Math.random() < dt * GOLD_RUSH.sparks) {
+      const G = GOLD_RUSH.spark;
+      this.game.debris.spawn(this.x + (Math.random() - .5) * .6, this.y + .3 + Math.random() * 1.6 * this.scale, this.z + (Math.random() - .5) * .4,
+        -this.facing * (1 + Math.random() * 2), 1 + Math.random() * 2, (Math.random() - .5) * 1.2, G.color[0], G.color[1], G.color[2], G.size, G.life, G.grav);
+    }
     this.updateBurn(dt);
     if (this.flash > 0) this.flash -= dt;
     if (this.invuln > 0) this.invuln -= dt;
@@ -815,14 +822,17 @@ export class Actor {
   draw(r) {
     if (this.hidden) return;
     if (this.invuln > 0 && this.team === 'hero' && Math.floor(this.game.time * 20) % 2) return;
-    // 숄더 태클: 뒤로 늘어지는 청백색 잔상
+    // 숄더 태클: 뒤로 늘어지는 잔상 — 주인공은 '골드러쉬'라 금빛, 뒤로 갈수록 반투명하게 사라짐 (수치 config.js GOLD_RUSH) / 다른 캐릭터는 예전 청백색
     if (this.attack?.def.anim === 'dashAtk' && this.attack.t < this.attack.def.startup + this.attack.def.active) {
-      const x0 = this.x;
-      for (let i = 3; i >= 1; i--) {
-        this.x = x0 - this.facing * 0.42 * i;
+      const x0 = this.x, gold = this === this.game.player, G = GOLD_RUSH;
+      const n = gold ? G.ghosts : 3;
+      for (let i = n; i >= 1; i--) {
+        this.x = x0 - this.facing * (gold ? G.gap : 0.42) * i;
         const gm = this.rootMatrix(M);
-        GHOST[3] = 0.85 - i * 0.12;
-        for (const k of PART_ORDER) if (this.parts[k].alive) { this.partMatrix(k, gm, PM); r.drawMesh(this.model.parts[k].mesh, PM, GHOST); }
+        let tint = GHOST, alpha = 1;
+        if (gold) { tint = GOLD_GHOST; GOLD_GHOST[3] = G.tint; alpha = Math.max(.05, G.alpha - (i - 1) * G.fade); }
+        else GHOST[3] = 0.85 - i * 0.12;
+        for (const k of PART_ORDER) if (this.parts[k].alive) { this.partMatrix(k, gm, PM); r.drawMesh(this.model.parts[k].mesh, PM, tint, 0, alpha); }
       }
       this.x = x0;
     }

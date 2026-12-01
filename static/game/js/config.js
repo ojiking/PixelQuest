@@ -658,6 +658,17 @@ FILE_SFX.kiai_barrett_hurt = { files: Array.from({ length: 10 }, (_, i) => `kiai
 FILE_SFX.kiai_barrett_rage = { files: [1, 2].map(n => `kiai/barrett_rage_${n}.wav`), vol: 1, pitch: .02, gap: 1 };
 FILE_SFX.kiai_barrett_dash = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_dash_${n}.wav`), vol: 1, pitch: .02, gap: .4 };
 
+// 골드러쉬(주인공 숄더 태클 = 대쉬 공격, 외치는 기술명 'Gold Rush!!!'): 몸 뒤로 금빛 잔상 + 금가루 (2026-12-01 사용자 요청)
+export const GOLD_RUSH = {
+  ghosts: 4,           // 잔상 개수
+  gap: .55,            // 잔상 사이 간격(m) — 겹쳐 한 덩어리로 보이지 않게
+  tint: .75,           // 금빛으로 물드는 정도 (1 = 완전히 금색)
+  alpha: .7,           // 가장 가까운 잔상의 불투명도
+  fade: .16,           // 뒤로 갈수록 줄어드는 불투명도
+  sparks: 70,          // 초당 금가루 수
+  spark: { color: [1, .82, .15], size: .07, life: .5, grav: .5 },   // 금가루 색·크기·수명(초)·떨어지는 정도
+};
+
 export const TRAPS = {
   // 가시 함정: height = 솟은 가시 높이(m, 사람 허리쯤), peek = 경고 때 살짝 내민 비율, riseTime = 솟구치는 시간(초)
   // hitY = 이 높이보다 낮게 떠 있으면 찔림 / shred = 가시에 걸린 시체·조각이 붉게 부서지는 정도 (frac 가루 비율, blood 피색 비율)
