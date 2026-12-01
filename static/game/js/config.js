@@ -603,18 +603,19 @@ export const TAUNT = {
 };
 
 // 파일 효과음 (사용자가 직접 골라 준 녹음 — 합성음 대신 늘 씀, M 키 음소거 따름). js/sfx.js fileSfx(이름)
+// punchIn = 녹음 앞의 커지는 부분(7~46ms)을 건너뛰고 '퍽' 터지는 곳부터 틀기 (타이밍이 밀리지 않게) / click = 맞는 순간 겹치는 아주 짧은 '탁' 세기
 export const FILE_SFX = {
   // 폭발(드럼통·자동차·오토바이·폭죽 꼬마·영웅 폭발): 사용자 제공 Kling 파일의 폭발 두 개를 소리 시작에 맞춰 자르고 1.2배 빠르게(짧고 단단하게), 끝은 서서히 줄임 (2.6·2.45초)
   explode: { files: ['blast/barrel_1.wav', 'blast/barrel_2.wav'], vol: .95, pitch: .06, thump: .6, gap: .08 },
   // 가벼운 주먹(잽·콤보 1·2타) 녹음: 사용자 제공 Kling 파일의 주먹 5개를 '퍽' 하는 순간에 맞춰 자름 (0.12~0.3초, 소리 시작 10~46ms 안에 최대). 3번은 앞의 작은 두드림을 버리고 본 타격만
   // 타격음 녹음은 시험 중: 무기방 / 키로 켬·끔 (저장 키 pq_rechits) — 사용자 승인 전까지 본 게임은 합성음
-  punchLight: { files: ['punch/light_1.wav', 'punch/light_2.wav', 'punch/light_3.wav', 'punch/light_4.wav', 'punch/light_5.wav'], vol: .9, pitch: .07, gap: .03 },
+  punchLight: { files: ['punch/light_1.wav', 'punch/light_2.wav', 'punch/light_3.wav', 'punch/light_4.wav', 'punch/light_5.wav'], vol: .9, pitch: .07, gap: .03 , punchIn: true, click: .35 },
   // 묵직한 주먹·발차기(마무리·넘어뜨림·피해 15 이상, 맨손) 녹음: 사용자 제공 2번 파일의 8개 (0.19~0.32초, 소리 시작 6~32ms 안에 최대).
   // 녹음은 저음이 약해(150Hz 아래 11~17%) 밑에 합성 저음 '쿵'(thump)을 깔아 무게를 더함
   // 둔기(쇠파이프·배트·오함마·분쇄 등 무기 타격, 칼날 제외) 녹음: 사용자 제공 3번 파일의 7개. 앞의 휘두르는 바람 소리를 버리고 맞는 순간부터 (0.25~0.34초, 8~28ms 안에 최대).
   // 녹음이 '딱' 하는 고음 위주(150Hz 아래 5~9%)라 밑에 저음 '쿵'을 더 세게 깔아 무기의 무게를 더함
-  blunt: { files: ['blunt/blunt_1.wav', 'blunt/blunt_2.wav', 'blunt/blunt_3.wav', 'blunt/blunt_4.wav', 'blunt/blunt_5.wav', 'blunt/blunt_6.wav', 'blunt/blunt_7.wav'], vol: .95, pitch: .06, gap: .04, thump: .75 },
-  punchHeavy: { files: ['punch/heavy_1.wav', 'punch/heavy_2.wav', 'punch/heavy_3.wav', 'punch/heavy_4.wav', 'punch/heavy_5.wav', 'punch/heavy_6.wav', 'punch/heavy_7.wav', 'punch/heavy_8.wav'], vol: .95, pitch: .06, gap: .04, thump: .55 },   // pitch = 매번 ±6% 흔듦, thump = 밑에 깔 저음 '쿵' 세기, gap = 이보다 가까이 연달아 터지면 하나만
+  blunt: { files: ['blunt/blunt_1.wav', 'blunt/blunt_2.wav', 'blunt/blunt_3.wav', 'blunt/blunt_4.wav', 'blunt/blunt_5.wav', 'blunt/blunt_6.wav', 'blunt/blunt_7.wav'], vol: .95, pitch: .06, gap: .04, thump: .75 , punchIn: true, click: .35 },
+  punchHeavy: { files: ['punch/heavy_1.wav', 'punch/heavy_2.wav', 'punch/heavy_3.wav', 'punch/heavy_4.wav', 'punch/heavy_5.wav', 'punch/heavy_6.wav', 'punch/heavy_7.wav', 'punch/heavy_8.wav'], vol: .95, pitch: .06, gap: .04, thump: .55 , punchIn: true, click: .35 },   // pitch = 매번 ±6% 흔듦, thump = 밑에 깔 저음 '쿵' 세기, gap = 이보다 가까이 연달아 터지면 하나만
 };
 
 export const TRAPS = {

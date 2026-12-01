@@ -60,10 +60,17 @@ function loadFileSfx() {
   for (const d of Object.values(FILE_SFX)) for (const f of d.files) {
     if (fileBufs[f]) continue;
     fileBufs[f] = 'loading';
-    fetch('audio/sfx/' + f).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { fileBufs[f] = b; }).catch(() => { delete fileBufs[f]; });
+    fetch('audio/sfx/' + f).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { b.__on = onsetOf(b); fileBufs[f] = b; }).catch(() => { delete fileBufs[f]; });
   }
 }
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, loadFileSfx, { once: true, passive: true });
+// 소리가 '터지는' 시점(최대 크기의 절반에 처음 닿는 곳)에서 2ms 앞 — 타격음 녹음은 여기서부터 틀어 화면의 타격과 박자를 맞춤
+function onsetOf(b) {
+  const x = b.getChannelData(0); let pk = 0;
+  for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > pk) pk = v; }
+  for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > pk * .5) return Math.max(0, i / b.sampleRate - .002);
+  return 0;
+}
 // 타격음 녹음(시험 중): 켜져 있으면 해당 타격은 합성음 대신 녹음 (무기방 / 키, 저장 키 pq_rechits — 저장값 없으면 본 게임은 꺼짐)
 let recHits = false;
 try { recHits = localStorage.getItem('pq_rechits') === '1'; } catch { /* 저장 불가 */ }
@@ -83,7 +90,9 @@ export function fileSfx(name, volMul = 1) {
   const src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = b; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * (d.pitch ?? 0);
   g.gain.value = (d.vol ?? .9) * volMul;
-  src.connect(g); g.connect(master); src.start(now);
+  src.connect(g); g.connect(master);
+  src.start(now, d.punchIn ? b.__on ?? 0 : 0);   // punchIn: 앞의 커지는 부분을 건너뛰고 '퍽'부터 (타격음 녹음)
+  if (d.click) noise(now, .004, { type: 'highpass', f0: 3000, peak: d.click * volMul, attack: .0005, dest: master });   // 맞는 순간 아주 짧은 '탁' — 귀가 타격 시점을 바로 잡게
   if (d.thump) tone(now, .22, { f0: 90, f1: 30, peak: .8 * d.thump * volMul });   // 밑에 저음 '쿵'
   return true;
 }
