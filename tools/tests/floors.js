@@ -68,12 +68,13 @@ const HQ = process.argv.includes('hq');
     for (const e of g.enemies) { e.dead = true; e.remove = true; }
     const run = async type => { g.camX = 38; g.camMax = 38; p.x = 33; p.z = -2.5; p.y = 3; p.vx = 0;
       const e = g.spawnEnemy(type, 1); e.x = 43; e.z = -2.5; e.y = g.floorAt(43, -2.5); e.weapon = null; const t0 = g.time;
-      while (!e.impaled && !e.remove && g.time - t0 < 6) { p.x = 33; await new Promise(r => setTimeout(r, 50)); }
-      const out = { impaled: !!e.impaled, x: +e.x.toFixed(1), t: +(g.time - t0).toFixed(1) }; e.dead = true; e.remove = true; return out; };
+      let jumped = false; while (!e.impaled && !e.remove && g.time - t0 < 6) { p.x = 33; if (e.vy > 4) jumped = true; await new Promise(r => setTimeout(r, 50)); }
+      const out = { impaled: !!e.impaled, jumped, x: +e.x.toFixed(1), t: +(g.time - t0).toFixed(1) }; e.dead = true; e.remove = true; return out; };
     return { pig: await run('humanpig'), grunt: await run('grunt') }; });
   console.log('구덩이 건너편 주인공에게:', JSON.stringify(pig));
   if (!pig.pig.impaled) fails.push('인간돼지가 구덩이로 돌진해 빠지지 않음');
-  if (pig.grunt.impaled) fails.push('깡패까지 구덩이에 빠짐 (인간돼지만 무모해야 함)');
+  if (pig.grunt.impaled && !pig.grunt.jumped) fails.push('깡패가 점프 없이 구덩이로 걸어 들어감 (인간돼지만 무모해야 함 — 깡패는 건너뛰다 못 미쳐 떨어지는 건 괜찮음)');
+  if (pig.pig.jumped) fails.push('인간돼지가 구덩이를 건너뛰려 함 (무작정 달려들어야 함)');
   // ⑤ 원래 무기방으로
   await page.keyboard.press('KeyF'); await page.waitForTimeout(600);
   const back = await ev(() => ({ factory: !!window.__game.stage.factory, elev: !!window.__game.stage.elev }));
