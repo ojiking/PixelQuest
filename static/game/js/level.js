@@ -1,5 +1,5 @@
 // 블록 지형 생성 + 스테이지 구성(전투 구역, 오브젝트, 함정 배치)
-import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY } from './config.js';
+import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY, FACTORY_TRIAL } from './config.js';
 import { hash3, hexToRgb, FACES, MeshBuilder, faceAO } from './voxel.js';
 import { rand, randi, weightedPick } from './math.js';
 import { Prop, SpikeTrap, Item } from './props.js';
@@ -208,7 +208,7 @@ export class Stage {
     this.hmap = new Map();
     this.segments = [];
     this.elev = null;   // 층 높이 함수 (육포 공장 factory.js). 없으면 바닥 = 0
-    if (opts.factory) { this.initFactory(game, opts.factory); return; }
+    if (opts.factory) { this.initFactory(game, opts.factory); if (opts.trial) this.zones = FACTORY_TRIAL.zones.map(z => ({ trigger: z.trigger, boss: !!z.boss, waves: z.waves.map(w => [...w]) })); return; }   // 시험 플레이: 전투 구역
 
     const triggers = this.lab || this.bonus ? [] : stageTriggers(index);
 

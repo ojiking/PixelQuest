@@ -3,6 +3,7 @@ import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './m
 import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { factoryTestLayout } from './factory.js';
+import { FACTORY_TRIAL } from './config.js';
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
 import { Gibs, bleed } from './gibs.js';
@@ -113,10 +114,30 @@ export class Game {
     this.banner('무기방 — 개발자 전용', 1.6);
   }
 
+  // 무기방 '육포 공장 시험 플레이'(G 키): 층 시험장 배치 + 전투 구역 3개(1층 → 2층 → 보스). 적 공격 켜짐, 펄리수 같이 싸움, 주인공은 실제로 다침
+  //  쓰러지면 처음부터 다시, 다 깨면 '시험 클리어' 후 층 시험장으로
+  labTrial() {
+    if (!this.run?.lab) return;
+    const L = this.lab; L.floors = true; L.trial = true; L.attack = true; L.count = 0; L.trialEndT = -1;
+    this.run.boss = 'butcher'; this.run.seen = new Set(['grunt']);
+    this.loadStage(0, { factory: factoryTestLayout(), trial: true });
+    Object.assign(this.bot, { hidden: false, koT: 0, x: 1.6, z: 0.9 }); this.bot.hp = this.bot.maxHp; this.bot.setState('idle');
+    for (const s of L.slots) s.item = null;
+    this.player.hp = this.player.maxHp; this.player.weapon = null;
+    this.items.push(new Item('weapon', FACTORY_TRIAL.start, 4.5, 0.5));
+    this.banner('육포 공장 — 시험 플레이', 2.2);
+  }
+  updateTrial(dt) {
+    const L = this.lab;
+    this.updateZones(dt);
+    if (L.trialEndT >= 0) { L.trialEndT -= dt; if (L.trialEndT < 0) { L.trial = false; L.floors = false; this.labFloors(); } return; }   // 끝 → 층 시험장
+    if (!this.lock && this.zoneIdx >= this.stage.zones.length) { L.trialEndT = 3; this.banner('시험 클리어 — 층 시험장으로', 2.6); }
+  }
+
   // 무기방 '층 시험장': 육포 공장 층 이동 기반(구조물 모양 포함) ↔ 평범한 무기방 마당 전환
   labFloors() {
     if (!this.run?.lab) return;
-    this.lab.floors = !this.lab.floors;
+    this.lab.floors = !this.lab.floors; this.lab.trial = false; this.lab.attack = false;
     this.loadStage(0, this.lab.floors ? { factory: factoryTestLayout() } : {});
     Object.assign(this.bot, { hidden: true, x: -40, koT: 1e9 }); this.bot.setState('ko');
     for (const s of this.lab.slots) s.item = null;   // 진열대 무기는 updateLab이 다시 채움
@@ -322,7 +343,7 @@ export class Game {
     this.items = this.items.filter(i => !i.remove);
     this.props = this.props.filter(p => !p.broken);
 
-    if (this.bonus) { /* 보너스: 차·장애물은 bonus.update */ } else if (this.run.lab) this.updateLab(dt); else this.updateZones(dt);
+    if (this.bonus) { /* 보너스: 차·장애물은 bonus.update */ } else if (this.run.lab && this.lab?.trial) this.updateTrial(dt); else if (this.run.lab) this.updateLab(dt); else this.updateZones(dt);
     this.updateCamera(dt);
     if (!this.run.lab || this.bonus) this.cullBehind(dt);
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
@@ -454,7 +475,7 @@ export class Game {
       }
       return;
     }
-    const alive = this.enemies.filter(e => !e.remove);
+    const alive = this.enemies.filter(e => !e.remove && !e.impaled);   // 꼬챙이에 꽂힌 시체는 남아 있어도 끝난 것으로
     if (alive.length) { this.unstick(L, alive, dt); return; }
     L.nextT -= dt;
     if (L.nextT > 0) return;
@@ -764,6 +785,7 @@ export class Game {
   }
 
   heroDown(v, h) {
+    if (v === this.player && this.run?.lab && this.lab?.trial) { this.banner('쓰러짐 — 처음부터 다시', 1.8); setTimeout(() => this.lab?.trial && this.labTrial(), 1200); v.hp = 1; v.invuln = 9; return; }   // 시험 플레이: 다시 시작
     this.queueTaunt('ko', h.attacker?.team === 'enemy' ? h.attacker : null);   // 주인공·펄리수가 쓰러지면 비웃음
     v.hp = 0;
     v.interrupt();
@@ -978,6 +1000,7 @@ export class Game {
       a.remove = true;
       return;
     }
+    if (a === this.player && this.run?.lab && this.lab?.trial) { this.heroDown(a, {}); return; }   // 시험 플레이: 떨어져도 처음부터 다시
     const safe = a === this.player ? this.lastSafe : this.lastSafe;
     if (a === this.bot) {
       // 볼트: 플레이어 근처로 복귀해서 자가 수리

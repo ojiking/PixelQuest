@@ -56,7 +56,7 @@ const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
   onStageStart: i => { if (game.run?.lab || (mode !== 'run' && mode !== 'perk' && mode !== 'tally')) return;   // 타이틀 뒤에서 미리 만든 판·무기방은 조용히
     playMusic(MUSIC.biome[game.run?.biomes?.[i]] ?? MUSIC.fallback); },   // 지역(바이옴)별 곡 (무기방은 조용히)
-  onBossZone: type => { if (!game.run?.lab) playMusic(MUSIC.boss[type] ?? MUSIC.boss.boss); },   // 보스 구역에 들어서면 보스 곡
+  onBossZone: type => { if (!game.run?.lab || game.lab?.trial) playMusic(MUSIC.boss[type] ?? MUSIC.boss.boss); },   // 보스 구역에 들어서면 보스 곡
   onBossSpawn: type => showBossIntro(type),   // 보스가 나타나는 순간: 일러스트 + 큰 이름
   onBonusStart: () => { if (!game.run?.lab) playMusic('bonus'); else stopMusic(); },   // 보너스 스테이지 '캐딜락 돌진' (무기방에서 시험할 땐 조용히)
   onBonusResult: (r, next) => showBonusResult(r, next),
@@ -257,6 +257,7 @@ function renderLabUI() {
     <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
     <button class="btn small" data-lab="fire">불 번짐 시험: 적 무리에 불붙이기 (\\)</button>
     <button class="btn small" data-lab="floors">층 시험장(육포 공장): <b>${game.lab?.floors ? '켬' : '끔'}</b> (F)</button>
+    <button class="btn small" data-lab="trial">육포 공장 시험 플레이 (G)</button>
     <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
     <button class="btn small" data-lab="taunt">갱스터 도발 시험 (')</button>
     <button class="btn small" data-lab="scream">비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)</button>
@@ -278,7 +279,8 @@ function labOption(k) {
     const type = ['cyborg', 'butcher'].includes(L.nextBoss) ? L.nextBoss : 'boss', e = game.spawnEnemy(type, 1); setTimeout(() => showBossIntro(type), 0);   // 무기방에서도 등장 소개
     e.x = game.player.x + 4; e.z = game.player.z; L.nextBoss = { boss: 'cyborg', cyborg: 'butcher', butcher: 'boss' }[type];   // 철거반장 → 사이보그 → 강철 가면 도살자 순서
   }
-  if (k === 'floors') game.labFloors();   // 육포 공장 층 이동 기반 시험
+  if (k === 'floors') game.labFloors();
+  if (k === 'trial') { game.labTrial(); L.open = false; }   // 육포 공장 시험 플레이 (구역 3개 + 보스) — 옵션 창은 접어 화면을 가리지 않게 (` 키로 다시 펼침)   // 육포 공장 층 이동 기반 시험
   if (k === 'aggro') { game.aggro = game.aggro ? 0 : 1; try { localStorage.setItem('pq_aggro', String(game.aggro)); } catch {} }   // 적 공격성 예전/새 방식 (저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
   if (k === 'hitfeel') { game.hitfeel = game.hitfeel ? 0 : 1; try { localStorage.setItem('pq_hitfeel2', String(game.hitfeel)); } catch {} }   // 타격감 예전/새 방식 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
   if (k === 'hitstop') { game.hitstopMode = ((game.hitstopMode ?? 1) + 1) % 3; try { localStorage.setItem('pq_hitstop', String(game.hitstopMode)); } catch {} }   // 히트스톱 끔/보통/강하게 (본 게임에도 적용)
@@ -677,6 +679,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Semicolon') labOption('scream');
   if (mode === 'run' && game.run?.lab && e.code === 'Period') labOption('aggro');
   if (mode === 'run' && game.run?.lab && e.code === 'KeyF') labOption('floors');
+  if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
   if (mode === 'run' && game.run?.lab && e.code === 'Quote') labOption('taunt');
   if (mode === 'run' && game.run?.lab && e.code === 'Slash') labOption('rechits');
   if (mode === 'run' && game.run?.lab && e.code === 'Backquote') labOption('toggle');

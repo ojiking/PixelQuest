@@ -230,6 +230,15 @@ export const BOSS_FF = { replace: true, delay: 1.2, maxQueue: 6 };
 // ---------------- 육포 공장(챕터 3) 층 이동 기반 (factory.js, 구조물 모양 포함, 시험장 = 무기방 '층 시험장') ----------------
 // floorH: 한 층 높이(m) · rampBelt: 경사 컨베이어가 위로 실어 나르는 속도(m/s, 서 있기만 해도 올라감) · floorBelt: 바닥 컨베이어가 미는 속도
 // spikeDepth: 꼬챙이 구덩이 깊이(층 바닥에서 꼬챙이 받침까지) · camFollow: 카메라가 높이를 따라가는 빠르기(클수록 빨리) · impaleGold: 적을 꼬챙이에 꽂았을 때 골드
+// 육포 공장 시험 플레이 (무기방 G 키): 층 시험장 배치에 실제 전투 구역 3개 — trigger: 주인공이 이 x(m)를 넘으면 시작, waves: 차례로 나오는 적 무리
+export const FACTORY_TRIAL = {
+  start: 'machete',   // 시작 자리에 놓이는 무기
+  zones: [
+    { trigger: 6,  waves: [['cannibal', 'cannibal', 'humanpig', 'humanpig'], ['handler', 'humanpig', 'humanpig', 'cannibal']] },                    // 1층 우리 앞
+    { trigger: 40, waves: [['skinner', 'humanpig', 'humanpig', 'cannibal'], ['humanpig', 'humanpig', 'humanpig', 'skinner', 'cannibal']] },       // 2층 꼬챙이 구덩이 + 바닥 컨베이어
+    { trigger: 54, boss: true, waves: [['cannibal', 'skinner', 'humanpig'], ['butcher', 'humanpig', 'humanpig']] },                                // 강철 가면 도살자
+  ],
+};
 export const FACTORY = {
   floorH: 3, rampBelt: 1.2, floorBelt: 1.8, spikeDepth: 2.6, camFollow: 3, impaleGold: 3,
   // 구조물 색 (factory.js 모양 — 흙빛·녹슨 쇠·때 낀 콘크리트, 선명한 색은 피와 작업등뿐). docs/art/meatfactory/s3v2_floors·s5v2_boss_arena 톤
