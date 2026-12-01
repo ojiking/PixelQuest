@@ -71,12 +71,14 @@ function onsetOf(b) {
   for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > pk * .5) return Math.max(0, i / b.sampleRate - .002);
   return 0;
 }
-// 타격음 녹음(시험 중): 켜져 있으면 해당 타격은 합성음 대신 녹음 (무기방 / 키, 저장 키 pq_rechits — 저장값 없으면 본 게임은 꺼짐)
-let recHits = false;
-try { recHits = localStorage.getItem('pq_rechits') === '1'; } catch { /* 저장 불가 */ }
+// 타격음 녹음: 켜져 있으면 타격·화염·샷건은 합성음 대신 녹음. 2026-12-01 사용자 승인 → 본 게임 기본 = 켬
+// 저장 키를 pq_rechits2로 바꿔 시험 때 '끔'으로 저장된 값은 무시 (무기방 / 키로 끄면 저장 → 본 게임도 합성음)
+const REC_KEY = 'pq_rechits2';
+const savedRec = () => { try { return localStorage.getItem(REC_KEY) !== '0'; } catch { return true; } };
+let recHits = savedRec();
 export function recHitsOn() { return recHits; }
-export function setRecHits(on, save = false) { recHits = !!on; if (save) try { localStorage.setItem('pq_rechits', on ? '1' : '0'); } catch { /* 저장 불가 */ } }
-export function restoreRecHits() { try { recHits = localStorage.getItem('pq_rechits') === '1'; } catch { recHits = false; } }
+export function setRecHits(on, save = false) { recHits = !!on; if (save) try { localStorage.setItem(REC_KEY, on ? '1' : '0'); } catch { /* 저장 불가 */ } }
+export function restoreRecHits() { recHits = savedRec(); }
 export function recHit(name, volMul = 1) { return recHits && fileSfx(name, volMul); }
 // 냈으면 true (아직 못 불러왔거나 소리가 꺼져 있으면 false → 부른 쪽이 합성음으로 대신)
 export function fileSfx(name, volMul = 1) {

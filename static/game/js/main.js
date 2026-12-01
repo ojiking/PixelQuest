@@ -309,7 +309,7 @@ function leaveLab() {
   restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 강화2 타격음 SOUNDS3)으로
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
   restoreScream();
-  restoreRecHits();   // 타격음 녹음도 본 게임 설정(저장된 값, 기본 = 꺼짐)으로   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 켬)으로
+  restoreRecHits();   // 타격음 녹음도 본 게임 설정(저장된 값, 기본 = 켬)으로   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 켬)으로
   $('hp-bot').closest('.unit').classList.remove('hidden');
   if (game.run?.lab) { game.running = false; game.run.lab = false; preview(); }
 }

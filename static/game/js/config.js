@@ -608,7 +608,7 @@ export const FILE_SFX = {
   // 폭발(드럼통·자동차·오토바이·폭죽 꼬마·영웅 폭발): 사용자 제공 Kling 파일의 폭발 두 개를 소리 시작에 맞춰 자르고 1.2배 빠르게(짧고 단단하게), 끝은 서서히 줄임 (2.6·2.45초)
   explode: { files: ['blast/barrel_1.wav', 'blast/barrel_2.wav'], vol: .95, pitch: .06, thump: .6, gap: .08 },
   // 가벼운 주먹(잽·콤보 1·2타) 녹음: 사용자 제공 Kling 파일의 주먹 5개를 '퍽' 하는 순간에 맞춰 자름 (0.12~0.3초, 소리 시작 10~46ms 안에 최대). 3번은 앞의 작은 두드림을 버리고 본 타격만
-  // 타격음 녹음은 시험 중: 무기방 / 키로 켬·끔 (저장 키 pq_rechits) — 사용자 승인 전까지 본 게임은 합성음
+  // 타격음 녹음: 2026-12-01 사용자 승인으로 본 게임 기본값. 무기방 / 키로 합성음과 비교 (저장 키 pq_rechits2)
   punchLight: { files: ['punch/light_1.wav', 'punch/light_2.wav', 'punch/light_3.wav', 'punch/light_4.wav', 'punch/light_5.wav'], vol: .9, pitch: .07, gap: .03 , punchIn: true, click: .35 },
   // 묵직한 주먹·발차기(마무리·넘어뜨림·피해 15 이상, 맨손) 녹음: 사용자 제공 2번 파일의 8개 (0.19~0.32초, 소리 시작 6~32ms 안에 최대).
   // 녹음은 저음이 약해(150Hz 아래 11~17%) 밑에 합성 저음 '쿵'(thump)을 깔아 무게를 더함

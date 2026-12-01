@@ -1,4 +1,4 @@
-// 타격음 녹음(시험 중) 확인: 무기방에서 가벼운 주먹이 녹음(FILE_SFX.punchLight)으로 나고, / 키로 끄면 합성음, 본 게임 기본은 꺼짐
+// 타격음 녹음 확인: 무기방에서 녹음이 나고, / 키로 끄면 합성음, 본 게임 기본은 녹음(2026-12-01 승인)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp' };
@@ -9,7 +9,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.route('http://game.test/**', route => { const rel = new URL(route.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); route.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(rel)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
   await page.goto('http://game.test/index.html'); await page.waitForTimeout(1500);
   const ev = f => page.evaluate(f);
-  if (await ev(async () => (await import('./js/sfx.js')).recHitsOn())) fails.push('본 게임 기본이 녹음으로 켜져 있음');
+  if (!(await ev(async () => (await import('./js/sfx.js')).recHitsOn()))) fails.push('본 게임 기본이 녹음이 아님 (2026-12-01 승인: 기본 = 녹음)');
   await page.mouse.click(400, 300);
   await ev(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(2000);
   const hit = () => ev(async () => {
@@ -82,7 +82,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const off = await hit();
   console.log('/ 키 →', label, '| 녹음 재생', off.length);
   if (!/끔/.test(label) || off.length) fails.push('/ 키로 끄면 합성음이어야 함');
-  await ev(() => localStorage.removeItem('pq_rechits'));
+  await ev(() => localStorage.removeItem('pq_rechits2'));
   console.log('errors', errs.length ? errs : 'none');
   console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok');
   await browser.close(); process.exit(fails.length || errs.length ? 1 : 0);
