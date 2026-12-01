@@ -68,9 +68,10 @@ const HQ = process.argv.includes('hq');
     for (const e of g.enemies) { e.dead = true; e.remove = true; }
     const run = async type => { g.camX = 38; g.camMax = 38; p.x = 33; p.z = -2.5; p.y = 3; p.vx = 0;
       const e = g.spawnEnemy(type, 1); e.x = 43; e.z = -2.5; e.y = g.floorAt(43, -2.5); e.weapon = null; const t0 = g.time;
-      let jumped = false; while (!e.impaled && !e.remove && g.time - t0 < 6) { p.x = 33; if (e.vy > 4) jumped = true; await new Promise(r => setTimeout(r, 50)); }
-      const out = { impaled: !!e.impaled, jumped, x: +e.x.toFixed(1), t: +(g.time - t0).toFixed(1) }; e.dead = true; e.remove = true; return out; };
-    return { pig: await run('humanpig'), grunt: await run('grunt') }; });
+      let jumped = false; const trail = []; while (!e.impaled && !e.remove && g.time - t0 < 6) { p.x = 33; if (e.vy > 4) jumped = true; trail.push([+e.x.toFixed(2), +e.y.toFixed(2), +e.vx.toFixed(1), +e.vy.toFixed(1), e.state, e.grounded ? 1 : 0]); if (trail.length > 12) trail.shift(); await new Promise(r => setTimeout(r, 50)); }
+      const out = { impaled: !!e.impaled, jumped, x: +e.x.toFixed(1), t: +(g.time - t0).toFixed(1) }; if (e.impaled && type === 'grunt') out.trail = trail; e.dead = true; e.remove = true; return out; };
+    const belts = g.stage.factory.belts; g.stage.factory.belts = [];   // 바닥 컨베이어가 기다리는 깡패를 구덩이로 밀어 넣는 건 의도된 함정 → 이 비교에선 끔
+    const out = { pig: await run('humanpig'), grunt: await run('grunt') }; g.stage.factory.belts = belts; return out; });
   console.log('구덩이 건너편 주인공에게:', JSON.stringify(pig));
   if (!pig.pig.impaled) fails.push('인간돼지가 구덩이로 돌진해 빠지지 않음');
   if (pig.grunt.impaled && !pig.grunt.jumped) fails.push('깡패가 점프 없이 구덩이로 걸어 들어감 (인간돼지만 무모해야 함 — 깡패는 건너뛰다 못 미쳐 떨어지는 건 괜찮음)');
