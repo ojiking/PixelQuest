@@ -127,6 +127,35 @@ export function flameLoop(on) {
   return !!flameNodes;
 }
 
+// 전기톱 녹음 (타격음 녹음이 켜져 있을 때): 도는 소리 반복 + 적에 닿아 있는 동안 갈리는 소리를 겹침. 켰으면 true — 못 불러왔으면 false(부른 쪽이 예전 합성 엔진음)
+let sawRecNodes = null;
+export function sawRec(on, grinding = false) {
+  if (!ctx || ctx.state !== 'running') return false;
+  const R = FILE_SFX.sawRun, G = FILE_SFX.sawGrind, br = fileBufs[R.files[0]], bg = fileBufs[G.files[0]];
+  const t = ctx.currentTime;
+  if (on && !sawRecNodes) {
+    if (muted || !recHits) return false;
+    if (!br || br === 'loading' || !bg || bg === 'loading') { loadFileSfx(); return false; }
+    const mk = (b, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; g.gain.value = vol; s.connect(g); g.connect(master); s.start(t, Math.random() * b.duration); return { s, g }; };
+    const run = mk(br, 0), grind = mk(bg, 0);
+    // '부릉!': 느리게(0.62배) 시작해 0.18초 만에 1.1배로 치솟았다가 1배로
+    run.s.playbackRate.setValueAtTime(.62, t); run.s.playbackRate.linearRampToValueAtTime(1.1, t + .18); run.s.playbackRate.linearRampToValueAtTime(1, t + .32);
+    run.g.gain.setValueAtTime(0, t); run.g.gain.linearRampToValueAtTime(R.vol * 1.25, t + .12); run.g.gain.linearRampToValueAtTime(R.vol, t + .35);
+    sawRecNodes = { run, grind, grinding: false };
+  } else if (!on && sawRecNodes) {
+    const { run, grind } = sawRecNodes;   // '부우웅': 느려지며 작아짐
+    for (const n of [run, grind]) { n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0, t + .3); n.s.stop(t + .32); }
+    run.s.playbackRate.cancelScheduledValues(t); run.s.playbackRate.setValueAtTime(run.s.playbackRate.value, t); run.s.playbackRate.linearRampToValueAtTime(.5, t + .3);
+    sawRecNodes = null;
+  }
+  if (sawRecNodes && sawRecNodes.grinding !== grinding) {   // 갈리는 소리: 닿으면 빠르게 커지고 떨어지면 줄어듦, 도는 소리는 살짝 눌림(엔진에 부하)
+    const { run, grind } = sawRecNodes; sawRecNodes.grinding = grinding;
+    grind.g.gain.cancelScheduledValues(t); grind.g.gain.setValueAtTime(grind.g.gain.value, t); grind.g.gain.linearRampToValueAtTime(grinding ? G.vol : 0, t + (grinding ? .04 : .15));
+    run.s.playbackRate.cancelScheduledValues(t); run.s.playbackRate.setValueAtTime(run.s.playbackRate.value, t); run.s.playbackRate.linearRampToValueAtTime(grinding ? .9 : 1, t + .12);
+  }
+  return !!sawRecNodes;
+}
+
 // 다른 모듈(비명 장치 scream.js)이 같은 오디오 출력에 소리를 낼 때: 소리가 꺼져 있거나 아직 못 열었으면 null
 export function audioOut() { return init() && !muted && ctx.state === 'running' ? { ctx, dest: master, noise: noiseBuf } : null; }
 
@@ -143,7 +172,7 @@ export function setMuted(m) {
   try { localStorage.setItem('pixelquest_mute', m ? '1' : '0'); } catch { /* 저장 불가 */ }
   if (master) master.gain.value = m ? 0 : 0.55;
   if (out3) out3.gain.value = m ? 0 : SFX3.out;
-  if (m) { sawLoop(false); engineLoop(false); flameLoop(false); }
+  if (m) { sawLoop(false); engineLoop(false); flameLoop(false); sawRec(false); }
 }
 
 function gainEnv(t, peak, attack, decay, dest = master) {

@@ -39,6 +39,7 @@
 | `flame/flame_loop` | `sfx7_flame_loop_kling` | 압축·저음·살짝 일그러뜨림, +14dB, 끝 0.5초를 처음과 겹쳐 7초 반복 | 화염 스프레이 쏘는 동안 · `flameLoop` |
 | `shotgun/blast_1·2` | `sfx9_shotgun_blast_kling`(1발만 나옴) | 처음 40ms 뒤 빠르게 줄여 '쾅', 1.0·1.12배 | 샷건 발사 · `shotgun` |
 | `shotgun/pump_1~4` | `sfx10_shotgun_pump_kling` | '당기고 미는' 두 번 철컥만 | 샷건 장전 · `pump` |
+| `saw/saw_run`·`saw_grind` | `sfx13_chainsaw_kling`(도는 소리)·`sfx12_chainsaw_kling`(갈림) | 고음 -6dB·저음 +6dB, 7초 이음매 없는 반복. '부릉'은 게임에서 재생 속도로(0.62→1.1→1배) | 전기톱 · `sawRun`·`sawGrind`, `sfx.js` `sawRec` |
 | `blast/barrel_1·2` | `explode_barrel_kling` | 시작에 맞춰, **1.2배** | 모든 폭발 · `explode` |
 | `scream/short_1` | `scream_short_user.wav` | 크기 키움 | 비명 장치 · `SCREAM.pools` |
 | `scream/long_1~3` | `scream_long3_kling` | 3개로 자름 | 비명 장치 |
