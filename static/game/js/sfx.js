@@ -97,6 +97,27 @@ export function fileSfx(name, volMul = 1) {
   return true;
 }
 
+// 화염 스프레이 쏘는 동안 반복음 (FILE_SFX.flameLoop, 타격음 녹음이 켜져 있을 때). 켰으면 true — 아직 못 불러왔으면 false(부른 쪽이 예전 합성음)
+let flameNodes = null;
+export function flameLoop(on) {
+  if (!ctx || ctx.state !== 'running') return false;
+  const d = FILE_SFX.flameLoop, b = fileBufs[d.files[0]];
+  if (on && !flameNodes) {
+    if (muted || !recHits) return false;
+    if (!b || b === 'loading') { if (!b) loadFileSfx(); return false; }
+    const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
+    src.buffer = b; src.loop = true;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(d.vol, t + .04);   // 거의 바로 '쏴아'
+    src.connect(g); g.connect(master); src.start(t, Math.random() * b.duration);   // 매번 다른 곳에서 시작 (같은 소리 반복 느낌 줄임)
+    flameNodes = { src, g };
+  } else if (!on && flameNodes) {
+    const { src, g } = flameNodes, t = ctx.currentTime;
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .12);
+    src.stop(t + .15); flameNodes = null;
+  }
+  return !!flameNodes;
+}
+
 // 다른 모듈(비명 장치 scream.js)이 같은 오디오 출력에 소리를 낼 때: 소리가 꺼져 있거나 아직 못 열었으면 null
 export function audioOut() { return init() && !muted && ctx.state === 'running' ? { ctx, dest: master, noise: noiseBuf } : null; }
 
@@ -113,7 +134,7 @@ export function setMuted(m) {
   try { localStorage.setItem('pixelquest_mute', m ? '1' : '0'); } catch { /* 저장 불가 */ }
   if (master) master.gain.value = m ? 0 : 0.55;
   if (out3) out3.gain.value = m ? 0 : SFX3.out;
-  if (m) { sawLoop(false); engineLoop(false); }
+  if (m) { sawLoop(false); engineLoop(false); flameLoop(false); }
 }
 
 function gainEnv(t, peak, attack, decay, dest = master) {

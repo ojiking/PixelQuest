@@ -173,7 +173,7 @@ export class Actor {
       a.hit.clear();
       if (d.flame && this.weapon) {
         this.weapon.dur -= 1;
-        g.sfx?.('flame');
+        if (!(this === g.player && g.flameRec)) g.sfx?.('flame');   // 녹음 반복음이 나고 있으면 예전 합성 불 소리는 생략
         if (this.weapon.dur <= 0) { this.weapon.empty = true; a.t = d.startup + d.active; }
       }
       g.debris.sparks(this.x + this.facing * 1.2 * this.scale, 1.2 * this.scale, this.z + 0.2, 0xffd27a, 3, 3);

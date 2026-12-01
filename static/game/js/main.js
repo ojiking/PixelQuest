@@ -10,7 +10,7 @@ import { STAGE_COUNT } from './level.js';
 import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked } from './meta.js';
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
-import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits } from './sfx.js';
+import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop } from './sfx.js';
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 import { playIntro } from './intro.js';
 import { scream, screamOn, setScreamOn, restoreScream } from './scream.js';
@@ -711,9 +711,10 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  // 전기톱을 돌리는 동안 엔진 소리
-  const pa = game.player?.attack;
-  sawLoop(mode === 'run' && !!pa?.def.hold && pa.t >= pa.def.startup && pa.t < pa.def.startup + pa.def.active);
+  // 전기톱을 돌리는 동안 엔진 소리 / 화염 스프레이를 쏘는 동안 '쏴아아' 반복음 (예전엔 화염 스프레이에도 전기톱 엔진 소리가 났음)
+  const pa = game.player?.attack, holding = mode === 'run' && !!pa?.def.hold && pa.t >= pa.def.startup && pa.t < pa.def.startup + pa.def.active;
+  sawLoop(holding && !pa.def.flame);
+  game.flameRec = flameLoop(holding && !!pa.def.flame && !game.player.weapon?.empty);   // 켜졌으면 틱마다 내던 예전 합성 불 소리는 생략
   const bc = game.bonus && !game.bonus.done && !game.bonus.car.wreck ? game.bonus.car : null;   // 캐딜락 엔진 소리 (속도에 따라 높아짐)
   engineLoop(mode === 'run' && !!bc, bc ? bc.v / 16.5 : 0);
   if (mode === 'tally') updateTally();
