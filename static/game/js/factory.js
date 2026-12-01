@@ -1,30 +1,113 @@
-// 육포 공장(챕터 3) 층 이동 기반 + 구조물 모양 (무기방 '층 시험장' = F 키)
+// 육포 공장(챕터 3) 스테이지 조립 + 층 이동 기반 + 구조물 모양 (무기방 '층 시험장' = F 키, '시험 플레이' = G 키)
 // 지금 엔진은 x마다 바닥이 하나라서, 층은 'x 구간마다 다른 바닥 높이(elev)'로 표현함:
 //   1F(높이 0) → 경사 컨베이어(걸어 올라감) → 2F(높이 FACTORY.floorH) … 카메라는 각도 그대로 높이만 따라감
 // 컨베이어 바닥(belt): 위에 선 모두를 한쪽으로 밂 · 꼬챙이 구덩이(spikes): 떨어지면 바닥 꼬챙이에 꿰뚫림
-// 모양(2단계): 녹슨 철판·때 낀 콘크리트 바닥, 진짜 컨베이어(고무 바탕 + 흐르는 쇠 살 + 틀·롤러·다리), 꼬챙이 빽빽한 구덩이,
-//   뒤쪽 타일·골함석 벽 + 철골 기둥·배관·중이층 통로(캣워크)·계단·승강기 통로·노란 철망 작업등.
-//   장식 소품(철망 울타리·가시철사·고기 갈고리·뼈 등)은 factory_props.js 몫 — 걷는 길(LANE)과 그 뒤 z -6 까지는 비워 둠
-// 수치·색은 config.js FACTORY
-import { FACTORY } from './config.js';
+// 스테이지 = 파트(config.js FACTORY_PARTS)를 무작위로 이어 붙임 (assembleFactory). 고정 배치(v2) = factoryFixedLayout()
+// 배치 v2 (2026-12-01): 뒤 벽을 없애고 낮은 난간만 → 길 뒤(z < -7)와 2층 앞 아래(z > 6)는 먼 배경(factory_vista.js) 자리로 비워 둠
+//   남는 것: 바닥 판 끝, 2층 데크 밑 철골(허공으로 내려감), 경사로, 구덩이, 컨베이어, 드문드문 높은 철골 기둥, 줄에 매달린 작업등
+// 피날레: 바닥이 무너져(slab) 수직 갱도를 덜컹대며 수십 m 떨어짐 → 시체 구덩이 보스전 (연출은 game.updateCollapse, 수치 FACTORY_FINALE)
+// 장식 소품(철망·뼈·우리 등)은 factory_props.js 몫. 수치·색은 config.js FACTORY
+import { FACTORY, FACTORY_PARTS, FACTORY_ASSEMBLY, FACTORY_FIXED, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
 import { FACES, MeshBuilder, hexToRgb, hash3, VoxGrid } from './voxel.js';
 import { Chunks, vnoise, mixC, shadeC } from './env.js';
 
-// 시험장 배치 (x: m). floors = 평평한 층, ramps = 경사 컨베이어(from → to 높이), pits = 꼬챙이 구덩이, belts = 바닥 컨베이어
-export function factoryTestLayout() {
-  const H = FACTORY.floorH;
-  return {
-    L: 66,
-    floors: [{ a: -14, b: 18, y: 0 }, { a: 30, b: 82, y: H }],
-    ramps: [{ a: 18, b: 30, from: 0, to: H, v: FACTORY.rampBelt }],
-    pits: [{ a: 36, b: 38.5 }],
-    belts: [{ a: 38.5, b: 56, z0: -1, z1: 3, v: -FACTORY.floorBelt }],   // 왼쪽 끝이 꼬챙이 구덩이: 실려 온 시체 조각이 떨어져 꽂힘
-  };
+// ---------------- 조립 ----------------
+// 시드 있는 난수 (같은 시드 = 같은 배치 → 버그 재현)
+export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// 파트 순서 하나 뽑기 (규칙: FACTORY_ASSEMBLY 주석). 못 맞추면 null
+function pickSequence(R) {
+  const P = FACTORY_PARTS, A = FACTORY_ASSEMBLY, pick = a => a[Math.floor(R() * a.length)];
+  const seq = ['entrance'];
+  let y = 0, view = false;
+  const last = () => P[seq[seq.length - 1]];
+  const add = k => { seq.push(k); const p = P[k]; if (p.ramp) y = p.ramp[1]; else if (p.y != null) y = p.y; if (p.gallery) view = true; };
+  const ok = k => { const p = P[k], q = last(); return !(q.pitEnd && p.pitStart) && !(p.needPitBefore && !q.pitEnd) && !(p.pitStart && q.ramp); };
+  const goTo = ty => { if (y === ty) return; add(ty > y ? 'rampUp' : 'rampDown'); if (ty > 0 && !view && R() < A.pGallery) add(pick(['gallery', 'galleryAmb'])); };
+  const n = A.arenas[0] + Math.floor(R() * (A.arenas[1] - A.arenas[0] + 1));
+  const ar1 = ['pen1F', 'belt1F', 'pit1F'], ar2 = ['edgePit2F', 'twoPits2F', 'cross2F'];
+  for (let i = 0; i < n; i++) {
+    const up = R() < (i === 0 ? A.p2F * .6 : A.p2F);
+    goTo(up ? 3 : 0);
+    const c = (up ? ar2 : ar1).filter(k => ok(k) && !seq.includes(k));
+    if (!c.length) return null;
+    add(pick(c));
+    if (last().pitEnd && R() < A.pCorridor) add('beltCorridor');
+    else if (R() < A.pAmbush && ok('ambushHall') && !seq.includes('ambushHall')) add('ambushHall');
+  }
+  goTo(3);
+  if (!view) add(pick(['gallery', 'galleryAmb']));
+  if (!ok('finale')) return null;
+  add('finale');
+  return seq;
 }
 
-// 바닥 높이 함수 (층 + 경사로를 이어 붙임)
+// 시드로 무작위 조립 (길이 범위를 못 맞추면 다시 뽑고, 끝내 안 되면 고정 배치)
+export function assembleFactory(seed = (Math.random() * 1e9) | 0) {
+  const R = rng(seed), A = FACTORY_ASSEMBLY;
+  for (let t = 0; t < A.tries; t++) {
+    const seq = pickSequence(R);
+    if (!seq) continue;
+    const len = seq.reduce((s, k) => s + FACTORY_PARTS[k].len, 0);
+    if (len >= A.len[0] && len <= A.len[1]) return buildLayout(seq, seed);
+  }
+  return buildLayout(FACTORY_FIXED, seed);
+}
+// 승인된 v2 배치 (테스트·층 시험장)
+export function factoryFixedLayout() { return buildLayout(FACTORY_FIXED, 0); }
+// 예전 이름 (호환)
+export const factoryTestLayout = factoryFixedLayout;
+
+// 파트 순서 → 절대 좌표 배치
+//  floors 평평한 층 / ramps 경사 컨베이어 / pits 꼬챙이 구덩이 / belts 바닥 컨베이어 / zones 전투 구역 / cages 탈출·매복 우리
+//  racks 육포 건조대 / decor 장식 / hooks 갈고리 레일 구간 / galleries 전망 난간 구간 / vista 먼 배경 구간 [{a, b, theme, floorY}]
+//  finale 무너지는 바닥 + 시체 구덩이 (st: 지금 바닥 높이·착지 여부 — makeElev가 읽음)
+export function buildLayout(seq, seed = 0) {
+  const P = FACTORY_PARTS, H = FACTORY.floorH, F = FACTORY_FINALE;
+  const lay = { seed, seq: [...seq], parts: [], floors: [], ramps: [], pits: [], belts: [], zones: [], cages: [], racks: [], decor: [], hooks: [], galleries: [], vista: [], finale: null };
+  let x = 0, y = 0;
+  for (const key of seq) {
+    const p = P[key], a = x, b = x + p.len;
+    let fy = y;
+    if (p.ramp) {
+      const from = p.ramp[0] * H / 3, to = p.ramp[1] * H / 3;
+      lay.ramps.push({ a, b, from, to, v: FACTORY.rampBelt });
+      fy = to;
+    } else {
+      fy = p.y != null ? p.y * H / 3 : y;
+      if (p.finale) lay.finale = { a, b, slab: F.slab, yUp: fy, floorY: F.floorY, trigger: a + F.trigger, st: { y: fy, landed: false } };
+      else {
+        const lf = lay.floors[lay.floors.length - 1];
+        if (lf && lf.b === a && Math.abs(lf.y - fy) < .01) lf.b = b; else lay.floors.push({ a: lay.floors.length ? a : -14, b, y: fy });
+      }
+    }
+    for (const [pa, pb] of p.pits ?? []) lay.pits.push({ a: a + pa, b: a + pb });
+    for (const [ba, bb, z0, z1, d] of p.belts ?? []) lay.belts.push({ a: a + ba, b: a + bb, z0, z1, v: d * FACTORY.floorBelt });
+    let zi = -1;
+    if (p.zone) {
+      zi = lay.zones.length;
+      lay.zones.push({ trigger: a + p.zone.cx - 2.45, cx: a + p.zone.cx, boss: !!p.zone.boss, after: p.zone.after ?? null, waves: p.zone.waves.map(w => [...w]), part: key });
+    }
+    for (const [cx, n, rel] of p.cages ?? []) lay.cages.push({ x: a + cx, y: fy, n, release: [...rel], zone: zi, ambush: 0 });
+    for (const [cx, n, k] of p.ambush ?? []) lay.cages.push({ x: a + cx, y: fy, n, release: [], zone: -1, ambush: k });
+    for (const rx of p.racks ?? []) lay.racks.push({ x: a + rx, y: fy });
+    for (const [dx, kind, side] of p.decor ?? []) lay.decor.push({ x: a + dx, y: fy, kind, side });
+    if (p.hooks) lay.hooks.push({ a, b, y: fy });
+    if (p.gallery) lay.galleries.push({ a, b, y: fy });
+    lay.vista.push({ a, b, theme: p.vista, floorY: p.finale ? F.floorY : p.ramp ? Math.min(fy, lay.ramps[lay.ramps.length - 1].from) : fy, upperY: p.finale ? fy : undefined, part: key });
+    lay.parts.push({ key, a, b, y: fy });
+    x = b; y = fy;
+  }
+  lay.L = x;
+  return lay;
+}
+
+// 바닥 높이 함수 (층 + 경사로 + 피날레). 피날레: 착지 전엔 무너지는 바닥(slab) 위 = 지금 바닥 높이 st.y, 그 오른쪽 = 막힌 벽,
+//  착지 뒤엔 파트 전체가 시체 구덩이 바닥
 export function makeElev(lay) {
+  const fin = lay.finale;
   return x => {
+    if (fin && x >= fin.a) return fin.st.landed ? fin.floorY : x < fin.a + fin.slab ? fin.st.y : fin.yUp + 8;
     for (const r of lay.ramps) if (x >= r.a && x < r.b) return r.from + (r.to - r.from) * (x - r.a) / (r.b - r.a);
     for (const f of lay.floors) if (x >= f.a && x < f.b) return f.y;
     return x < 0 ? lay.floors[0].y : lay.floors[lay.floors.length - 1].y;
@@ -86,29 +169,33 @@ const frontQ = (mb, x0, y0, x1, y1, z, col) => mb.quad(FACES[4], x0, y0, z - 1, 
 const RGB = (c, k = 1) => { const v = hexToRgb(c); return [v[0] * k, v[1] * k, v[2] * k]; };
 
 // ---------------- 구조물 메시 ----------------
-// 돌려줌: mesh(바닥·컨베이어 바탕·꼬챙이 — 핏자국이 묻는 지형), belts(흐르는 쇠 살), near(뒤 벽·철골·틀 청크 목록),
-//        glow(작업등 전구 — 빛을 받지 않고 빛남), lamps(작업등 불빛 위치)
+// 돌려줌: mesh(바닥·컨베이어 바탕·꼬챙이 — 핏자국이 묻는 지형), belts(흐르는 쇠 살), near(난간·철골·틀 청크 목록),
+//        glow(작업등 전구 — 빛을 받지 않고 빛남), lamps(작업등 불빛 위치), slab(피날레 무너지는 바닥: 그릴 때 통째로 움직임)
 export function buildFactoryMesh(r, lay, elev) {
   const P = FACTORY.color, mb = new MeshBuilder(), glow = new MeshBuilder(), lamps = [];
-  const Z0 = -8, Z1 = 7;                     // 바닥이 보이는 깊이 (뒤 벽 앞 z -8 ~ 화면 앞 z 7)
-  const RZ0 = -4.2, RZ1 = 7;                 // 경사 컨베이어 폭 (예전 판정 그대로)
-  const PZ0 = -6.2;                          // 꼬챙이 구덩이가 보이는 뒤쪽 끝 (그 뒤는 바닥 — 철골 기둥이 섬)
-  const X0 = Math.min(...lay.floors.map(f => f.a)) - 4, X1 = Math.max(...lay.floors.map(f => f.b)) + 4;
+  const Z0 = -6.6;                           // 바닥 판 뒤 끝 (그 뒤 z < -7 은 먼 배경 자리)
+  const DF = 6.0, Z1F = 7;                   // 2층 데크·경사로 아래 바닥 앞 끝 / 1층 앞 끝
+  const RZ0 = -4.2, RZ1 = 5.6;               // 경사 컨베이어 폭
+  const PZ0 = -6.2;                          // 꼬챙이 구덩이가 보이는 뒤쪽 끝 (그 뒤 0.4 m는 바닥 — 뒤 난간이 섬)
+  const fin = lay.finale;
+  const X0 = -18, XE = fin ? fin.a : lay.L + 4;          // 일반 구조물이 끝나는 x (피날레는 따로)
   const pitAt = x => lay.pits.find(p => x >= p.a && x < p.b);
   const rampAt = x => lay.ramps.find(rp => x >= rp.a && x < rp.b);
   const beltIn = (x, z) => lay.belts.some(b => x >= b.a && x < b.b && z >= b.z0 && z < b.z1 + 1);
   const base = x => { const rp = rampAt(x); return rp ? Math.min(rp.from, rp.to) : elev(x); };   // 그 자리 '층' 바닥 (경사로 밑은 낮은 층)
-  const raised = x => base(x) > 0.01;
+  const zF = x => rampAt(x) || base(x) > .01 ? DF : Z1F;    // 그 자리 바닥 앞 끝 z (1층 = 7, 경사로 밑·2층 = 6)
   const near = new Chunks(8);
+  const steelC = (base, x, y, z) => mixC(base, P.frameRust, clamp01(vnoise(x * 1.5, y * 1.5 + z, 13) * 1.4 - .55));
+  const cageGap = x => lay.cages.some(c => Math.abs(c.x - x) < FACTORY_CAGE.w / 2 + .15);   // 우리 자리 (뒤 난간을 비움)
 
   // ---- 1) 바닥: 1층 = 때 낀 콘크리트 판 + 피 배수로·배수구 / 2층 = 리벳 박은 녹슨 철판 ----
   const grates = [];
-  for (let x = X0 + 3; x < X1 - 2; x += 5.5) {
+  for (let x = X0 + 3; x < XE - 2; x += 5.5) {
     const gx = Math.round(x * 2) / 2, gz = (Math.round(x) & 1) ? .5 : 2.5;
     if (!pitAt(gx - .5) && !pitAt(gx + 1.5) && !rampAt(gx) && !rampAt(gx + 1) && !beltIn(gx, gz) && !beltIn(gx + 1, gz + .75)) grates.push({ x: gx, z: gz });
   }
   const nearGrate = (x, z) => { let d = 9; for (const g of grates) d = Math.min(d, Math.hypot(x - (g.x + .5), (z - (g.z + .37)) * 1.3)); return d; };
-  const floorCol = (x, z, y) => {
+  const floorCol = (x, z, y, gore = 0) => {
     const steel = y > 0.01;
     const n = vnoise(x * .35, z * .35, steel ? 11 : 3), n2 = vnoise(x * 1.4, z * 1.4, 5);
     let c;
@@ -119,18 +206,19 @@ export function buildFactoryMesh(r, lay, elev) {
     } else {
       c = mixC(P.concrete, P.grime, clamp01(n * 1.2 - .25 + n2 * .25));
     }
-    if (z < -5) c = mixC(c, P.grime, clamp01((-5 - z) * .25));                            // 벽 밑은 때가 쌓여 어두움
+    if (z < -5.6) c = mixC(c, P.grime, clamp01((-5.6 - z) * .6));                          // 판 뒤 끝은 때가 쌓여 어두움
     if (z >= -4.15 && z < -3.75) c = (Math.floor(x * 4) & 1) ? P.gutter : shadeC(P.frame, .8);   // 피 배수로 (쇠창살 덮개)
     const gd = nearGrate(x, z);                                                            // 배수구 둘레·배수로엔 마른 피
     const bl = vnoise(x * .8, z * .8, 21);
-    const stain = clamp01((1.6 - gd) * .45 * bl * 1.6) + (z >= -4.4 && z < -3.5 ? bl * .55 : 0) + clamp01((bl - .8) * 3) * (z > -5 ? .7 : 0);
+    const stain = clamp01((1.6 - gd) * .45 * bl * 1.6) + (z >= -4.4 && z < -3.5 ? bl * .55 : 0) + clamp01((bl - .8) * 3) * (z > -5 ? .7 : 0) + gore * clamp01(bl * 1.4 - .1);
     if (stain > .05) c = mixC(c, P.dried, clamp01(stain));
     return RGB(c, .95 + hh(x, y, z) * .1);
   };
   const cell = .25;
-  for (const f of [...lay.floors, ...lay.ramps.map(rp => ({ a: rp.a, b: rp.b, y: Math.min(rp.from, rp.to), under: true }))]) {
-    const fa = f === lay.floors[0] ? X0 : f.a + (f.y > .01 && !f.under ? .2 : 0), fb = f === lay.floors[lay.floors.length - 1] ? X1 : f.b;
-    const zEnd = f.y > .01 ? 6.8 : Z1;                                                      // 높은 층 앞 끝 0.2 m는 철골 테두리(복셀)가 덮음
+  const slabs = [...lay.floors.map(f => ({ a: f.a, b: f.b, y: f.y })), ...lay.ramps.map(rp => ({ a: rp.a, b: rp.b, y: Math.min(rp.from, rp.to), under: true }))];
+  for (const f of slabs) {
+    const fa = f.a === lay.floors[0].a ? X0 : f.a + (f.y > .01 && !f.under ? .2 : 0), fb = Math.min(XE, f === slabs[lay.floors.length - 1] && !fin ? XE : f.b);
+    const zEnd = f.y > .01 || f.under ? DF - .2 : Z1F;                                       // 2층 앞 끝 0.2 m는 철골 테두리(복셀)가 덮음
     for (let x = fa; x < fb - 1e-6; x += cell) {
       const pit = pitAt(x + cell / 2);
       for (let z = Z0; z < zEnd - 1e-6; z += cell) {
@@ -139,10 +227,10 @@ export function buildFactoryMesh(r, lay, elev) {
         topQ(mb, x, z, x + cell, Math.min(zEnd, z + cell), f.y, floorCol(x + cell / 2, z + cell / 2, f.y));
       }
     }
-    if (f.y <= .01) frontQ(mb, fa, f.y - 1.2, fb, f.y, Z1, RGB(P.grime));                     // 1층 앞 단면
+    if (f.y <= .01) frontQ(mb, fa, f.y - 1.2, fb, f.y, zEnd, RGB(P.grime));                  // 1층 앞 단면
     // 판 이음 (1층 1.5 m 콘크리트 판 / 2층 1.5 m 철판) + 2층 리벳
     const seam = RGB(f.y > .01 ? P.seam : P.joint);
-    for (let x = Math.ceil(fa / 1.5) * 1.5; x < fb; x += 1.5) for (let z = Z0; z < zEnd; z += 1.5) {
+    for (let x = Math.ceil(fa / 1.5) * 1.5; x < fb; x += 1.5) for (let z = -6; z < zEnd; z += 1.5) {
       if (pitAt(x) || pitAt(x + .1) || (!f.under && (beltIn(x, z) || beltIn(x, z + 1.5)))) continue;
       const z1 = Math.min(zEnd, z + 1.5);
       if (pitAt(x + 1.5) && z + .75 > PZ0) continue;
@@ -154,6 +242,11 @@ export function buildFactoryMesh(r, lay, elev) {
         boxQ(mb, rx - .035, f.y, rz - .035, rx + .035, f.y + .025, rz + .035, RGB(P.rivet, .9 + hh(rx, 1, rz) * .2));
       }
     }
+  }
+  // 바닥 판 뒤 끝 앵글 (뒤는 허공)
+  for (const f of slabs) {
+    const fa = f.a === lay.floors[0].a ? X0 : f.a, fb = Math.min(XE, f.b);
+    boxQ(mb, fa, f.y - .02, Z0 - .06, fb, f.y + .03, Z0 + .06, RGB(P.frame, .8));          // 판 끝 앵글
   }
   // 배수구 (철창 사이로 시꺼먼 구멍)
   for (const g of grates) {
@@ -210,13 +303,13 @@ export function buildFactoryMesh(r, lay, elev) {
   // ---- 4) 꼬챙이 구덩이: 피 고인 바닥 + 녹슬고 끝이 피에 젖은 꼬챙이 숲 + 가장자리 경고 줄무늬 ----
   for (const p of lay.pits) {
     const top = elev(p.a), sy = top - FACTORY.spikeDepth;
-    for (let x = p.a; x < p.b - 1e-6; x += .25) for (let z = PZ0; z < Z1 - 1e-6; z += .25) {
+    for (let x = p.a; x < p.b - 1e-6; x += .25) for (let z = PZ0; z < zF(p.a) - 1e-6; z += .25) {
       const v = vnoise(x * 1.1, z * 1.1, 41);
       topQ(mb, x, z, Math.min(p.b, x + .25), z + .25, sy, RGB(mixC(P.pit, P.spikeBlood, clamp01(v * 1.2 - .3)), .85 + hh(x, 3, z) * .2));
     }
     // 꼬챙이: 끝 높이 ≈ 받침 + 1.0 m (꿰뚫린 몸이 걸리는 높이, game.impale), 몇 개는 더 길게
     const seg = [[0, .3, .1], [.3, .55, .078], [.55, .75, .056], [.75, .9, .034], [.9, 1, .016]];
-    for (let x = p.a + .2; x < p.b - .1; x += .33) for (let z = PZ0 + .18; z < Z1 - .05; z += .36) {
+    for (let x = p.a + .2; x < p.b - .1; x += .33) for (let z = PZ0 + .18; z < zF(p.a) - .05; z += .36) {
       const h1 = hh(x, 7, z), h2 = hh(z, 9, x);
       const px = x + (h1 - .5) * .12, pz = z + (h2 - .5) * .12;
       const H = h1 > .88 ? 1.35 + h2 * .35 : .92 + h2 * .22, red = .55 + h1 * .15;   // 피 묻은 높이 비율
@@ -228,7 +321,7 @@ export function buildFactoryMesh(r, lay, elev) {
       if (h2 > .7) boxQ(mb, px - .03, sy + (red - .2) * H, pz + .04, px + .03, sy + red * H, pz + .065, RGB(P.spikeBlood));   // 흘러내린 피
     }
     // 가장자리 경고 줄무늬 (사선)
-    for (const [ex0, ex1] of [[p.a - .4, p.a], [p.b, p.b + .4]]) for (let x = ex0; x < ex1 - 1e-6; x += .1) for (let z = PZ0 - .4; z < 6.8 - 1e-6; z += .1) {
+    for (const [ex0, ex1] of [[p.a - .4, p.a], [p.b, p.b + .4]]) for (let x = ex0; x < ex1 - 1e-6; x += .1) for (let z = PZ0 - .4; z < zF(p.a) - .2 - 1e-6; z += .1) {
       if (beltIn(x + .05, z + .05)) continue;
       const s = Math.floor((x + z) * 10 / 2.5) & 1;
       topQ(mb, x, z, x + .1, z + .1, top + .006, RGB(s ? P.haz : P.hazDark, .9 + hh(x, 4, z) * .15));
@@ -240,7 +333,6 @@ export function buildFactoryMesh(r, lay, elev) {
   }
 
   // ---- 5) 복셀 구조물 (0.1 m): 경사 컨베이어 틀·난간·다리·롤러, 구덩이 벽 ----
-  const steelC = (base, x, y, z) => mixC(base, P.frameRust, clamp01(vnoise(x * 1.5, y * 1.5 + z, 13) * 1.4 - .55));
   for (const rp of lay.ramps) {
     const k = (rp.to - rp.from) / (rp.b - rp.a), y = x => rp.from + k * (x - rp.a);
     const W = new VoxWorld(.1, rp.a - .6, rp.b + .2, -.2, Math.max(rp.from, rp.to) + 1.4, RZ0 - .8, RZ1 + .7, 4);
@@ -280,7 +372,7 @@ export function buildFactoryMesh(r, lay, elev) {
   }
   for (const p of lay.pits) {
     const top = elev(p.a), sy = top - FACTORY.spikeDepth;
-    const W = new VoxWorld(.1, p.a - .2, p.b + .2, sy - .1, top + .1, PZ0 - .2, Z1 + .1, 4);
+    const W = new VoxWorld(.1, p.a - .2, p.b + .2, sy - .1, top + .1, PZ0 - .2, zF(p.a) + .1, 4);
     const wallC = (x, y, z) => {
       const t = top - y, u = x + z;
       if (t < .12) return P.frame;                                                   // 위 모서리 앵글
@@ -289,137 +381,206 @@ export function buildFactoryMesh(r, lay, elev) {
       if (t < len) return t < len * .5 ? P.spikeBlood : P.dried;
       return mixC(P.pitWall, P.frameRust, clamp01(vnoise(u * 1.3, y * 1.3, 17) * 1.3 - .5));
     };
-    W.fill(p.a - .1, sy, PZ0, p.a, top, Z1, wallC);       // 왼쪽 벽 (+x 면)
-    W.fill(p.b, sy, PZ0, p.b + .1, top, Z1, wallC);       // 오른쪽 벽 (-x 면)
+    W.fill(p.a - .1, sy, PZ0, p.a, top, zF(p.a), wallC);       // 왼쪽 벽 (+x 면)
+    W.fill(p.b, sy, PZ0, p.b + .1, top, zF(p.a), wallC);       // 오른쪽 벽 (-x 면)
     W.fill(p.a - .1, sy, PZ0 - .1, p.b + .1, top, PZ0, wallC);   // 뒤 벽
+    W.fill(p.a, sy, zF(p.a) - .1, p.b, top - (top > .01 ? .8 : 1.2), zF(p.a), wallC);   // 앞 벽 겉면 (화면 쪽: 구덩이가 상자처럼 보이게)
     W.emit(near, { jitter: .1 });
   }
 
-  // ---- 6) 높은 층 앞 테두리(철골 보) + 끝 단면 (0.2 m 복셀) ----
-  const E = new VoxWorld(.2, X0, X1, -.2, Math.max(...lay.floors.map(f => f.y)) + .2, Z0 - .2, Z1 + .4);
-  for (const f of lay.floors) {
-    if (f.y <= .01) continue;
-    const fb = f === lay.floors[lay.floors.length - 1] ? X1 : f.b;
-    E.fill(f.a, f.y - .2, 6.8, fb, f.y, 7.2, (x, y, z) => (Math.floor((x + y + z) / .4) & 1) ? P.haz : P.hazDark);   // 가장자리 경고 줄무늬
-    E.fill(f.a, f.y - .8, 6.8, fb, f.y - .2, 7.2, (x, y, z) => (Math.round(y * 5) === Math.round((f.y - .5) * 5) && Math.round(x * 5) % 3 === 0) ? P.bolt : steelC(P.beam, x, y, z));
-    E.fill(f.a, 0, 6.0, fb, f.y - .8, 6.2, x => pitAt(x) ? -2 : P.dark);                     // 보 밑 어두운 안쪽
-    for (let x = f.a + .2; x < fb; x += 4) if (!pitAt(x) && !pitAt(x + .4)) E.fill(x, 0, 6.6, x + .4, f.y - .8, 7.2, (xx, y, z) => steelC(P.frame, xx, y, z));
-    // 층 끝 단면 (낮은 층에서 보이는 쪽): 위는 철골 보, 아래는 리벳 박은 철판
-    E.fill(f.a, 0, Z0, f.a + .2, f.y, 7.2, (x, y, z) => f.y - y < .6 ? ((Math.round(z * 5) % 4 === 0 && f.y - y < .4 && f.y - y > .2) ? P.bolt : steelC(P.beam, x, y, z)) : ((Math.round(z * 5) % 6 === 0) ? P.seam : mixC(P.pitWall, P.frameRust, clamp01(vnoise(z, y, 3) * 1.2 - .4))));
-  }
-  E.emit(near, { jitter: .1 });
 
-  // ---- 7) 뒤쪽 벽과 철골 (0.2 m 복셀): 층마다 타일 허리벽 + 골함석 벽, 철골 기둥·보, 배관, 중이층 통로, 계단, 작업등 ----
-  // 층 구간 [x0, x1, 바닥 높이] (경사로 밑은 낮은 층)
-  const secs = [];
-  for (let x = X0; x < X1; x += .5) { const b = base(x); const s = secs[secs.length - 1]; if (s && Math.abs(s[2] - b) < .01) s[1] = x + .5; else secs.push([x, x + .5, b]); }
-  const B = new VoxWorld(.2, X0, X1, -.4, 15.2, -9.6, -5.8);
-  const colX = x => Math.round((x + 12) / 6) * 6 - 12;                    // 철골 기둥 자리 (6 m 간격)
-  const vents = [];
-  for (const [sx0, sx1, b] of secs) for (let x = sx0 + 7; x < sx1 - 2; x += 14) vents.push({ x: Math.round(x) + .5 + (Math.abs(colX(x) - x) < 1 ? 1.5 : 0), y: b + .55 });
-  const wallC = (x, y, z) => {
-    const b = base(x), ry = y - b;
-    let c;
-    const sootV = vents.find(v => Math.abs(v.x - x) < 1 && y > v.y && y < v.y + 3.2);
-    if (ry < 1.6) {                                                                 // 때 낀 타일 허리벽 (0.6 m 타일)
-      const gi = Math.round((x - X0) / .2), gj = Math.round(ry / .2);
-      c = (gi % 3 === 0 || gj % 3 === 0) ? P.grout : P.tile;
-      c = mixC(c, P.grime, clamp01((1 - ry / 1.6) * .45 + vnoise(x * .5, y * .8, 7) * .5 - .1));
-      if (vnoise(x * .7, y * 1.6, 23) > .7) c = mixC(c, P.dried, .7);              // 피 묻은 손자국·튄 자국
-    } else if (ry < 1.8) c = P.trim;
-    else {                                                                          // 골함석: 세로 녹물 줄 + 2.4 m마다 판 이음
-      const rust = vnoise(x * 1.1, y * .18, 9);
-      c = mixC(P.sheet, P.sheetRust, clamp01(rust * 1.5 - .5));
-      if (Math.abs(((ry - 1.8) % 2.4)) < .19) c = P.trim;
+  // ---- 6) 2층 데크: 앞 테두리(철골 보 + 경고 줄무늬) + 그 밑으로 허공에 내려가는 받침 철골 + 데크 밑 그늘 / 층 끝 단면 ----
+  const raised = lay.floors.filter(f => f.y > .01);
+  for (const f of raised) {
+    const fa = f.a, fb = Math.min(XE, f.b), y = f.y, yb = -10;
+    const E = new VoxWorld(.2, fa, fb, yb, y + .2, DF - .8, DF + .2);
+    E.fill(fa, y - .2, DF - .2, fb, y, DF + .2, (x, yy, z) => (Math.floor((x + yy + z) / .4) & 1) ? P.haz : P.hazDark);      // 가장자리 경고 줄무늬
+    E.fill(fa, y - .8, DF - .2, fb, y - .2, DF + .2, (x, yy, z) => (Math.round(yy * 5) === Math.round((y - .5) * 5) && Math.round(x * 5) % 3 === 0) ? P.bolt : steelC(P.beam, x, yy, z));
+    // 받침 철골: 4 m마다 H 기둥이 허공으로 내려감 + X 가새 + 가로 띠 (구덩이 밑은 구덩이 상자가 있어 건너뜀)
+    const cols = [];
+    for (let x = fa + 1; x < fb - .5; x += 4) if (!pitAt(x - .3) && !pitAt(x + .7)) cols.push(x);
+    for (const x of cols) E.fill(x, yb, DF - .6, x + .4, y - .8, DF, (xx, yy, z) => Math.abs(xx - x - .2) < .1 || z > DF - .2 || z < DF - .4 ? steelC(P.beam, xx, yy, z) : -2);
+    for (let i = 0; i + 1 < cols.length; i++) {
+      const x0 = cols[i] + .2, x1 = cols[i + 1] + .2;
+      if (x1 - x0 > 4.5) continue;
+      E.line(x0, y - 1, x1, y - 3.6, DF - .5, DF - .3, .1, shadeC(P.frame, .85)); E.line(x0, y - 3.6, x1, y - 1, DF - .5, DF - .3, .1, shadeC(P.frame, .85));
+      E.fill(x0, y - 3.8, DF - .5, x1, y - 3.6, DF - .3, P.beamDark);
     }
-    if (sootV) c = mixC(c, P.soot, clamp01(.8 - Math.abs(sootV.x - x) * .7 - (y - sootV.y) * .2));
-    return c;
+    E.emit(near, { jitter: .1 });
+    // 데크 밑 그늘: 철골 뒤 깊숙한 곳을 어둡게 (데크 밑이 텅 빈 공중처럼 보이지 않게) — 앞쪽(z > 6) 아래 홀은 먼 배경 몫
+    for (let x = fa; x < fb - 1e-6; x += 2) if (!pitAt(x + 1)) frontQ(mb, x, yb, Math.min(fb, x + 2), y - .8, 3.6, RGB(P.dark, .7 + hh(x, 2, 3) * .2));
+  }
+  // 층 끝 단면: 높은 층이 낮은 쪽(경사로 밑·1층)과 만나는 끝 (위 0.6 m 철골 보, 아래 리벳 박은 철판)
+  const endFace = (x, y0, y1, dir) => {
+    const E = new VoxWorld(.2, x - .2, x + .2, y0, y1, Z0, DF);
+    const x0 = dir > 0 ? x : x - .2;
+    E.fill(x0, y0, Z0, x0 + .2, y1, DF, (xx, yy, z) => y1 - yy < .6 ? ((Math.round(z * 5) % 4 === 0 && y1 - yy < .4 && y1 - yy > .2) ? P.bolt : steelC(P.beam, xx, yy, z)) : ((Math.round(z * 5) % 6 === 0) ? P.seam : mixC(P.pitWall, P.frameRust, clamp01(vnoise(z, yy, 3) * 1.2 - .4))));
+    E.emit(near, { jitter: .1 });
   };
-  B.fill(X0, -.4, -9.0, X1, 15.2, -8.0, wallC);
-  B.fill(X0, -.4, -8.0, X1, 15.2, -7.8, (x, y, z) => { const ry = y - base(x); return ry >= 1.8 && Math.round((x - X0) / .2) % 3 === 0 ? wallC(x, y, z) : -2; });   // 골함석 골
-  for (const [sx0, sx1, b] of secs) {
-    const hole = [];                                                                // 통로 바닥을 뚫는 자리 (계단·컨베이어·승강기)
-    const lo = b < .01;
-    // 계단 (낮은 층: 통로로 올라가는 철제 계단)
-    if (lo) {
-      const ax = Math.max(sx0 + 4, Math.min(sx1 - 8, 8.4)); hole.push([ax - .2, ax + 3.8]);
-      for (let i = 0; i < 15; i++) B.fill(ax + i * .24, b + i * .2, -7.8, ax + i * .24 + .3, b + (i + 1) * .2, -6.6, (x, y, z) => ((Math.round(z * 5)) & 1) ? P.frame : shadeC(P.frame, .7));
-      B.line(ax, b + .1, ax + 3.6, b + 3.0, -6.6, -6.4, .1, P.beam);                // 옆판
-      B.line(ax, b + 1.0, ax + 3.6, b + 3.9, -6.6, -6.4, .06, P.rail);              // 손잡이
-      for (let x = ax + .3; x < ax + 3.6; x += 1.2) B.fill(x, b + (x - ax) / 3.6 * 3, -6.6, x + .2, b + (x - ax) / 3.6 * 3 + 1, -6.4, P.rail);
-    } else {
-      // 배경 경사 컨베이어 (층에서 위 통로로) + 메시 승강기 통로
-      const cx0 = sx0 + 18, cx1 = cx0 + 8;
-      if (cx1 < sx1 - 12) {
-        hole.push([cx0, cx1]);
-        const yy = x => b + .3 + (x - cx0) / (cx1 - cx0) * 2.7;
-        for (let x = cx0; x < cx1; x += .2) {
-          B.fill(x, yy(x) - .4, -7.8, x + .2, yy(x), -7.2, (xx, y2, z) => yy(xx) - y2 < .15 ? ((Math.round(xx * 5) & 1) ? P.slatHi : P.slat) : steelC(P.frame, xx, y2, z));
-          B.fill(x, yy(x) - .5, -7.2, x + .2, yy(x) + .2, -7.0, (xx, y2) => yy(xx) - y2 < -.05 ? ((Math.floor(xx / .4) & 1) ? P.haz : P.hazDark) : P.frame);
+  for (const f of raised) {
+    if (f.a > X0 + 1 && base(f.a - .1) < f.y - .01) endFace(f.a, base(f.a - .1), f.y, 1);
+    if (f.b < XE - .01 && base(f.b + .1) < f.y - .01) endFace(f.b, base(f.b + .1), f.y, -1);
+  }
+
+  // ---- 7) 난간: 뒤 끝(z -6.4) 낮은 녹슨 난간 — 우리 자리는 비움 / 2층 앞 끝 — 전망 구간은 높게(1 m), 나머지는 낮은 파이프 ----
+  const railRun = (x0, x1, yAt, z, h, o = {}) => {
+    if (x1 - x0 < .3) return;
+    const W = new VoxWorld(.1, x0, x1, Math.min(yAt(x0), yAt(x1)) - .1, Math.max(yAt(x0), yAt(x1)) + h + .2, z - .2, z + .2, 8);
+    for (let x = x0; x < x1 - 1e-6; x += .1) {
+      const y = yAt(x + .05);
+      W.fill(x, y + h - .1, z - .1, x + .1, y + h + .02, z + .1, o.haz ? ((Math.floor((x - x0) / .5) & 1) ? P.haz : P.hazDark) : P.rail);        // 위 손잡이
+      W.fill(x, y + h * .5, z - .05, x + .1, y + h * .5 + .08, z + .05, shadeC(P.rail, .85));                                                   // 가운데 봉
+      if (o.toe) W.fill(x, y, z - .05, x + .1, y + .12, z + .05, shadeC(P.frame, .9));                                                          // 발끝막이
+    }
+    for (let x = x0 + .1; x < x1 - .05; x += 1.5) { const y = yAt(x); W.fill(x, y, z - .1, x + .1, y + h, z + .1, (xx, yy) => steelC(P.rail, xx, yy, z)); }
+    W.emit(near, { jitter: .08 });
+  };
+  const flatY = y => () => y;
+  const backRun = (a, b, y) => {   // 뒤 난간 (구덩이·우리 자리 사이사이 끊음)
+    let s = a;
+    for (let x = a; x <= b; x += .25) {
+      const gap = x >= b || cageGap(x);
+      if (gap) { if (x - s > .4) railRun(s, Math.min(x, b), flatY(y), -6.4, 1.0, { toe: true }); s = x + .25; }
+    }
+  };
+  for (const f of slabs) backRun(f.a === lay.floors[0].a ? -6 : f.a, Math.min(XE, f.b), f.y);
+  for (const f of raised) {
+    // 앞 난간: 전망(gallery) = 높게, 나머지 2층 = 낮은 파이프 (구덩이 앞은 비움)
+    let s = f.a + .1;
+    const fb = Math.min(XE, f.b);
+    for (let x = s; x <= fb; x += .25) {
+      if (x >= fb || pitAt(x) || pitAt(x + .3)) {
+        if (x - s > .5) for (const g of [{ a: s, b: x }]) {
+          const gal = lay.galleries.filter(q => q.b > g.a && q.a < g.b);
+          let c = g.a;
+          for (const q of gal) { if (q.a > c) railRun(c, q.a, flatY(f.y), DF - .3, .6); railRun(Math.max(c, q.a), Math.min(g.b, q.b), flatY(f.y), DF - .3, 1.0, { haz: true, toe: true }); c = Math.min(g.b, q.b); }
+          if (c < g.b) railRun(c, g.b, flatY(f.y), DF - .3, .6);
         }
-        for (let x = cx0 + 1; x < cx1; x += 2) B.fill(x, b, -7.6, x + .2, yy(x) - .4, -7.2, P.beam);
-        B.cylZ(cx0 + .2, yy(cx0) - .2, .3, -7.0, -6.8, P.roller);
+        s = x + .5;
       }
-      const ex0 = cx1 + 6;
-      if (ex0 < sx1 - 8) {
-        hole.push([ex0 - .4, ex0 + 4.4]);
-        for (const px of [ex0, ex0 + 3.8]) for (const [pz0, pz1] of [[-8, -7.6], [-6.8, -6.4]]) B.fill(px, b, pz0, px + .4, 15.2, pz1, (x, y, z) => (Math.floor((y - b) / 2) % 3 === 0 && Math.floor((x + y) / .4) & 1) ? P.haz : steelC(P.frame, x, y, z));
-        B.fill(ex0 + .4, b, -6.6, ex0 + 3.8, 15.2, -6.4, (x, y) => { const i = Math.round(x * 5), j = Math.round(y * 5); return (y - b) % 2.5 < .2 ? P.beam : (i % 3 === 0 || j % 3 === 0) ? P.cage : -2; });   // 철망 (0.4 m 눈)
-        B.fill(ex0 + .4, b, -7.8, ex0 + 3.8, b + .2, -6.6, P.dark);
-        B.fill(ex0 + 1.9, b + .2, -7.4, ex0 + 2.1, 15.2, -7.2, P.bolt);                // 승강기 줄
-        B.fill(ex0 + .6, b + 1.6, -7.6, ex0 + 3.6, b + 1.8, -6.8, P.frame);            // 멈춰 선 승강기 바닥
-      }
-    }
-    const inHole = x => hole.some(([h0, h1]) => x >= h0 && x < h1);
-    // 철골 기둥 (6 m) + 위 보 + 기둥 밑판
-    for (let cx = colX(sx0); cx < sx1; cx += 6) {
-      if (cx < sx0 - .3) continue;
-      B.fill(cx - .3, b - .4, -8.0, cx + .3, 15.2, -7.4, (x, y, z) => Math.abs(x - cx) > .2 ? (Math.round(y * 5) % 3 === 0 ? P.bolt : shadeC(steelC(P.beam, x, y, z), .85)) : steelC(P.beam, x, y, z));
-      B.fill(cx - .5, b, -8.0, cx + .5, b + .2, -7.2, P.beamDark);
-    }
-    B.fill(sx0, b + 4.4, -8.0, sx1, b + 5.0, -7.4, (x, y, z) => (y - b < 4.6 || y - b > 4.8) ? shadeC(P.beam, .8) : (Math.round(x * 5) % 3 === 0 ? P.bolt : steelC(P.beam, x, y, z)));
-    // 배관 2줄 + 0.3 m 이음 고리(3 m) + 내려오는 관·밸브 손잡이 (14 m)
-    B.cylX(sx0, sx1, b + 1.95, -7.6, .22, (x, y, z) => mixC(P.pipe, P.pipeRust, clamp01(vnoise(x * .6, 0, 29) * 1.4 - .4)));
-    B.cylX(sx0, sx1, b + 2.5, -7.7, .14, P.pipeRust);
-    for (let x = Math.ceil(sx0 / 3) * 3 + 1; x < sx1; x += 3) { B.cylX(x, x + .2, b + 1.95, -7.6, .3, P.frame); B.cylX(x + .4, x + .6, b + 2.5, -7.7, .22, P.frame); }
-    for (let x = sx0 + 4; x < sx1 - 1; x += 14) {
-      if (inHole(x)) continue;
-      B.fill(x - .1, b, -7.5, x + .1, b + 1.95, -7.3, P.pipe);
-      B.cylZ(x, b + 1.1, .32, -7.3, -7.1, (xx, y) => { const d = Math.hypot(xx - x, y - b - 1.1); return d > .2 || Math.abs(xx - x) < .1 || Math.abs(y - b - 1.1) < .1 ? P.rail : -2; });
-    }
-    // 환풍구 (그을음은 벽 색에서)
-    for (const v of vents) if (v.x >= sx0 && v.x < sx1) {
-      B.fill(v.x - .6, v.y, -8.0, v.x + .6, v.y + .8, -7.8, (x, y) => (Math.round(y * 5) & 1) ? P.dark : P.frame);
-      B.fill(v.x - .8, v.y - .2, -8.0, v.x + .8, v.y, -7.8, P.frame); B.fill(v.x - .8, v.y + .8, -8.0, v.x + .8, v.y + 1.0, -7.8, P.frame);
-    }
-    // 중이층 통로 (층 높이 + 3 m): 격자 바닥 + 경고 줄무늬 발끝막이 + 난간 + 받침 기둥 + 매달린 작업등
-    const cy = b + 3.0;
-    for (let x = sx0; x < sx1 - 1e-6; x += .2) {
-      if (inHole(x + .1)) continue;
-      B.fill(x, cy, -8.0, x + .2, cy + .2, -6.4, (xx, y, z) => ((Math.round(xx * 5) + Math.round(z * 5)) & 1) ? P.frame : P.beamDark);
-      B.fill(x, cy - .2, -6.6, x + .2, cy + .4, -6.2, (xx, y) => y < cy + .2 ? P.beam : (Math.floor(xx / .4) & 1) ? P.haz : P.hazDark);
-      B.fill(x, cy + 1.1, -6.4, x + .2, cy + 1.3, -6.2, P.rail);
-      B.fill(x, cy + .7, -6.4, x + .2, cy + .8, -6.2, shadeC(P.rail, .85));
-    }
-    for (let x = sx0 + .6; x < sx1; x += 1.6) if (!inHole(x + .1)) B.fill(x, cy + .4, -6.4, x + .2, cy + 1.3, -6.2, P.rail);
-    for (let cx = colX(sx0) + 0; cx < sx1; cx += 6) {
-      if (cx < sx0 + .3 || inHole(cx)) continue;
-      B.fill(cx - .2, b, -6.6, cx + .2, cy, -6.2, (x, y, z) => Math.abs(x - cx) < .1 ? shadeC(P.frame, .8) : steelC(P.frame, x, y, z));
-      B.line(cx - .9, cy - .1, cx, cy - .9, -6.6, -6.4, .08, P.beam); B.line(cx + .9, cy - .1, cx, cy - .9, -6.6, -6.4, .08, P.beam);
-    }
-    // 작업등: 기둥 사이 가운데, 통로 밑에 매달림 (갓 + 철망 + 전구)
-    for (let lx = colX(sx0) + 3; lx < sx1 - .5; lx += FACTORY.lamp.every) {
-      if (lx < sx0 + .5 || inHole(lx) || inHole(lx - .5) || inHole(lx + .5)) continue;
-      const ly = cy - .6, lz = -6.8;
-      B.fill(lx - .1, ly + .2, lz - .1, lx + .1, cy, lz + .1, P.beamDark);           // 매단 쇠막대
-      B.fill(lx - .3, ly, lz - .3, lx + .3, ly + .2, lz + .3, P.shade);              // 갓
-      B.fill(lx - .3, ly - .4, lz + .1, lx - .1, ly, lz + .3, P.cage); B.fill(lx + .1, ly - .4, lz + .1, lx + .3, ly, lz + .3, P.cage);   // 철망 앞 기둥
-      B.fill(lx - .3, ly - .6, lz - .3, lx + .3, ly - .4, lz + .3, (x, y, z) => ((Math.round(x * 5) + Math.round(z * 5)) & 1) ? P.cage : -2);   // 철망 밑
-      boxQ(glow, lx - .2, ly - .46, lz - .2, lx + .2, ly - .02, lz + .2, [1, 1, 1]);   // 전구 (그릴 때 노란 빛깔로 칠함)
-      lamps.push({ x: lx, y: ly, z: lz + FACTORY.lamp.fwd });
     }
   }
-  B.emit(near, { jitter: .12 });
 
-  return { mesh: mb.build(r), belts, near: near.build(r), glow: glow.n ? glow.build(r) : null, lamps };
+  // ---- 8) 높은 철골 기둥(드문드문) + 높은 곳 가로 트러스: 하나의 거대한 홀로 읽히게 (뒤 z -7 ~ -6.6) ----
+  const T = new VoxWorld(.2, X0, XE, -10, 16.2, -7.0, -6.6, 8);
+  const colXs = [];
+  for (let x = 6; x < XE - 2; x += 16) if (!pitAt(x) && !rampAt(x) && !cageGap(x)) colXs.push(x);
+  for (const cx of colXs) {
+    T.fill(cx - .3, -10, -7.0, cx + .3, 16.2, -6.6, (x, y, z) => Math.abs(x - cx) > .2 ? (Math.round(y * 5) % 4 === 0 ? P.bolt : shadeC(steelC(P.beam, x, y, z), .85)) : steelC(P.beam, x, y, z));
+    T.fill(cx - .5, base(cx) - .2, -7.0, cx + .5, base(cx), -6.6, P.beamDark);                                    // 바닥 판을 지나는 고리
+  }
+  T.fill(X0, 11.0, -7.0, XE, 11.6, -6.6, (x, y, z) => steelC(P.beam, x, y, z));                                     // 높은 가로 트러스 (위·아래 현 + 사선)
+  T.fill(X0, 13.6, -7.0, XE, 14.2, -6.6, (x, y, z) => steelC(P.beam, x, y, z));
+  for (let x = X0; x < XE - 2; x += 2.6) { T.line(x, 11.5, x + 1.3, 13.7, -6.9, -6.7, .1, shadeC(P.frame, .9)); T.line(x + 1.3, 13.7, x + 2.6, 11.5, -6.9, -6.7, .1, shadeC(P.frame, .9)); }
+  T.emit(near, { jitter: .12 });
+
+  // ---- 9) 작업등: 높은 트러스에서 줄로 길 위에 매달림 (갓 + 철망 + 전구) ----
+  const Lp = FACTORY.lamp;
+  const Lw = new VoxWorld(.1, X0, XE, -1, 14.2, Lp.z - .5, Lp.z + .5, 8);
+  for (let lx = 3; lx < XE - 1; lx += Lp.every) {
+    if (pitAt(lx)) continue;
+    const b = elev(lx), ly = b + Lp.h, lz = Lp.z;
+    Lw.fill(lx - .05, ly + .2, lz - .05, lx + .05, 11.2, lz + .05, P.beamDark);                                     // 매단 줄
+    Lw.fill(lx - .3, ly, lz - .3, lx + .3, ly + .2, lz + .3, P.shade);                                              // 갓
+    Lw.fill(lx - .3, ly - .4, lz + .1, lx - .1, ly, lz + .3, P.cage); Lw.fill(lx + .1, ly - .4, lz + .1, lx + .3, ly, lz + .3, P.cage);
+    Lw.fill(lx - .3, ly - .6, lz - .3, lx + .3, ly - .4, lz + .3, (x, y, z) => ((Math.round(x * 10) + Math.round(z * 10)) & 1) ? P.cage : -2);
+    boxQ(glow, lx - .2, ly - .46, lz - .2, lx + .2, ly - .02, lz + .2, [1, 1, 1]);                                 // 전구 (그릴 때 노란 빛깔로 칠함)
+    lamps.push({ x: lx, y: ly, z: lz + Lp.fwd });
+  }
+  Lw.emit(near, { jitter: .1 });
+
+  // ---- 10) 피날레: 무너지는 바닥(slab) + 수직 갱도(걸리는 철골·사슬·끼인 컨베이어 틀) + 시체 구덩이 홀 ----
+  let slab = null;
+  if (fin) slab = buildFinale(r, lay, fin, mb, near, glow, lamps, floorCol, steelC);
+
+  return { mesh: mb.build(r), belts, near: near.build(r), glow: glow.n ? glow.build(r) : null, lamps, slab };
+}
+
+// 피날레 구조. 돌려줌: slab { mesh(바닥 판 사각형), chunks(판 위 난간·판 밑 철골), x0, x1, y0(처음 높이) } — game이 st.y만큼 내려 그림
+function buildFinale(r, lay, fin, mb, near, glow, lamps, floorCol, steelC) {
+  const P = FACTORY.color, F = FACTORY_FINALE, Z0 = -6.6, DF = 6.0;
+  const a = fin.a, s1 = fin.a + fin.slab, b = fin.b, yU = fin.yUp, yD = fin.floorY, hallTop = yD + 10;
+  // (1) 무너지는 바닥: 철판 + 금 간 자국(어두운 선) + 앞 테두리 + 뒤 난간 + 판 밑 철골 틀
+  const smb = new MeshBuilder(), sch = new Chunks(6);
+  for (let x = a; x < s1 - 1e-6; x += .25) for (let z = Z0; z < DF - .2 - 1e-6; z += .25) topQ(smb, x, z, x + .25, z + .25, yU, floorCol(x + .125, z + .125, yU));
+  // 금 간 자국: 뒤에서 앞으로 지그재그로 갈라진 가는 틈 몇 줄 (무너질 자리 예고)
+  for (let k = 0; k < 4; k++) {
+    let x = a + 1.6 + k * 2.3 + hh(k, 1, 2) * .6, z = Z0 + .2;
+    while (z < DF - .4) {
+      const nx = x + (hh(k, z, 3) - .5) * .7, nz = z + .35 + hh(k, z, 4) * .3;
+      for (let t = 0; t < 1; t += .12) { const px = x + (nx - x) * t, pz = z + (nz - z) * t; topQ(smb, px - .035, pz - .035, px + .035, pz + .035, yU + .004, RGB(P.dark)); }
+      if (hh(k, z, 5) < .18) for (let t = 0; t < 1; t += .2) topQ(smb, nx + t * .5 - .03, nz + t * .2 - .03, nx + t * .5 + .03, nz + t * .2 + .03, yU + .004, RGB(P.dark));   // 갈래
+      x = nx; z = nz;
+    }
+  }
+  const S = new VoxWorld(.2, a, s1, yU - 1.6, yU + 1.2, Z0 - .2, DF + .2, 6);
+  S.fill(a, yU - .2, DF - .2, s1, yU, DF + .2, (x, y, z) => (Math.floor((x + y + z) / .4) & 1) ? P.haz : P.hazDark);
+  S.fill(a, yU - .8, DF - .2, s1, yU - .2, DF + .2, (x, y, z) => steelC(P.beam, x, y, z));
+  S.fill(a, yU - .8, Z0, a + .2, yU, DF, (x, y, z) => steelC(P.beam, x, y, z));                     // 판 양옆 (떨어질 때 보임)
+  S.fill(s1 - .2, yU - .8, Z0, s1, yU, DF, (x, y, z) => steelC(P.beam, x, y, z));
+  for (let x = a + 1; x < s1 - .5; x += 2.2) S.fill(x, yU - 1.5, Z0 + .3, x + .4, yU - .8, DF - .3, (xx, y, z) => (Math.round(z * 5) % 5 === 0) ? P.bolt : steelC(P.frame, xx, y, z));   // 판 밑 가로보
+  for (let x = a + .1; x < s1 - .05; x += 1.5) S.fill(x, yU, -6.5, x + .1, yU + 1, -6.3, P.rail);                 // 뒤 난간
+  S.fill(a, yU + .9, -6.5, s1, yU + 1.02, -6.3, P.rail); S.fill(a, yU + .45, -6.45, s1, yU + .53, -6.35, shadeC(P.rail, .85));
+  S.emit(sch, { jitter: .1 });
+  const slab = { mesh: smb.build(r), chunks: sch.build(r), x0: a, x1: s1, y0: yU };
+
+  // (2) 갱도 벽: 왼쪽 = 위층 바닥 끝이 그대로 갱도 벽으로 이어짐(x = a, +x 면) / 오른쪽 = 위층 길의 끝 벽 → 아래는 시체 구덩이 홀 천장까지 (x = s1, -x 면)
+  const wallCol = (y, z, k) => {
+    let c = mixC(P.pitWall, P.frameRust, clamp01(vnoise(z * .5, y * .35, 3 + k) * 1.3 - .45));
+    if (vnoise(z * 2.1, y * .15, 9 + k) > .72) c = mixC(c, P.dried, .75);                      // 위에서 흘러내린 핏줄
+    if (Math.abs(((y % 2.4) + 2.4) % 2.4) < .12) c = P.seam;
+    return RGB(c, .85 + hh(z, y, k) * .15);
+  };
+  for (let y = yD; y < yU - 1e-6; y += .5) for (let z = Z0; z < DF - 1e-6; z += .5) mb.quad(FACES[0], a - 1, y, z, 1, .5, .5, wallCol(y, z, 1));
+  for (let y = hallTop; y < yU + 9 - 1e-6; y += .5) for (let z = Z0; z < DF - 1e-6; z += .5) mb.quad(FACES[1], s1, y, z, 1, .5, .5, wallCol(y, z, 2));
+  for (let y = yD; y < yD + 12 - 1e-6; y += .5) for (let z = Z0; z < DF - 1e-6; z += .5) mb.quad(FACES[1], b, y, z, 1, .5, .5, wallCol(y, z, 3));   // 홀 오른쪽 끝 벽
+  // 위층 끝 벽 앞면 표시: 경고 줄무늬 띠 + 녹슨 셔터
+  const G = new VoxWorld(.2, a - .4, b + .2, yD - 1.2, yU + 9.2, Z0 - .4, DF + .2, 6);
+  G.fill(s1 - .2, yU, Z0, s1, yU + .4, DF, (x, y, z) => (Math.floor((y + z) / .4) & 1) ? P.haz : P.hazDark);
+  G.fill(s1 - .2, yU + .4, -3.6, s1, yU + 4.6, 4.2, (x, y, z) => (Math.round(y * 5) % 2) ? shadeC(P.sheet, .8) : P.sheetRust);   // 닫힌 셔터
+  G.fill(s1 - .2, hallTop - .8, Z0, s1 + .6, hallTop, DF, (x, y, z) => steelC(P.beam, x, y, z));                                // 홀 천장 보 (갱도 → 홀 입구)
+  // (3) 걸리는 곳 (stops): 1번 = 양쪽 벽에서 튀어나온 I빔 / 2번 = 비스듬히 끼인 컨베이어 틀 / 3번 = 팽팽한 사슬 + 휜 철골
+  F.stops.forEach((h, i) => {
+    const y = h - .8;   // 판 밑 높이
+    if (i === 0) for (const [x0, x1] of [[a, a + 1.3], [s1 - 1.3, s1]]) G.fill(x0, y - .5, Z0 + .2, x1, y, DF - .2, (x, yy, z) => (Math.abs(yy - y + .25) < .12 ? P.beamDark : steelC(P.beam, x, yy, z)));
+    if (i === 1) {
+      G.line(a, y - .2, s1, y - 2.6, -6.2, -5.4, .18, P.frame); G.line(a, y - .6, s1, y - 3.0, -6.2, -5.4, .1, P.hazDark);
+      for (let x = a + .6; x < s1; x += 1.2) G.fill(x, y - .3 - (x - a) * .24 - .2, -6.3, x + .3, y - .1 - (x - a) * .24, -5.3, P.slat);
+      G.fill(s1 - 1.0, y - .5, Z0 + .2, s1, y, DF - .2, (x, yy, z) => steelC(P.beam, x, yy, z));
+    }
+    if (i === 2) {
+      for (const cx of [a + 2, s1 - 2]) for (let yy = y; yy < yU + 8; yy += .4) G.fill(cx - .1, yy, -4.4 + ((Math.round(yy * 2.5) & 1) ? 0 : .1), cx + .1, yy + .3, -4.2, P.rail);
+      G.line(a, y - .2, a + 1.8, y - 1.3, Z0 + .2, DF - .2, .16, steelC(P.beam, a, y, 0));
+    }
+  });
+  // 갱도 지나가는 표시: 양쪽 벽 가로 띠 철골(4 m마다), 뒤 기둥(z -6.9), 세로 배관, 비상등
+  for (let y = yD + 2; y < yU; y += 4) {
+    G.fill(a, y, Z0, a + .3, y + .4, DF, (x, yy, z) => steelC(P.beam, x, yy, z));
+    if (y > hallTop) G.fill(s1 - .3, y, Z0, s1, y + .4, DF, (x, yy, z) => steelC(P.beam, x, yy, z));
+  }
+  for (const cx of [a + .6, s1 - .6, ...[s1 + 4, s1 + 10, b - 1].filter(x => x < b - .5)]) {
+    const top = cx > s1 ? hallTop : yU;
+    G.fill(cx - .2, yD, -7.0, cx + .2, top, -6.6, (x, y, z) => Math.round(y * 5) % 6 === 0 ? P.bolt : steelC(P.beam, x, y, z));
+  }
+  G.fill(a + 3.5, yD, -6.6, a + 3.8, yU, -6.3, (x, y, z) => mixC(P.pipe, P.pipeRust, clamp01(vnoise(x, y * .3, 29) * 1.4 - .4)));
+  G.fill(a + 6.2, yD, -6.6, a + 6.4, yU, -6.4, P.pipeRust);
+  for (let y = yD + 6; y < yU - 2; y += 7.5) {                                                          // 갱도 비상등 (벽 받침에 매단 철망 등)
+    const lx = a + 5, lz = -6.0;
+    G.fill(lx - .1, y + .2, -6.6, lx + .1, y + .4, lz, P.beamDark);
+    G.fill(lx - .3, y, lz - .3, lx + .3, y + .2, lz + .3, P.shade);
+    boxQ(glow, lx - .2, y - .44, lz - .2, lx + .2, y, lz + .2, [1, 1, 1]);
+    lamps.push({ x: lx, y, z: lz + 2.2 });
+  }
+  // (4) 시체 구덩이 홀 바닥 (slab이 떨어져 놓이는 자리는 slab이 바닥) + 앞 단면 + 홀 등
+  for (let x = s1; x < b - 1e-6; x += .25) for (let z = Z0; z < DF - 1e-6; z += .25) topQ(mb, x, z, x + .25, z + .25, yD, floorCol(x + .125, z + .125, 0, 1.2));
+  frontQ(mb, a, yD - 1.4, b, yD, DF, RGB(P.dark));
+  for (let lx = s1 + 2; lx < b - 1; lx += 7) {
+    const ly = yD + 4.4, lz = -5.0;
+    G.fill(lx - .1, ly + .2, lz - .1, lx + .1, hallTop - .8, lz + .1, P.beamDark);
+    G.fill(lx - .3, ly, lz - .3, lx + .3, ly + .2, lz + .3, P.shade);
+    boxQ(glow, lx - .2, ly - .46, lz - .2, lx + .2, ly - .02, lz + .2, [1, 1, 1]);
+    lamps.push({ x: lx, y: ly, z: lz + 2.4 });
+  }
+  G.emit(near, { jitter: .12 });
+  return slab;
 }

@@ -23,6 +23,7 @@ uniform vec4 uPLC[8];                  // 불빛 색(세기 포함)
 uniform int uPLN;
 uniform float uRim;                    // 가장자리 빛 (캐릭터만)
 uniform vec2 uHFog;                    // 바닥 먼지 안개: x 세기, y 높이(m)
+uniform float uDeepY;                  // 기준 바닥 높이 (육포 공장 시체 구덩이처럼 아주 깊은 층: 그 층 기준으로 먼지 안개·낭떠러지 어둠을 셈)
 uniform highp sampler2DShadow uShadowMap;
 uniform mat4 uLVP;                     // 해 시점 투영 (그림자 맵)
 uniform vec3 uShadow;                  // x = 켜짐, y = 그림자 진하기(0~1), z = 그림자 맵 한 칸 크기(uv)
@@ -65,11 +66,11 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
   float dist = length(world - uCam);
   float f = clamp((dist - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
   if (uHFog.x > 0.0) {   // 바닥에 깔린 먼지 안개: 낮을수록·멀수록 짙게
-    float low = 1.0 - clamp(world.y / uHFog.y, 0.0, 1.0);
+    float low = 1.0 - clamp((world.y - uDeepY) / uHFog.y, 0.0, 1.0);
     f = max(f, uHFog.x * low * low * clamp((dist - 8.0) / 30.0, 0.0, 1.0));
   }
   // 낭떠러지: 아래로 내려갈수록 칠흑같이 어두워짐
-  float deep = clamp((world.y + 5.5) / 5.0, 0.0, 1.0);
+  float deep = clamp((world.y - uDeepY + 5.5) / 5.0, 0.0, 1.0);
   col *= mix(0.04, 1.0, deep);
   f *= deep;
   return mix(col, uFogColor, f);
@@ -611,6 +612,7 @@ export class Renderer {
     if (n) { gl.uniform4fv(u['uPL[0]'], this.plBuf); gl.uniform4fv(u['uPLC[0]'], this.plcBuf); }
     gl.uniform1f(u.uRim, 0);
     gl.uniform2fv(u.uHFog, this.lightMode && env.hfog ? env.hfog : [0, 1]);
+    gl.uniform1f(u.uDeepY, env.deepY ?? 0);
     gl.uniformMatrix4fv(u.uLVP, false, this.lvp);
     if (u.uWTime) gl.uniform1f(u.uWTime, performance.now() / 1000);
     gl.uniform3f(u.uShadow, shadowOn ? 1 : 0, env.shadowK ?? this.cfg.shadowStrength, 1 / this.cfg.shadowSize);

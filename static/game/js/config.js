@@ -230,15 +230,58 @@ export const BOSS_FF = { replace: true, delay: 1.2, maxQueue: 6 };
 // ---------------- 육포 공장(챕터 3) 층 이동 기반 (factory.js, 구조물 모양 포함, 시험장 = 무기방 '층 시험장') ----------------
 // floorH: 한 층 높이(m) · rampBelt: 경사 컨베이어가 위로 실어 나르는 속도(m/s, 서 있기만 해도 올라감) · floorBelt: 바닥 컨베이어가 미는 속도
 // spikeDepth: 꼬챙이 구덩이 깊이(층 바닥에서 꼬챙이 받침까지) · camFollow: 카메라가 높이를 따라가는 빠르기(클수록 빨리) · impaleGold: 적을 꼬챙이에 꽂았을 때 골드
-// 육포 공장 시험 플레이 (무기방 G 키): 층 시험장 배치에 실제 전투 구역 3개 — trigger: 주인공이 이 x(m)를 넘으면 시작, waves: 차례로 나오는 적 무리
+// 육포 공장 시험 플레이 (무기방 G 키): 파트를 무작위로 이어 붙인 배치(factory.js assembleFactory) + 파트마다 정해진 전투 구역
 export const FACTORY_TRIAL = {
   start: 'machete',   // 시작 자리에 놓이는 무기
-  zones: [
-    { trigger: 6,  waves: [['cannibal', 'cannibal', 'humanpig', 'humanpig'], ['handler', 'humanpig', 'humanpig', 'cannibal']] },                    // 1층 우리 앞
-    { trigger: 40, waves: [['skinner', 'humanpig', 'humanpig', 'cannibal'], ['humanpig', 'humanpig', 'humanpig', 'skinner', 'cannibal']] },       // 2층 꼬챙이 구덩이 + 바닥 컨베이어
-    { trigger: 54, boss: true, waves: [['cannibal', 'skinner', 'humanpig'], ['butcher', 'humanpig', 'humanpig']] },                                // 강철 가면 도살자
-  ],
 };
+
+// ---------------- 육포 공장 스테이지 파트 (factory.js assembleFactory가 무작위로 이어 붙임 — 다른 스테이지의 구간 조합처럼)
+// 좌표는 파트 안 x(m, 0 = 파트 시작). 공통:
+//  len 길이 · y 층 높이(0 = 1층, 3 = 2층, null = 앞 파트 높이 그대로) · ramp [시작 높이, 끝 높이] (경사 컨베이어 파트)
+//  pits [[a, b]] 꼬챙이 구덩이 (1 m 칸에 맞춰 정수) · belts [[a, b, z0, z1, 방향]] 바닥 컨베이어 (z0 ~ z1+1, 방향 +1 = 오른쪽으로 밂)
+//  zone { cx 카메라 고정 중심, waves 적 무리, boss } — 트리거 = cx - 2.45 (viewHalf 7 × 0.35, 고정 중심이 cx에 오게)
+//  cages [[x, 갇힌 수, [웨이브별 풀려나는 수]]] 탈출 우리 (그 구역 웨이브의 인간돼지가 화면 끝 대신 우리에서 뛰쳐나옴)
+//  ambush [[x, 갇힌 수, 풀려나는 수]] 매복 우리 (전투 없는 파트 — 주인공이 FACTORY_CAGE.ambushR 안으로 오면 터짐)
+//  racks 육포 건조대 x · decor [[x, 종류, 'back'|'front']] (tools 도구 벽, brine 소금물 통, sacks 자루, crates 육포 상자, bones 뼈 울타리, skulls 해골 더미, chalk 칠판, arch 갈비뼈 아치)
+//  hooks 머리 위 갈고리 레일 · gallery 앞 난간(아래층 홀을 내려다보는 전망) · vista 먼 배경 주제(factory_vista.js)
+//  pitStart / pitEnd 구덩이가 파트 시작·끝에 붙음 (구덩이끼리 연달아 붙지 않게) · needPitBefore 앞 파트가 구덩이로 끝나야 함
+const W_1F = [['cannibal', 'cannibal', 'humanpig', 'humanpig'], ['handler', 'humanpig', 'humanpig', 'cannibal']];
+const W_2F = [['skinner', 'humanpig', 'humanpig', 'cannibal'], ['humanpig', 'humanpig', 'humanpig', 'skinner', 'cannibal']];
+export const FACTORY_PARTS = {
+  entrance:    { len: 12, y: 0, vista: 'breeding', decor: [[3, 'tools', 'back'], [8, 'crates', 'front'], [9.5, 'brine', 'back']] },
+  pen1F:       { len: 18, y: 0, vista: 'breeding', zone: { cx: 8, waves: W_1F }, cages: [[2, 3, [1, 1]], [13, 3, [1, 0]]], racks: [4.5, 12], decor: [[7.5, 'skulls', 'back'], [16, 'sacks', 'front']] },
+  belt1F:      { len: 18, y: 0, vista: 'slaughter', zone: { cx: 9, waves: W_1F }, belts: [[3, 15, -3.2, -1.5, -1]], cages: [[16, 3, [1, 1]]], racks: [7], decor: [[1, 'bones', 'back'], [12, 'crates', 'front']] },
+  pit1F:       { len: 20, y: 0, vista: 'slaughter', zone: { cx: 8, waves: W_1F }, pits: [[16, 18]], cages: [[3, 3, [1, 1]]], racks: [10], decor: [[12, 'tools', 'back'], [6, 'sacks', 'front']] },
+  rampUp:      { len: 12, ramp: [0, 3], vista: 'conveyors' },
+  rampDown:    { len: 12, ramp: [3, 0], vista: 'conveyors' },
+  gallery:     { len: 10, y: 3, vista: 'lowerHall', gallery: true, racks: [7], decor: [[3, 'chalk', 'back']] },
+  galleryAmb:  { len: 10, y: 3, vista: 'lowerHall', gallery: true, ambush: [[5, 3, 2]], racks: [8.5] },
+  edgePit2F:   { len: 17, y: 3, vista: 'slaughter', zone: { cx: 7, waves: W_2F }, belts: [[6, 14, -3.2, -1.5, 1]], pits: [[14, 17]], pitEnd: true, cages: [[3, 3, [1, 2]]], racks: [10], decor: [[0.5, 'bones', 'back']] },
+  twoPits2F:   { len: 22, y: 3, vista: 'slaughter', zone: { cx: 11, waves: W_2F }, pits: [[0, 2], [20, 22]], pitStart: true, pitEnd: true, cages: [[6, 3, [1, 1]], [16, 3, [0, 1]]], racks: [11], decor: [[11, 'brine', 'back']] },
+  cross2F:     { len: 18, y: 3, vista: 'conveyors', zone: { cx: 9, waves: W_2F }, belts: [[2, 16, -3.2, -1.5, 1], [2, 16, 2.7, 3.7, -1]], hooks: true, cages: [[9, 3, [1, 1]]], decor: [[1, 'sacks', 'front'], [16.5, 'skulls', 'back']] },
+  beltCorridor:{ len: 13, y: null, vista: 'conveyors', belts: [[0, 13, -3.2, 3.7, -1]], needPitBefore: true, hooks: true, decor: [[6, 'skulls', 'back']] },
+  ambushHall:  { len: 12, y: null, vista: 'breeding', ambush: [[3, 3, 2], [9, 2, 1]], hooks: true, decor: [[6, 'arch', 'back']] },
+  // 마지막: 무너지는 바닥(slab) → 수십 m 수직 갱도를 덜컹대며 떨어짐 → 시체 구덩이 보스전 (FACTORY_FINALE)
+  finale:      { len: 26, y: 3, vista: 'corpsepit', finale: true, zone: { cx: 10.5, boss: true, after: 'landed', waves: [['cannibal', 'skinner', 'humanpig'], ['butcher', 'humanpig', 'humanpig']] } },
+};
+// 조립 규칙 (assembleFactory): 입구로 시작, 피날레로 끝 · 보스 전 전투 파트 arenas개 · 층이 다르면 경사로 파트를 끼움 · 구덩이 파트끼리 연달아 금지
+//  · 전망(gallery) 파트 최소 1개 · 전체 길이 len 범위 · 맞지 않으면 다시 뽑음(tries), 끝내 안 되면 고정 배치
+export const FACTORY_ASSEMBLY = { arenas: [2, 3], len: [100, 132], tries: 60, p2F: .55, pCorridor: .6, pAmbush: .35, pGallery: .7 };
+// 고정 배치 (테스트·층 시험장 F 키): 승인된 v2 순서
+export const FACTORY_FIXED = ['entrance', 'pen1F', 'rampUp', 'gallery', 'edgePit2F', 'beltCorridor', 'finale'];
+
+// 피날레: 바닥 붕괴 → 단계별 낙하 → 시체 구덩이 (factory.js 구조, game.updateCollapse 연출)
+// slab: 무너지는 바닥 길이(m, 파트 앞쪽) · trigger: 파트 시작에서 이만큼 들어오면 금이 감 · crack: 금 가는 시간(초) · floorY: 구덩이 바닥 높이(m)
+// stops: 걸리는 높이들 (그 사이는 자유 낙하) · hang: 걸려 있는 시간(초) · grav/vmax: 바닥 낙하 가속·최고 속도 · jolt: 걸릴 때 화면 흔들림(점점 세게)
+// riders: 두 번째로 걸렸을 때 위에서 뛰어내려 같이 떨어지는 적 · camFollow: 낙하 중 카메라가 높이를 따라가는 빠르기 · mounds: 바닥 시체 더미(낮은 턱, 올라설 수 있음)
+export const FACTORY_FINALE = {
+  slab: 10, trigger: 3, crack: 1.3, floorY: -36,
+  stops: [-5, -14, -24], hang: [1.6, 1.3, 1.0], grav: 13, vmax: 15, jolt: [.35, .5, .7], landShake: 1.0,
+  riders: { at: 1, types: ['humanpig', 'humanpig'] }, camFollow: 14,
+  mounds: [[15, -2, 2, .35], [19, 2, 2, .35], [22, -1, 1, .35]],   // [x(파트 안), z, 길이(m), 높이]
+};
+// 탈출 우리: 우리 하나 폭·깊이·높이(m), 뒤쪽 z(뒤 끝), 뛰쳐나와 떨어지는 z, 도약 시간(초), 매복 반경(m), 문이 열리는 정도(라디안)
+export const FACTORY_CAGE = { w: 2.6, d: 1.5, h: 1.7, zBack: -6.5, landZ: -2.6, leapT: .55, leapH: 1.1, ambushR: 3, gateOpen: -1.9, burstGap: .7 };
 export const FACTORY = {
   floorH: 3, rampBelt: 1.2, floorBelt: 1.8, spikeDepth: 2.6, camFollow: 3, impaleGold: 3,
   // 구조물 색 (factory.js 모양 — 흙빛·녹슨 쇠·때 낀 콘크리트, 선명한 색은 피와 작업등뿐). docs/art/meatfactory/s3v2_floors·s5v2_boss_arena 톤
@@ -255,38 +298,38 @@ export const FACTORY = {
     shade: 0x2a2826, cage: 0x4a443c, dried: 0x461214, dark: 0x120f0e, soot: 0x221d1a, // 작업등 갓·철망 · 마른 피 · 어둠 · 그을음
   },
   // 작업등 (노란 철망 등): 불빛 반경(m)·세기·색, glow = 전구 자체 색(빛을 받지 않고 빛나 보이게), every = 간격(m, 철골 기둥 사이)
-  lamp: { r: 8.5, k: 1.5, c: [1.25, .92, .5], glow: [1.0, .82, .45, 1], every: 6, fwd: 2.6 },   // fwd: 불빛을 등보다 이만큼(m) 앞(길 쪽)에 둠 — 걷는 길에 노란 빛 웅덩이
+  lamp: { r: 8.5, k: 1.5, c: [1.25, .92, .5], glow: [1.0, .82, .45, 1], every: 9, fwd: 2.6, h: 5.3, z: -5.3 },   // fwd: 불빛을 등보다 이만큼(m) 앞(길 쪽)에 둠 — 걷는 길에 노란 빛 웅덩이 · h/z: 매달린 높이(층 바닥 기준)·z (2026-12-01 배치 v2: 뒤 벽 없이 높은 곳에서 줄로 매닮)
   // 공장 안 조명·안개 (바이옴 값을 덮어씀): 어둡고 따뜻한 실내, 작업등이 주된 빛
   env: { sky: [.3, .27, .25], fog: [.25, .21, .18], fogNear: 22, fogFar: 70, hfog: [.3, 2.2], light: { sky: [.34, .31, .3], ground: [.22, .18, .15], sun: [.4, .34, .26] } },
 };
 
 // 육포 공장 소품·장식 (factory_props.js) — 위치는 z(앞뒤, m) / 높이는 그 층 바닥 기준(m)
-// 장식은 걸어다니는 길(LANE z -3.2 ~ 4.7) 밖에만: 뒤쪽 띠(backFenceZ ~ penFrontZ), 앞쪽 끝(frontBandZ ~)
+// 배치 v2 (2026-12-01 사용자: '장식이 길 바로 뒤 벽을 덮어 답답하다, 탁 트이게'): 길 뒤를 막는 긴 울타리·우리 줄을 없앰 →
+//  뒤 난간 위 짧은 철망 토막, 띄엄띄엄 장식 묶음(파트의 decor 자리), 갈고리 레일은 hooks 파트에만, 우리는 탈출 우리(FACTORY_CAGE)만
+// 장식은 걸어다니는 길(LANE z -3.2 ~ 4.7) 밖에만: 뒤쪽 띠(backFenceZ ~ backBandZ), 앞쪽 끝(frontBandZ ~)
 export const FACTORY_PROPS = {
   fenceVox: .06,        // 철망 울타리 복셀 크기 (m)
-  fenceHole: 5,         // 철망 마름모 구멍 크기 (칸) — 작으면 멀리서 어두운 벽처럼 보여 우리 안이 안 보임
-  fenceH: 3.0,          // 길 뒤 긴 울타리 높이 (위에 둥근 철조망이 더 얹힘)
-  captiveVox: .065,     // 우리 안 갇힌 인간돼지(움직이지 않는 덩어리) 복셀 크기 — 1.4m 길이
-  penH: 1.4, penHole: 7,   // 우리 앞 울타리 높이·철망 구멍(칸) — 낮고 성기게: 안에 갇힌 인간돼지가 보이게
-  backFillZ: -8.2,      // 뒤 울타리 너머 어두운 바닥 띠가 시작하는 z (뒷벽 앞)
-  railH: 1.1,           // 난간 높이 (2층 끝·꼬챙이 구덩이 가장자리)
+  fenceHole: 5,         // 철망 마름모 구멍 크기 (칸)
+  fenceH: 1.3,          // 뒤 난간 위 짧은 철망 토막 높이 (위에 철조망 한 줄)
+  fenceLen: 2.4, fenceEvery: 11,   // 철망 토막 길이·간격 (m) — 벽처럼 이어지지 않게 띄엄띄엄
+  railH: 1.1,           // 꼬챙이 구덩이 가장자리 난간 높이
   coilR: .17, coilPitch: .26,   // 둥근 철조망 반지름·감긴 간격 (m)
-  backFenceZ: -5.9,     // 길 뒤 긴 울타리 z (그 뒤는 공장 뒷벽)
-  penFrontZ: -3.55,     // 우리 앞 울타리 z (길 바로 뒤 — 길 가장자리 캐릭터가 앞에 그려짐)
+  backFenceZ: -5.9,     // 뒤쪽 장식이 놓이는 가장 뒤 z (그 뒤 z -6.4 = 뒤 난간, z < -7 = 먼 배경)
   backBandZ: -3.6,      // 뒤쪽 띠 장식이 놓이는 앞 끝 z
   pitBackZ: -3.6, pitFrontZ: 5.3,   // 꼬챙이 구덩이 뒤·앞 난간 z (길은 비워 둠: 뛰어 건넘)
-  frontRailZ: 6.5, frontRailH: .8,   // 2층 앞쪽 끝 낮은 난간 z·높이 (화면 아래 끝) — 길 앞 가장자리 발을 가리지 않게
-  viewMinX: -4,         // 카메라가 보여 주는 왼쪽 끝 x(뒤쪽 띠 기준) — 그보다 왼쪽엔 장식을 두지 않음
-  frontBandZ: 5.4,      // 앞쪽 끝 상자·자루 z
+  viewMinX: -4,         // 카메라가 보여 주는 왼쪽 끝 x — 그보다 왼쪽엔 장식을 두지 않음
+  frontBandZ: 5.15,     // 앞쪽 끝 상자·자루 z (2층 앞 난간 z 5.7 앞)
   railY: 4.5, railZ: -4.0,      // 머리 위 갈고리 레일 높이(층 바닥 기준)·z
+  railColZ: -5.85,      // 레일 받침 기둥 z (뒤 난간 바로 앞)
   columnGap: 8, hookGap: 1.7,   // 레일 받침 기둥 간격 / 매달린 것 간격 (m)
   swayAmp: .05, swaySpeed: 1.1, // 매달린 자루·고깃덩이 흔들림 (라디안, 각속도) — 해골 새장은 1.6배
-  // 부술 수 있는 육포 건조대 (Prop 'jerkyRack'): 부수면 인간 육포(회복, 닿으면 자동 섭취)가 떨어짐
-  rackAt: [.15, .5, .8],        // 층마다 놓는 자리 (층 길이 비율, 구덩이·바닥 컨베이어 근처는 건너뜀)
+  // 부술 수 있는 육포 건조대 (Prop 'jerkyRack'): 부수면 인간 육포(회복, 닿으면 자동 섭취)가 떨어짐. 자리는 파트의 racks
   rackHp: 24,           // 건조대 내구도 (상자 18)
   rackRadius: .55,      // 부딪힘 반지름
   jerkyDrops: [1, 2],   // 떨어지는 육포 개수 (최소, 최대)
   jerkyHeal: 25,        // 인간 육포 하나 회복량 ('소중한 영양원'. 통조림 30)
+  // 시체 구덩이(피날레) 장식: 뒤·앞 가장자리 시체 더미 간격(m), 바닥에 흩어진 조각 수, 천장에서 늘어진 고깃덩이 간격
+  corpsePileGap: 2.6, corpseScatter: 14, corpseHangGap: 3.2,
 };
 
 // 맨홀 방패병 (2026-12-01 사용자: '대쉬 공격 외에는 방법이 거의 없다')

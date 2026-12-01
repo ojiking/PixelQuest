@@ -1,11 +1,13 @@
-// 육포 공장(챕터 3) 소품·장식 — 지형(factory.js)과 따로 만듦
-//  ① 녹슨 철망 울타리 + 위에 감긴 철조망: 길 뒤쪽 긴 울타리, 1층 우리(갇힌 인간돼지), 2층 끝 난간, 꼬챙이 구덩이 가장자리
-//  ② 머리 위 갈고리 레일(I빔) + 사슬 + 매달린 고기 자루·고깃덩이·해골 새장 (천천히 흔들림 — 그릴 때 회전만 줌)
-//  ③ 섬뜩한 장식: 뼈 울타리, 해골 피라미드, 갈비뼈 아치(구역 입구), 정육 도구 벽, 뼈 담근 소금물 통, 돼지 얼굴 도장 자루·육포 상자, 돼지 얼굴 칠판 메뉴
+// 육포 공장(챕터 3) 소품·장식 — 지형(factory.js)과 따로 만듦. 자리는 조립된 배치(파트의 slot: decor·racks·hooks·cages)에서 옴
+//  ① 녹슨 철망 + 철조망: 뒤 난간 위 짧은 토막, 꼬챙이 구덩이 가장자리 (배치 v2: 길 뒤를 막는 긴 울타리·우리 줄은 없앰 — 먼 배경이 보이게)
+//  ② 머리 위 갈고리 레일(I빔) + 사슬 + 매달린 고기 자루·고깃덩이·해골 새장 (천천히 흔들림 — 그릴 때 회전만 줌). hooks 파트에만
+//  ③ 섬뜩한 장식 묶음: 뼈 울타리, 해골 피라미드, 갈비뼈 아치, 정육 도구 벽, 뼈 담근 소금물 통, 돼지 도장 자루·육포 상자, 돼지 얼굴 칠판
 //  ④ 부술 수 있는 육포 건조대(Prop 'jerkyRack' — props.js): 부수면 인간 육포(회복)가 떨어짐. 모델은 아래 FACTORY_PROP_BUILDERS
-// 장식은 모두 걸어다니는 길(LANE) 밖(뒤쪽 띠 z -5.9 ~ -3.5, 앞쪽 끝 z 5.2 ~)에만 둠. 수치는 config.js FACTORY_PROPS
+//  ⑤ 탈출 우리: 무거운 녹슨 쇠우리 틀(정적) + 문(움직임, cageGate 모델). 안의 인간돼지는 진짜 'humanpig' 모델 (game.js drawCages)
+//  ⑥ 시체 구덩이(피날레): 가장자리 시체 더미, 바닥 시체 더미 턱(FACTORY_FINALE.mounds), 흩어진 팔다리·뼈·핏물, 천장에서 늘어진 고깃덩이
+// 장식은 모두 걸어다니는 길(LANE) 밖(뒤쪽 띠 z -5.9 ~ -3.6, 앞쪽 끝 z 5.15 ~)에만 둠. 수치는 config.js FACTORY_PROPS
 // 정적인 것은 x 구간별로 합친 메시(청크)로 → 그리는 횟수가 적음. 흔들리는 것만 따로 그림
-import { FACTORY_PROPS, LANE } from './config.js';
+import { FACTORY_PROPS, FACTORY_CAGE, FACTORY_FINALE, LANE } from './config.js';
 import { VoxGrid, meshGrid, hash3, FACES } from './voxel.js';
 import { Chunks, box, line, shadeC, mixC, vnoise, rgb } from './env.js';
 import { H } from './chars_hd.js';
@@ -137,36 +139,6 @@ function fenceRunZ(ch, x, z0, z1, y0, h, o = {}) {
   const segs = Math.max(1, Math.round((z1 - z0) / 2)), w = (z1 - z0) / segs;
   for (let i = 0; i < segs; i++) fencePanel(ch, x, y0, z0 + i * w, w, h, { ...o, axis: 'z' });
 }
-// 쇠창살 문 (우리 앞) — 세로 창살 + 가로 띠 + 빗장
-function gate(ch, x0, y0, z0, w, h) {
-  const s = FACTORY_PROPS.fenceVox, n = Math.round(w / s), m = Math.round(h / s), g = new VoxGrid(n + 1, m + 1, 3), col = rustSteel(x0 * 9);
-  for (let u = 0; u <= n; u += 3) for (let v = 0; v <= m; v++) { g.set(u, v, 1, col(u, v, 1)); }
-  for (const v of [0, 1, Math.round(m * .5), m - 1, m]) for (let u = 0; u <= n; u++) for (let w2 = 0; w2 < 3; w2++) g.set(u, v, w2, col(u, v, w2));
-  box(g, n - 5, Math.round(m * .45), 0, n - 2, Math.round(m * .45) + 2, 2, STEEL_L);   // 빗장
-  ch.add(g, s, x0, y0, z0 - s);
-}
-
-// ================================================================ 우리 안: 갇힌 인간돼지 (움직이지 않는 덩어리)
-function captive(flip, seed) {
-  const g = new VoxGrid(22, 16, 11), F = (x, y, z) => { const h = hv(x, y, z, seed); return h < .12 ? FLESH_D : h < .16 ? BLOOD : h > .9 ? shadeC(FLESH, 1.1) : FLESH; };
-  const X = x => flip ? 21 - x : x;
-  const e = (cx, cy, cz, rx, ry, rz, c) => ell(g, X(cx), cy, cz, rx, ry, rz, c);
-  const pose = hv(seed, 1, 2);
-  e(9, 8, 5.5, 6.5, 3.6, 3.8, F);                              // 웅크린 몸통 (등이 둥글게)
-  e(10, 10.4, 5.5, 4, 2.2, 3, F);                              // 등 혹 (척추가 튀어나옴)
-  for (let x = 5; x < 15; x += 2) g.set(X(x), 12, 5, FLESH_D);
-  e(16.2, 9 + pose * 2, 5.5, 2.8, 2.6, 2.5, F);                // 머리 (앞으로 숙임)
-  for (const z of [4, 7]) g.set(X(18), Math.round(9.5 + pose * 2), z, SKULL_EYE);   // 눈
-  for (let z = 4; z <= 7; z++) g.set(X(19), Math.round(8 + pose * 2), z, z % 2 ? BONE_L : BLOOD);   // 이빨 + 피
-  g.set(X(19), Math.round(7 + pose * 2), 5, BLOOD_L); g.set(X(19), Math.round(6 + pose * 2), 5, BLOOD);   // 침 섞인 피
-  for (const z of [3, 8]) {                                    // 팔 (앞발처럼 짚음)
-    line(g, X(14), 7, z, X(15), 3, z, FLESH, 1); line(g, X(15), 3, z, X(16), 0, z, FLESH_D, 1);
-    line(g, X(5), 7, z, X(3), 3, z, FLESH, 1); line(g, X(3), 3, z, X(6), 0, z, FLESH_D, 1);   // 접은 다리
-  }
-  box(g, X(flip ? 6 : 3), 5, 2, X(flip ? 3 : 6), 7, 9, (x, y, z) => hv(x, y, z, 4) < .5 ? STRAW : shadeC(STRAW, .8));   // 지푸라기 허리 가리개
-  return g;
-}
-
 // ================================================================ 뼈 · 해골
 // 해골 하나 (5×5×5, +z가 얼굴)
 function skull(g, x, y, z, seed = 0, bloody = .3) {
@@ -409,108 +381,156 @@ function paintJerky(g) {
   g.set(4, 3, 3, 0x8a7a50); g.set(5, 3, 3, 0x8a7a50);
 }
 
-// ================================================================ 배치 (시험장 배치에 맞춰). 결과: { chunks, swing }
-// lay = factoryTestLayout(), elev(x) = 바닥 높이
+
+// ================================================================ 탈출 우리 (FACTORY_CAGE): 무거운 녹슨 쇠우리 — 틀은 정적, 앞 문은 따로 움직임
+const CV = .05;   // 우리·시체 복셀 (m)
+function cageFrame(seed) {
+  const C = FACTORY_CAGE, W = Math.round(C.w / CV), Hh = Math.round(C.h / CV), D = Math.round(C.d / CV), g = new VoxGrid(W, Hh, D), col = rustSteel(seed);
+  const red = (x, y, z) => (y < 10 && hv(x, y, z, seed) < .12) ? BLOOD : col(x, y, z);   // 아래쪽 창살에 묻은 피
+  box(g, 0, 0, 0, W - 1, 1, D - 1, col);                                                  // 바닥 철판
+  for (let x = 2; x < W - 2; x++) for (let z = 2; z < D - 2; z++) { const h = hv(x, 2, z, seed); if (h < .4) g.set(x, 2, z, h < .12 ? BLOOD_D : h < .3 ? STRAW : shadeC(STRAW, .78)); }   // 지푸라기·핏물
+  for (const x of [0, W - 3]) for (const z of [0, D - 3]) box(g, x, 0, z, x + 2, Hh - 1, z + 2, (xx, y, zz) => shadeC(col(xx, y, zz), .85));   // 모서리 기둥
+  for (const y of [Hh - 2, Hh - 1]) { box(g, 0, y, 0, W - 1, y, 1, col); box(g, 0, y, D - 2, W - 1, y, D - 1, col); box(g, 0, y, 0, 1, y, D - 1, col); box(g, W - 2, y, 0, W - 1, y, D - 1, col); }   // 위 테두리
+  for (let x = 3; x < W - 3; x += 4) box(g, x, Hh - 1, 2, x, Hh - 1, D - 3, col);         // 지붕 창살
+  for (let x = 3; x < W - 3; x += 4) box(g, x, 2, 0, x, Hh - 3, 0, red);                  // 뒤 창살
+  for (let z = 3; z < D - 3; z += 4) for (const x of [0, W - 1]) box(g, x, 2, z, x, Hh - 3, z, red);   // 옆 창살
+  const ym = Math.round(Hh * .5);
+  box(g, 0, ym, 0, W - 1, ym, 0, col); box(g, 0, ym, 0, 0, ym, D - 1, col); box(g, W - 1, ym, 0, W - 1, ym, D - 1, col);
+  box(g, 0, 0, D - 2, W - 1, 2, D - 1, col);                                              // 앞 문턱
+  for (let x = 1; x < W - 1; x++) if (hv(x, 9, 9, seed) < .2) for (let y = 3; y < 3 + hv(x, 3, 1, seed) * 8; y++) g.set(x, y, 0, BLOOD);   // 뒤 창살에 흘러내린 피
+  return g;
+}
+// 우리 문 (원점 = 왼쪽 경첩 아래, 두께 가운데): 세로 창살 + 가로 띠 + 자물쇠 + 감긴 사슬
+function paintGate(g) {
+  const W = g.w, Hh = g.h, col = rustSteel(17);
+  for (let x = 0; x < W; x += 4) box(g, x, 0, 0, x, Hh - 1, 1, col);
+  for (const y of [0, 1, Math.round(Hh * .5), Hh - 2, Hh - 1]) box(g, 0, y, 0, W - 1, y, 1, col);
+  box(g, 0, 0, 0, 1, Hh - 1, 1, shadeC(STEEL_D, .9));                                     // 경첩 쪽 기둥
+  box(g, W - 5, Math.round(Hh * .45), 0, W - 1, Math.round(Hh * .45) + 3, 2, STEEL_L);    // 자물쇠
+  for (let x = W - 9; x < W; x++) g.set(x, Math.round(Hh * .55) + ((x >> 1) & 1), 2, x % 2 ? RUST_D : STEEL_D);   // 감긴 사슬
+  for (let x = 2; x < W - 2; x += 3) if (hv(x, 1, 2) < .3) g.set(x, 2 + (x % 4), 1, BLOOD);
+}
+FACTORY_PROP_BUILDERS.fp_gate = r => { const C = FACTORY_CAGE, g = new VoxGrid(Math.round((C.w - .2) / CV), Math.round((C.h - .2) / CV), 3); paintGate(g); return meshGrid(r, g, CV, [0, 0, 1.5]); };
+
+// ================================================================ 시체 (시체 구덩이): 누운 몸 여러 개를 겹쳐 쌓은 더미 — 창백하거나 멍든 살, 잘린 단면, 핏물
+const SKIN = [0xbc937c, 0xa8826a, 0x9c8a74, 0xb49c84, 0x8e7a6a];
+function corpseBlob(g, cx, cy, cz, flip, seed, k = 1) {
+  const skin = SKIN[Math.floor(hv(seed, 1, 1) * SKIN.length)];
+  const S = (x, y, z) => { const h = hv(x, y, z, seed); return h < .1 ? BLOOD : h < .2 ? shadeC(skin, .8) : h < .26 ? 0x6a5a58 : skin; };
+  const d = flip ? -1 : 1;
+  ell(g, cx, cy, cz, 6 * k, 2.4 * k, 3.6 * k, S);                                         // 몸통
+  if (hv(seed, 2, 2) < .7) ell(g, cx + d * 8 * k, cy + .5, cz, 2.4 * k, 2.2 * k, 2.4 * k, S);   // 머리 (가끔 없음)
+  else ell(g, cx + d * 6.5 * k, cy, cz, 1.4, 1.4, 2, (x, y, z) => hv(x, y, z, 3) < .5 ? BLOOD_L : MEAT);   // 목 단면
+  for (const [sz, cut] of [[-2.5, hv(seed, 3, 3) < .3], [2.5, hv(seed, 4, 4) < .3]]) {
+    const L = cut ? 4 : 10;
+    rod(g, cx - d * 5 * k, cy, cz + sz * k, cx - d * (5 + L) * k, cy - .5, cz + sz * 1.4 * k, 1.1 * k, S);   // 다리
+    if (cut) ell(g, cx - d * (5 + L) * k, cy - .5, cz + sz * 1.4 * k, 1.3, 1.3, 1.3, (x, y, z) => hv(x, y, z, 5) < .4 ? BONE : BLOOD_L);
+  }
+  rod(g, cx + d * 3 * k, cy + 1, cz + 3.2 * k, cx + d * (1 + hv(seed, 6, 6) * 6) * k, cy - .5, cz + 7 * k, .9 * k, S);   // 팔
+}
+function corpsePile(w, d, h, seed) {
+  const W = Math.round(w / CV), D = Math.round(d / CV), Hh = Math.round(h / CV) + 8, g = new VoxGrid(W, Hh, D);
+  box(g, 0, 0, 0, W - 1, 0, D - 1, (x, y, z) => { const n = vnoise(x * .2 + seed, z * .2, 8); return n > .38 ? (n > .62 ? BLOOD_D : 0x6e1010) : -2; });   // 핏물
+  const n = Math.max(1, Math.round(w * d * h * 2.2));
+  for (let i = 0; i < n; i++) {
+    const t = i / n, cx = 6 + hv(i, seed, 1) * (W - 12), cz = 5 + hv(i, seed, 2) * Math.max(1, D - 10);
+    const cy = 2.5 + t * Math.max(0, Hh - 12) * (1 - Math.abs(cx - W / 2) / W * 1.2);      // 가운데가 높게 쌓임
+    corpseBlob(g, cx, Math.max(2.5, cy), cz, hv(i, seed, 3) < .5, seed * 31 + i, .85 + hv(i, seed, 4) * .3);
+  }
+  for (let i = 0; i < w * 2; i++) { const x = Math.floor(hv(i, seed, 7) * W), z = Math.floor(hv(i, seed, 8) * D); rod(g, x, 1, z, x + 3, 1, z + 1, .6, BONE); }   // 뼈
+  return g;
+}
+// 바닥에 흩어진 조각: 팔다리 하나·머리·갈비뼈·고깃덩이 (납작하게)
+function scrap(seed) {
+  const g = new VoxGrid(16, 6, 12), k = hv(seed, 0, 1), skin = SKIN[seed % SKIN.length];
+  if (k < .35) { rod(g, 2, 1.5, 5, 13, 1.5, 7, 1.2, skin); ell(g, 13, 1.5, 7, 1.4, 1.4, 1.4, BLOOD_L); }
+  else if (k < .6) { ell(g, 8, 2.5, 6, 2.6, 2.4, 2.6, skin); g.set(10, 3, 8, SKULL_EYE); g.set(7, 3, 8, SKULL_EYE); box(g, 6, 0, 3, 10, 0, 9, BLOOD_D); }
+  else if (k < .8) { for (let x = 3; x < 13; x += 2) rod(g, x, 1, 2, x, 2, 9, .5, BONE); rod(g, 2, 1, 5, 14, 1, 5, .6, BONE_D); }
+  else ell(g, 8, 1.5, 6, 5, 1.5, 4, (x, y, z) => hv(x, y, z, 2) < .4 ? MEAT : MEAT_D);
+  return g;
+}
+
+// ================================================================ 배치 (조립된 배치에 맞춰). 결과: { chunks, swing, faces, cages, pitDecor }
+// lay = assembleFactory()/factoryFixedLayout(), elev(x) = 바닥 높이
 export function buildFactoryProps(r, lay, elev) {
-  const P = FACTORY_PROPS, ch = new Chunks(8), swing = [];
-  const zB = P.backFenceZ, zPen = P.penFrontZ;
-  const s5 = .05, s6 = .06;
-  const at = (g, s, x, z, y = null) => ch.add(g, s, x, y ?? elev(x + g.w * s / 2), z);
-  const floors = lay.floors, F1 = floors[0], F2 = floors[floors.length - 1];
+  const P = FACTORY_PROPS, C = FACTORY_CAGE, ch = new Chunks(8), swing = [];
+  const zB = P.backFenceZ, s5 = .05, s6 = .06, fin = lay.finale;
+  const floorY = x => { const rp = lay.ramps.find(q => x >= q.a && x < q.b); return rp ? Math.min(rp.from, rp.to) : elev(x); };   // 경사로 밑 = 낮은 층
+  const at = (g, s, x, z, y = null) => ch.add(g, s, x, y ?? floorY(x + g.w * s / 2), z);
   const pits = lay.pits;
-  const end = Math.min(F2.b, lay.L);                                // 카메라가 가는 끝
-  const fb = f => Math.min(f.b, lay.L + 6);                         // 층 끝 (화면에 보일 수 있는 데까지만 만듦)
-  const v1 = Math.max(F1.a, P.viewMinX);                            // 카메라가 보여 주는 왼쪽 끝 (그보다 왼쪽 장식은 안 보임)
   const inPit = (a, b) => pits.some(p => b > p.a - .2 && a < p.b + .2);
-  // ⓪ 뒤 울타리 너머 바닥: 지형 바닥(z -6까지)과 뒷벽 사이 틈이 하얗게 비어 보여서 어두운 흙바닥 띠로 메움 (층 바닥보다 2cm 아래)
-  const fill = (a, b, y) => { for (let x = a; x < b; x += 4) { const x1 = Math.min(b, x + 4), mb = ch.mb(x, x1, P.backFillZ); mb.quad(FACES[2], x, y - .02, P.backFillZ, x1 - x, 0, zB + .4 - P.backFillZ, rgb(0x2a2420)); } };
-  for (const f of floors) fill(Math.max(f.a, P.viewMinX - 6), fb(f), f.y);
-  for (const rp of lay.ramps) fill(rp.a, rp.b, rp.from);
-  // ① 길 뒤쪽 긴 울타리 (위에 둥근 철조망). 2층은 아치 자리 비움
-  const arch = { x: F2.a + 1.5, w: 52 * s5 };
-  fenceRun(ch, F1.a, F1.b, F1.y, zB, P.fenceH, { coil: true, torn: true });
-  for (const rp of lay.ramps) fenceRun(ch, rp.a, rp.b, rp.from, zB, P.fenceH, { coil: true });   // 경사로 뒤 (1층 바닥)
-  fenceRun(ch, F2.a, fb(F2), F2.y, zB, P.fenceH, { coil: true, torn: true, gaps: [[arch.x - .1, arch.x + arch.w + .1]] });
-  // 2층 가장자리: 경사로 뒤쪽 낭떠러지(2층 → 1층) 난간 + 앞쪽 끝 난간(화면 아래 끝, 낮게)
-  fenceRunZ(ch, F2.a + .05, zB, lay.ramps[0] ? -4.3 : -3.6, F2.y, P.railH, { barb: true });
-  fenceRun(ch, F2.a, fb(F2), F2.y, P.frontRailZ, P.frontRailH, { mid: true, gaps: pits.map(p => [p.a - .4, p.b + .4]) });
+  const onRamp = (a, b) => lay.ramps.some(q => b > q.a - .2 && a < q.b + .2);
+  const nearCage = (a, b) => lay.cages.some(c => b > c.x - C.w / 2 - .3 && a < c.x + C.w / 2 + .3);
+  const endX = fin ? fin.a : lay.L;
+  // ① 뒤 난간 위 짧은 철망 토막 (띄엄띄엄 — 벽처럼 잇지 않음)
+  for (let x = 3; x < endX - P.fenceLen; x += P.fenceEvery) {
+    if (inPit(x, x + P.fenceLen) || onRamp(x, x + P.fenceLen) || nearCage(x, x + P.fenceLen) || lay.decor.some(d => d.side === 'back' && Math.abs(d.x - x - 1) < 2.5)) continue;
+    fencePanel(ch, x, floorY(x), -6.25, P.fenceLen, P.fenceH, { barb: true, torn: hash3(x | 0, 2, 3) < .5 });
+  }
   // 꼬챙이 구덩이 가장자리: 길 밖(뒤·앞)만 막음 — 길은 뛰어 건너야 하므로 비움
   for (const p of pits) {
-    const y = elev(p.a - .1);
+    const y = elev(p.a - .1), front = y > .01 ? 6.0 : 7.0;
     fencePanel(ch, p.a, y, P.pitBackZ, p.b - p.a, P.railH, { barb: true });
     fencePanel(ch, p.a, y, P.pitFrontZ, p.b - p.a, P.railH, { barb: true });
-    for (const x of [p.a - .06, p.b]) { fencePanel(ch, x, y, zB + .1, P.pitBackZ - zB - .1, P.railH, { axis: 'z', barb: true }); fencePanel(ch, x, y, P.pitFrontZ, 1.5, P.railH, { axis: 'z', barb: true }); }
+    for (const x of [p.a - .06, p.b]) { fencePanel(ch, x, y, -6.1, P.pitBackZ + 6.1, P.railH, { axis: 'z', barb: true }); fencePanel(ch, x, y, P.pitFrontZ, front - .15 - P.pitFrontZ, P.railH, { axis: 'z', barb: true }); }
   }
-  // ② 1층 우리: 앞 울타리(문 하나) + 옆 칸막이 + 갇힌 인간돼지 + 구유 + 지푸라기
-  const pens = [{ a: v1, b: v1 + 10, y: F1.y }, { a: v1 + 10.5, b: v1 + 15.5, y: F1.y }, { a: end - 9.5, b: end - 1.5, y: F2.y }].filter(p => p.b < (floors.find(f => p.a >= f.a && p.a < f.b)?.b ?? 0));
-  pens.forEach((pn, k) => {
-    const gx = pn.a + (pn.b - pn.a) * .5 - .7;
-    fenceRun(ch, pn.a, gx, pn.y, zPen, P.penH, { barb: true, hole: P.penHole });
-    gate(ch, gx, pn.y, zPen, 1.4, P.penH + .2);
-    fenceRun(ch, gx + 1.4, pn.b, pn.y, zPen, P.penH, { barb: true, hole: P.penHole });
-    for (const x of [pn.a, pn.b]) fencePanel(ch, x, pn.y, zB, zPen - zB, P.penH, { axis: 'z', coil: false, barb: true });
-    for (let x = pn.a + .3; x < pn.b - 1; x += 2.6) at(straw(46, 40, x * 3), s5, x, zB + .1, pn.y + .01);
-    at(trough(), s5, pn.b - 2.6 - k * .7, zB + .5, pn.y);
-    for (let i = 0, n = 3 + (k % 2); i < n; i++) {
-      const x = pn.a + .6 + (i + hash3(k, i, 1) * .5) * (pn.b - pn.a - 1.6) / n, z = zPen - .95 - hash3(i, k, 2) * .7;
-      at(captive(hash3(i, k, 3) < .5, i * 5 + k), P.captiveVox, x, z, pn.y);
-    }
-  });
-  // ③ 머리 위 갈고리 레일 (층마다) + 받침 기둥 + 매달린 것들(흔들림)
+  // ② 탈출 우리 틀 (문·갇힌 인간돼지는 game.drawCages가 따로 그림)
+  lay.cages.forEach((c, i) => at(cageFrame(i * 7 + 3), CV, c.x - C.w / 2, C.zBack, c.y));
+  // ③ 머리 위 갈고리 레일 (hooks 파트) + 받침 기둥 + 매달린 것들(흔들림)
   const kinds = ['fp_sack', 'fp_carcass', 'fp_sack', 'fp_hook', 'fp_carcass', 'fp_sack'];
   let hi = 0;
-  for (const f of floors) {
-    const yR = f.y + P.railY, b = fb(f), len = b - f.a;
-    for (let x = f.a; x < b; x += 8) { const L = Math.min(8, b - x); ch.add(railBeam(L), s6, x, yR, P.railZ - 3.5 * s6); }
-    for (let x = f.a + 2; x < b - 1; x += P.columnGap) if (!inPit(x, x + .4)) ch.add(railColumn(P.railY + .45, P.railZ - zB + .1), s6, x, f.y, zB - .35);
-    for (let x = f.a + 1.2; x < b - .5; x += P.hookGap) {
-      const kind = (Math.abs(x - (f.a + len * .62)) < P.hookGap / 2) ? 'fp_cage' : kinds[hi++ % kinds.length];
+  for (const hk of lay.hooks) {
+    const yR = hk.y + P.railY, a = hk.a, b = hk.b, len = b - a;
+    for (let x = a; x < b - .01; x += 8) { const L = Math.min(8, b - x); ch.add(railBeam(L), s6, x, yR, P.railZ - 3.5 * s6); }
+    for (let x = a + 1; x < b - .5; x += P.columnGap) if (!inPit(x, x + .4) && !nearCage(x, x + .4)) ch.add(railColumn(P.railY + .45, P.railZ - P.railColZ + .1), s6, x, hk.y, P.railColZ - 3 * s6);
+    for (let x = a + .8; x < b - .5; x += P.hookGap) {
+      const kind = (Math.abs(x - (a + len * .62)) < P.hookGap / 2) ? 'fp_cage' : kinds[hi++ % kinds.length];
       swing.push({ model: kind, x: x + hash3(Math.round(x * 3), 1, 1) * .4, y: yR, z: P.railZ, ph: hash3(Math.round(x * 5), 2, 2) * 6.28, amp: P.swayAmp * (kind === 'fp_cage' ? 1.6 : .6 + hash3(Math.round(x), 3, 3)), w: P.swaySpeed * (.8 + hash3(Math.round(x), 4, 4) * .5) });
     }
   }
-  // ④ 섬뜩한 장식 (뒤쪽 띠, 길 밖)
+  // ④ 장식 묶음 (파트의 decor 자리)
   const bz = (d, s) => P.backBandZ - d * s;                         // 뒤쪽 띠 앞 끝에서 깊이 d칸 들어간 z
-  // 1층 끝(경사로 앞): 정육 도구 벽 + 소금물 통 + 자루
-  const x1 = F1.b - 4;
-  at(toolWall(), s5, x1 - 2.2, zB + .15);
-  at(brineBarrel(1), s5, x1 + .2, bz(16, s5)); at(brineBarrel(2), s5, x1 + 1.05, bz(16, s5) - .25);
-  at(sack(3), s5, x1 + 2.1, bz(12, s5)); at(sack(4, 1.2), s5, x1 + 2.6, bz(14, s5) - .3);
-  // 경사로 뒤 (1층 바닥): 해골 피라미드 + 육포 상자 더미 + 핏물
-  for (const rp of lay.ramps) {
-    at(bloodPool(40, 24, 2), s5, rp.a + .3, zB + .2, rp.from + .01);
-    at(skullPyramid(4), s5, rp.a + .5, zB + .2, rp.from);
-    at(jerkyCrate(1), s5, rp.a + 3, zB + .2, rp.from); at(jerkyCrate(2), s5, rp.a + 3.8, zB + .2, rp.from); at(jerkyCrate(3, false), s5, rp.a + 3.4, zB + .2, rp.from + .55);
-    at(boneFence(3.2), s5, rp.a + 5.5, zB + .3, rp.from);
+  for (const d of lay.decor) {
+    const x = d.x, y = d.y, back = d.side === 'back', fz = P.frontBandZ + (y > .01 ? 0 : .25);
+    if (x < P.viewMinX || inPit(x - 1, x + 2)) continue;
+    switch (d.kind) {
+      case 'tools': at(toolWall(), s5, x - 1, zB + .15, y); break;
+      case 'brine': at(brineBarrel(x | 0), s5, x - .5, back ? bz(16, s5) : fz, y); at(brineBarrel((x | 0) + 1), s5, x + .4, (back ? bz(16, s5) : fz) - .3, y); break;
+      case 'sacks': at(sack(x | 0), s5, x - .6, back ? bz(12, s5) : fz, y); at(sack((x | 0) + 1, 1.2), s5, x, (back ? bz(14, s5) : fz) + .05, y); at(sack((x | 0) + 2, .9), s5, x + .7, (back ? bz(10, s5) : fz) + .1, y); break;
+      case 'crates': for (let i = 0; i < 3; i++) at(jerkyCrate((x | 0) + i, i !== 2), s5, x - .8 + (i % 2) * .85, back ? bz(12, s5) - .15 : fz, y + (i >> 1) * .55); break;
+      case 'bones': at(boneFence(3.2), s5, x, zB + .3, y); break;
+      case 'skulls': at(bloodPool(40, 24, x | 0), s5, x - .4, zB + .2, y + .01); at(skullPyramid(4), s5, x, zB + .2, y); break;
+      case 'chalk': at(chalkboard(), s5, x, bz(10, s5), y); break;
+      case 'arch': at(ribArch(), s5, x - 1.3, zB - .35, y); break;
+    }
   }
-  // 2층 입구: 갈비뼈 아치 (뒤 울타리 문 자리) + 아치 양옆 해골
-  at(ribArch(), s5, arch.x, zB - .35);
-  // 2층 정육장 (꼬챙이 구덩이 ~ 컨베이어 뒤): 도구 벽, 칠판, 소금물 통, 자루, 육포 상자, 뼈 울타리
-  const bx = (pits[0]?.b ?? F2.a + 8) + 1;
-  at(chalkboard(), s5, bx, bz(10, s5));
-  at(toolWall(), s5, bx + 2, zB + .15);
-  at(brineBarrel(5), s5, bx + 4.4, bz(16, s5)); at(brineBarrel(6), s5, bx + 5.3, bz(16, s5) - .3);
-  for (let i = 0; i < 4; i++) at(jerkyCrate(10 + i, i !== 2), s5, bx + 7 + (i % 2) * .85, bz(12, s5) - .15, elev(bx + 7) + (i >> 1) * .55);
-  at(sack(7), s5, bx + 9, bz(12, s5)); at(sack(8, 1.2), s5, bx + 9.6, bz(14, s5) - .35); at(sack(9, .9), s5, bx + 9.3, bz(10, s5) + .1);
-  at(boneFence(3.2), s5, bx + 11, zB + .3);
-  at(skullPyramid(3), s5, bx + 14.5, zB + .3);
-  // 2층 아치 ~ 꼬챙이 구덩이 사이: 큰 해골 피라미드 + 피 웅덩이
-  const ex = arch.x + arch.w + .15;
-  if (!inPit(ex, ex + 1.3)) { at(bloodPool(28, 26, 7), s5, ex, zB + .2, F2.y + .01); at(skullPyramid(4), s5, ex, zB + .2); }
-  // 앞쪽 끝 (화면 아래, 길 밖): 자루·상자 몇 개
-  for (const [x, f] of [[v1 + 3, F1], [v1 + 16.5, F1], [F2.a + 12, F2], [F2.a + 30, F2]]) {
-    if (x > Math.min(f.b, lay.L) - 1 || inPit(x - 1, x + 1.5)) continue;
-    at(jerkyCrate(x | 0), s5, x, P.frontBandZ, f.y); at(sack(x | 0), s5, x + .9, P.frontBandZ + .1, f.y);
+  // ⑤ 시체 구덩이 (피날레): 가장자리 시체 더미 + 바닥 더미 턱 + 흩어진 조각 + 천장에서 늘어진 고깃덩이
+  let pitDecor = 0;
+  if (fin) {
+    const yD = fin.floorY, s1 = fin.a + fin.slab, b = fin.b;
+    const put = (g, x, z, y = yD) => { ch.add(g, CV, x, y, z); pitDecor++; };
+    for (let x = s1 + .3; x < b - 1.5; x += P.corpsePileGap) {
+      put(corpsePile(2.6, 2.2, 1.1 + hash3(x | 0, 1, 1) * .7, (x * 7) | 0), x, -6.5);                 // 뒤 가장자리 (높게)
+      put(corpsePile(2.4, 1.1, .45, (x * 11) | 0), x + .4, 4.85);                                        // 앞 가장자리 (낮게 — 발이 가려지지 않게)
+    }
+    for (const [mx, mz, ml, mh] of FACTORY_FINALE.mounds) put(corpsePile(ml, 1, mh, (mx * 13) | 0), fin.a + mx, Math.floor(mz));   // 올라설 수 있는 시체 턱 (높이 칸은 level.landFinale)
+    for (let i = 0; i < P.corpseScatter; i++) {
+      const x = s1 + .5 + hash3(i, 5, 1) * (b - s1 - 2), z = -2.8 + hash3(i, 5, 2) * 7;
+      if (FACTORY_FINALE.mounds.some(([mx, mz, ml]) => x > fin.a + mx - 1 && x < fin.a + mx + ml + .5 && Math.abs(z - mz) < 1.3)) continue;
+      put(scrap(i * 3 + 1), x, z); put(bloodPool(30, 20, i), x - .4, z - .3, yD + .005);
+    }
+    // 홀 천장 보에서 늘어진 사슬 + 매달린 고깃덩이 (흔들림)
+    const yR = yD + 6.6, top = yD + 9.2;
+    for (let x = s1 + 1.5; x < b - 1; x += P.corpseHangGap) {
+      const z = -4.4 + hash3(x | 0, 7, 7) * 1.2, cg = new VoxGrid(3, Math.round((top - yR) / s6), 3);
+      chain(cg, 1, 1, 0, cg.h - 1); ch.add(cg, s6, x - s6, yR, z - s6);
+      swing.push({ model: hash3(x | 0, 8, 8) < .6 ? 'fp_carcass' : 'fp_hook', x, y: yR, z, ph: x, amp: P.swayAmp * 1.3, w: P.swaySpeed });
+    }
   }
-  return { chunks: ch.build(r), swing, faces: ch.faces };
+  return { chunks: ch.build(r), swing, faces: ch.faces, pitDecor };
 }
 
-// 부술 수 있는 육포 건조대 자리 (길 가장자리: 앞쪽 끝). [x, z]
+// 부술 수 있는 육포 건조대 자리 (길 앞 가장자리, 파트의 racks). [x, z, 바닥 높이]
 export function jerkyRackSpots(lay) {
-  const out = [];
-  for (const f of lay.floors) for (const k of FACTORY_PROPS.rackAt) {
-    const a = Math.max(f.a, FACTORY_PROPS.viewMinX + 3), x = a + k * (Math.min(f.b, lay.L) - a);
-    if (lay.pits.some(p => x > p.a - 2 && x < p.b + 2) || lay.belts.some(b => x > b.a - 1 && x < b.b + 1)) continue;
-    out.push([x, LANE.zMax - .7]);
-  }
-  return out;
+  return lay.racks.filter(rk => !lay.pits.some(p => rk.x > p.a - 2 && rk.x < p.b + 2) && !lay.belts.some(b => rk.x > b.a - 1 && rk.x < b.b + 1 && b.z1 + 1 > LANE.zMax - 1.4)).map(rk => [rk.x, LANE.zMax - .7]);
 }

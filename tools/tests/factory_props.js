@@ -1,5 +1,5 @@
 // 육포 공장 소품·장식 확인 (factory_props.js): 무기방 F 키 = 층 시험장
-// ① 1층 우리·철망 울타리 ② 2층 갈고리 레일·장식 ③ 꼬챙이 구덩이 가장자리 난간 ④ 육포 건조대 부수기 전/후 + 인간 육포를 먹어 체력 회복
+// 고정 배치 v2. ① 1층 탈출 우리·장식 ② 2층 전망·갈고리 레일(컨베이어 통로) ③ 꼬챙이 구덩이 가장자리 난간 ④ 육포 건조대 부수기 전/후 + 인간 육포를 먹어 체력 회복
 // ⑤ 2층(높이 3) 건조대: 주먹으로 부서지고 육포가 2층 바닥에 떨어짐
 // 스크린샷 out/fprops_*.png ('hq' 인자 = 고품질 __forceHQ, 느림)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
@@ -27,16 +27,16 @@ const HQ = process.argv.includes('hq');   // 고품질 스크린샷 (느림, 4�
   if (!info.factory) fails.push('층 시험장이 안 열림');
   if (!(info.chunks > 5 && info.swing > 10)) fails.push('소품 청크·매달린 것이 부족함');
   if (!(info.racks.length >= 2 && info.racks.some(r => r[2] > 2.9))) fails.push('육포 건조대가 1층·2층에 놓이지 않음');
-  // ① 1층 우리
-  await go(2, 1); await page.screenshot({ path: `${SP}/fprops_1f_pens.png` });
-  await go(10, 1); await page.screenshot({ path: `${SP}/fprops_1f_rack.png` });
-  // ② 경사로 뒤 · 2층 입구 아치
-  await go(31, 0); await page.screenshot({ path: `${SP}/fprops_2f_entry.png` });
+  // ① 1층 탈출 우리 · 건조대
+  await go(5, 1); await page.screenshot({ path: `${SP}/fprops_1f_entry.png` });
+  await go(20, 1); await page.screenshot({ path: `${SP}/fprops_1f_cages.png` });
+  // ② 경사로 · 2층 전망
+  await go(36, 0); await page.screenshot({ path: `${SP}/fprops_ramp.png` });
   // ③ 꼬챙이 구덩이 가장자리
-  await go(34.5, 2); await ev(() => { window.__game.camX = 37.5; }); await gwait(.3); await page.screenshot({ path: `${SP}/fprops_pit.png` });
-  // ④ 2층 정육장 (레일·도구 벽·칠판·상자)
-  await go(46, -1); await page.screenshot({ path: `${SP}/fprops_2f_hall.png` });
-  await go(66, 0); await page.screenshot({ path: `${SP}/fprops_2f_end.png` });
+  await go(63, 2); await ev(() => { window.__game.camX = 67.5; }); await gwait(.3); await page.screenshot({ path: `${SP}/fprops_pit.png` });
+  // ④ 2층 전망 · 컨베이어 통로 갈고리 레일
+  await go(47, -1); await page.screenshot({ path: `${SP}/fprops_2f_gallery.png` });
+  await go(76, 0); await page.screenshot({ path: `${SP}/fprops_2f_hooks.png` });
   // ⑤ 1층 건조대 부수기 (주먹) → 육포 → 체력 회복 (무기방은 매 프레임 체력을 채우므로 이 시험 동안 끔)
   const rack1 = info.racks.find(r => r[2] === 0 && r[0] > 4) ?? info.racks[0];
   await go(rack1[0] - 1.6, rack1[1], .6);

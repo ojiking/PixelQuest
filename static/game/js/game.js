@@ -2,8 +2,8 @@
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
 import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF } from './config.js';
 import { BonusRoad } from './bonus.js';
-import { factoryTestLayout } from './factory.js';
-import { FACTORY_TRIAL } from './config.js';
+import { assembleFactory, factoryFixedLayout } from './factory.js';
+import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
 import { Gibs, bleed } from './gibs.js';
@@ -114,18 +114,23 @@ export class Game {
     this.banner('무기방 — 개발자 전용', 1.6);
   }
 
-  // 무기방 '육포 공장 시험 플레이'(G 키): 층 시험장 배치 + 전투 구역 3개(1층 → 2층 → 보스). 적 공격 켜짐, 펄리수 같이 싸움, 주인공은 실제로 다침
-  //  쓰러지면 처음부터 다시, 다 깨면 '시험 클리어' 후 층 시험장으로
-  labTrial() {
+  // 무기방 '육포 공장 시험 플레이'(G 키): 파트를 무작위로 이어 붙인 배치(assembleFactory) + 파트마다 정해진 전투 구역 → 마지막은 바닥 붕괴·낙하·시체 구덩이 보스
+  //  적 공격 켜짐, 펄리수 같이 싸움, 주인공은 실제로 다침. 쓰러지면 같은 배치로 처음부터 다시, 다 깨면 '시험 클리어' 후 층 시험장으로
+  //  seed: 배치 번호 (안 주면 무작위). 버그 재현용으로 window.__factorySeed·배너·콘솔에 남김
+  labTrial(seed = null, keep = false) {
     if (!this.run?.lab) return;
     const L = this.lab; L.floors = true; L.trial = true; L.attack = true; L.count = 0; L.trialEndT = -1;
     this.run.boss = 'butcher'; this.run.seen = new Set(['grunt']);
-    this.loadStage(0, { factory: factoryTestLayout(), trial: true });
+    if (seed == null) seed = keep && L.trialSeed != null ? L.trialSeed : (Math.random() * 1e9) | 0;
+    L.trialSeed = seed; if (typeof window !== 'undefined') window.__factorySeed = seed;
+    const lay = assembleFactory(seed);
+    console.info(`[육포 공장] 배치 #${seed}: ${lay.seq.join(' → ')} (${lay.L} m)`);
+    this.loadStage(0, { factory: lay, trial: true });
     Object.assign(this.bot, { hidden: false, koT: 0, x: 1.6, z: 0.9 }); this.bot.hp = this.bot.maxHp; this.bot.setState('idle');
     for (const s of L.slots) s.item = null;
     this.player.hp = this.player.maxHp; this.player.weapon = null;
     this.items.push(new Item('weapon', FACTORY_TRIAL.start, 4.5, 0.5));
-    this.banner('육포 공장 — 시험 플레이', 2.2);
+    this.banner(`육포 공장 — 시험 플레이 (배치 #${seed})`, 2.2);
   }
   updateTrial(dt) {
     const L = this.lab;
@@ -138,7 +143,7 @@ export class Game {
   labFloors() {
     if (!this.run?.lab) return;
     this.lab.floors = !this.lab.floors; this.lab.trial = false; this.lab.attack = false;
-    this.loadStage(0, this.lab.floors ? { factory: factoryTestLayout() } : {});
+    this.loadStage(0, this.lab.floors ? { factory: factoryFixedLayout() } : {});   // 층 시험장은 고정 배치(v2)
     Object.assign(this.bot, { hidden: true, x: -40, koT: 1e9 }); this.bot.setState('ko');
     for (const s of this.lab.slots) s.item = null;   // 진열대 무기는 updateLab이 다시 채움
     this.player.x = 6; this.player.z = 0.6;
@@ -308,6 +313,7 @@ export class Game {
     this.shakeMag *= Math.pow(0.02, dt);
 
     if (!this.bonus) this.handleDevKeys();
+    if (this.stage.factory) { this.updateCollapse(dt); this.updateCages(dt); }   // 육포 공장: 무너지는 바닥(캐릭터를 싣고 움직임 — 물리 전에) · 탈출 우리
     for (const a of this.actors) if (!(this.bonus && a.team === 'hero')) a.update(dt);   // 보너스: 골든 드래곤·펄리수는 차에 앉아 있음 (bonus.js가 자리에 앉힘)
     if (this.bonus) this.bonus.update(dt);
     const P = this.player;
@@ -425,7 +431,8 @@ export class Game {
     this.camX += (target - this.camX) * Math.min(1, dt * (this.bonus ? 8 : 4));
     // 층(육포 공장): 카메라는 각도 그대로 높이만 주인공이 딛은 층을 따라감 + 핏자국 맵도 그 층으로 옮김
     const fy = this.stage.elev ? (this.player?.groundY ?? 0) : 0;
-    this.camY = (this.camY ?? fy) + (fy - (this.camY ?? fy)) * Math.min(1, dt * FACTORY.camFollow);
+    const falling = this.stage.factory?.finale?.st.phase === 'fall' || this.stage.factory?.finale?.st.phase === 'hang';   // 피날레 낙하 중엔 빨리 따라감
+    this.camY = (this.camY ?? fy) + (fy - (this.camY ?? fy)) * Math.min(1, dt * (falling ? FACTORY_FINALE.camFollow : FACTORY.camFollow));
     this.stains.setFloor?.(Math.round(fy * 2) / 2);
     if (this.bonus) this.stains.follow(this.camX);
   }
@@ -446,13 +453,227 @@ export class Game {
     this.culled = (this.culled || 0) + g0 - this.gibs.list.length;
   }
 
+  // ------------------------------------------------ 육포 공장: 탈출 우리 (FACTORY_CAGE)
+  // 우리마다 진짜 'humanpig' 모델이 갇혀 창살을 흔듦 (적 목록엔 없음 — 그리기·자세만). 구역 웨이브가 시작되면 그 웨이브의 인간돼지 일부가
+  //  화면 끝 대신 근처 우리에서 문을 부수고 뛰쳐나옴(cageWave → burstCage). 매복 우리(ambush)는 주인공이 가까이 오면 터짐
+  initCages() {
+    const st = this.stage, C = FACTORY_CAGE;
+    if (!st.cages || st.cagesReady) return;
+    st.cagesReady = true;
+    const spots = [[-.55, .42], [.55, .6], [0, 1.05]];
+    for (const c of st.cages) {
+      c.captives = [];
+      for (let k = 0; k < c.n; k++) {
+        const [dx, dz] = spots[k % 3];
+        const e = new Enemy(this, 'humanpig', c.x + dx, C.zBack + dz);
+        e.y = c.y + .1; e.grounded = true; e.facing = k % 2 ? -1 : 1; e.homeX = e.x; e.homeZ = e.z; e.ph = k * 1.7 + c.x;
+        c.captives.push(e);
+      }
+      c.burstQ = [];
+    }
+  }
+  // 이 웨이브 큐에서 인간돼지를 우리 몫만큼 빼서 우리에서 내보낼 예약
+  cageWave(L) {
+    const st = this.stage, zi = L.zone.idx;
+    if (!st.cages || zi == null) return;
+    this.initCages();
+    let k = 0;
+    for (const c of st.cages) {
+      if (c.zone !== zi) continue;
+      let take = 0;
+      const want = c.release[L.wave] ?? 0;
+      while (take < want && c.left - take > 0) { const i = L.queue.indexOf('humanpig'); if (i < 0) break; L.queue.splice(i, 1); take++; }
+      if (take) c.burstQ.push({ t: .5 + k++ * .5, n: take });
+    }
+  }
+  cagesBusy() { return !!this.stage.cages?.some(c => c.burstQ?.length || c.captives?.some(e => e.leap)); }
+  // 문을 부수고 n마리를 내보냄
+  burstCage(c, n) {
+    const C = FACTORY_CAGE;
+    n = Math.min(n, c.captives.filter(e => !e.leap).length);
+    if (n <= 0) return 0;
+    if (c.gateT < 0) {   // 문이 터짐: 불꽃·녹 가루·쇳소리·짧은 흔들림
+      c.gateT = 0;
+      const gx = c.x, gy = c.y + .8, gz = C.zBack + C.d;
+      this.debris.sparks(gx + .9, gy, gz, 0xfff0b0, 16, 5);
+      this.debris.puff(gx, c.y + .4, gz, [0x6a4630, 0x553222, 0x8a7a68], 18, 2.4, .14, .7, -0.2);
+      this.sfx?.('clang'); this.sfx?.('crush'); this.shake(.25);
+    }
+    const free = c.captives.filter(e => !e.leap);
+    for (let i = 0; i < n; i++) {
+      const e = free[i];
+      let x1 = c.x + (i - (n - 1) / 2) * 1.3, z1 = C.landZ + (i % 2) * .5;
+      if (this.floorAt(x1, z1) < -50 || this.stage.spikePit(x1)) { const s = this.stage.safeSpot(x1, z1); x1 = s.x; z1 = s.z; }
+      e.leap = { t: -i * C.burstGap, x0: e.x, z0: e.z, y0: e.y, x1, z1 };
+      c.left--;
+    }
+    return n;
+  }
+  updateCages(dt) {
+    const st = this.stage, C = FACTORY_CAGE, p = this.player;
+    if (!st.cages?.length) return;
+    this.initCages();
+    for (const c of st.cages) {
+      if (c.gateT >= 0) c.gateT += dt;
+      for (const b of c.burstQ) b.t -= dt;
+      while (c.burstQ.length && c.burstQ[0].t <= 0) this.burstCage(c, c.burstQ.shift().n);
+      // 매복 우리: 전투가 있는 판(시험 플레이·본 게임)에서 주인공이 가까이 오면 터짐
+      if (c.ambush && !c.fired && st.zones.length && p.alive && Math.abs(p.x - c.x) < C.ambushR && Math.abs(p.y - c.y) < 1.5) { c.fired = true; this.burstCage(c, c.ambush); }
+      const near = Math.abs(p.x - c.x) < 7 && Math.abs(p.y - c.y) < 2;
+      for (let i = c.captives.length - 1; i >= 0; i--) {
+        const e = c.captives[i];
+        e.st += dt;
+        if (e.leap && e.leap.t >= 0) {   // 뛰쳐나옴: 포물선으로 길 위에 떨어짐 → 진짜 적으로 바꿈
+          const L = e.leap, u = Math.min(1, (L.t += dt) / C.leapT);
+          if (e.state !== 'jump') e.setState('jump');
+          e.x = L.x0 + (L.x1 - L.x0) * u; e.z = L.z0 + (L.z1 - L.z0) * u;
+          e.y = L.y0 + (this.floorAt(L.x1, L.z1) - L.y0) * u + Math.sin(u * Math.PI) * C.leapH;
+          e.facing = L.x1 >= L.x0 ? (p.x >= e.x ? 1 : -1) : -1;
+          if (u >= 1) {
+            const ne = this.spawnEnemy('humanpig', 1);
+            ne.x = L.x1; ne.z = L.z1; ne.y = this.floorAt(L.x1, L.z1); ne.groundY = ne.y; ne.mad = true; ne.cool = .35; ne.facing = e.facing; ne.fromCage = true;
+            this.debris.puff(ne.x, ne.y + .1, ne.z, [0xbdb6a6, 0x9c958a], 8, 1.4, .14, .45, -0.2);
+            c.captives.splice(i, 1);
+          }
+        } else {   // 갇혀 있음: 가까이 오면 창살에 몸을 부딪치며 울부짖음(taunt·제자리 질주), 아니면 헐떡임
+          if (e.leap) { if ((e.leap.t += dt) < 0 && e.state !== 'taunt') e.setState('taunt'); }
+          else {
+            const ph = (this.time * .9 + e.ph) % 3;
+            const want = near ? (ph < 1.2 ? 'taunt' : 'walk') : 'idle';
+            if (e.state !== want) { e.setState(want); e.tauntT = 99; }
+            if (near) e.facing = p.x >= e.x ? 1 : -1;
+          }
+          if (e.state === 'walk') e.walkPhase += dt * 9;
+          e.x = e.homeX + (e.state === 'walk' ? Math.sin(this.time * 11 + e.ph) * .06 : 0);   // 창살에 부딪쳐 들썩임
+          e.z = e.homeZ;
+        }
+        e.pose(dt);
+      }
+    }
+  }
+  drawCages(r) {
+    const st = this.stage, C = FACTORY_CAGE;
+    if (!st.cages?.length || !st.cagesReady) return;
+    const gate = getModel(r, 'fp_gate').mesh;
+    for (const c of st.cages) {
+      if (Math.abs(c.x - this.camX) > this.viewHalf + 4) continue;
+      const u = c.gateT < 0 ? 0 : Math.min(1, c.gateT / .22), k = u < 1 ? u * u * (3 - 2 * u) * 1.12 : 1 - Math.sin(Math.min(1, (c.gateT - .22) / .5) * Math.PI) * .08;   // 확 젖혀졌다 살짝 되튐
+      mat4.identity(M); mat4.translate(M, c.x - C.w / 2 + .1, c.y + .1, C.zBack + C.d - .06);
+      mat4.rotateY(M, C.gateOpen * k + (c.gateT < 0 && c.captives?.some(e => e.state === 'taunt') ? Math.sin(this.time * 30) * .015 : 0));   // 닫힌 문도 들이받히면 덜컹
+      r.drawMesh(gate, M, null, 0, 1, null, true);
+      for (const e of c.captives) e.draw(r);
+    }
+  }
+
+  // ------------------------------------------------ 육포 공장 피날레: 바닥 붕괴 → 단계별 낙하 → 시체 구덩이 (FACTORY_FINALE)
+  // 무너지는 바닥(slab)은 움직이는 발판: makeElev가 st.y를 바닥 높이로 돌려주고, 여기서 판 위 캐릭터·아이템·조각을 판과 같이 옮김
+  //  (groundY도 판 높이로 맞춰 추락사·추락 비명이 나지 않게). 단계: idle → crack(금 감) → fall ↔ hang(걸려 덜컹, stops마다) → landed
+  updateCollapse(dt) {
+    const fin = this.stage.factory.finale;
+    if (!fin) return;
+    const F = FACTORY_FINALE, S = fin.st, p = this.player;
+    S.phase ??= 'idle';
+    if (S.phase === 'landed') return;
+    if (S.phase === 'idle') {
+      if (p.alive && p.x >= fin.trigger && p.grounded && p.y > fin.yUp - .5) {
+        S.phase = 'crack'; S.t = 0; S.tilt = 0;
+        this.banner('⚠ 바닥이 무너진다 ⚠', 1.4); this.sfx?.('alarm'); this.sfx?.('clang');
+      }
+      return;
+    }
+    S.t += dt;
+    const onSlab = x => x >= fin.a - .2 && x < fin.a + fin.slab + .2;
+    const bits = (n, k = 1) => { for (let i = 0; i < n; i++) { const x = fin.a + Math.random() * fin.slab; this.debris.puff(x, S.y, rand(-5, 5), [0x5a5550, 0x6b4a36, 0x2a2624], 3, 1.5 * k, .12, .6, 1); } };
+    if (S.phase === 'crack') {   // 금이 가며 삐걱: 가볍게 떨리고 먼지·불꽃
+      if (Math.random() < dt * 8) { this.shake(.08); bits(2); }
+      if (Math.random() < dt * 3) this.debris.sparks(fin.a + Math.random() * fin.slab, S.y, rand(-4, 5), 0xfff0b0, 5, 3);
+      if (S.t > F.crack * .5 && !S.c2) { S.c2 = true; this.sfx?.('crush'); this.shake(.2); }
+      if (S.t >= F.crack) this.dropSlab(0);
+      return;
+    }
+    if (S.phase === 'fall') {
+      S.v = Math.min(F.vmax, S.v + F.grav * dt);
+      const target = S.stop < F.stops.length ? F.stops[S.stop] : fin.floorY;
+      const ny = Math.max(target, S.y - S.v * dt);
+      S.tilt += (Math.sin(S.t * 5) * .02 - S.tilt) * Math.min(1, dt * 4);
+      this.moveSlab(fin, ny, onSlab);
+      if (Math.random() < dt * 10) bits(1, 2);
+      if (ny <= target) { if (S.stop < F.stops.length) this.joltSlab(fin, S.stop); else this.landSlab(fin, onSlab); }
+      return;
+    }
+    if (S.phase === 'hang') {    // 걸려서 삐걱이며 흔들림 → 다시 끊어져 떨어짐
+      S.tilt = Math.sin(S.t * 6) * .012 * (1 + S.stop) + S.tilt0 * Math.max(0, 1 - S.t * 2);
+      if (Math.random() < dt * 4) { this.shake(.06 + S.stop * .03); bits(2); }
+      if (Math.random() < dt * 2.5) this.debris.sparks(fin.a + (Math.random() < .5 ? .4 : fin.slab - .4), S.y - .6, rand(-4, 5), 0xfff0b0, 6, 3);
+      if (S.t > S.hangT * .6 && !S.creak) { S.creak = true; this.sfx?.('clang'); }
+      if (S.t >= S.hangT) this.dropSlab(S.stop + 1);
+    }
+  }
+  dropSlab(stop) {
+    const S = this.stage.factory.finale.st, fin = this.stage.factory.finale;
+    S.phase = 'fall'; S.stop = stop; S.v = stop ? 2.5 : 1; S.t = 0; S.creak = false;
+    this.sfx?.(stop ? 'clang' : 'boom'); this.sfx?.('crush'); this.shake(stop ? .3 : .5);
+    if (!stop) {   // 처음 무너질 때: 펄리수도 판 위로 (같이 떨어짐), 판 밖에 있던 사람도 판 위로
+      for (const h of [this.player, this.bot]) if (!h.hidden && h.state !== 'ko') { h.x = clamp(h.x, fin.a + .8, fin.a + fin.slab - .8); if (h === this.bot) { h.x = clamp(this.player.x - 1.2, fin.a + .8, fin.a + fin.slab - .8); h.y = S.y; } }
+    }
+  }
+  // 판을 ny로 옮김 (판 위 캐릭터·아이템·조각도 같이)
+  moveSlab(fin, ny, onSlab) {
+    const S = fin.st, dy = ny - S.y;
+    for (const a of this.actors) {
+      if (!onSlab(a.x) || a.y < S.y - .5 || a.y > S.y + 6) continue;
+      a.y += dy; a.groundY = ny; a.fellOut = false;
+      if (a.team === 'enemy') a.fallScream = true;   // 계획된 낙하: 추락 비명 없음
+    }
+    for (const it of this.items) if (onSlab(it.x) && it.y > S.y - .5 && it.y < S.y + 6) it.y += dy;
+    for (const g of this.gibs.list) if (onSlab(g.pos[0]) && g.pos[1] > S.y - .5 && g.pos[1] < S.y + 6) g.pos[1] += dy;
+    S.y = ny;
+  }
+  // 걸림: 세게 덜컹 (흔들림·정지·불꽃·쇳소리), 판 위 캐릭터는 휘청 → 잠시 매달려 삐걱
+  joltSlab(fin, i) {
+    const F = FACTORY_FINALE, S = fin.st;
+    S.phase = 'hang'; S.t = 0; S.hangT = F.hang[i] ?? 1; S.tilt0 = (i % 2 ? -1 : 1) * .04; S.creak = false;
+    this.shake(F.jolt[i] ?? .5); this.hitstopT = Math.max(this.hitstopT, .06 + i * .025);
+    for (const x of [fin.a + .3, fin.a + fin.slab - .3]) { this.debris.sparks(x, S.y - .7, rand(-3, 4), 0xfff0b0, 14 + i * 6, 5); this.debris.puff(x, S.y - .5, rand(-4, 4), [0x6a4630, 0x5a5550], 10, 2.5, .15, .8, 1); }
+    this.sfx?.('crush'); this.sfx?.('clang'); this.sfx?.('heavy');
+    for (const a of this.actors) {
+      if (a.dead || a.hidden || a.state === 'ko' || Math.abs(a.y - S.y) > .3 || a.x < fin.a - .2 || a.x > fin.a + fin.slab + .2) continue;
+      if (a.state === 'idle' || a.state === 'walk' || a.state === 'jump') { a.interrupt?.(); a.setState('hurt'); a.hitstun = a.team === 'hero' ? .3 : .5; a.hurtK = .6; }
+    }
+    // 두 번째로 걸렸을 때: 위에서 인간돼지가 뛰어내려 같이 떨어짐 (판 위 싸움)
+    if (i === F.riders.at && this.stage.zones.length) for (const t of F.riders.types) {
+      const e = this.spawnEnemy(t, 1);
+      e.x = fin.a + 1.5 + Math.random() * (fin.slab - 3); e.z = rand(-2.5, 3.5); e.y = S.y + 4 + Math.random() * 2; e.groundY = S.y; e.mad = true; e.fallScream = true; e.vy = 0;
+    }
+  }
+  landSlab(fin, onSlab) {
+    const F = FACTORY_FINALE, S = fin.st;
+    this.moveSlab(fin, fin.floorY, onSlab);
+    S.phase = 'landed'; S.tilt = 0;
+    this.stage.landFinale();
+    for (const a of this.actors) { if (a.x >= fin.a) a.groundY = fin.floorY; }
+    this.shake(F.landShake); this.hitstopT = Math.max(this.hitstopT, .12);
+    this.sfx?.('boom'); this.sfx?.('crush'); this.sfx?.('splat');
+    for (let i = 0; i < 6; i++) this.bleed(fin.a + Math.random() * fin.slab, fin.floorY + .2, rand(-4, 5), Math.random() < .5 ? -1 : 1, 10);   // 시체 더미에 처박힘: 피·살점이 튐
+    this.debris.puff(fin.a + fin.slab / 2, fin.floorY + .3, 0, [0x5a5550, 0x6e1010, 0x8a7a68], 40, 5, .18, 1, .6);
+  }
+  drawSlab(r) {
+    const sl = this.stage.slab, fin = this.stage.factory?.finale;
+    if (!sl || !fin) return;
+    const S = fin.st, cx = (sl.x0 + sl.x1) / 2;
+    if (Math.abs(cx - this.camX) > this.viewHalf + 12) return;
+    mat4.identity(M); mat4.translate(M, cx, S.y, 0); mat4.rotateZ(M, S.tilt || 0); mat4.translate(M, -cx, -fin.yUp, 0);
+    r.drawMesh(sl.mesh, M, null, 8, 1, null, false);
+    for (const c of sl.chunks) r.drawMesh(c.mesh, M, null, 0, 1, null, false);
+  }
+
   // ------------------------------------------------ 전투 구역 / 웨이브
   updateZones(dt) {
     const zones = this.stage.zones;
     if (!this.lock) {
       const z = zones[this.zoneIdx];
-      if (z && this.player.x >= z.trigger) {
-        this.lock = { cx: z.trigger + this.viewHalf * 0.35, zone: z, wave: -1, queue: [], spawnT: 0, nextT: 0.4 };
+      if (z && (z.after ? this.stage.factory?.finale?.st.landed : this.player.x >= z.trigger)) {   // after 'landed': 시체 구덩이에 떨어진 직후
+        this.lock = { cx: z.cx ?? z.trigger + this.viewHalf * 0.35, zone: z, wave: -1, queue: [], spawnT: 0, nextT: 0.4 };
         if (z.boss) this.hooks.onBossZone?.(this.run.boss ?? 'boss');   // 보스 구역: 보스 곡으로 (main.js)
         this.queueTaunt('zone');   // 무리가 나타나면 가끔 하나가 비웃음
       }
@@ -475,6 +696,7 @@ export class Game {
       }
       return;
     }
+    if (this.cagesBusy()) return;                                      // 탈출 우리에서 뛰쳐나오는 중
     const alive = this.enemies.filter(e => !e.remove && !e.impaled);   // 꼬챙이에 꽂힌 시체는 남아 있어도 끝난 것으로
     if (alive.length) { this.unstick(L, alive, dt); return; }
     L.nextT -= dt;
@@ -483,6 +705,7 @@ export class Game {
     if (L.wave < L.zone.waves.length) {
       L.queue = [...L.zone.waves[L.wave]];
       L.nextT = 0.8;
+      this.cageWave(L);   // 육포 공장: 이 웨이브의 인간돼지 일부는 근처 탈출 우리에서 뛰쳐나옴
       const bt = L.queue.find(k => ENEMIES[k].boss);
       if (bt) this.banner(`⚠ ${ENEMIES[bt].name} 등장 ⚠`, 2.2);
     } else {
@@ -561,6 +784,7 @@ export class Game {
     const ch = (this.run.chapter || 1) - 1;
     const e = new Enemy(this, type, spot.x, spot.z, (1 + this.run.stage * 0.15) * (1 + HEAT.enemyHp * this.heat) * (1 + CHAPTER.enemyHp * ch));
     e.power *= (1 + HEAT.enemyPow * this.heat) * (1 + CHAPTER.enemyPow * ch);   // 난이도 · 챕터
+    if (this.stage.elev) { const fy = this.floorAt(spot.x, spot.z); if (fy > -50) { e.y = fy; e.groundY = fy; } }   // 층(육포 공장): 그 자리 바닥 높이에서 시작 (깊은 시체 구덩이에서 '떨어져 죽지' 않게)
     // 처음 보는 적은 이름을 알려줌 (기본 적 제외)
     if (this.run.seen && !this.run.seen.has(type)) {
       this.run.seen.add(type);
@@ -785,7 +1009,7 @@ export class Game {
   }
 
   heroDown(v, h) {
-    if (v === this.player && this.run?.lab && this.lab?.trial) { this.banner('쓰러짐 — 처음부터 다시', 1.8); setTimeout(() => this.lab?.trial && this.labTrial(), 1200); v.hp = 1; v.invuln = 9; return; }   // 시험 플레이: 다시 시작
+    if (v === this.player && this.run?.lab && this.lab?.trial) { this.banner('쓰러짐 — 처음부터 다시', 1.8); setTimeout(() => this.lab?.trial && this.labTrial(null, true), 1200); v.hp = 1; v.invuln = 9; return; }   // 시험 플레이: 다시 시작
     this.queueTaunt('ko', h.attacker?.team === 'enemy' ? h.attacker : null);   // 주인공·펄리수가 쓰러지면 비웃음
     v.hp = 0;
     v.interrupt();
@@ -1826,7 +2050,7 @@ export class Game {
     mat4.lookAt(this.view, eye, [this.camX + sx * .5, cy + ly, lz], [0, 1, 0]);
     mat4.multiply(this.vp, this.proj, this.view);
     const b = this.stage.biome;
-    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: b.fogNear ?? 34, fogFar: b.fogFar ?? 80, hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV() });
+    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: b.fogNear ?? 34, fogFar: b.fogFar ?? 80, hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: Math.min(0, cy) });
     this.stains.flush();
     for (const off of this.periodOffsets()) r.drawMesh(this.stage.terrain, off ? this.offM(off) : IDENT, null, 8, 1, null, true);
     for (const b of this.stage.beltMeshes ?? []) {   // 육포 공장: 컨베이어 줄무늬가 벨트 속도로 흐름 (1m 간격이라 1m마다 제자리)
@@ -1836,6 +2060,7 @@ export class Game {
     }
     if (this.stage.glow) r.drawMesh(this.stage.glow, IDENT, FACTORY.lamp.glow, 0);   // 육포 공장 작업등 전구 (빛을 받지 않고 빛남)
     this.drawFactoryProps(r);
+    this.drawSlab(r);
     this.drawBiome(r);
     if (this.stage.hazardN) r.drawInstances(this.stage.hazard, this.stage.hazardN);
     this.drawFogCards(r);
@@ -1847,6 +2072,7 @@ export class Game {
     const hfo = this.applyHitShake(true);                 // 맞은 캐릭터 떨림: 그리는 동안만 위치를 옮김 (그림자도 같이), 그린 뒤 되돌림
     try {
       for (const a of this.actors) a.draw(r);
+      this.drawCages(r);                                  // 탈출 우리 문 + 갇힌 인간돼지
       r.rim = 0;
       for (const pr of this.projectiles) {
         mat4.identity(M); mat4.translate(M, pr.x, pr.y, pr.z); mat4.rotateZ(M, -pr.spin * sign(pr.vx));

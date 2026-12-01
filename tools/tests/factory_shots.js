@@ -1,5 +1,5 @@
 // 육포 공장 구조물 모양 확인 (factory.js): 무기방 F 키 = 층 시험장을 게임 카메라로 찍음
-// 고품질(__forceHQ): 1층 시작 · 경사 컨베이어 위 · 2층 바닥 컨베이어 · 꼬챙이 구덩이(꽂힌 적) / 가벼운 화면: 1층·구덩이
+// 고정 배치 v2. 고품질(__forceHQ): 1층 시작 · 1층 전투장(우리) · 경사 컨베이어 · 2층 전망(앞 난간) · 2층 전투장 · 컨베이어 통로 · 꼬챙이 구덩이(꽂힌 적) / 가벼운 화면: 1층·구덩이
 // 스크린샷 out/factory_*.png, 스테이지 생성 시간(buildMs) 출력. 고품질은 느림 (이 기계에서 몇 분)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game'), SP = path.join(__dirname, 'out'); fs.mkdirSync(SP, { recursive: true });
@@ -30,18 +30,20 @@ async function run(hq) {
   const fps = await ev(async () => { const g = window.__game, t0 = performance.now(), g0 = g.time; let n = 0; await new Promise(res => { const f = () => { n++; if (performance.now() - t0 > 2000) res(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }); return +(n / ((performance.now() - t0) / 1000)).toFixed(1); });
   console.log('fps ~', fps);
   await go(6, .6); await shot('1f');
-  if (hq || ONLY_LQ) { await go(12, 0); await shot('1f_right'); }
-  if (hq) { await go(24, 0.5); await shot('ramp'); }
-  if (hq) { await go(48, 1.5); await shot('2f_belt'); }
+  if (hq || ONLY_LQ) { await go(20, 0); await shot('1f_arena'); }
+  if (hq) { await go(36, 0.5); await shot('ramp'); }
+  if (hq || ONLY_LQ) { await go(47, 1.5); await shot('2f_gallery'); }
+  if (hq) { await go(59, 1.5); await shot('2f_arena'); }
+  if (hq) { await go(76, 1.5); await shot('2f_belt'); }
   // 꼬챙이 구덩이: 적을 구덩이 위로 떨어뜨려 꽂음 + 컨베이어 오른쪽
-  await go(33, 0);
+  await go(62, 0);
   const pit = await ev(async () => { const g = window.__game; const out = [];
-    for (const [x, z] of [[37.2, .5], [36.8, -2], [37.6, 2.8]]) { const e = g.spawnEnemy('grunt', 1); e.x = x; e.z = z; e.y = 3.4; e.cool = 99; e.vy = 0; out.push(e); }
+    for (const [x, z] of [[67.5, .5], [66.8, -2], [68.2, 2.8]]) { const e = g.spawnEnemy('grunt', 1); e.x = x; e.z = z; e.y = 3.4; e.cool = 99; e.vy = 0; out.push(e); }
     const t0 = g.time; while (!out.every(e => e.impaled) && g.time - t0 < 4) await new Promise(r => setTimeout(r, 50));
     return out.map(e => !!e.impaled); });
   console.log('impaled', JSON.stringify(pit));
   await gwait(1); await shot('pit');
-  if (hq) { await go(62, 0); await shot('2f_right'); }
+  if (hq) { await go(84, 0); await shot('2f_end'); }
   console.log('errors', errs.length ? errs : 'none');
   await browser.close();
   return errs.length;

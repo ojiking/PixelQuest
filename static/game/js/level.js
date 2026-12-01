@@ -1,5 +1,5 @@
 // 블록 지형 생성 + 스테이지 구성(전투 구역, 오브젝트, 함정 배치)
-import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY, FACTORY_TRIAL } from './config.js';
+import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY, FACTORY_FINALE } from './config.js';
 import { hash3, hexToRgb, FACES, MeshBuilder, faceAO } from './voxel.js';
 import { rand, randi, weightedPick } from './math.js';
 import { Prop, SpikeTrap, Item } from './props.js';
@@ -208,7 +208,7 @@ export class Stage {
     this.hmap = new Map();
     this.segments = [];
     this.elev = null;   // 층 높이 함수 (육포 공장 factory.js). 없으면 바닥 = 0
-    if (opts.factory) { this.initFactory(game, opts.factory); if (opts.trial) this.zones = FACTORY_TRIAL.zones.map(z => ({ trigger: z.trigger, boss: !!z.boss, waves: z.waves.map(w => [...w]) })); return; }   // 시험 플레이: 전투 구역
+    if (opts.factory) { this.initFactory(game, opts.factory); if (opts.trial) this.zones = opts.factory.zones.map(z => ({ trigger: z.trigger, cx: z.cx, boss: z.boss, after: z.after, idx: opts.factory.zones.indexOf(z), waves: z.waves.map(w => [...w]) })); return; }   // 시험 플레이: 파트마다 정해진 전투 구역
 
     const triggers = this.lab || this.bonus ? [] : stageTriggers(index);
 
@@ -406,6 +406,9 @@ export class Stage {
     this.terrain = fm.mesh; this.beltMeshes = fm.belts;   // 흐르는 컨베이어 쇠 살 (game.render가 시간만큼 밀어 그림)
     this.envNear = fm.near;                               // 뒤 벽·철골·컨베이어 틀·구덩이 벽 (x 청크, 화면 근처만 그림)
     this.glow = fm.glow; this.lamps = fm.lamps;           // 작업등 전구(빛나는 색) · 불빛 위치 (game.collectLights)
+    this.slab = fm.slab;                                  // 피날레: 무너지는 바닥 (game.drawSlab이 지금 높이로 내려 그림)
+    // 탈출·매복 우리 (갇힌 인간돼지는 game.initCages가 만듦): open 문이 열린 정도(0~1), gateT 문 터진 뒤 시간, left 남은 수
+    this.cages = lay.cages.map(c => ({ ...c, left: c.n, open: 0, gateT: -1, fired: false, captives: null }));
     this.biome = { ...this.biome, ...FACTORY.env };       // 공장 안 조명·안개
     this.factoryProps = buildFactoryProps(game.r, lay, this.elev);   // 철망 울타리·갈고리 레일·뼈 장식 (factory_props.js, game.drawFactoryProps)
     for (const [x, z] of jerkyRackSpots(lay)) this.props.push(new Prop('jerkyRack', x, z, this.floorBase(x)));   // 부술 수 있는 육포 건조대 → 인간 육포(회복)
@@ -418,6 +421,12 @@ export class Stage {
     for (const b of f.belts) if (x >= b.a && x < b.b && z >= b.z0 && z < b.z1 + 1) return b.v;
     for (const rp of f.ramps) if (x >= rp.a && x < rp.b) return rp.v;
     return 0;
+  }
+  // 피날레 착지: 시체 구덩이 바닥의 시체 더미 턱(올라설 수 있는 낮은 칸, FACTORY_FINALE.mounds)을 켬 — 착지 전엔 위층 판 위에 턱이 생기지 않게
+  landFinale() {
+    const fin = this.factory?.finale; if (!fin) return;
+    fin.st.landed = true;
+    for (const [mx, mz, ml, mh] of FACTORY_FINALE.mounds) for (let x = Math.floor(fin.a + mx); x < fin.a + mx + ml; x++) this.hmap.set(x + ',' + Math.floor(mz), mh);
   }
   // 꼬챙이 구덩이인가 (떨어지면 꼬챙이에 꿰뚫림)
   spikePit(x) { return !!this.factory?.pits.some(p => x >= Math.floor(p.a) && x < Math.ceil(p.b)); }
@@ -485,6 +494,7 @@ export class Stage {
     if (this.puddles) r.deleteMesh(this.puddles.mesh);
     for (const b of this.beltMeshes ?? []) r.deleteMesh(b.mesh);
     if (this.glow) r.deleteMesh(this.glow);
+    if (this.slab) { r.deleteMesh(this.slab.mesh); for (const c of this.slab.chunks) r.deleteMesh(c.mesh); }
     for (const c of this.factoryProps?.chunks ?? []) r.deleteMesh(c.mesh);
     if (this.roadMarks) r.deleteMesh(this.roadMarks);
     for (const s of this.signs ?? []) r.deleteMesh(s.mesh);
