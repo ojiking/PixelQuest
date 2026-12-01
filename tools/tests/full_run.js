@@ -127,7 +127,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
   // 챕터 2 시작 = 보너스 스테이지(캐딜락) 먼저 → 결승선으로 건너뜀 → 결과 화면(Enter 두 번: 숫자 다 보이기 → 계속) → 챕터 첫 스테이지
-  const bonusSeen = await page.evaluate(() => !!window.__game.bonus);
+  let bonusSeen = false;   // 느린 환경에선 보너스 코스 생성이 1초를 넘길 수 있어 최대 8초까지 기다림
+  for (let i = 0; i < 40 && !bonusSeen; i++) { bonusSeen = await page.evaluate(() => !!window.__game.bonus); if (!bonusSeen) await page.waitForTimeout(200); }
   for (let i = 0; i < 200; i++) {
     const st = await page.evaluate(() => { const g = window.__game; if (g.bonus && !g.bonus.done) { g.bonus.car.x = Math.max(g.bonus.car.x, g.bonus.finishX - 1); return 'drive'; } return document.querySelector('.bonusres') ? 'res' : 'off'; });
     if (st === 'res') { await page.keyboard.press('Enter'); await page.waitForTimeout(150); await page.keyboard.press('Enter'); await page.waitForTimeout(600); break; }
