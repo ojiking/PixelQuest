@@ -447,6 +447,14 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 .bossintro .bwarn { color: #ff3b2f; font-weight: 700; letter-spacing: 6px; font-size: clamp(12px, 1.6vw, 20px); text-shadow: 2px 2px 0 #000; animation: tblink .5s steps(1) 6, bin .2s .25s both; }
 .bossintro .bname { color: #ffe9c2; font-weight: 900; line-height: 1; font-size: clamp(34px, 6.6vw, 108px); letter-spacing: 2px; margin: 6px 0 8px; white-space: nowrap;
   text-shadow: 4px 4px 0 #8a0000, 8px 8px 0 #000, 0 0 24px rgba(255, 40, 20, .55); animation: bname .32s cubic-bezier(.2, 1.8, .4, 1) .45s both; }
+/* 보스 이름은 굵고 거친 제목 글꼴(Black Han Sans, fonts/README.md) + 뼈색 → 핏빛 그러데이션 + 검붉은 두꺼운 테두리 + 비스듬히 (2026-12-01 '폰트가 너무 얌전하다') */
+@font-face { font-family: 'BossTitle'; src: url(fonts/BlackHanSans-boss.woff2) format('woff2'); font-display: block; }
+.bossintro .bname { font-family: 'BossTitle', sans-serif; font-weight: 400; font-size: clamp(44px, 7.8vw, 132px); letter-spacing: 3px; padding: 0 .12em;
+  background: linear-gradient(180deg, #fff3d6 0%, #ffd08a 36%, #c8160c 62%, #4a0000 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 3px #120000; text-shadow: none; filter: drop-shadow(5px 5px 0 #000) drop-shadow(0 0 12px rgba(255, 30, 0, .6));
+  animation: bnameB .34s cubic-bezier(.2, 1.8, .4, 1) .45s both, bjolt .07s steps(2) .8s 5; }
+@keyframes bnameB { from { transform: skewX(-9deg) rotate(-2deg) scale(2.8); opacity: 0; } to { transform: skewX(-9deg) rotate(-2deg); opacity: 1; } }
+@keyframes bjolt { 0% { margin-left: -3px; } 50% { margin-left: 3px; } }
 @keyframes bname { from { transform: scale(2.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .bossintro .btag { color: #d9c9a8; font-size: clamp(13px, 1.7vw, 22px); letter-spacing: 2px; text-shadow: 2px 2px 0 #000; animation: bin .3s .8s both; }
 @keyframes bin { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: none; } }

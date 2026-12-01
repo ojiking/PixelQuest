@@ -354,7 +354,7 @@ function showBossIntro(type) {
   if (!B || game.bonus || mode !== 'run' || bossIntro) return;
   mode = 'bossintro';
   setScreen(`<div class="bimg" style="background-image:url(${B.img})"></div><div class="bshade"></div><div class="ibar top"></div><div class="ibar bot"></div>
-    <div class="bwrap"><div class="bwarn">WARNING · BOSS</div><div class="bname">${ENEMIES[type].name}</div><div class="btag">${B.tag}</div></div><div class="bflash"></div><div class="crt"></div>`, 'bossintro');
+    <div class="bwrap"><div class="bwarn">WARNING · BOSS</div><div class="bname" style="font-size:min(10.5vw, ${(90 / [...ENEMIES[type].name].length).toFixed(1)}vw, 170px)">${ENEMIES[type].name}</div><div class="btag">${B.tag}</div></div><div class="bflash"></div><div class="crt"></div>`, 'bossintro');
   playSfx('boom'); game.fileSfx?.('explode', 1.1); game.shake(.6);
   const t0 = performance.now();
   bossIntro = { t0, timer: setTimeout(endBossIntro, BOSS_INTRO.time * 1000) };
