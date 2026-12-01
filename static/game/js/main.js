@@ -249,7 +249,7 @@ function renderLabUI() {
     <button class="btn small" data-lab="puddle">발밑에 피 웅덩이 (5)</button>
     <button class="btn small" data-lab="light">조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)</button>
     <button class="btn small" data-lab="hq">그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)</button>
-    <button class="btn small" data-lab="boss">보스 소환: ${L.nextBoss === 'cyborg' ? '사이보그 폭주왕' : '철거반장'} (0)</button>
+    <button class="btn small" data-lab="boss">보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)</button>
     <button class="btn small" data-lab="hitstop">히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)</button>
     <button class="btn small" data-lab="hitfeel">타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])</button>
     <button class="btn small" data-lab="aggro">적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)</button>
@@ -275,8 +275,8 @@ function labOption(k) {
   if (k === 'count') { L.count = L.count === 1 ? 3 : L.count === 3 ? 0 : 1; for (const e of game.enemies.filter(e => !e.dead).slice(L.count)) { e.dead = true; e.remove = true; game.releaseToken(e); } }
   if (k === 'infinite') L.infinite = !L.infinite;
   if (k === 'boss') {   // 보스 처치 연출(슬로우 모션·산산조각) 시험용: 철거반장 / 사이보그 폭주왕 번갈아
-    const type = L.nextBoss === 'cyborg' ? 'cyborg' : 'boss', e = game.spawnEnemy(type, 1); setTimeout(() => showBossIntro(type), 0);   // 무기방에서도 등장 소개
-    e.x = game.player.x + 4; e.z = game.player.z; L.nextBoss = type === 'boss' ? 'cyborg' : 'boss';
+    const type = ['cyborg', 'butcher'].includes(L.nextBoss) ? L.nextBoss : 'boss', e = game.spawnEnemy(type, 1); setTimeout(() => showBossIntro(type), 0);   // 무기방에서도 등장 소개
+    e.x = game.player.x + 4; e.z = game.player.z; L.nextBoss = { boss: 'cyborg', cyborg: 'butcher', butcher: 'boss' }[type];   // 철거반장 → 사이보그 → 강철 가면 도살자 순서
   }
   if (k === 'floors') game.labFloors();   // 육포 공장 층 이동 기반 시험 (회색 상자)
   if (k === 'aggro') { game.aggro = game.aggro ? 0 : 1; try { localStorage.setItem('pq_aggro', String(game.aggro)); } catch {} }   // 적 공격성 예전/새 방식 (저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
