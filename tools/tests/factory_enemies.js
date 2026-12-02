@@ -125,7 +125,7 @@ const HQ = process.argv.includes('hq');
   await page.screenshot({ path: `${SP}/foes_pig_swarm.png` });
   // 화면 끝에서 더 기어 나옴 (전투 구역 흉내: 단계 3 웨이브)
   r = await ev(async () => { const g = window.__game, T = window.__T, { pigTrickle } = await import('./js/factory_foes.js'); T.clear(); g.player.latchers = [];
-    const L = { zone: { tier: 3 }, wave: 0 }, n0 = g.enemies.length; await T.wait(12, () => L.trLeft === 0, () => pigTrickle(g, L, 1 / 60, true));   // 평범한 무기방 마당에서도 (any)
+    const L = { zone: { tier: 3 }, wave: 0 }, n0 = g.enemies.length; let last = g.time; await T.wait(25, () => L.trLeft === 0, () => { pigTrickle(g, L, g.time - last, true); last = g.time; });   // 평범한 무기방 마당에서도 (any)
     const pigs = g.enemies.filter(e => e.trickle && !e.dead); return { n: pigs.length, edge: pigs.every(e => Math.abs(e.x - g.camX) > g.viewHalf - 1.5) || pigs.length === 0, log: g.foeLog.trickle || 0 }; });
   console.log('  ', JSON.stringify(r));
   check(r.log === 5, `싸우는 동안 화면 끝에서 인간돼지가 더 기어 나옴 (${r.log}마리)`);
