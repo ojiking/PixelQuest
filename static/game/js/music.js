@@ -49,15 +49,16 @@ export function playMusic(name) {
   const T = MUSIC.tracks[name];
   if (!T) { wanted = name; return; }
   if (cur?.name === name) { wanted = name; if (cur.el.paused && !silent()) cur.el.play().catch(() => {}); return; }
-  stopMusic();
+  stopMusic(T.cut ?? MUSIC.fade);   // cut: 이 곡이 시작될 때 앞 곡을 빨리 끊음 (결과 화면 '빰빰빰')
   wanted = name;   // stopMusic가 wanted를 지우므로 그 뒤에 기록 (예전엔 순서가 반대라, 첫 화면에서 막힌 곡을 다시 틀지 못했음)
   const el = freeEl();
   el.__fading = false; el.pause();
   el.src = T.src; el.currentTime = 0;
-  el.loop = T.loop !== false; el.volume = 0;
+  const fin = T.fadeIn ?? MUSIC.fade;   // fadeIn 0 = 처음부터 제 크기로 (결과 화면 곡)
+  el.loop = T.loop !== false; el.volume = fin > 0 ? 0 : (T.vol ?? .6);
   cur = { name, el, vol: T.vol ?? .6 };
   if (silent()) return;
-  el.play().then(() => fade(el, cur?.el === el ? cur.vol : 0, MUSIC.fade)).catch(() => {});   // 막히면 첫 입력에서 retry()
+  el.play().then(() => { if (fin > 0) fade(el, cur?.el === el ? cur.vol : 0, fin); }).catch(() => {});   // 막히면 첫 입력에서 retry()
 }
 
 export function stopMusic(sec = MUSIC.fade) {
@@ -85,3 +86,6 @@ function retry() {
 // 손을 뗄 때(pointerup·touchend)·클릭·키 입력이 브라우저가 인정하는 '사용자 입력' — 재생될 때까지 매번 시도
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, retry, { passive: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retry(); });
+
+// preload: 갑자기 시작하는 곡(결과 화면)은 미리 받아 둠 → 틀 때 내려받느라 늦지 않게 (브라우저 캐시에 넣어 둠)
+setTimeout(() => { for (const T of Object.values(MUSIC.tracks)) if (T.preload) fetch(T.src).catch(() => {}); }, 1500);

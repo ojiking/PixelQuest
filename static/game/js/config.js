@@ -866,7 +866,7 @@ export const MUSIC = {
   tracks: {
     title: { src: 'audio/bgm/title.mp3', vol: .55, loop: true },   // 타이틀 화면
     intro: { src: 'audio/bgm/intro.mp3', vol: .55, loop: false },  // 인트로 컷신 (앞 30초, 끝 3.5초 서서히 줄어듦 — 인트로 약 25초, 게임 시작 때 페이드아웃)
-    clear: { src: 'audio/bgm/clear.mp3', vol: .6, loop: true },    // 결과 화면 STAGE CLEAR!! / BOSS DOWN!! / GOOD JOB!! (Victory Groove)
+    clear: { src: 'audio/bgm/clear.mp3', vol: .6, loop: true, fadeIn: 0, cut: .2, preload: true },   // 결과 화면 — 바로 '빰빰빰' (2026-12-02 사용자: 한 템포 늦다 → 미리 받아 두고, 서서히 키우지 않고 바로 큰 소리, 앞 곡은 0.2초에 끊음)    // 결과 화면 STAGE CLEAR!! / BOSS DOWN!! / GOOD JOB!! (Victory Groove)
     stage1: { src: 'audio/bgm/stage1.mp3', vol: .52, loop: true }, // 예전 스테이지 1 곡 — 지금은 fallback으로만
     city: { src: 'audio/bgm/city.mp3', vol: .53, loop: true },     // 폐허 뉴욕 거리
     plains: { src: 'audio/bgm/plains.mp3', vol: .41, loop: true }, // 폐허 초원
