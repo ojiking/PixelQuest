@@ -104,7 +104,7 @@ async function run(hq) {
     await pitShot(info, 'fixed');
     // 무작위 배치
     await ev(s => window.__game.labTrial(s), SEED); await page.waitForTimeout(800);
-    await ev(() => { const g = window.__game; g.lab.attack = false; for (const e of g.enemies) { e.dead = true; e.remove = true; } g.updateZones = () => {}; });
+    await ev(() => { const g = window.__game; g.lab.attack = false; for (const e of g.enemies) { e.dead = true; e.remove = true; } g.updateZones = () => {}; g.lock = null; });   // 구역 고정이 남아 있으면 순간이동한 주인공이 그 화면 안으로 되돌려짐 (clampHeroes)
     const ri = await check('seed' + SEED);
     const rp = ri.ramps[0];
     for (const [x, n] of [[10, '1f'], ...(rp ? [[(rp[0] + rp[1]) / 2, 'ramp'], [rp[1] + 6, 'after_ramp']] : []), [ri.finale[0] - 8, 'before_finale']]) { await at(x); await shot(`seed${SEED}_${n}`); }
