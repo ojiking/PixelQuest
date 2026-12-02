@@ -2161,7 +2161,7 @@ export class Game {
     mat4.lookAt(this.view, eye, [this.camX + sx * .5, cy + ly, lz], [0, 1, 0]);
     mat4.multiply(this.vp, this.proj, this.view);
     const b = this.stage.biome;
-    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: b.fogNear ?? 34, fogFar: b.fogFar ?? 80, hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: Math.min(0, cy) });
+    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: b.fogNear ?? 34, fogFar: b.fogFar ?? 80, hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리
     this.stains.flush();
     for (const off of this.periodOffsets()) r.drawMesh(this.stage.terrain, off ? this.offM(off) : IDENT, null, 8, 1, null, true);
     for (const b of this.stage.beltMeshes ?? []) {   // 육포 공장: 컨베이어 줄무늬가 벨트 속도로 흐름 (1m 간격이라 1m마다 제자리)

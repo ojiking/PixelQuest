@@ -27,6 +27,15 @@ uniform float uDeepY;                  // 기준 바닥 높이 (육포 공장 �
 uniform highp sampler2DShadow uShadowMap;
 uniform mat4 uLVP;                     // 해 시점 투영 (그림자 맵)
 uniform vec3 uShadow;                  // x = 켜짐, y = 그림자 진하기(0~1), z = 그림자 맵 한 칸 크기(uv)
+// [clublight] 나이트클럽 전용 조명 (uClub.x = 1일 때만 — 고품질 경로·나이트클럽 스테이지. 다른 스테이지·가벼운 화면은 예전 그대로)
+uniform vec4 uClub;                    // x 켜짐, y 점광원 세기 배율, z 정반사(젖은 윤기) 세기, w 시간(초)
+uniform vec4 uSpP[8];                  // 스포트라이트: 렌즈 위치 xyz, w 도달 거리(m)
+uniform vec4 uSpD[8];                  //   방향 xyz(단위), w 바깥 cos (여기서 빛이 0)
+uniform vec4 uSpC[8];                  //   색(세기 포함) rgb, w 안쪽 cos (여기부터 최대)
+uniform int uSpN;
+uniform vec3 uRimC;                    // 윤곽 빛 색 (기본 따뜻한 흰색, 나이트클럽은 근처 조명 색)
+float gGloss = 0.0;                    // [clublight] 이번 픽셀 표면 윤기 0~1 (나이트클럽 바닥 셰이더가 정함 — 그 밖엔 0)
+vec3 gSpec = vec3(0.0);                // [clublight] 정반사 빛 합 (표면 색과 곱하지 않고 더함)
 // 해 그림자: 표면을 법선 방향으로 살짝 띄운 지점을 그림자 맵과 비교 (여러 칸 평균 → 부드러운 가장자리)
 float sunShadow(vec3 world, vec3 n) {
   if (uShadow.x < 0.5) return 1.0;
@@ -50,18 +59,41 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
     float side = abs(n.z) > 0.5 ? 0.94 : 1.0;
     float sh = d > 0.0 ? sunShadow(world, n) : 1.0;
     vec3 lit = (mix(uGround, uSky, n.y * 0.5 + 0.5) + uSun * d * sh) * side;   // 하늘·땅 환경광 + 따뜻한 해(그림자)
+    vec3 vv = normalize(uCam - world);
     for (int i = 0; i < 8; i++) {                                          // 불빛
       if (i >= uPLN) break;
       vec3 lv = uPL[i].xyz - world;
       float dist = max(length(lv), 0.001);
-      float a = clamp(1.0 - dist / uPL[i].w, 0.0, 1.0);
-      lit += uPLC[i].rgb * a * a * (max(dot(n, lv / dist), 0.0) * 0.75 + 0.25);
+      if (uClub.x > 0.5) {                                                 // [clublight] 역제곱에 가까운 감쇠 + 반경에서 부드럽게 0 (가까울수록 확 밝음 → 대비)
+        float q = dist / uPL[i].w, e = clamp(1.0 - q * q, 0.0, 1.0);
+        float att = e * e / (1.0 + 2.0 * q * q) * uClub.y;
+        vec3 L = lv / dist;
+        lit += uPLC[i].rgb * att * (max(dot(n, L), 0.0) * 0.8 + 0.2);
+        if (gGloss > 0.0) gSpec += uPLC[i].rgb * att * pow(max(dot(n, normalize(L + vv)), 0.0), 18.0 + 70.0 * gGloss) * gGloss * uClub.z;
+      } else {
+        float a = clamp(1.0 - dist / uPL[i].w, 0.0, 1.0);
+        lit += uPLC[i].rgb * a * a * (max(dot(n, lv / dist), 0.0) * 0.75 + 0.25);
+      }
+    }
+    if (uClub.x > 0.5) for (int i = 0; i < 8; i++) {                       // [clublight] 무빙 라이트 = 진짜 스포트라이트 (픽셀마다 원뿔 안인지 — 바닥·벽·캐릭터를 같이 물들임)
+      if (i >= uSpN) break;
+      vec3 lv = uSpP[i].xyz - world;
+      float dist = max(length(lv), 0.001);
+      vec3 L = lv / dist;
+      float cone = smoothstep(uSpD[i].w, uSpC[i].w, dot(-L, uSpD[i].xyz));
+      if (cone <= 0.0) continue;
+      float q = dist / uSpP[i].w, e = clamp(1.0 - q * q, 0.0, 1.0);
+      float att = cone * e * e;
+      lit += uSpC[i].rgb * att * (max(dot(n, L), 0.0) * 0.75 + 0.25);
+      if (gGloss > 0.0) gSpec += uSpC[i].rgb * att * pow(max(dot(n, normalize(L + vv)), 0.0), 30.0 + 90.0 * gGloss) * gGloss * uClub.z * 0.45;
     }
     col *= lit;
+    col += gSpec;
     if (uRim > 0.0) {                                                      // 윤곽 빛
-      float r = 1.0 - max(dot(n, normalize(uCam - world)), 0.0);
-      col += uRim * r * r * r * vec3(1.0, 0.94, 0.84);
+      float r = 1.0 - max(dot(n, vv), 0.0);
+      col += uRim * r * r * r * uRimC;
     }
+    if (uClub.x > 0.5) col = 1.0 - exp(-col * 1.3);                       // [clublight] 밝은 곳을 부드럽게 눌러 (하얗게 뭉개지지 않게) 조명 색이 살아남게
   }
   float dist = length(world - uCam);
   float f = clamp((dist - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
@@ -110,6 +142,11 @@ uniform float uAlpha;
 uniform vec2 uWater;   // 물웅덩이 재질: x 물결 세기(0이면 물 아님), y 하늘 반사 세기
 uniform float uWTime;  // 물결 시간
 uniform vec3 uBlood;   // 피 강조 (config.js RENDER.blood × 바이옴 blood): x 밝기, y 그늘에서도 남기는 최소 밝기, z 젖은 윤기
+uniform vec4 uBeam;    // [clublight] 빛 도형 모드: x 1 빛줄기 판 · 3 레이저 판 · 4 빛망울(스프라이트) · 5 연기 기둥, y 바닥 높이(여기서 빛줄기가 녹아 사라짐), z 끝 쪽 밝기(빛줄기)·흰 심(빛망울)·아래 불빛(연기), w 안개 결 세기
+uniform float uFloorMat;   // [clublight] 나이트클럽 바닥 재질 셰이더 켜짐 (정점색2: r 재질 번호/10, g 젖음 덧붙임, b 밝기)
+uniform vec4 uRS[16];  // [clublight] 젖은 바닥에 비칠 밝은 것: 위치 xyz, w 옆 폭(m, 네온 줄은 길이의 반)
+uniform vec4 uRSC[16]; //   색(세기 포함)
+uniform int uRSN;
 out vec4 outColor;
 ${LIGHTING}
 float hash(vec3 p) {
@@ -117,11 +154,101 @@ float hash(vec3 p) {
   p *= 17.0;
   return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
 }
+// [clublight] 값 노이즈 (2D·3D)
+float h2(vec2 p) { return hash(vec3(p, 1.7)); }
+float vn2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+// [clublight] 나이트클럽 바닥: 월드 좌표에서 돌 판 무늬를 계산 (판마다 색·밝기 차이, 깎인 모서리(법선 기울기), 금, 젖은 얼룩)
+//  mat: 1 낡은 판석 · 2 윤나는 검은 대리석(바) · 3 검게 옻칠한 무대 판(런웨이) · 4 어두운 유리 판 · 5 지저분한 판석(사육장) · 6 오래된 판석(납골당)
+vec3 clubFloor(vec2 p, float mat, float wetBias, inout vec3 n, out float wet, out float joint) {
+  bool tile = mat > 1.5 && mat < 4.5;                                      // 반듯한 판 (대리석·무대·유리)
+  float rowH = tile ? 1.2 : 0.86;
+  float r = floor(p.y / rowH), fy = p.y / rowH - r;
+  float len = tile ? (mat > 2.5 && mat < 3.5 ? 1.5 : 1.2) : 1.15 + h2(vec2(r, 3.0)) * 0.5;
+  float x = p.x + (tile ? 0.0 : h2(vec2(r, 7.0)) * 3.7);                   // 판석만 줄마다 엇갈림
+  float c = floor(x / len), fx = x / len - c;
+  float sid = h2(vec2(c, r)), sp = 0.0;
+  if (!tile && sid > 0.55) { float s = 0.3 + 0.4 * h2(vec2(c, r + 31.0)); if (fx > s) { fx = (fx - s) / (1.0 - s); sp = 1.0; } else fx = fx / s; }   // 반쯤은 두 조각
+  float pl = tile ? len : len * (sp > 0.5 ? 0.6 : 0.4);
+  float ex = min(fx, 1.0 - fx) * pl, ez = min(fy, 1.0 - fy) * rowH;
+  float chip = tile ? 0.0 : (vn2(p * 9.0) - 0.5) * 0.05 + (vn2(p * 2.3 + sid * 7.0) - 0.5) * 0.06;   // 깎이고 닳은 모서리
+  float e = min(ex, ez) + chip;
+  float jw = mat > 2.5 && mat < 3.5 ? 0.008 : tile ? 0.012 : 0.028;
+  joint = 1.0 - smoothstep(jw * 0.5, jw, e);
+  float bev = 1.0 - smoothstep(jw, jw + (tile ? 0.02 : 0.09), e);
+  vec2 g = ex < ez ? vec2(fx < 0.5 ? 1.0 : -1.0, 0.0) : vec2(0.0, fy < 0.5 ? 1.0 : -1.0);   // 모서리에서 판 가운데 쪽으로 기울어짐
+  n = normalize(n + vec3(g.x, 0.0, g.y) * bev * 0.6);
+  float id = h2(vec2(c + sp * 13.0, r));
+  float grain = vn2(p * 6.0) * 0.5 + vn2(p * 17.0) * 0.5;
+  vec3 col;
+  if (mat > 1.5 && mat < 2.5) {           // 윤나는 검은 대리석 + 흰 결
+    float v = abs(sin(p.x * 1.7 + p.y * 0.6 + vn2(p * 0.9) * 5.0 + id * 6.0));
+    col = vec3(0.2, 0.18, 0.22) * (0.85 + id * 0.35);
+    col = mix(col, vec3(0.32, 0.3, 0.35), (1.0 - smoothstep(0.0, 0.06, v)) * 0.55);
+  } else if (mat > 2.5 && mat < 3.5) {    // 검게 옻칠한 무대 판 + 리벳
+    col = vec3(0.075, 0.07, 0.085) * (0.9 + id * 0.2);
+    col += step(ex, 0.07) * step(ez, 0.07) * 0.1;
+  } else if (mat > 3.5 && mat < 4.5) {    // 어두운 유리 판
+    col = vec3(0.045, 0.045, 0.065) * (0.9 + grain * 0.2);
+  } else {                                // 판석 (숯빛 ~ 짙은 자줏빛 회색)
+    col = mix(vec3(0.26, 0.235, 0.27), vec3(0.34, 0.29, 0.34), id) * (0.62 + id * 0.55);
+    col *= 0.8 + grain * 0.35;
+    float ck = abs(vn2(p * 2.6 + id * 17.0 + (vn2(p * 13.0) - 0.5) * 0.5) - 0.5);   // 금 (잘게 흔들린 선, 판 일부에만)
+    if (id > 0.55) col *= 1.0 - 0.55 * (1.0 - smoothstep(0.003, 0.022, ck)) * step(0.45, vn2(p * 1.4 + id * 5.0));
+    if (mat > 4.5 && mat < 5.5) { col = mix(col, vec3(0.2, 0.15, 0.1), 0.4 * vn2(p * 1.3)); if (hash(vec3(floor(p * 18.0), 3.0)) > 0.985 && vn2(p * 0.7) > 0.5) col = vec3(0.3, 0.24, 0.12); }   // 사육장: 흙·짚
+    if (mat > 5.5) col *= 0.8;
+  }
+  col *= 1.0 - bev * 0.4;
+  col = mix(col, vec3(0.012, 0.01, 0.014), joint);
+  // 젖은 정도: 재질 기본값 + 낮은 결 노이즈 얼룩 + 정점색2.g
+  float base = mat > 2.5 && mat < 3.5 ? 0.85 : mat > 1.5 && mat < 2.5 ? 0.55 : mat > 3.5 && mat < 4.5 ? 0.7 : mat > 4.5 && mat < 5.5 ? 0.0 : 0.12;
+  wet = clamp(base + smoothstep(0.48, 0.74, vn2(p * vec2(0.32, 0.45) + 11.0)) * 0.85 + wetBias, 0.0, 1.0);
+  if (base < 0.5) col *= 1.0 - wet * 0.3;                                 // 젖은 돌은 더 어둡고 매끈
+  return col;
+}
 void main() {
+  if (uBeam.x > 0.5) {
+    // [clublight] 빛 도형 (더하기 혼합): 정점색 xy = 판 안 좌표 (빛줄기·레이저·연기: x 옆 -1~1, y 시작에서 끝까지 0~1 / 빛망울: 가운데 기준 -1~1)
+    vec3 c = uTint.rgb; float a = uAlpha, m = uBeam.x;
+    if (m < 1.5) {                        // 빛줄기: 가운데가 진하고 옆으로 부드럽게, 렌즈 쪽이 가장 밝고 끝으로 옅게, 안개 결, 바닥 닿는 곳은 녹아 사라짐
+      float u = vColor.x, t = vColor.y;
+      float lat = exp(-u * u * 2.4) * 0.7 + exp(-u * u * 12.0) * 0.45;
+      float lg = mix(1.0, uBeam.z, t) + exp(-t * 22.0) * 1.6;
+      float fl = smoothstep(0.0, 0.9, vWorld.y - uBeam.y);
+      float hz = 0.45 + 1.1 * vn3(vWorld * vec3(0.8, 0.45, 0.8) + uClub.w * vec3(0.17, 0.05, 0.11));
+      a *= lat * lg * fl * mix(1.0, hz, uBeam.w);
+      c = mix(c, vec3(1.0), exp(-t * 14.0) * 0.5 * exp(-u * u * 6.0));
+    } else if (m < 3.5) {                 // 레이저: 아주 가는 흰 심 + 색 번짐, 안개 결
+      float u = vColor.x;
+      float core = exp(-u * u * 90.0), glow = exp(-u * u * 5.0);
+      float hz = 0.35 + 1.2 * vn3(vWorld * 1.3 + uClub.w * vec3(0.3, 0.1, 0.2));
+      a *= (core * 1.4 + glow * 0.32 * hz) * smoothstep(0.0, 0.25, vWorld.y - uBeam.y);
+      c = mix(c, vec3(1.0), core * 0.55);
+    } else if (m < 4.5) {                 // 빛망울: 뜨거운 가운데 + 넓은 번짐
+      float r2 = dot(vColor.xy, vColor.xy);
+      a *= max(0.0, exp(-r2 * 5.0) * 0.75 + exp(-r2 * 40.0) * 0.9 - 0.007);
+      c = mix(c, vec3(1.0), exp(-r2 * 30.0) * uBeam.z);
+    } else {                              // 연기 기둥: 옆으로 부드럽게, 위로 갈수록 옅게, 결이 위로 흐름, 아래는 불빛을 받아 밝음
+      float u = vColor.x, t = vColor.y;
+      float hz = vn3(vec3(vWorld.x * 0.7, vWorld.y * 0.5 - uClub.w * 0.35, vWorld.z * 0.3));
+      a *= exp(-u * u * 2.5) * smoothstep(0.0, 0.15, t) * (1.0 - t) * (0.35 + 0.9 * hz);
+      c *= mix(1.0 + uBeam.z, 1.0, smoothstep(0.0, 0.35, t));
+    }
+    outColor = vec4(c, max(a, 0.0));
+    return;
+  }
   vec3 n = normalize(vNormal);
   vec3 col = vColor;
+  float cWet = 0.0, cJoint = 0.0;                    // [clublight] 나이트클럽 바닥 젖음·줄눈
+  bool cFloor = uFloorMat > 0.5 && uClub.x > 0.5 && vColor2.r > 0.05 && n.y > 0.5;
+  if (cFloor) {
+    col = clubFloor(vWorld.xz, floor(vColor2.r * 10.0 + 0.5), vColor2.g, n, cWet, cJoint) * vColor2.b;
+    gGloss = mix(0.25, 1.0, cWet) * (1.0 - cJoint);
+  }
   float bloodAmt = 0.0; vec3 bloodCol = vec3(0.0);   // 이 픽셀의 핏자국 (그늘에서도 묻히지 않게 나중에 다시 끌어올림)
-  if (uTex > 0.0) {
+  if (uTex > 0.0 && !cFloor) {
     // 블록 표면에 픽셀 텍스처 느낌의 노이즈
     vec3 q = floor((vWorld - n * 0.01) * uTex);
     if (vStrip > 0.5 && abs(n.y) < 0.5) {
@@ -155,7 +282,27 @@ void main() {
     float big = hash(floor(vLocal * 7.4 + uSplat.zwy));   // 큰 덩어리 단위로 뭉치게
     if (h * 0.55 + big * 0.45 < uSplat.x) { vec3 b = vec3(0.62 + 0.25 * h2, 0.04, 0.08) * uBlood.x; col = mix(col, b, 0.92); bloodAmt = 0.92; bloodCol = b; }
   }
+  if (bloodAmt > 0.0 && cFloor) gGloss = max(gGloss, 0.8 * bloodAmt);   // [clublight] 핏자국도 젖어 반짝임
   vec3 lit = shade(col, n, vWorld);
+  if (cFloor) {
+    // [clublight] 젖은 바닥에 비친 빛: 밝은 것(렌즈·네온·창·촛불)의 거울 위치에서 카메라 쪽으로 세로로 번진 줄무늬 (젖을수록 또렷, 결 노이즈로 끊김)
+    vec3 refl = vec3(0.0);
+    float hC = uCam.y - vWorld.y;
+    for (int i = 0; i < 16; i++) {
+      if (i >= uRSN) break;
+      vec3 S = uRS[i].xyz; float hS = S.y - vWorld.y;
+      if (hS < 0.05) continue;
+      vec2 M = uCam.xz + (S.xz - uCam.xz) * (hC / (hC + hS));
+      vec2 d = normalize(uCam.xz - M + vec2(0.0, 0.001)), rel = vWorld.xz - M;
+      float al = dot(rel, d), la = max(abs(rel.x * d.y - rel.y * d.x) - uRS[i].w, 0.0);
+      float wid = mix(0.3, 0.09, cWet) + 0.03 * abs(al);
+      float ext = (al > 0.0 ? 0.9 : 1.7) * mix(1.5, 0.9, cWet) * (0.7 + hS * 0.2);
+      refl += uRSC[i].rgb * exp(-la * la / (wid * wid)) * exp(-abs(al) / ext);
+    }
+    float brk = 0.45 + 0.75 * vn2(vWorld.xz * vec2(4.5, 0.9) + 3.0);
+    float fres = 0.4 + 0.6 * pow(1.0 - max(dot(n, normalize(uCam - vWorld)), 0.0), 2.0);
+    lit += refl * mix(0.1, 1.0, cWet) * brk * fres * (1.0 - cJoint) * (1.0 - bloodAmt * 0.5);
+  }
   if (bloodAmt > 0.0) {
     // 어두운 바닥·그늘에서도 피가 가라앉지 않게 최소 밝기를 보장 + 위를 향한 면은 젖은 윤기 (안개는 그대로 적용)
     float fog = clamp((length(vWorld - uCam) - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
@@ -383,6 +530,8 @@ export class Renderer {
     try { this.crt = localStorage.getItem('pq_crt') === '1' ? 1 : 0; } catch { this.crt = 0; }   // 레트로 브라운관 효과 (무기방 9번, 브라우저에 저장)          // 1 = 고품질 파이프라인(그림자·후처리), 0 = 끔 (무기방 비교용)
     this.rim = 0;          // 다음에 그리는 메시의 윤곽 빛 세기 (캐릭터를 그릴 때만 켬)
     this.plBuf = new Float32Array(32); this.plcBuf = new Float32Array(32);
+    this.blend = null; this.beam = null;   // [clublight] 다음에 그리는 것의 혼합('add' = 더하기) · 빛 도형 모드 [모드, 바닥 높이, 끝 밝기, 안개 결]
+    this.spBuf = [new Float32Array(32), new Float32Array(32), new Float32Array(32)]; this.rsBuf = [new Float32Array(64), new Float32Array(64)];
     this.pixelScale = 1;   // 기본값 (config.js CAMERA.pixelScale로 덮어씀)
     this.instCap = 20000;
     this.cmds = []; this.arena = new Float32Array(1 << 16); this.arenaN = 0; this.recording = false;
@@ -569,7 +718,7 @@ export class Renderer {
     if (!this.recording) return;
     let mm = Float32Array.from(model);
     if (this.mirror) mm = mul(new Float32Array(16), MIRROR_Y, mm);   // 반사: 바닥(y=0)을 기준으로 위아래 뒤집음
-    this.cmds.push({ k: 0, mesh, model: mm, tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim, pass: this.pass || null });
+    this.cmds.push({ k: 0, mesh, model: mm, tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim, pass: this.pass || null, blend: this.blend, beam: this.beam ? Float32Array.from(this.beam) : null });   // [clublight] blend·beam
   }
 
   // data: [x,y,z,size,r,g,b] * count
@@ -582,7 +731,7 @@ export class Renderer {
       a.set(this.arena.subarray(0, this.arenaN)); this.arena = a;   // 명령은 위치(off)만 기억하므로 그대로 유효
     }
     this.arena.set(data.subarray ? data.subarray(0, n) : data.slice(0, n), this.arenaN);
-    this.cmds.push({ k: 1, off: this.arenaN, count, alpha, flat });
+    this.cmds.push({ k: 1, off: this.arenaN, count, alpha, flat, blend: this.blend });   // [clublight] blend
     this.arenaN += n;
   }
 
@@ -618,6 +767,20 @@ export class Renderer {
     if (u.uWTime) gl.uniform1f(u.uWTime, performance.now() / 1000);
     gl.uniform3f(u.uShadow, shadowOn ? 1 : 0, env.shadowK ?? this.cfg.shadowStrength, 1 / this.cfg.shadowSize);
     if (u.uBlood) { const B = this.cfg.blood, b = env.blood || {}; gl.uniform3f(u.uBlood, B.k * (b.k ?? 1), B.floor * (b.floor ?? 1), this.lightMode ? B.wet * (b.wet ?? 1) : 0); }
+    // [clublight] 나이트클럽 조명 (고품질 경로에서만): 스포트라이트·젖은 바닥 반사 목록·윤곽 빛 색
+    const cl = this.hq && this.lightMode && !this.software ? env.club : null;
+    gl.uniform4f(u.uClub, cl ? 1 : 0, cl?.k ?? 1, cl?.spec ?? 0, performance.now() / 1000);
+    gl.uniform3fv(u.uRimC, cl?.rimC ?? [1, .94, .84]);
+    const sp = cl?.spots ?? [], sn = Math.min(8, sp.length), [P, D, Cc] = this.spBuf;
+    for (let i = 0; i < sn; i++) { const q = sp[i]; P.set([q.p[0], q.p[1], q.p[2], q.range], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.cosO], i * 4); Cc.set([q.c[0], q.c[1], q.c[2], q.cosI], i * 4); }
+    gl.uniform1i(u.uSpN, sn);
+    if (sn) { gl.uniform4fv(u['uSpP[0]'], P); gl.uniform4fv(u['uSpD[0]'], D); gl.uniform4fv(u['uSpC[0]'], Cc); }
+    if (u.uRSN) {
+      const rs = cl?.refl ?? [], rn = Math.min(16, rs.length), [RP, RC] = this.rsBuf;
+      for (let i = 0; i < rn; i++) { const q = rs[i]; RP.set([q.x, q.y, q.z, q.w ?? 0], i * 4); RC.set([q.c[0], q.c[1], q.c[2], 0], i * 4); }
+      gl.uniform1i(u.uRSN, rn);
+      if (rn) { gl.uniform4fv(u['uRS[0]'], RP); gl.uniform4fv(u['uRSC[0]'], RC); }
+    }
   }
 
   // ---------------------------------------------------------------- 프레임 끝: 그림자 → 장면 → 후처리
@@ -644,7 +807,7 @@ export class Renderer {
       const sm = this.smesh, si = this.sinst;
       gl.useProgram(sm.p); gl.uniformMatrix4fv(sm.u.uLVP, false, this.lvp);
       for (const c of this.cmds) {
-        if (c.k !== 0 || c.alpha < 1 || c.mesh.dead || c.mesh.noShadow || c.pass) continue;
+        if (c.k !== 0 || c.alpha < 1 || c.mesh.dead || c.mesh.noShadow || c.pass || c.blend || c.beam) continue;   // [clublight] 빛 도형은 그림자 없음
         gl.uniformMatrix4fv(sm.u.uModel, false, c.model);
         gl.bindVertexArray(c.mesh.vao);
         gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0);
@@ -652,7 +815,7 @@ export class Renderer {
       gl.useProgram(si.p); gl.uniformMatrix4fv(si.u.uLVP, false, this.lvp);
       gl.bindVertexArray(this.cubeVao);
       for (const c of this.cmds) {
-        if (c.k !== 1 || c.flat || c.alpha < 1) continue;
+        if (c.k !== 1 || c.flat || c.alpha < 1 || c.blend) continue;
         gl.bindBuffer(gl.ARRAY_BUFFER, this.instBuf);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.arena, c.off, c.count * 7);
         gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0, c.count);
@@ -687,7 +850,8 @@ export class Renderer {
       // 빛 번짐: 밝은 곳 추출(1/4) → 가로·세로 흐리기 2번
       let u = full(this.pBright, T.fbB1, T.bw, T.bh);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.color);
-      gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uPx, 1 / W, 1 / H); gl.uniform1f(u.uThr, cfg.bloomThreshold);
+      const PO = env.post ?? {};   // [clublight] 스테이지별 후처리 덮어쓰기 (나이트클럽: 빛 번짐 문턱·세기, 색 보정)
+      gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uPx, 1 / W, 1 / H); gl.uniform1f(u.uThr, PO.bloomThreshold ?? cfg.bloomThreshold);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       for (let i = 0; i < 2; i++) {
         u = full(this.pBlur, T.fbB2, T.bw, T.bh); gl.bindTexture(gl.TEXTURE_2D, T.b1); gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uDir, (1 + i) / T.bw, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -702,9 +866,9 @@ export class Renderer {
       const dpr = W / Math.max(1, this.canvas.clientWidth || W);
       gl.uniform2f(u.uPx, 1 / W, 1 / H);
       gl.uniform2f(u.uNF, env.near ?? 0.3, env.far ?? 140);
-      const o = cfg.outline, g = cfg.grade;
+      const o = cfg.outline, g = { ...cfg.grade, ...(PO.grade ?? {}) };   // [clublight]
       gl.uniform4f(u.uOutline, o.k, Math.max(1, o.px * dpr), o.rel, o.fade);
-      gl.uniform4f(u.uGrade, g.contrast, g.saturation, g.vignette, cfg.bloom);
+      gl.uniform4f(u.uGrade, g.contrast, g.saturation, g.vignette, PO.bloom ?? cfg.bloom);
       const vc = env.vigCenter ?? [0.5, 0.5];
       gl.uniform4f(u.uVig, vc[0], vc[1], g.vigInner, g.vigOuter);
       gl.uniform3fv(u.uLift, g.lift);
@@ -734,6 +898,8 @@ export class Renderer {
     gl.uniform1f(pr.u.uStainOn, c.stained && this.stainTex ? 1 : 0);
     const W = c.mesh.water;
     gl.uniform2f(pr.u.uWater, W ? W.ripple : 0, W ? W.refl : 0);
+    if (c.beam) gl.uniform4fv(pr.u.uBeam, c.beam); else gl.uniform4f(pr.u.uBeam, 0, 0, 0, 0);   // [clublight]
+    gl.uniform1f(pr.u.uFloorMat, c.mesh.clubFloor ? 1 : 0);
     gl.bindVertexArray(c.mesh.vao);
     if (c.pass === 'mask') {            // 물웅덩이 자리만 스텐실에 표시 (색·깊이는 안 씀)
       gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
@@ -750,6 +916,12 @@ export class Renderer {
       gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.uniform1f(pr.u.uMirror, 0);
       return;
     }
+    if (c.blend === 'add') {            // [clublight] 더하기 혼합 (빛줄기·레이저·빛망울): 뒤를 밝히기만 함, 깊이는 안 씀
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+      gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.BLEND); gl.depthMask(true);
+      return;
+    }
     if (c.alpha < 1) { gl.enable(gl.BLEND); gl.depthMask(false); }   // 반투명(알파 포그 등): 뒤가 비치게, 깊이는 안 씀
     gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0);
     if (c.alpha < 1) { gl.disable(gl.BLEND); gl.depthMask(true); }
@@ -763,9 +935,12 @@ export class Renderer {
     gl.bindVertexArray(this.cubeVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.arena, c.off, c.count * 7);
-    if (c.alpha < 1) { gl.enable(gl.BLEND); gl.depthMask(false); }
+    const add = c.blend === 'add';     // [clublight] 빛 입자 (먼지·불꽃): 더하기 혼합
+    if (add) gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    if (c.alpha < 1 || add) { gl.enable(gl.BLEND); gl.depthMask(false); }
     gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0, c.count);
-    if (c.alpha < 1) { gl.disable(gl.BLEND); gl.depthMask(true); }
+    if (c.alpha < 1 || add) { gl.disable(gl.BLEND); gl.depthMask(true); }
+    if (add) gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   }
 
   // 배경 핏자국 3D 맵 (R8, 한 칸 = 1/res m). origin/size는 월드 좌표
