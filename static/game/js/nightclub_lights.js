@@ -1,0 +1,371 @@
+// [nightclub] 지옥 나이트클럽 조명·분위기·전기 바닥
+//  ClubLights (stage.nightclub): 무빙 라이트(반투명 빛줄기 + 바닥 빛 웅덩이 + 점광원), 레이저, 미러볼 빛 조각, 유리 댄스 타일 색 돌리기,
+//   네온·창·병(빛나는 정점색 'glow' 메시) 밝기, 보스 방 오르간 흰 역광·빛살·쏟아지는 불꽃, 안개막, 광기(frenzy) 섬광
+//  분위기(mood): 'party' 평소 파티 조명 / 'alarm' 전투 구역 잠김 → 붉은 회전 경광 / 'boss' 보스 구역 → 오르간 흰 역광
+//   자동: game.lock을 보고 정함. 직접 바꾸려면 stage.nightclub.setMood('alarm') (null = 다시 자동)
+//  광기(frenzy 0~1): 이 근처에서 적·관객이 죽을수록 오름 → 춤 박자·조명 흔들림이 빨라지고 높으면 흰 섬광 (addFrenzy)
+//  전기 바닥: spawnElectricZone(game, x, z, opt) — 전기 쇠창살 함정과 (다음 작업의) 전류 폭탄이 같이 씀. 어느 스테이지에서도 동작(무기방 포함)
+// 가벼운 화면(renderer.software): 바깥 빛줄기·안개막·반사 줄무늬 생략 (config.js NIGHTCLUB.lite)
+import { NIGHTCLUB as N, NIGHTCLUB_TRAPS as NT, LANE } from './config.js';
+import { mat4, sign } from './math.js';
+import { MeshBuilder, FACES } from './voxel.js';
+import { chunkVisible } from './env.js';
+import { applyHit } from './combat.js';
+import { partAt } from './nightclub.js';
+
+const IDM = mat4.create(), M = mat4.create();
+const GLOW = (k, c = null) => [c ? c[0] * k : k, c ? c[1] * k : k, c ? c[2] * k : k, -1];   // gl.js 빛나는 정점색 모드 (tint.a = -1)
+const lerp = (a, b, t) => a + (b - a) * t;
+const col = n => N.glow[n] ?? N.glow.white;
+
+// ---------------- 공용 메시 (렌더러마다 한 번) ----------------
+const SHAPES = new WeakMap();
+function shapes(r) {
+  let s = SHAPES.get(r);
+  if (s) return s;
+  const raw = (mb, pts) => {   // 사각형(또는 삼각형: 마지막 점 반복)
+    const base = mb.n;
+    for (const p of pts) { mb.pos.push(p[0], p[1], p[2]); mb.nrm.push(0, 1, 0); mb.col.push(1, 1, 1); mb.col2.push(1, 1, 1); mb.strip.push(0); }
+    mb.idx.push(base, base + 1, base + 2, base, base + 2, base + 3); mb.n += 4;
+  };
+  // 원뿔: 꼭짓점 (0,0,0), 축 -y, 길이 1, 바닥 반지름 1
+  const cone = new MeshBuilder(), n = 14;
+  for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2; raw(cone, [[0, 0, 0], [Math.cos(a0), -1, Math.sin(a0)], [Math.cos(a1), -1, Math.sin(a1)], [0, 0, 0]]); }
+  // 원판 (바닥 빛 웅덩이): xz 평면, 반지름 1, 가운데가 진하게 (두 겹)
+  const disc = new MeshBuilder(), disc2 = new MeshBuilder(), m = 20;
+  for (let i = 0; i < m; i++) { const a0 = i / m * Math.PI * 2, a1 = (i + 1) / m * Math.PI * 2; raw(disc, [[0, 0, 0], [Math.cos(a0), 0, Math.sin(a0)], [Math.cos(a1), 0, Math.sin(a1)], [0, 0, 0]]); raw(disc2, [[0, 0, 0], [Math.cos(a0) * .55, 0, Math.sin(a0) * .55], [Math.cos(a1) * .55, 0, Math.sin(a1) * .55], [0, 0, 0]]); }
+  // 가는 막대 (레이저): 축 -y, 길이 1, 반폭 1
+  const rod = new MeshBuilder();
+  for (const f of FACES) rod.quad(f, -1, -1, -1, 2, 1, 2, [1, 1, 1]);
+  // 빛살 부채 (오르간 흰 역광): 가운데에서 바깥으로 쐐기 16개 (사이사이 빔), xy 평면, 반지름 1
+  const fan = new MeshBuilder();
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI - .05, w = .045 + (i % 3) * .02; raw(fan, [[0, 0, 0], [Math.cos(a - w), Math.sin(a - w), 0], [Math.cos(a + w), Math.sin(a + w), 0], [0, 0, 0]]); }
+  // 안개막: x -1..1, y 0..1, z 0 (+z를 봄)
+  const card = new MeshBuilder();
+  card.quad(FACES[4], -1, 0, -1, 2, 1, 1, [1, 1, 1]);
+  // 미러볼: 작은 거울 조각 구 (빛을 받는 메시, 반지름 1)
+  const ball = new MeshBuilder();
+  for (let la = -7; la <= 7; la++) for (let lo = 0; lo < 16; lo++) {
+    const t = la / 8 * Math.PI / 2, p = lo / 16 * Math.PI * 2, x = Math.cos(t) * Math.cos(p), y = Math.sin(t), z = Math.cos(t) * Math.sin(p);
+    const k = .55 + ((la * 7 + lo * 13) % 5) * .11;
+    for (const f of FACES) if (f.n[1] !== -1 && f.n[2] !== -1) ball.quad(f, x - .11, y - .11, z - .11, .22, .22, .22, [k, k, k * 1.05]);
+  }
+  s = { cone: cone.build(r), disc: disc.build(r), disc2: disc2.build(r), rod: rod.build(r), fan: fan.build(r), card: card.build(r), ball: ball.build(r) };
+  SHAPES.set(r, s);
+  return s;
+}
+
+// p에서 방향 d로 len만큼 뻗는 모양 행렬 (모양의 -y 축 = d), 굵기 rad
+function aim(out, px, py, pz, dx, dy, dz, len, rad) {
+  const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
+  let ux = dy * 1 - dz * 0, uy = dz * 0 - dx * 1, uz = 0;   // u = d × (0,0,1)
+  let ul = Math.hypot(ux, uy, uz);
+  if (ul < 1e-3) { ux = 0; uy = dz; uz = -dy; ul = Math.hypot(ux, uy, uz) || 1; }   // d × (1,0,0)
+  ux /= ul; uy /= ul; uz /= ul;
+  const wx = uy * dz - uz * dy, wy = uz * dx - ux * dz, wz = ux * dy - uy * dx;
+  out[0] = ux * rad; out[1] = uy * rad; out[2] = uz * rad; out[3] = 0;
+  out[4] = -dx * len; out[5] = -dy * len; out[6] = -dz * len; out[7] = 0;
+  out[8] = wx * rad; out[9] = wy * rad; out[10] = wz * rad; out[11] = 0;
+  out[12] = px; out[13] = py; out[14] = pz; out[15] = 1;
+  return out;
+}
+
+// ---------------- 조명 조종 ----------------
+export class ClubLights {
+  constructor(game, stage, lay, mesh) {
+    this.stage = stage; this.lay = lay; this.mesh = mesh;
+    this.fx = mesh.fixtures;
+    this.spots = this.fx.filter(f => f.kind === 'spot');
+    this.lasers = this.fx.filter(f => f.kind === 'laser');
+    this.balls = this.fx.filter(f => f.kind === 'ball');
+    this.lamps = this.fx.filter(f => f.kind === 'lamp');
+    this.mood = 'party'; this.forced = null; this.k = { party: 1, alarm: 0, boss: 0 };   // 분위기 섞임 정도 (부드럽게 바뀜)
+    this.frenzy = 0; this.kills0 = game.run?.kills ?? 0; this.strobe = 0; this.strobeT = 0;
+    this.t = 0; this.beat = 0;
+    this.sparks = []; this.sparkAcc = 0;
+    this.inst = new Float32Array(6000 * 7);
+    this.baseLight = JSON.parse(JSON.stringify(N.env.light));
+    this.light = stage.biome.light = JSON.parse(JSON.stringify(N.env.light));
+    this.x = undefined; this.z = undefined;   // stage.traps 안에 있음 (safeSpot이 함정 자리로 보지 않게)
+    this.cur = [];                            // 이번 프레임 빛 웅덩이 (점광원 후보)
+    // 뒤 벽 업라이트 (벽을 물들이는 색 빛 — 먼 군중이 그 앞에서 실루엣으로 보이게) + 젖은 바닥에 비친 줄
+    this.washes = [];
+    for (const p of lay.parts) {
+      const yb = p.room === 'crypt' ? N.cryptY : 0, pal = p.def.pal, W = N.wash;
+      let i = 0;
+      for (let x = p.a + 1.8; x < p.b - 1; x += W.every, i++) this.washes.push({ x, y: yb, z: p.def.backZ + .4, col: pal[i % pal.length], ph: (i * .37) % 1, room: p.room });
+    }
+  }
+  // 분위기 직접 정하기 ('party'|'alarm'|'boss', null = 자동 — 구역 잠김을 따름)
+  setMood(m) { this.forced = m || null; if (m) this.mood = m; }
+  // 광기 올리기 (적·관객이 죽을 때): 학살이 곧 파티
+  addFrenzy(v) { this.frenzy = Math.min(N.frenzy.max, this.frenzy + v); }
+  // 그 자리 바닥 높이 (그림용: 런웨이 무대 밖 바닥은 0)
+  yAt(x, z) { const p = partAt(this.lay, x); if (p.room === 'runway' && (z < -4.7 || z >= 5.2)) return 0; return this.stage.floorBase(x); }
+
+  update(dt, game) {
+    this.t += dt;
+    // 분위기: 보스 구역 → boss, 다른 전투 구역 → alarm, 아니면 party
+    if (!this.forced) this.mood = game.lock ? (game.lock.zone?.boss ? 'boss' : 'alarm') : 'party';
+    const fade = N.mood[this.mood].fade;
+    for (const m of ['party', 'alarm', 'boss']) this.k[m] += ((m === this.mood ? 1 : 0) - this.k[m]) * Math.min(1, dt * fade * 2);
+    // 광기: 처치 수가 늘면 오름, 천천히 식음
+    const kills = game.run?.kills ?? 0;
+    if (kills > this.kills0) { this.addFrenzy((kills - this.kills0) * N.frenzy.perKill); this.kills0 = kills; }
+    this.frenzy = Math.max(0, this.frenzy - N.frenzy.decay * dt);
+    this.beat += dt * N.bpm / 60 * (1 + this.frenzy * .7);
+    // 섬광 (광기가 높을 때)
+    const S = N.strobe;
+    this.strobe = 0;
+    if (this.frenzy > S.from) { this.strobeT -= dt; if (this.strobeT <= 0) { this.strobeT = 1 / S.rate * (.6 + Math.random() * .8); this.strobe = S.k * (this.frenzy - S.from) / (1 - S.from) + .15; } }
+    // 환경광 (분위기 섞기 + 경보 점멸 + 섬광)
+    const K = this.k, MD = N.mood, flash = K.alarm * (Math.sin(this.t * MD.alarm.flash * Math.PI * 2) > 0 ? 1 : .55);
+    for (const key of ['sky', 'ground', 'sun']) for (let i = 0; i < 3; i++) {
+      const amb = MD.party.amb[i] * K.party + MD.alarm.amb[i] * (K.alarm ? flash / Math.max(.01, K.alarm) * K.alarm : 0) + MD.boss.amb[i] * K.boss;
+      this.light[key][i] = this.baseLight[key][i] * Math.max(.3, amb) * (1 + this.strobe * 2.5);
+    }
+    // 보스 방 불꽃: 트러스에서 쏟아짐
+    if (K.boss > .3 && this.mesh.apse) {
+      const lite = game.r.software, rate = (lite ? N.sparks.rateLite : N.sparks.rate) * K.boss, src = this.spots.filter(s => s.room === 'apse');
+      this.sparkAcc += dt * rate;
+      while (this.sparkAcc >= 1 && src.length) { this.sparkAcc--; const s = src[Math.floor(Math.random() * src.length)]; this.sparks.push({ x: s.x + (Math.random() - .5) * .3, y: s.y + .1, z: s.z + (Math.random() - .5) * .3, vx: (Math.random() - .5) * 1.2, vy: -Math.random() * .5, vz: (Math.random() - .5) * 1.2 + .3, t: N.sparks.life * (.6 + Math.random() * .5), b: 0 }); }
+    }
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const p = this.sparks[i]; p.t -= dt; if (p.t <= 0) { this.sparks.splice(i, 1); continue; }
+      p.vy -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      const fy = this.yAt(p.x, p.z); if (p.y < fy + .02 && p.vy < 0) { p.y = fy + .02; p.vy *= -.3; p.vx *= .5; p.vz *= .5; p.b++; }
+    }
+    // 무빙 라이트 목표 (빛 웅덩이) 계산
+    this.cur.length = 0;
+    const cx = game.camX, vh = (game.viewHalf ?? 9) + 5, sw = N.spot.sweep, fr = 1 + this.frenzy * 1.5;
+    for (const s of this.spots) {
+      if (Math.abs(s.x - cx) > vh + 4) { s.vis = false; continue; }
+      s.vis = true;
+      const t = this.t * s.sp * fr + s.ph;
+      // party: 8자 흔들기 / alarm: 제자리 둘레를 빙빙 (경광등) / boss: 제단 앞 아레나를 천천히 훑음
+      const px = s.bx + Math.sin(t) * sw[0], pz = s.bz + Math.cos(t * .83 + s.ph) * sw[1];
+      const ar = this.t * MD.alarm.spin + s.ph, ax = s.x + Math.cos(ar) * 2.6, az = .2 + Math.sin(ar) * 2.8;
+      const bc = this.mesh.apse ? this.mesh.apse.cx : s.x, bx = (s.room === 'apse' ? bc : s.x) + Math.sin(this.t * .35 + s.ph) * 4.5, bz = .3 + Math.cos(this.t * .27 + s.ph * 2) * 2.4;
+      s.tx = px * K.party + ax * K.alarm + bx * K.boss; s.tz = pz * K.party + az * K.alarm + bz * K.boss;
+      s.tz = Math.max(LANE.zMin - 2, Math.min(5.4, s.tz));
+      s.ty = this.yAt(s.tx, s.tz);
+      const pc = col(s.col), rc = col('red'), wc = col('white');
+      // 색: party = 방 색 (8박마다 이웃 색과 바뀌기도) / alarm = 빨강 점멸 / boss = 흰색
+      const swap = Math.floor(this.beat / 8 + s.ph) % 3 === 0 && s.part.def.pal.length > 1 ? col(s.part.def.pal[(s.part.def.pal.indexOf(s.col) + 1) % s.part.def.pal.length]) : pc;
+      const ak = K.alarm * (Math.sin(ar * 2) > -.2 ? 1 : .35);
+      s.c = [swap[0] * K.party + rc[0] * ak + wc[0] * K.boss, swap[1] * K.party + rc[1] * ak + wc[1] * K.boss, swap[2] * K.party + rc[2] * ak + wc[2] * K.boss];
+      s.int = (K.party + K.alarm * .9 + K.boss * 1.1) * (1 + this.strobe);
+      this.cur.push(s);
+    }
+    this.crowd?.update(dt, game);
+  }
+
+  // 점광원 (game.collectLights가 부름): 화면 안 빛 웅덩이 중 카메라 가까운 것부터 maxLights개 + 보스 역광 + 바 펜던트 등
+  pushLights(out, game) {
+    const S = N.spot, cx = game.camX;
+    const list = this.cur.filter(s => Math.abs(s.tx - cx) < (game.viewHalf ?? 9) + 2).sort((p, q) => Math.abs(p.tx - cx) - Math.abs(q.tx - cx));
+    for (const s of list.slice(0, S.maxLights)) out.push({ x: s.tx, y: s.ty + 1.7, z: s.tz, r: S.lightR, k: S.lightK * s.int, c: s.c });
+    if (this.k.boss > .05 && this.mesh.organ && Math.abs(this.mesh.organ.x - cx) < 16) out.push({ x: this.mesh.organ.x, y: 3.5, z: -4.5, r: 14, k: 1.6 * this.k.boss, c: [1, .97, .92] });
+    for (const l of this.lamps) if (Math.abs(l.x - cx) < (game.viewHalf ?? 9)) out.push({ x: l.x, y: l.y, z: l.z, r: 4, k: .9 * this.k.party + .3, c: col('amber') });
+  }
+
+  // 길 밑 그림: 빛나는 메시(네온·창·병) · 유리 타일 · 오르간 역광판 · 미러볼 + 빛 조각 · 바닥 빛 웅덩이 (반투명 — 캐릭터 밑에 깔림)
+  draw(r, game) {
+    const sh = shapes(r), cx = game.camX, K = this.k, MD = N.mood, lite = r.software, L0 = N.lite;
+    const neon = (MD.party.neon * K.party + MD.alarm.neon * K.alarm + MD.boss.neon * K.boss) * (1 + this.strobe) * (this.frenzy > .3 ? .85 + Math.random() * .3 * this.frenzy : 1);
+    const ng = GLOW(neon, [1, 1 - K.alarm * .55, 1 - K.alarm * .55]);
+    for (const c of this.mesh.chunks) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, null, 0, 1, null, false);
+    for (const c of this.mesh.glow) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, ng, 0);
+    // 유리 댄스 타일: 묶음마다 방 색이 2박마다 돌아감, 박자마다 맥동 (경보 = 붉게 점멸, 보스 = 희미하게)
+    const pal = ['magenta', 'cyan', 'violet'], st = Math.floor(this.beat / 2), pulse = .55 + .45 * Math.pow(1 - (this.beat % 1), 2);
+    this.mesh.tiles.forEach((chs, g) => {
+      const pc = col(pal[(g + st) % 3]), red = (Math.floor(this.beat) + g) % 3 === 0 ? 1 : .25;
+      const k = pulse * (1 + this.strobe) * .55;
+      const tint = [(pc[0] * K.party + red * K.alarm + .35 * K.boss) * k, (pc[1] * K.party + .05 * K.alarm + .35 * K.boss) * k, (pc[2] * K.party + .07 * K.alarm + .4 * K.boss) * k, -1];
+      for (const c of chs) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, tint, 0, 1, null, true);
+    });
+    // 오르간 흰 역광판: 평소엔 희미한 보라빛, 보스 = 눈부신 흰빛
+    const og = this.mesh.organ;
+    if (og && Math.abs(og.x - cx) < 22) {
+      const b = .25 * K.party + .18 * K.alarm + 2.2 * K.boss;
+      r.drawMesh(this.mesh.organGlow, IDM, [b * (K.boss ? 1 : .7), b * (K.boss ? 1 : .45), b, -1], 0);
+    }
+    // 미러볼 + 바닥 빛 조각
+    for (const bl of this.balls) {
+      if (Math.abs(bl.x - cx) > 18) continue;
+      const B = N.mirrorBall, rot = this.t * B.spin * (1 + this.frenzy);
+      mat4.identity(M); mat4.translate(M, bl.x, bl.y, bl.z); mat4.rotateY(M, rot); mat4.scale(M, B.r, B.r, B.r);
+      r.drawMesh(sh.ball, M, null, 0);
+      mat4.identity(M); mat4.translate(M, bl.x, bl.y + B.r, bl.z); mat4.scale(M, .02, 3, .02);
+      r.drawMesh(sh.rod, M, [.15, .14, .16, 1], 0);
+      const n = lite ? B.dotsLite : B.dots, ib = this.inst, s = B.size, a = K.party * .9 + K.boss * .3;
+      let m = 0;
+      if (a > .05) for (let i = 0; i < n; i++) {
+        const rr = 1.5 + ((i * 37) % 97) / 97 * 9, th = i * 2.39996 + rot;
+        const x = bl.x + Math.cos(th) * rr, z = bl.z + Math.sin(th) * rr * .65;
+        if (z < bl.part.def.backZ + .2 || z > 6) continue;
+        const c = i % 7 === 0 ? col('cyan') : i % 5 === 0 ? col('magenta') : [1, .95, 1];
+        const o = m * 7; ib[o] = x; ib[o + 1] = this.yAt(x, z) + .01; ib[o + 2] = z; ib[o + 3] = s * (1 + (i % 3) * .3); ib[o + 4] = c[0] * a; ib[o + 5] = c[1] * a; ib[o + 6] = c[2] * a; m++;
+      }
+      if (m) r.drawInstances(ib, m, 1, true);
+    }
+    // 바닥 빛 웅덩이 (가운데가 진한 두 겹)
+    const S = N.spot;
+    for (const s of this.cur) {
+      const a = S.poolA * Math.min(1.4, s.int), rr = S.pool * (1 + K.alarm * .3);
+      mat4.identity(M); mat4.translate(M, s.tx, s.ty + .015, s.tz); mat4.scale(M, rr, 1, rr * .9);
+      r.drawMesh(sh.disc, M, [s.c[0], s.c[1], s.c[2], 1], 0, a * .55);
+      r.drawMesh(sh.disc2, M, [s.c[0], s.c[1], s.c[2], 1], 0, a * .6);
+    }
+    // 뒤 벽 업라이트 + 바닥 반사 줄
+    const W = N.wash, wc = this.washCol ??= [0, 0, 0];
+    for (const w of this.washes) {
+      if (Math.abs(w.x - cx) > (15.5 - w.z) * .6 + 2) continue;
+      const pc = col(w.col), pul = .7 + .3 * Math.sin((this.beat * .5 + w.ph) * Math.PI * 2), ak = K.alarm * (Math.sin(this.t * N.mood.alarm.flash * Math.PI * 2 + w.x) > 0 ? 1 : .2);
+      for (let i = 0; i < 3; i++) wc[i] = pc[i] * K.party + col('red')[i] * ak + .8 * K.boss;
+      const a = W.alpha * pul * (1 + this.strobe);
+      aim(M, w.x, w.y + .02, w.z, 0, 1, 0, W.h, W.w); M[8] *= .06; M[9] *= .06; M[10] *= .06;
+      r.drawMesh(sh.cone, M, [wc[0], wc[1], wc[2], 1], 0, a);
+      if (!lite || L0.reflections) { aim(M, w.x, w.y + .012, w.z + .3, 0, 0, 1, W.refl, .22); M[0] *= .03; M[1] *= .03; M[2] *= .03; r.drawMesh(sh.rod, M, [wc[0], wc[1], wc[2], 1], 0, W.reflA * pul); }
+    }
+    this.crowd?.draw(r, game);
+  }
+
+  // 캐릭터 다음에 그림: 반투명 빛줄기 · 레이저 · 불꽃 · 오르간 빛살 · 안개막
+  drawPost(r, game) {
+    const sh = shapes(r), cx = game.camX, K = this.k, lite = r.software, S = N.spot, L = N.lite;
+    // 오르간 빛살 (보스)
+    const og = this.mesh.organ;
+    if (og && K.boss > .02 && Math.abs(og.x - cx) < 22) {
+      mat4.identity(M); mat4.translate(M, og.x, 2.6, og.z + .6); mat4.rotateZ(M, Math.sin(this.t * .2) * .05); mat4.scale(M, 13, 9, 1);
+      r.drawMesh(sh.fan, M, [1, .98, .94, 1], 0, .1 * K.boss);
+      mat4.identity(M); mat4.translate(M, og.x, 2.6, og.z + .7); mat4.rotateZ(M, -Math.sin(this.t * .15) * .08 + .1); mat4.scale(M, 11, 8, 1);
+      r.drawMesh(sh.fan, M, [1, 1, 1, 1], 0, .07 * K.boss);
+    }
+    // 무빙 라이트 빛줄기
+    for (const s of this.cur) {
+      const dx = s.tx - s.x, dy = s.ty - s.y, dz = s.tz - s.z, len = Math.hypot(dx, dy, dz);
+      aim(M, s.x, s.y, s.z, dx, dy, dz, len, S.cone * (1 + K.alarm * .2));
+      r.drawMesh(sh.cone, M, [s.c[0], s.c[1], s.c[2], 1], 0, S.alpha * Math.min(1.3, s.int));
+      if (!lite || L.outerCone) { aim(M, s.x, s.y, s.z, dx, dy, dz, len, S.coneOuter); r.drawMesh(sh.cone, M, [s.c[0], s.c[1], s.c[2], 1], 0, S.alphaOuter * Math.min(1.3, s.int)); }
+    }
+    // 레이저 (뒤 벽에서 바닥을 가로질러 훑음, 끝에 밝은 점)
+    const ib = this.inst; let n = 0;
+    const la = K.party + K.alarm;
+    if (la > .05) for (const l of this.lasers) {
+      if (Math.abs(l.x - cx) > (game.viewHalf ?? 9) + 10) continue;
+      const fr = 1 + this.frenzy + K.alarm, t = this.t * l.sp * fr + l.ph;
+      for (let j = 0; j < 3; j++) {
+        const tx = l.x + Math.sin(t + j * 1.1) * 7, tz = 1.2 + Math.cos(t * 1.3 + j * .9) * 3.2, ty = this.yAt(tx, tz);
+        const c = K.alarm > .5 ? col('red') : col(l.col);
+        aim(M, l.x, l.y, l.z, tx - l.x, ty - l.y, tz - l.z, Math.hypot(tx - l.x, ty - l.y, tz - l.z), N.laser.r);
+        r.drawMesh(sh.rod, M, [c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 1], 0, N.laser.alpha * Math.min(1, la));
+        const o = n * 7; ib[o] = tx; ib[o + 1] = ty + .02; ib[o + 2] = tz; ib[o + 3] = .09; ib[o + 4] = c[0] * 1.5; ib[o + 5] = c[1] * 1.5; ib[o + 6] = c[2] * 1.5; n++;
+      }
+    }
+    // 불꽃 (보스 방)
+    for (const p of this.sparks) {
+      if (n >= 5900) break;
+      const o = n * 7, k = Math.min(1, p.t * 2);
+      ib[o] = p.x; ib[o + 1] = p.y; ib[o + 2] = p.z; ib[o + 3] = N.sparks.size * (p.b ? .8 : 1); ib[o + 4] = 1.6 * k; ib[o + 5] = (1.0 - p.b * .2) * k; ib[o + 6] = .45 * k; n++;
+    }
+    if (n) r.drawInstances(ib, n, 1, true);
+    // 안개막 (분위기 색, 고품질만)
+    if (!lite || L.fog) {
+      const hc = K.boss > .5 ? [.6, .58, .6] : K.alarm > .5 ? [.5, .05, .08] : [.32, .08, .4];
+      for (const [z, al] of N.fog.cards) {
+        mat4.identity(M); mat4.translate(M, cx, this.stage.floorBase(cx) - .1, z); mat4.scale(M, 30, N.fog.h, 1);
+        r.drawMesh(sh.card, M, [hc[0], hc[1], hc[2], 1], 0, al * (.8 + K.boss * .6));
+      }
+    }
+  }
+}
+
+// ---------------- 전기 바닥 (공용) ----------------
+// spawnElectricZone(game, x, z, opt): 바닥 일정 영역에 전기가 흐름 — warn초 동안 파란 불꽃으로 예고 → dur초 동안 그 위에 선 몸을 감전(경직 stun초, 피해)
+//  opt: r 반지름(원) 또는 w·d (사각형) · warn · dur · stun(주인공·펄리수 경직 초) · dmg(주인공) · enemyDmg · crowdDmg · owner(이 전기를 만든 캐릭터 — 피해 판정의 공격자,
+//       예: 전류 폭탄수 → 같은 편(적)은 안 맞게 하려면 spare: 'enemy') · spare(이 편은 안 다침) · tick(다시 감전 간격)
+//  돌려줌: 영역 객체 (zone.t, zone.done) — game.traps에 'ElectricField' 하나가 자동으로 생겨 갱신·그림 (스테이지를 바꾸면 사라짐)
+export function spawnElectricZone(game, x, z, opt = {}) {
+  let f = game.traps.find(t => t instanceof ElectricField);
+  if (!f) { f = new ElectricField(); game.traps.push(f); }
+  const Z = NT.zone;
+  const zone = { x, z, y: game.floorAt?.(x, z) ?? 0, r: opt.r ?? (opt.w ? 0 : 1.6), w: opt.w ?? 0, d: opt.d ?? 0, warn: opt.warn ?? Z.warn, dur: opt.dur ?? 2.5, stun: opt.stun ?? Z.stun,
+    dmg: opt.dmg ?? Z.dmg, enemyDmg: opt.enemyDmg ?? Z.enemyDmg, crowdDmg: opt.crowdDmg ?? Z.crowdDmg, owner: opt.owner ?? null, spare: opt.spare ?? null, tick: opt.tick ?? Z.tick, t: 0, hitT: new Map(), done: false };
+  if (zone.y < -50) zone.y = game.stage?.floorBase?.(x) ?? 0;
+  f.zones.push(zone);
+  return zone;
+}
+export const inElectric = (zn, x, z) => zn.w ? Math.abs(x - zn.x) < zn.w / 2 && Math.abs(z - zn.z) < zn.d / 2 : Math.hypot(x - zn.x, (z - zn.z) * 1.15) < zn.r;
+export class ElectricField {
+  constructor() { this.zones = []; this.inst = new Float32Array(1500 * 7); this.x = undefined; this.z = undefined; }
+  update(dt, game) {
+    const Z = NT.zone;
+    for (const zn of this.zones) {
+      zn.t += dt;
+      if (zn.t >= zn.warn + zn.dur) { zn.done = true; continue; }
+      if (zn.t < zn.warn) continue;
+      for (const a of game.actors) {
+        if (a.dead || a.remove || a.hidden || a.state === 'ko' || (zn.spare && a.team === zn.spare) || a === zn.owner) continue;
+        if (!inElectric(zn, a.x, a.z) || a.y - (a.floor ?? zn.y) > Z.hitY) continue;
+        const last = zn.hitT.get(a); if (last != null && zn.t - last < zn.tick) continue;
+        zn.hitT.set(a, zn.t);
+        const hero = a.team === 'hero', crowd = a.team === 'neutral';
+        const dmg = hero ? zn.dmg : crowd ? zn.crowdDmg : zn.enemyDmg * (a.isBoss ? .4 : 1);
+        const ok = applyHit(game, a, { attacker: zn.owner, dmg, knock: Z.knock, dir: sign(a.x - zn.x) || 1, zone: 'mid', knockdown: false, sever: 0, hitstun: hero ? zn.stun : a.isBoss ? .3 : zn.stun * .9, hitstop: .02, shake: hero ? .1 : 0, shock: true });
+        if (ok) { a.flash = Math.max(a.flash ?? 0, .12); a.shockT = .6; a.writhe?.(1.4); game.debris?.sparks?.(a.x, (a.y ?? 0) + 1.0, a.z + .1, 0x9fe8ff, 8, 3.2); }
+      }
+    }
+    this.zones = this.zones.filter(z => !z.done);
+  }
+  draw(r, game) {
+    if (!this.zones.length) return;
+    const ib = this.inst; let n = 0;
+    const put = (x, y, z, s, c, k) => { if (n >= 1490) return; const o = n * 7; ib[o] = x; ib[o + 1] = y; ib[o + 2] = z; ib[o + 3] = s; ib[o + 4] = c[0] * k; ib[o + 5] = c[1] * k; ib[o + 6] = c[2] * k; n++; };
+    const CY = [.45, .95, 1.4], WH = [1.3, 1.4, 1.5];
+    for (const zn of this.zones) {
+      const warn = zn.t < zn.warn, k = warn ? (Math.random() < .5 ? .35 : .8) : 1.2 + Math.random() * .4, y = zn.y + .03;
+      // 테두리 점선 (예고 땐 깜빡)
+      const per = zn.w ? 2 * (zn.w + zn.d) : Math.PI * 2 * zn.r, m = Math.ceil(per / .22);
+      for (let i = 0; i < m; i++) {
+        const u = i / m; let x, z;
+        if (zn.w) { const p = u * per, W = zn.w, D = zn.d; if (p < W) { x = zn.x - W / 2 + p; z = zn.z - D / 2; } else if (p < W + D) { x = zn.x + W / 2; z = zn.z - D / 2 + p - W; } else if (p < 2 * W + D) { x = zn.x + W / 2 - (p - W - D); z = zn.z + D / 2; } else { x = zn.x - W / 2; z = zn.z + D / 2 - (p - 2 * W - D); } }
+        else { x = zn.x + Math.cos(u * Math.PI * 2) * zn.r; z = zn.z + Math.sin(u * Math.PI * 2) * zn.r / 1.15; }
+        if (warn && (i + Math.floor(zn.t * 12)) % 2) continue;
+        put(x, y, z, .07, CY, k);
+      }
+      // 지지직 번개: 바닥 위를 지그재그로 (감전 중엔 많고 밝게, 예고 땐 드문드문)
+      const arcs = warn ? 2 : NT.zone.arcs;
+      for (let j = 0; j < arcs; j++) {
+        if (warn && Math.random() < .5) continue;
+        let px = zn.x + (Math.random() - .5) * (zn.w || zn.r * 1.6), pz = zn.z + (Math.random() - .5) * (zn.d || zn.r * 1.4), py = y;
+        for (let s = 0; s < 9; s++) {
+          const nx = px + (Math.random() - .5) * .45, nz = pz + (Math.random() - .5) * .35, ny = y + Math.random() * (warn ? .1 : .45);
+          for (let q = 0; q < 3; q++) put(px + (nx - px) * q / 3, py + (ny - py) * q / 3, pz + (nz - pz) * q / 3, .045, q === 1 ? WH : CY, k);
+          px = nx; pz = nz; py = ny;
+          if (!inElectric(zn, px, pz)) break;
+        }
+      }
+    }
+    if (n) r.drawInstances(ib, n, 1, true);
+  }
+}
+
+// 전기 쇠창살 함정 (stage.traps): idle → warn(파랗게 깜빡·불꽃) → shock(전기 바닥 — 위에 선 몸 경직). 드물게만 놓임 (NIGHTCLUB_ASSEMBLY.pGrate)
+export class ShockGrate {
+  constructor(g) { this.x = g.x; this.z = g.z; this.y = g.y; this.mesh = g.mesh; const G = NT.grate; this.ph = 'idle'; this.t = G.idle[0] + Math.random() * (G.idle[1] - G.idle[0]); }
+  update(dt, game) {
+    const G = NT.grate;
+    this.t -= dt;
+    if (this.t > 0) return;
+    if (this.ph === 'idle') { this.ph = 'warn'; this.t = G.warn; }
+    else if (this.ph === 'warn') { this.ph = 'shock'; this.t = G.shock; spawnElectricZone(game, this.x, this.z, { w: G.w, d: G.d, warn: 0, dur: G.shock }); }
+    else { this.ph = 'idle'; this.t = G.idle[0] + Math.random() * (G.idle[1] - G.idle[0]); }
+  }
+  draw(r, game) {
+    if (Math.abs(this.x - game.camX) > (game.viewHalf ?? 9) + 3) return;
+    const k = this.ph === 'shock' ? 1.3 + Math.random() * .5 : this.ph === 'warn' ? (Math.random() < .5 ? .25 : .9) : .16 + Math.sin(game.time * 2) * .04;
+    const c = this.ph === 'idle' ? [.5, .15, .9] : [.35, .85, 1];
+    r.drawMesh(this.mesh, IDM, [c[0] * k, c[1] * k, c[2] * k, -1], 0);
+  }
+}

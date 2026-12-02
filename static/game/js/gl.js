@@ -182,7 +182,8 @@ void main() {
     lit += sp * uSun * 1.6 * wamt;
   }
   col = lit;
-  col = mix(col, uTint.rgb, uTint.a);
+  if (uTint.a < -0.5) col = mix(vColor * uTint.rgb, col, bloodAmt);   // [nightclub] 빛나는 정점색(네온·유리창·병, tint.a = -1): 빛을 받지 않고 정점색 × 세기(tint.rgb), 핏자국은 그대로
+  else col = mix(col, uTint.rgb, uTint.a);
   outColor = vec4(col, uAlpha);
 }`;
 

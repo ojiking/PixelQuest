@@ -22,6 +22,9 @@ const CAR_FLASH = [1, 1, 1, .6], CAR_WARN = [1, .5, .1, .5], CAR_ALARM = [1, .85
 import { applyHit } from './combat.js';
 import { updateFoeShots, fillFoeShots, drawFoeShots, labSpawnFoes, pigTrickle, pigSpawnGap } from './factory_foes.js';   // [foes] 육포 공장 적: 갈고리·사슬·식칼·인간돼지 떼
 import { labSpawnTrap } from './factory_traps.js';   // [traps] 무기방 U 키
+import { assembleNightclub } from './nightclub.js';   // [nightclub] 지옥 나이트클럽 시험 플레이 (무기방 O 키)
+import { spawnElectricZone } from './nightclub_lights.js';   // [nightclub] 전기 바닥 (무기방 시험)
+import { NIGHTCLUB_TRIAL } from './config.js';   // [nightclub]
 
 export const PART_NAME = { head: '머리', armF: '팔', armB: '팔', handF: '아래팔', handB: '아래팔', legF: '다리', legB: '다리', shinF: '정강이', shinB: '정강이', torso: '몸통', upper: '상반신', lower: '하반신' };
 
@@ -125,7 +128,8 @@ export class Game {
   //  seed: 배치 번호 (안 주면 무작위). 버그 재현용으로 window.__factorySeed·배너·콘솔에 남김
   labTrial(seed = null, keep = false) {
     if (!this.run?.lab) return;
-    const L = this.lab; L.floors = true; L.trial = true; L.attack = true; L.count = 0; L.trialEndT = -1;
+    if (keep && this.lab.club) return this.labClub(seed, true);   // [nightclub] 나이트클럽 시험 중 쓰러짐 → 같은 배치로 다시
+    const L = this.lab; L.club = false; L.floors = true; L.trial = true; L.attack = true; L.count = 0; L.trialEndT = -1;
     this.run.boss = 'butcher'; this.run.seen = new Set(['grunt']);
     if (seed == null) seed = keep && L.trialSeed != null ? L.trialSeed : (Math.random() * 1e9) | 0;
     L.trialSeed = seed; if (typeof window !== 'undefined') window.__factorySeed = seed;
@@ -141,9 +145,30 @@ export class Game {
   updateTrial(dt) {
     const L = this.lab;
     this.updateZones(dt);
-    if (L.trialEndT >= 0) { L.trialEndT -= dt; if (L.trialEndT < 0) { L.trial = false; L.floors = false; this.labFloors(); } return; }   // 끝 → 층 시험장
-    if (!this.lock && this.zoneIdx >= this.stage.zones.length) { L.trialEndT = 3; this.banner('시험 클리어 — 층 시험장으로', 2.6); }
+    if (L.trialEndT >= 0) { L.trialEndT -= dt; if (L.trialEndT < 0) { L.trial = false; L.floors = !!L.club; L.club = false; this.labFloors(); } return; }   // 끝 → 층 시험장 ([nightclub] 나이트클럽은 평범한 무기방 마당으로)
+    if (!this.lock && this.zoneIdx >= this.stage.zones.length) { L.trialEndT = 3; this.banner(L.club ? '시험 클리어 — 무기방으로' : '시험 클리어 — 층 시험장으로', 2.6); }
   }
+
+  // [nightclub] 무기방 '지옥 나이트클럽 시험 플레이'(O 키): 방 무작위 조립(assembleNightclub) + 방마다 전투 구역 → 앱스(오르간 DJ 제단) 보스
+  //  적 공격 켜짐·펄리수 같이 싸움. 쓰러지면 같은 배치로 처음부터, 다 깨면 '시험 클리어' 후 평범한 무기방 마당으로. 시드는 배너·콘솔·window.__clubSeed
+  labClub(seed = null, keep = false) {
+    if (!this.run?.lab) return;
+    const L = this.lab; L.floors = false; L.trial = true; L.club = true; L.attack = true; L.count = 0; L.trialEndT = -1;
+    this.run.boss = NIGHTCLUB_TRIAL.boss; this.run.seen = new Set(['grunt']);
+    if (seed == null) seed = keep && L.clubSeed != null ? L.clubSeed : (Math.random() * 1e9) | 0;
+    L.clubSeed = seed; if (typeof window !== 'undefined') window.__clubSeed = seed;
+    const lay = assembleNightclub(seed);
+    console.info(`[나이트클럽] 배치 #${seed}: ${lay.seq.join(' → ')} (${lay.L} m)`);
+    this.loadStage(0, { nightclub: lay, trial: true });
+    Object.assign(this.bot, { hidden: false, koT: 0, x: 1.6, z: 0.9 }); this.bot.hp = this.bot.maxHp; this.bot.setState('idle');
+    for (const s of L.slots) s.item = null;
+    this.player.hp = this.player.maxHp; this.player.weapon = null;
+    this.items.push(new Item('weapon', NIGHTCLUB_TRIAL.start, 4.5, 0.5));
+    this.banner(`지옥 나이트클럽 — 시험 플레이 (배치 #${seed})`, 2.2);
+  }
+  // [nightclub] 무기방: 조명 분위기 순환 (자동 → 파티 → 경보 → 보스 → 자동) / 주인공 앞에 전기 바닥 (예고 뒤 감전)
+  labClubMood() { const nc = this.stage?.nightclub; if (!nc) return null; const o = [null, 'party', 'alarm', 'boss'], i = (o.indexOf(nc.forced) + 1) % o.length; nc.setMood(o[i]); this.banner(`조명: ${o[i] ?? '자동'}`, 1.2); return o[i]; }
+  labShock() { if (!this.run?.lab || this.bonus) return; const p = this.player; return spawnElectricZone(this, p.x + p.facing * 2.2, p.z, { r: 1.5, dur: 3 }); }
 
   // 무기방 '층 시험장': 육포 공장 층 이동 기반(구조물 모양 포함) ↔ 평범한 무기방 마당 전환
   // [foes] 무기방 V 키: 육포 공장 적 소환 순환 (factory_foes.js LAB_FOE_SETS)
@@ -952,6 +977,7 @@ export class Game {
     if (h?.ff && v.team === 'enemy' && !v.isBoss && BOSS_FF.replace && this.lock?.queue && this.lock.queue.length < BOSS_FF.maxQueue) {
       this.lock.queue.push(v.type); this.lock.spawnT = Math.max(this.lock.spawnT ?? 0, BOSS_FF.delay);
     }
+    v.onKilled?.(h);   // [nightclub] 관객: 골드·숨은 집계·광기 (nightclub_crowd.js Dancer)
     v.dead = true;
     if (h?.attacker === this.player) this.player.feedRage?.();   // 광폭 중 처치 → 광폭 연장
     v.interrupt();
@@ -973,7 +999,7 @@ export class Game {
     if (v.blocks) this.dropShield(v);
     if (v.goItem) { const gi = v.goItem.gib ?? v.goItem; if (gi.claimed === v) gi.claimed = null; v.goItem = null; }
     this.releaseToken(v);
-    this.run.kills++; this.stageKill(v);
+    if (v.team !== 'neutral') { this.run.kills++; this.stageKill(v); }   // [nightclub] 관객은 처치 수·결과 화면에 안 셈 (숨은 집계는 따로)
     // 비명 장치: 머리가 날아감 = 뚝 끊기고 꾸르륵 / 보스 = 아주 낮고 길게 / 그 밖 = 단말마 (꺼져 있으면 예전 생성 효과음, 그것도 기본은 꺼짐)
     if (!this.scream?.(h.headless ? 'headOff' : v.isBoss ? 'boss' : 'death', v)) this.sample?.(v.type === 'brute' || v.isBoss ? 'bruteGroan' : 'enemyDeath');
     if (h.strong || h.mode === 'blast' || h.mode === 'crush' || h.bisect || h.explosion || h.spike || v.isBoss) {
@@ -1171,7 +1197,7 @@ export class Game {
       if (spd < 3) continue;
       const dir = Math.sign(a.vx);
       for (const o of this.actors) {
-        if (o === a || o.team !== a.team || f.hit.has(o) || o.dead || o.remove || o.state === 'down') continue;
+        if (o === a || (o.team !== a.team && o.team !== 'neutral') || f.hit.has(o) || o.dead || o.remove || o.state === 'down') continue;
         if (Math.abs(o.x - a.x) > a.radius + o.radius + 0.1 || Math.abs(o.z - a.z) > 0.55 || Math.abs(o.y - a.y) > 1.3) continue;
         f.hit.add(o);
         applyHit(this, o, {
@@ -2126,6 +2152,7 @@ export class Game {
       rn = fillFoeShots(this, this.ropeBuf, rn, 1200);   // [foes] 갈고리 사슬·조련사 휩쓸기 사슬
       r.drawInstances(this.ropeBuf, rn);
       r.drawInstances(this.debris.inst, this.debris.fill());
+      this.stage.nightclub?.drawPost(r, this);   // [nightclub] 반투명 빛줄기·레이저·불꽃·오르간 빛살·안개막
 
       // 발밑 그림자 (라인 깊이를 읽게 해주는 핵심 장치)
       const sb = this.shadowBuf;
@@ -2193,6 +2220,7 @@ export class Game {
       const ls = this.stage.lamps.filter(l => near(l.x) && Math.abs(l.y - cy - 2.4) < 3.5).sort((p, q) => Math.abs(p.x - this.camX) - Math.abs(q.x - this.camX));
       for (const l of ls) out.push({ x: l.x, y: l.y, z: l.z, r: Lp.r, k: Lp.k, c: Lp.c });
     }
+    this.stage.nightclub?.pushLights(out, this);                   // [nightclub] 무빙 라이트 빛 웅덩이·오르간 역광
     const p = this.player, H = LIGHT.hero;                         // 주인공 주변 빛은 항상 포함
     const hk = H.k * (this.stage.biome.heroLight ?? 1);             // 바닥이 밝은 바이옴(모래·눈)은 약하게 → 발밑이 하얗게 날아가지 않게
     if (p && !p.hidden && hk > 0) return [{ x: p.x, y: p.y + H.up, z: p.z + H.front, r: H.r, k: hk, c: H.c }, ...out.slice(0, 7)];

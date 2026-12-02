@@ -1,0 +1,589 @@
+// [nightclub] 지옥 나이트클럽 — 스테이지 조립 + 층(런웨이·납골당) 높이 + 성당 구조물 메시
+// 거대한 고딕 성당을 개조한 클럽. 파트 = 성당의 방(config.js NIGHTCLUB_PARTS·NIGHTCLUB_ROOMS):
+//   나르텍스(입구) → 신랑(유리 댄스 플로어·미러볼) → [측면 예배당 긴 바 · 중앙 통로 런웨이(높은 무대) · 애완 예배당(사육장) · 납골당 라운지(계단 아래)] 무작위 → 회랑(쉬어 감) → 앱스(오르간 DJ 제단 = 보스 방)
+//   방 사이엔 아치 통로(뒤 기둥 벽 + 머리 위 아치 띠 + 앞 기둥) — 방을 지나갈 때마다 성당 건축을 통과하는 느낌
+// 고정 카메라(z 15.5·높이 8.6, 25° 내려다봄)로 보이는 것: 뒤 z -8에서 높이 약 5.5 m, z -13에서 약 4.8 m까지 → 높은 궁륭은 안 보임, 창·기둥·트러스까지만
+// 아트: 건축·바닥은 어둡고 은은, 빛나는 것(창 유리·네온·병·촛불)은 'glow' 메시(빛을 받지 않는 정점색, gl.js tint.a = -1)로 따로 → 분위기마다 밝기를 바꿈
+// 조명·분위기·전기 바닥은 nightclub_lights.js, 관객은 nightclub_crowd.js. 수치·색은 config.js NIGHTCLUB*
+import { NIGHTCLUB as N, NIGHTCLUB_ROOMS as ROOMS, NIGHTCLUB_PARTS as PARTS, NIGHTCLUB_ASSEMBLY as ASM, NIGHTCLUB_WAVES as WAVES, LANE } from './config.js';
+import { FACES, MeshBuilder, hexToRgb, hash3 } from './voxel.js';
+import { Chunks, vnoise, mixC, shadeC } from './env.js';
+
+// ---------------- 조립 ----------------
+export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// 방 순서 뽑기 (규칙: config.js NIGHTCLUB_ASSEMBLY 주석) → { seq, arenas }
+function pickSequence(R) {
+  const A = ASM, pick = a => a[Math.floor(R() * a.length)];
+  let n = A.arenas[0], u = R();
+  for (let i = 0; i < A.arenaW.length; i++) { n = A.arenas[0] + i; if (u < A.arenaW[i]) break; u -= A.arenaW[i]; }
+  const side = [...A.side];
+  for (let i = side.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [side[i], side[j]] = [side[j], side[i]]; }
+  const seq = ['narthex', 'nave'];
+  const rest = () => { let c = A.rest.filter(k => !seq.includes(k)); if (!c.length) c = A.rest.filter(k => k !== seq[seq.length - 2]); seq.push(pick(c.length ? c : A.rest)); };   // 아직 안 쓴 회랑 먼저, 없으면 바로 앞 회랑과 다른 것
+  for (let i = 0; i < n - 1; i++) { if (R() < A.pRest) rest(); seq.push(side[i]); }
+  rest();                                  // 앱스 앞방 (쉬어 가는 회랑)
+  seq.push('apse');
+  return seq;
+}
+
+// 시드로 무작위 조립 (길이 범위를 못 맞추면 다시 뽑음)
+export function assembleNightclub(seed = (Math.random() * 1e9) | 0) {
+  const R = rng(seed);
+  let seq = null;
+  for (let t = 0; t < ASM.tries; t++) {
+    const s = pickSequence(R), len = s.reduce((a, k) => a + PARTS[k].len, 0);
+    if (len >= ASM.len[0] && len <= ASM.len[1]) { seq = s; break; }
+  }
+  seq ??= ['narthex', 'nave', 'vip', 'bar', 'cloister', 'runway', 'vip', 'apse'];
+  return buildLayout(seq, seed, R);
+}
+
+// 방 순서 → 절대 좌표 배치
+//  parts [{key, room, a, b}] · floors/ramps 바닥 높이 · zones 전투 구역 · grates 전기 쇠창살 [{x, z}] · portals 방 사이 아치 x · L 길이
+export function buildLayout(seq, seed = 0, R = rng(seed)) {
+  const lay = { seed, seq: [...seq], parts: [], floors: [], ramps: [], zones: [], grates: [], portals: [], L: 0 };
+  const arenaN = seq.filter(k => PARTS[k].zone && !PARTS[k].zone.boss).length;
+  const pick = a => a[Math.floor(R() * a.length)];
+  let x = 0, ai = 0;
+  const addFloor = (a, b, y) => { const f = lay.floors[lay.floors.length - 1]; if (f && Math.abs(f.y - y) < 1e-3 && Math.abs(f.b - a) < 1e-3) f.b = b; else lay.floors.push({ a, b, y }); };
+  const H = { run: [0, N.runH], down: [N.runH, 0], crypt: [0, N.cryptY], up: [N.cryptY, 0] };
+  for (const key of seq) {
+    const P = PARTS[key], a = x, b = x + P.len;
+    if (lay.parts.length) lay.portals.push(a);
+    // 바닥 높이: 계단 사이는 계단 끝 높이
+    let cur = a, y = 0;
+    for (const [s0, s1, kind] of P.steps ?? []) {
+      const [f, t] = H[kind];
+      addFloor(cur, a + s0, y);
+      lay.ramps.push({ a: a + s0, b: a + s1, from: f, to: t, kind });
+      cur = a + s1; y = t;
+    }
+    addFloor(lay.floors.length ? cur : -20, b, y);
+    if (P.zone) {
+      const boss = !!P.zone.boss, tier = boss ? -1 : Math.min(2, Math.floor(ai * 3 / Math.max(1, arenaN)));
+      const waves = boss ? WAVES.boss : pick(WAVES[P.waves ?? 'tiers'][tier]);
+      lay.zones.push({ trigger: a + (P.zone.trig ?? P.zone.cx - 3), cx: a + P.zone.cx, boss, after: null, waves: waves.map(w => [...w]), part: key, tier, room: P.room });
+      if (!boss) ai++;
+      for (const [gx, gz] of P.grate ?? []) if (lay.grates.length < ASM.maxGrates && R() < ASM.pGrate) lay.grates.push({ x: a + gx, z: gz });
+    }
+    lay.parts.push({ key, room: P.room, a, b, def: ROOMS[P.room] });
+    x = b;
+  }
+  lay.L = x;
+  lay.floors[lay.floors.length - 1].b = x + 20;
+  return lay;
+}
+
+// 바닥 높이 함수 (런웨이 무대·납골당 계단). 길 밖(z가 무대 밖)도 같은 높이를 돌려줌 — 걷는 길은 무대 폭 안에만 있음
+export function makeElev(lay) {
+  return x => {
+    for (const r of lay.ramps) if (x >= r.a && x < r.b) return r.from + (r.to - r.from) * (x - r.a) / (r.b - r.a);
+    for (const f of lay.floors) if (x >= f.a && x < f.b) return f.y;
+    return 0;
+  };
+}
+export const partAt = (lay, x) => lay.parts.find(p => x >= p.a && x < p.b) ?? (x < 0 ? lay.parts[0] : lay.parts[lay.parts.length - 1]);
+
+// ---------------- 모양 도구 ----------------
+const C = N.color;
+const hh = (x, y, z) => hash3(Math.floor(x * 10), Math.floor(y * 10), Math.floor(z * 10));
+const RGB = (c, k = 1) => { const v = hexToRgb(c); return [v[0] * k, v[1] * k, v[2] * k]; };
+const GL = (name, k = 1) => { const v = N.glow[name] ?? N.glow.white; return [v[0] * k, v[1] * k, v[2] * k]; };
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+// 상자 (카메라에서 안 보이는 아랫면·뒷면은 뺌)
+function box(mb, x0, y0, z0, x1, y1, z1, col, top = col) {
+  for (const f of FACES) {
+    if (f.n[1] === -1 || f.n[2] === -1) continue;
+    mb.quad(f, x0, y0, z0, x1 - x0, y1 - y0, z1 - z0, f.n[1] === 1 ? top : col);
+  }
+}
+const topQ = (mb, x0, z0, x1, z1, y, col) => mb.quad(FACES[2], x0, y, z0, x1 - x0, 0, z1 - z0, col);
+const frontQ = (mb, x0, y0, x1, y1, z, col) => mb.quad(FACES[4], x0, y0, z - 1, x1 - x0, y1 - y0, 1, col);
+const sideQ = (mb, x, y0, z0, y1, z1, col, dir) => mb.quad(FACES[dir > 0 ? 0 : 1], x - (dir > 0 ? 1 : 0), y0, z0, 1, y1 - y0, z1 - z0, col);
+const tone = (c, x, y, z, j = .18) => RGB(c, 1 - j / 2 + hh(x, y, z) * j);
+
+// 뾰족 아치 모양: 폭 w, 어깨 높이 s(기둥 끝), 꼭대기 높이 t → 높이 y에서의 반폭 (y > t 이면 -1)
+const lancet = (w, s, t, y) => {
+  if (y <= s) return w / 2;
+  if (y >= t) return -1;
+  const R = w * .9, u = (y - s) / (t - s), k = Math.sqrt(Math.max(0, 1 - u * u * .98));
+  return Math.max(0, R * k - (R - w / 2));
+};
+
+// ---------------- 구조물 메시 ----------------
+// 돌려줌: terrain(바닥 — 핏자국이 묻음), chunks(불투명 구조물, x 청크), glow(빛나는 정점색 청크), tiles(유리 댄스 타일 3묶음 — 색이 바뀜),
+//  grateGlow(쇠창살 아래 빛: 함정 단계별로 밝기), fixtures(조명 기구 자리 — nightclub_lights.js), crowd(먼 군중 자리), edge(길 가장자리 손님 자리),
+//  performers(매달린 우리 속 공연자), pets(사육장 우리 속 애완 인간돼지), organ(앱스 오르간 중심)
+export function buildNightclubMesh(r, lay, elev) {
+  const t0 = performance.now();
+  const S = new Chunks(8), G = new Chunks(8), TL = [new Chunks(10), new Chunks(10), new Chunks(10)];
+  const floor = new MeshBuilder();
+  const out = { fixtures: [], crowd: [], edge: [], performers: [], pets: [], organ: null, grates: [], chains: [] };
+  const R = rng((lay.seed ^ 0x5eed) >>> 0);
+  const PZ0 = -4.7, PZ1 = 5.2;                         // 런웨이 무대 z 범위 (걷는 길보다 조금 넓게)
+  const FZ = 7.2;                                      // 바닥 앞 끝 (화면 아래 밖)
+  const onPlat = z => z >= PZ0 && z < PZ1;
+  const rampAt = x => lay.ramps.find(q => x >= q.a && x < q.b);
+  // 그 자리 바닥 높이 (그림용): 런웨이는 무대 폭 안만 높고, 납골당은 방 전체가 낮음
+  const yAt = (x, z) => { const p = partAt(lay, x); if (p.room === 'runway' && !onPlat(z)) return 0; return elev(x); };
+  const partBack = p => p.def.backZ;
+
+  // ---- 1) 바닥 ----
+  const flagCol = (x, z, y, dark = 0) => {
+    const row = Math.floor((z + 20) / .82), off = hash3(row, 7, 3) * 1.3, sx = x + off, len = 1.05 + hash3(row, Math.floor(sx / 1.3), 5) * .5;
+    const col = Math.floor(sx / len), fz = ((z + 20) / .82) - row, fx = (sx / len) - col;
+    const seam = fz < .06 || fz > .95 || fx < .04 || fx > .97;
+    if (seam) return RGB(C.seam);
+    const h = hash3(row, col, 11), n = vnoise(x * .6, z * .6, 3);
+    let c = mixC(C.flagDark, C.flagHi, clamp01(h * .7 + n * .4 - .1));
+    if (dark) c = shadeC(c, 1 - dark);
+    const wet = vnoise(x * .35, z * .45, 9);                                 // 젖은 얼룩 (더 어둡고 매끈)
+    if (wet > .62) c = shadeC(c, .78);
+    if (vnoise(x * .5, z * .5, 21) > .82) c = mixC(c, C.dried, .55);        // 묵은 핏자국
+    return RGB(c, .94 + hh(x, y, z) * .12);
+  };
+  const marbleCol = (x, z, y) => {
+    const tx = Math.floor(x / 1.2), tz = Math.floor((z + 20) / 1.2), fx = x / 1.2 - tx, fz = (z + 20) / 1.2 - tz;
+    if (fx < .025 || fz < .025) return RGB(C.seam);
+    const v = Math.abs(Math.sin(x * 1.7 + z * .6 + vnoise(x * .9, z * .9, 4) * 5 + hash3(tx, tz, 2) * 6));   // 흰 결
+    let c = mixC(C.marble, shadeC(C.marble, 1.25), hash3(tx, tz, 8) * .6);
+    if (v < .06) c = mixC(c, C.vein, .75); else if (v < .14) c = mixC(c, C.vein, .3);
+    if (vnoise(x * .5, z * .5, 21) > .84) c = mixC(c, C.dried, .5);
+    return RGB(c, .95 + hh(x, y, z) * .1);
+  };
+  const glassBaseCol = (x, z) => { const fx = x - Math.floor(x), fz = (z + 20) - Math.floor(z + 20); return (fx < .08 || fz < .08) ? RGB(C.glassFrame, .9 + hh(x, 1, z) * .2) : RGB(C.glassBase); };
+  const cell = .25;
+  for (const p of lay.parts) {
+    const zb = partBack(p), mat = p.def.floor, ga = p.a + 3, gb = p.b - 3;   // 유리 타일 구역 (신랑: 걷는 길 안)
+    const x0 = p === lay.parts[0] ? -16 : p.a, x1 = p === lay.parts[lay.parts.length - 1] ? p.b + 16 : p.b;
+    for (let x = x0; x < x1 - 1e-6; x += cell) {
+      const cxm = x + cell / 2, rp = rampAt(cxm);
+      for (let z = zb; z < FZ - 1e-6; z += (z < -5 ? .5 : cell)) {
+        const dz = z < -5 ? .5 : cell, czm = z + dz / 2;
+        if (rp && (p.room === 'crypt' || onPlat(czm))) continue;                 // 계단 자리는 따로
+        const y = yAt(cxm, czm);
+        let col;
+        if (mat === 'glass' && x >= ga && x < gb && czm > LANE.zMin - .4 && czm < 4.95) col = glassBaseCol(cxm, czm);
+        else if (mat === 'marble') col = marbleCol(cxm, czm, y);
+        else col = flagCol(cxm, czm, y, mat === 'crypt' ? .18 : 0);
+        topQ(floor, x, z, x + cell, z + dz, y, col);
+      }
+    }
+    // 유리 댄스 타일: 1 m 칸마다 안쪽 빛나는 판 (3묶음 → 색이 돌아가며 바뀜)
+    if (mat === 'glass') for (let x = Math.ceil(ga); x < gb; x++) for (let z = Math.ceil(LANE.zMin - .4); z < 4.9; z++) {
+      const g = ((x + z) % 3 + 3) % 3, tb = TL[g].mb(x, x + 1, z);
+      topQ(tb, x + .09, z + .09, x + .91, z + .91, .012, [1, 1, 1]);
+    }
+  }
+  // 런웨이 무대 앞면·뒷면 끝 + 계단 (계단 턱마다 네온)
+  for (const p of lay.parts) {
+    if (p.room !== 'runway') continue;
+    const sm = S.mb(p.a, p.b, PZ1);
+    const r0 = lay.ramps.find(q => q.kind === 'run' && q.a >= p.a && q.a < p.b), r1 = lay.ramps.find(q => q.kind === 'down' && q.a >= p.a && q.a < p.b);
+    const xa = r0.a, xb = r1.b;
+    frontQ(floor, xa, 0, xb, N.runH, PZ1, RGB(C.steel, 1.2));                            // 무대 앞면
+    for (let x = xa; x < xb - .1; x += 2) box(sm, x + .9, .1, PZ1, x + 1.1, N.runH - .1, PZ1 + .06, RGB(C.rust, .9));   // 앞면 X 가새 자리 기둥
+    const gm = G.mb(xa, xb, PZ1);
+    frontQ(gm, xa, N.runH - .14, xb, N.runH - .07, PZ1 + .07, GL('magenta', .9));           // 무대 앞 네온 줄
+    frontQ(gm, xa, .08, xb, .12, PZ1 + .07, GL('violet', .5));
+    topQ(gm, xa, PZ0, xb, PZ0 + .07, N.runH + .004, GL('cyan', .7));                          // 무대 뒤 끝 네온 (높이 차이가 읽히게)
+    // 계단: 4칸, 턱(세로면)은 오르는 쪽을 향함
+    for (const q of [r0, r1]) {
+      const n = 4, up = q.to > q.from;
+      for (let i = 0; i < n; i++) {
+        const sx0 = q.a + (q.b - q.a) * i / n, sx1 = q.a + (q.b - q.a) * (i + 1) / n, h = q.from + (q.to - q.from) * (i + (up ? 1 : 0)) / n;
+        for (let z = PZ0; z < PZ1 - 1e-6; z += .5) topQ(floor, sx0, z, sx1, z + .5, h, flagCol(sx0 + .1, z + .25, h));
+        frontQ(floor, sx0, 0, sx1, h, PZ1, RGB(C.steel, 1.1));
+        const ex = up ? sx0 : sx1, lo = q.from + (q.to - q.from) * (i + (up ? 0 : 1)) / n;
+        sideQ(floor, ex, Math.min(lo, h), PZ0, Math.max(lo, h), PZ1, RGB(C.stoneDark), up ? -1 : 1);
+        sideQ(gm, ex + (up ? -.005 : .005), Math.max(lo, h) - .05, PZ0, Math.max(lo, h) - .01, PZ1, GL('magenta', .85), up ? -1 : 1);
+      }
+    }
+  }
+  // 납골당 계단: 방 깊이 전체 (내려가는 턱 = 오른쪽을 향함)
+  for (const q of lay.ramps) {
+    if (q.kind !== 'crypt' && q.kind !== 'up') continue;
+    const p = partAt(lay, q.a + .1), n = 5;
+    for (let i = 0; i < n; i++) {
+      const sx0 = q.a + (q.b - q.a) * i / n, sx1 = q.a + (q.b - q.a) * (i + 1) / n, down = q.to < q.from;
+      const h = q.from + (q.to - q.from) * (i + (down ? 1 : 0)) / n, lo = q.from + (q.to - q.from) * (i + (down ? 0 : 1)) / n;
+      for (let z = partBack(p); z < FZ - 1e-6; z += .5) topQ(floor, sx0, z, sx1, z + .5, h, flagCol(sx0 + .1, z + .25, h, .1));
+      const ex = down ? sx1 : sx0;
+      sideQ(floor, ex, Math.min(lo, h), partBack(p), Math.max(lo, h), FZ, RGB(C.stoneDark, 1.2), down ? 1 : -1);
+      const gm = G.mb(sx0, sx1, 0);
+      sideQ(gm, ex + (down ? .005 : -.005), Math.max(lo, h) - .04, partBack(p), Math.max(lo, h) - .01, FZ, GL('red', .7), down ? 1 : -1);
+    }
+  }
+  // 전기 쇠창살 (함정 자리): 쇠틀 + 시꺼먼 구멍 + 창살 / 아래 빛은 grateGlow (함정이 밝기를 바꿈)
+  for (const g of lay.grates) {
+    const y = elev(g.x) + .008, w = 1.0, d = .7, gm = new MeshBuilder();
+    topQ(floor, g.x - w - .08, g.z - d - .08, g.x + w + .08, g.z + d + .08, y, RGB(C.iron, 1.1));
+    topQ(floor, g.x - w, g.z - d, g.x + w, g.z + d, y + .002, RGB(C.grateHole));
+    for (let x = g.x - w + .06; x < g.x + w - .05; x += .16) topQ(floor, x, g.z - d, x + .07, g.z + d, y + .006, RGB(C.grate, 1.2));
+    for (let x = g.x - w + .14; x < g.x + w - .05; x += .16) topQ(gm, x, g.z - d + .02, x + .08, g.z + d - .02, y + .003, [1, 1, 1]);
+    out.grates.push({ x: g.x, z: g.z, y, mesh: gm.build(r) });
+  }
+
+  // ---- 2) 방마다: 뒤 벽(돌 블록·뾰족 창)·벽기둥·가고일·트러스·샹들리에 + 테마 장식 ----
+  // (방마다 만들기는 아래 THEME 정의 뒤에서)
+  // ---- 3) 방 사이 아치 통로 ----
+  const PT = N.portal;
+  for (const x of lay.portals) {
+    const L = partAt(lay, x - .1), Rr = partAt(lay, x + .1), zb = Math.min(partBack(L), partBack(Rr)) - .4, hw = PT.w / 2;
+    const sm = S.mb(x - hw, x + hw, zb);
+    // 뒤 기둥 벽 (방과 방을 나눔): 블록 줄눈 + 앞면 장식 (뾰족 막힌 아치·작은 감실)
+    for (let y = 0; y < PT.h; y += .45) for (let z = zb; z < PT.backZ; z += .9) box(sm, x - hw, y, z, x + hw, Math.min(PT.h, y + .43), Math.min(PT.backZ, z + .88), tone(C.stone, x, y, z));
+    box(sm, x - hw - .15, 0, PT.backZ - .3, x + hw + .15, .5, PT.backZ + .15, RGB(C.stoneDark, 1.1));                 // 받침
+    for (let y = .5; y < 4.6; y += .2) { const hw2 = lancet(.9, 3.2, 4.4, y); if (hw2 > 0) { box(sm, x - hw2 - .08, y, PT.backZ, x - hw2, y + .2, PT.backZ + .07, RGB(C.stoneHi)); box(sm, x + hw2, y, PT.backZ, x + hw2 + .08, y + .2, PT.backZ + .07, RGB(C.stoneHi)); } }
+    box(sm, x - .25, 2.0, PT.backZ, x + .25, 2.6, PT.backZ + .15, RGB(C.skull, .7));                                    // 감실 속 해골
+    box(G.mb(x - .1, x + .1, PT.backZ), x - .17, 2.3, PT.backZ + .151, x - .06, 2.38, PT.backZ + .16, GL('red', .9));
+    box(G.mb(x - .1, x + .1, PT.backZ), x + .06, 2.3, PT.backZ + .151, x + .17, 2.38, PT.backZ + .16, GL('red', .9));
+    // 머리 위 아치 띠 (길을 가로지름) + 뒤쪽 어깨 (비스듬한 받침)
+    for (let z = PT.backZ; z < PT.frontZ; z += .6) box(sm, x - .45, PT.rib[0], z, x + .45, PT.rib[1], Math.min(PT.frontZ, z + .58), tone(C.stone, x, 9, z));
+    for (let i = 0; i < 6; i++) box(sm, x - .45, PT.rib[0] - .3 - i * .3, PT.backZ, x + .45, PT.rib[0] - i * .3, PT.backZ + 1.1 - i * .18, tone(C.stoneHi, x, i, 3));
+    // 앞 기둥 (화면 맨 아래 앞을 지나감 — 얇게)
+    for (let y = 0; y < PT.h; y += .5) box(sm, x - .4, y, PT.frontZ, x + .4, y + .48, PT.frontZ + .7, tone(C.stoneDark, x, y, 2, .25));
+    // 문턱 띠 (돌)
+    for (let z = PT.backZ; z < FZ; z += .5) topQ(floor, x - .5, z, x + .5, z + .5, yAt(x, z) + .005, tone(C.stoneHi, x, 1, z, .25));
+  }
+  // ---- 4) 앞쪽 가시 난간 (화면 맨 아래): 돌 기둥 + 뾰족 머리 + 사슬 / 가끔 붉은 등 ----
+  for (let x = -14; x < lay.L + 14; x += 2.6) {
+    if (lay.portals.some(px => Math.abs(px - x) < 1.4)) continue;
+    const y = yAt(x, N.frontZ) , z = N.frontZ, sm = S.mb(x, x + .5, z);
+    box(sm, x - .2, y, z - .2, x + .2, y + .62, z + .2, tone(C.stone, x, 1, z));
+    box(sm, x - .25, y + .62, z - .25, x + .25, y + .7, z + .25, RGB(C.stoneHi));
+    box(sm, x - .13, y + .7, z - .13, x + .13, y + .82, z + .13, RGB(C.stoneHi, .9));
+    box(sm, x - .05, y + .82, z - .05, x + .05, y + 1.0, z + .05, RGB(C.iron, 1.3));
+    if (hash3(Math.round(x * 3), 5, 9) < .3) box(G.mb(x, x + .1, z), x - .07, y + .5, z + .2, x + .07, y + .6, z + .23, GL('red', .9));
+    for (let i = 1; i < 12; i++) { const t = i / 12, cx = x + .25 + 2.1 * t, cy = y + .55 - Math.sin(t * Math.PI) * .25; box(sm, cx - .05, cy - .04, z - .04, cx + .05, cy + .04, z + .04, RGB(C.iron, 1.2)); }
+  }
+
+  // 방 하나
+  function buildRoom(p) {
+    const D = p.def, zb = D.backZ, a = p.a, b = p.b, len = b - a, yb = p.room === 'crypt' ? N.cryptY : 0;
+    const sm = (x0, x1, z = zb) => S.mb(x0, x1, z), gm = (x0, x1, z = zb) => G.mb(x0, x1, z);
+    const xa = p === lay.parts[0] ? a - 16 : a, xb = p === lay.parts[lay.parts.length - 1] ? b + 16 : b;
+    // 창 자리 (벽기둥 사이 가운데)
+    const bays = Math.max(2, Math.round(len / 7)), bw = len / bays;
+    const wins = [];
+    for (let i = 0; i < bays; i++) wins.push(a + bw * (i + .5));
+    const winW = 1.4, ws = yb + 3.0, wt = yb + 4.7, wsill = yb + 1.4;
+    const inWin = (x, y) => wins.some(cx => { const h = lancet(winW, ws, wt, y); return y >= wsill && h > 0 && Math.abs(x - cx) < h; });
+    // 뒤 벽: 돌 블록 (줄마다 엇갈림), 창 자리는 비움
+    for (let y = yb - .2, row = 0; y < yb + 7.2; y += .45, row++) {
+      const off = (row & 1) * .35;
+      for (let x = xa - off; x < xb; x += .7) {
+        const x0 = Math.max(xa, x), x1 = Math.min(xb, x + .68), cx = (x0 + x1) / 2;
+        if (x1 - x0 < .05 || inWin(cx, y + .22)) continue;
+        const k = .86 + hash3(Math.round(x * 7), row, 3) * .22, moss = vnoise(x * .3, y * .5, 17);
+        const c = moss > .7 ? mixC(C.stone, C.rust, .25) : y > yb + 5 ? C.stoneDark : C.stone;
+        box(sm(x0, x1), x0, y, zb - .3, x1, y + .43, zb, RGB(c, k));
+      }
+    }
+    frontQ(sm(xa, xb), xa, yb - .2, xb, yb + 7.2, zb - .32, RGB(C.mortar));   // 줄눈 (블록 사이)
+    // 뾰족 창: 돌 테두리 + 스테인드글라스 (어둡게 빛남, 방 색) + 납 선
+    const pal = D.pal.length ? D.pal : ['violet'];
+    for (const cx of wins) {
+      const g = gm(cx - 1, cx + 1), s = sm(cx - 1, cx + 1);
+      for (let y = wsill; y < wt; y += .15) {
+        const h = lancet(winW, ws, wt, y + .075); if (h <= 0) continue;
+        box(s, cx - h - .14, y, zb - .05, cx - h, y + .15, zb + .08, RGB(C.stoneHi, .95));
+        box(s, cx + h, y, zb - .05, cx + h + .14, y + .15, zb + .08, RGB(C.stoneHi, .95));
+        for (let x = cx - h; x < cx + h - .02; x += .15) {
+          const i = Math.floor((x - cx + 2) / .15), j = Math.floor((y - wsill) / .15);
+          const sym = Math.abs(i - Math.floor(2 / .15)), q = hash3(sym, j >> 1, 31);
+          const lead = (j % 4 === 3) || (sym % 3 === 2 && j > 2);
+          const cname = pal[Math.floor(q * pal.length)], kk = lead ? .06 : .28 + hash3(sym, j, 5) * .25;
+          frontQ(g, x + .01, y + .01, Math.min(cx + h, x + .15) - .01, y + .14, zb - .1, lead ? [.03, .03, .04] : GL(cname === 'white' ? 'ice' : cname, kk));
+        }
+      }
+      box(s, cx - winW / 2 - .25, wsill - .18, zb - .05, cx + winW / 2 + .25, wsill, zb + .2, RGB(C.stoneHi));   // 창턱
+      for (let y = wsill; y < ws; y += .5) box(s, cx - .03, y, zb - .08, cx + .03, y + .5, zb - .04, RGB(C.iron));   // 가운데 창살
+    }
+    // 벽기둥 (창 사이) + 가고일 + 기둥머리
+    for (let i = 0; i <= bays; i++) {
+      const px = a + bw * i; if (i === 0 || i === bays) continue;
+      const s = sm(px - .6, px + .6);
+      for (let y = yb; y < yb + 7.2; y += .45) box(s, px - .45, y, zb, px + .45, y + .43, zb + .5, tone(C.stone, px, y, 1));
+      box(s, px - .6, yb, zb, px + .6, yb + .55, zb + .7, RGB(C.stoneDark, 1.2));
+      box(s, px - .58, yb + 2.7, zb, px + .58, yb + 2.95, zb + .7, RGB(C.stoneHi));
+      gargoyle(s, gm(px - .4, px + .4), px, yb + 2.95, zb + .45, hash3(i, 3, 7) < .5 ? 1 : -1);
+      // 위로 갈라지는 궁륭 갈빗대 (화면 위 끝에 살짝)
+      for (let k = 0; k < 8; k++) { const y = yb + 4.4 + k * .3; box(s, px - .2 - k * .18, y, zb, px + .2 - k * .18, y + .3, zb + .35, RGB(C.stoneHi, .9)); box(s, px - .2 + k * .18, y, zb, px + .2 + k * .18, y + .3, zb + .35, RGB(C.stoneHi, .9)); }
+    }
+    // 머리 위 조명 트러스 + 무빙 라이트 자리
+    const T = N.truss;
+    if (D.spots) {
+      const ty = T.y + (p.room === 'crypt' ? N.cryptY : 0), s = sm(a, b, T.z);
+      for (const dz of [-.22, .22]) box(s, a + .8, ty, T.z + dz - .05, b - .8, ty + .1, T.z + dz + .05, RGB(C.iron, 1.3));
+      for (const dz of [-.22, .22]) box(s, a + .8, ty + .45, T.z + dz - .05, b - .8, ty + .55, T.z + dz + .05, RGB(C.iron, 1.3));
+      for (let x = a + .8; x < b - 1; x += .5) { const up = Math.round((x - a) * 2) & 1; for (let k = 0; k < 5; k++) { const yy = ty + .1 + (up ? k : 4 - k) * .07; box(s, x + k * .1, yy, T.z - .03, x + k * .1 + .1, yy + .1, T.z + .03, RGB(C.rust, .9)); } }
+      for (let x = a + 2; x < b - 1; x += 6) box(s, x, ty + .55, T.z - .04, x + .08, ty + 3.5, T.z + .04, RGB(C.iron));   // 매다는 사슬
+      const n = D.spots, cols = D.pal;
+      for (let i = 0; i < n; i++) {
+        const fx = a + 2 + (len - 4) * (i + .5) / n;
+        box(s, fx - .14, ty - .28, T.z - .14, fx + .14, ty, T.z + .14, RGB(C.steel, 1.4));   // 무빙 헤드 몸통
+        box(s, fx - .05, ty - .05, T.z - .05, fx + .05, ty + .1, T.z + .05, RGB(C.iron));
+        out.fixtures.push({ kind: 'spot', room: p.room, part: p, x: fx, y: ty - .3, z: T.z, col: cols[i % cols.length], ph: R() * 6.28, sp: N.spot.speed[0] + R() * (N.spot.speed[1] - N.spot.speed[0]), bx: fx + (R() - .5) * 2, bz: (R() - .5) * 3.2, yb });
+      }
+    }
+    for (let i = 0; i < (D.lasers ?? 0); i++) {
+      const lx = a + len * (i + .5) / D.lasers + (R() - .5) * 3, ly = yb + 2.6 + R() * 1.2;
+      box(sm(lx - .2, lx + .2), lx - .16, ly - .12, zb + .05, lx + .16, ly + .12, zb + .4, RGB(C.steel, 1.4));
+      out.fixtures.push({ kind: 'laser', room: p.room, part: p, x: lx, y: ly, z: zb + .45, col: ['red', 'magenta', 'cyan'][i % 3], ph: R() * 6.28, sp: N.laser.speed[0] + R() * (N.laser.speed[1] - N.laser.speed[0]), yb });
+    }
+    if (D.mirrorBall) out.fixtures.push({ kind: 'ball', room: p.room, part: p, x: a + len / 2, y: yb + N.mirrorBall.y, z: -1.2, yb });
+    // 먼 군중 자리 (기본: 뒤 바닥 전체) · 길 가장자리 손님 무리
+    const crowd = (x0, x1, z0, z1, dens, y = yb) => { if (dens > 0 && x1 > x0 && z1 > z0) out.crowd.push({ x0, x1, z0, z1, y, n: Math.round((x1 - x0) * dens), room: p.room }); };
+    for (let i = 0; i < (D.edge ?? 0) * 2; i++) {
+      const ex = a + 2.5 + (len - 5) * (i + .5) / (D.edge * 2) + (R() - .5) * 2;
+      if (lay.grates.some(g => Math.abs(g.x - ex) < 2)) continue;
+      if (lay.ramps.some(q => ex > q.a - 1.2 && ex < q.b + 1.2)) continue;
+      out.edge.push({ x: ex, side: i & 1, room: p.room, part: p });
+    }
+    THEME[p.room]?.(p, { sm, gm, crowd, a, b, len, zb, yb, wins });
+    if (!THEME_OWN_CROWD.has(p.room)) crowd(a + .8, b - .8, zb + 1.1, -5.15, D.crowd ?? 0);
+  }
+
+  // 가고일 (기둥머리 위 웅크린 돌짐승): 몸·머리·뿔·날개, 눈은 붉게 (glow)
+  function gargoyle(s, g, x, y, z, f) {
+    const c = RGB(C.stoneHi, 1.05), d = RGB(C.stone, .9);
+    box(s, x - .25, y, z - .15, x + .25, y + .35, z + .25, c);            // 몸
+    box(s, x - .3, y, z + .15, x - .12, y + .15, z + .38, d); box(s, x + .12, y, z + .15, x + .3, y + .15, z + .38, d);   // 앞발
+    box(s, x - .16, y + .3, z + .2, x + .16, y + .55, z + .5, c);         // 머리
+    box(s, x - .2, y + .52, z + .25, x - .12, y + .72, z + .32, d); box(s, x + .12, y + .52, z + .25, x + .2, y + .72, z + .32, d);   // 뿔
+    box(s, x - .55, y + .2, z - .1, x - .25, y + .65, z + .05, d); box(s, x + .25, y + .2, z - .1, x + .55, y + .65, z + .05, d);     // 날개
+    box(s, x - .1, y + .33, z + .5, x + .1, y + .4, z + .58, RGB(C.stoneDark));   // 벌린 입
+    box(g, x - .11, y + .44, z + .5, x - .04, y + .49, z + .505, GL('red', 1)); box(g, x + .04, y + .44, z + .5, x + .11, y + .49, z + .505, GL('red', 1));
+  }
+  // 샹들리에: 쇠 고리 + 촛불 (불꽃은 glow) + 위로 사슬
+  function chandelier(s, g, x, y, z, rr = .7) {
+    for (let i = 0; i < 12; i++) { const t = i / 12 * Math.PI * 2, cx = x + Math.cos(t) * rr, cz = z + Math.sin(t) * rr * .6; box(s, cx - .09, y, cz - .06, cx + .09, y + .1, cz + .06, RGB(C.iron, 1.2)); if (i % 2 === 0) { box(s, cx - .03, y + .1, cz - .03, cx + .03, y + .26, cz + .03, RGB(C.bone, 1.1)); box(g, cx - .025, y + .27, cz - .025, cx + .025, y + .34, cz + .025, GL('amber', 1.2)); } }
+    for (let i = 0; i < 4; i++) { const t = i / 4 * Math.PI * 2 + .4; for (let k = 0; k < 6; k++) { const u = k / 6; box(s, x + Math.cos(t) * rr * (1 - u) - .02, y + .1 + u * .9, z + Math.sin(t) * rr * .6 * (1 - u) - .02, x + Math.cos(t) * rr * (1 - u) + .02, y + .1 + u * .9 + .15, z + Math.sin(t) * rr * .6 * (1 - u) + .02, RGB(C.iron)); } }
+    box(s, x - .03, y + 1, z - .03, x + .03, y + 4, z + .03, RGB(C.iron));
+    for (let i = 0; i < 4; i++) box(s, x - .12, y - .3 - i * .08, z - .12, x + .12, y - .22 - i * .08, z + .12, RGB(C.iron, .9 + i * .1));   // 아래 가시
+  }
+  // 붉은 벨벳 끈 칸막이 (놋쇠 기둥 + 늘어진 끈)
+  function ropeLine(s, x0, x1, z, y) {
+    for (let x = x0; x <= x1 + 1e-6; x += 1.6) {
+      box(s, x - .09, y, z - .09, x + .09, y + .05, z + .09, RGB(C.brass)); box(s, x - .03, y, z - .03, x + .03, y + .85, z + .03, RGB(C.brass, 1.2)); box(s, x - .06, y + .85, z - .06, x + .06, y + .95, z + .06, RGB(C.brass, 1.3));
+      if (x + 1.6 <= x1 + 1e-6) for (let i = 1; i < 10; i++) { const t = i / 10, cx = x + 1.6 * t, cy = y + .78 - Math.sin(t * Math.PI) * .22; box(s, cx - .09, cy - .03, z - .03, cx + .09, cy + .03, z + .03, RGB(C.rope)); }
+    }
+  }
+  // 관 모양 스피커 (육각 관 + 둥근 스피커 + 붉은 네온 테두리)
+  function coffin(s, g, x, z, y, h, w) {
+    for (let i = 0; i < 12; i++) {
+      const u = i / 12, yy = y + u * h, ww = (u < .75 ? w * (.62 + u * .5) : w * (1 - (u - .75) * 1.6)) / 2;
+      box(s, x - ww, yy, z - .35, x + ww, yy + h / 12, z + .2, RGB(0x121114, 1 + (i & 1) * .08));
+      box(g, x - ww - .03, yy, z + .2, x - ww, yy + h / 12, z + .23, GL('red', .8)); box(g, x + ww, yy, z + .2, x + ww + .03, yy + h / 12, z + .23, GL('red', .8));
+    }
+    for (const k of [.25, .55]) for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2, rr = w * .22; box(s, x + Math.cos(t) * rr - .06, y + h * k + Math.sin(t) * rr - .06, z + .2, x + Math.cos(t) * rr + .06, y + h * k + Math.sin(t) * rr + .06, z + .26, RGB(C.chrome, .6)); }
+  }
+  // 고딕 탁자 + 촛불
+  function candles(s, g, x, z, y, n = 3) { for (let i = 0; i < n; i++) { const cx = x + (i - (n - 1) / 2) * .13, h = .12 + hash3(Math.round(x * 9), i, 4) * .2; box(s, cx - .035, y, z - .035, cx + .035, y + h, z + .035, RGB(C.bone, 1.15)); box(g, cx - .025, y + h, z - .025, cx + .025, y + h + .07, z + .025, GL('amber', 1.2)); } }
+
+  // ---- 방 테마 ----
+  const THEME_OWN_CROWD = new Set(['bar', 'kennel', 'cloister', 'vip', 'apse', 'crypt']);
+  const THEME = {
+    // 나르텍스: 거대한 철문 (방 뒤 벽), 줄 서는 벨벳 칸막이, 문지기 단상, 붉은 등
+    narthex(p, k) {
+      const { a, b, zb, yb } = k, dx = a + 4, s = k.sm(dx - 2, dx + 2), g = k.gm(dx - 2, dx + 2);
+      for (let y = yb; y < yb + 4.4; y += .2) { const h = lancet(2.8, yb + 3.2, yb + 4.4, y + .1); if (h <= 0) continue; box(s, dx - h - .3, y, zb, dx - h, y + .2, zb + .35, RGB(C.stoneHi)); box(s, dx + h, y, zb, dx + h + .3, y + .2, zb + .35, RGB(C.stoneHi)); for (let x = dx - h; x < dx + h; x += .35) box(s, x, y, zb - .02, Math.min(dx + h, x + .34), y + .2, zb + .05, tone(C.rust, x, y, 2, .3)); }
+      for (let y = yb + .4; y < yb + 3.8; y += .5) for (let x = dx - 1.2; x < dx + 1.25; x += .4) box(s, x - .04, y - .04, zb + .05, x + .04, y + .04, zb + .1, RGB(C.chrome, .7));   // 징
+      box(s, dx - .04, yb, zb + .05, dx + .04, yb + 3.8, zb + .12, RGB(C.iron));
+      for (const lx of [dx - 2, dx + 2]) { box(s, lx - .12, yb + 2.2, zb + .1, lx + .12, yb + 2.6, zb + .35, RGB(C.iron, 1.2)); box(g, lx - .08, yb + 2.25, zb + .35, lx + .08, yb + 2.55, zb + .36, GL('red', 1)); }
+      k.crowd(a + 7, b - 1, zb + 1, -6.3, .7);                                   // 줄 선 손님
+      ropeLine(k.sm(a + 6, b - 2, -5.6), a + 6.5, b - 2, -5.6, yb);
+      const px = b - 4, ps = k.sm(px - 1, px + 1, -5.2); box(ps, px - .5, yb, -6.0, px + .5, yb + 1.05, -5.3, RGB(C.wood, 1.2), RGB(C.velvetDark)); candles(ps, k.gm(px - 1, px + 1, -5.2), px, -5.6, yb + 1.05, 3);
+      chandelier(k.sm(a + 9, a + 11, -1.5), k.gm(a + 9, a + 11, -1.5), a + 10, yb + 4.2, -2.2, .8);
+    },
+    // 신랑: 유리 댄스 플로어(바닥에서) + 미러볼(조명) + 매달린 우리 속 공연자 + 샹들리에 두 개
+    nave(p, k) {
+      const { a, b, len } = k;
+      for (const cx of [a + 6.5, b - 6.5]) {
+        const s = k.sm(cx - 1, cx + 1, -6.5), z = -6.6, y0 = 2.2, y1 = 3.9;
+        for (let i = 0; i < 14; i++) { const t = i / 14 * Math.PI * 2, x = cx + Math.cos(t) * .62, zz = z + Math.sin(t) * .45; if (Math.sin(t) < -.3) continue; box(s, x - .03, y0, zz - .03, x + .03, y1, zz + .03, RGB(C.iron, 1.3)); }
+        box(s, cx - .7, y0 - .12, z - .5, cx + .7, y0, z + .5, RGB(C.iron, 1.2)); box(s, cx - .7, y1, z - .5, cx + .7, y1 + .1, z + .5, RGB(C.iron, 1.2));
+        for (let i = 0; i < 5; i++) box(s, cx - .1 + i * .05, y0 - .4 - i * .1, z - .05, cx + .1 - i * .05, y0 - .3 - i * .1, z + .05, RGB(C.iron));   // 아래 가시
+        box(s, cx - .03, y1 + .1, z - .03, cx + .03, y1 + 3, z + .03, RGB(C.iron));
+        out.performers.push({ x: cx, y: y0, z, kind: 'cage', ph: R() * 6 });
+      }
+      chandelier(k.sm(a + len * .3 - 1, a + len * .3 + 1, -1), k.gm(a + len * .3 - 1, a + len * .3 + 1, -1), a + len * .3, 4.3, -1.8, .9);
+      chandelier(k.sm(a + len * .7 - 1, a + len * .7 + 1, -1), k.gm(a + len * .7 - 1, a + len * .7 + 1, -1), a + len * .7, 4.3, -1.8, .9);
+    },
+    // 측면 예배당 긴 바: 카운터(앞면 고딕 패널·청록 밑빛), 의자, 뒤 술병 선반(빛나는 병), 해골 꼭지, 뿔 해골 간판, 펜던트 등
+    bar(p, k) {
+      const { a, b, zb, len } = k, x0 = a + 2, x1 = b - 2, cz0 = -6.7, cz1 = -5.55, ch = 1.1;
+      const s = k.sm(x0, x1, cz1), g = k.gm(x0, x1, cz1);
+      for (let x = x0; x < x1 - 1e-6; x += 1.2) {
+        const xe = Math.min(x1, x + 1.2);
+        box(s, x, 0, cz0, xe, ch, cz1, tone(C.wood, x, 1, 1, .2), RGB(C.marble, 1.6));
+        for (let y = .25; y < .95; y += .05) { const h = lancet(.7, .65, .95, y); if (h > 0) { box(s, x + .6 - h - .05, y, cz1, x + .6 - h, y + .05, cz1 + .04, RGB(C.brass, .7)); box(s, x + .6 + h, y, cz1, x + .6 + h + .05, y + .05, cz1 + .04, RGB(C.brass, .7)); } }
+        box(s, x + .55, .55, cz1, x + .65, .65, cz1 + .12, RGB(C.iron, 1.4));   // 쇠고리
+      }
+      box(s, x0 - .05, ch, cz1 - .05, x1 + .05, ch + .06, cz1 + .12, RGB(C.brass, .9));   // 놋쇠 테두리
+      frontQ(g, x0, .1, x1, .17, cz1 + .14, GL('cyan', 1));                                // 밑빛 네온 (바닥에 청록 웅덩이 — 조명이 점광원으로 더함)
+      for (let x = x0 + .8; x < x1; x += 2.1) { const ss = k.sm(x - .3, x + .3, -5); box(ss, x - .05, 0, -5.05, x + .05, .7, -4.95, RGB(C.iron, 1.3)); box(ss, x - .28, .7, -5.28, x + .28, .82, -4.72, RGB(C.velvet, 1.1)); box(ss, x - .22, 0, -5.22, x + .22, .04, -4.78, RGB(C.iron)); }
+      // 뒤 선반 (뒤 벽 앞): 아치 칸 + 빛나는 병
+      const sz = zb + .05, bs = k.sm(x0, x1, sz), bg = k.gm(x0, x1, sz), bcol = ['magenta', 'violet', 'cyan', 'red', 'magenta', 'amber'];
+      for (let x = x0; x < x1 - 1e-6; x += 2.4) {
+        box(bs, x, 0, sz, x + .2, 3.4, sz + .5, tone(C.wood, x, 2, 1));
+        for (const sy of [1.45, 2.05, 2.65]) {
+          box(bs, x + .2, sy - .06, sz, x + 2.4, sy, sz + .45, RGB(C.wood, 1.1));
+          for (let bx = x + .35; bx < x + 2.3; bx += .17 + hash3(Math.round(bx * 20), sy * 10, 1) * .08) {
+            const hb = .2 + hash3(Math.round(bx * 30), sy * 10, 2) * .14, cn = bcol[Math.floor(hash3(Math.round(bx * 13), sy * 7, 3) * bcol.length)];
+            box(bg, bx - .04, sy, sz + .2, bx + .04, sy + hb, sz + .3, GL(cn, .55 + hash3(Math.round(bx * 9), 4, 4) * .45));
+            box(bs, bx - .015, sy + hb, sz + .23, bx + .015, sy + hb + .07, sz + .27, RGB(C.iron));
+          }
+        }
+      }
+      // 해골 꼭지 (카운터 위 가운데)
+      const tx = (x0 + x1) / 2;
+      box(s, tx - 2.2, ch + .06, cz0 + .35, tx + 2.2, ch + .14, cz0 + .5, RGB(C.brass, .8));
+      for (let i = 0; i < 5; i++) { const sx = tx - 1.6 + i * .8; box(s, sx - .1, ch + .14, cz0 + .3, sx + .1, ch + .35, cz0 + .52, RGB(C.skull)); box(s, sx - .02, ch + .02, cz0 + .52, sx + .02, ch + .14, cz0 + .56, RGB(C.brass, 1.2)); box(g, sx - .07, ch + .25, cz0 + .52, sx - .02, ch + .29, cz0 + .525, GL('red', 1)); box(g, sx + .02, ch + .25, cz0 + .52, sx + .07, ch + .29, cz0 + .525, GL('red', 1)); }
+      // 뿔 해골 간판 (선반 위 벽)
+      const hy = 3.5, hs = k.sm(tx - 1.5, tx + 1.5, sz), hz = sz + .1;
+      for (let y = 0; y < 1.1; y += .12) { const w = y < .35 ? .3 : y < .8 ? .45 : .38; box(hs, tx - w, hy + y, hz, tx + w, hy + y + .12, hz + .2, RGB(C.skull, .85)); }
+      box(k.gm(tx, tx, hz), tx - .3, hy + .55, hz + .2, tx - .1, hy + .7, hz + .21, GL('red', 1.2)); box(k.gm(tx, tx, hz), tx + .1, hy + .55, hz + .2, tx + .3, hy + .7, hz + .21, GL('red', 1.2));
+      for (const sd of [-1, 1]) for (let i = 0; i < 8; i++) { const u = i / 8; box(hs, tx + sd * (.45 + u * .8) - .08, hy + .9 + Math.sin(u * 2.4) * .55, hz, tx + sd * (.45 + u * .8) + .08, hy + 1.05 + Math.sin(u * 2.4) * .55, hz + .18, RGB(C.bone, 1 - u * .3)); }
+      // 펜던트 등 (카운터 위)
+      for (let x = x0 + 1.5; x < x1; x += 4.2) { const ps = k.sm(x - .4, x + .4, -6); box(ps, x - .02, 3.1, -6.15, x + .02, 5.5, -6.1, RGB(C.iron)); box(ps, x - .32, 2.95, -6.45, x + .32, 3.12, -5.8, RGB(C.iron, 1.2)); box(k.gm(x - .3, x + .3, -6), x - .26, 2.93, -6.4, x + .26, 2.95, -5.85, GL('amber', 1.1)); out.fixtures.push({ kind: 'lamp', room: p.room, part: p, x, y: 2.6, z: -5.6, col: 'amber' }); }
+    },
+    // 중앙 통로 런웨이: 무대는 바닥에서 / 양옆 낮은 바닥에 군중, 붉은 벨벳 부스, 끝 제단 문의 붉은 네온 기둥
+    runway(p, k) {
+      const { a, b, zb, len } = k;
+      k.crowd(a + 1, b - 1, zb + 1.2, -5.25, p.def.crowd, 0);
+      for (let x = a + 5; x < b - 4; x += 7) { const s = k.sm(x - 1.2, x + 1.2, -9); box(s, x - 1.1, 0, -9.6, x + 1.1, .9, -9.1, RGB(C.velvet), RGB(C.velvetDark)); box(s, x - 1.1, 0, -9.1, x - .8, .5, -8.2, RGB(C.velvet)); box(s, x + .8, 0, -9.1, x + 1.1, .5, -8.2, RGB(C.velvet)); box(s, x - .35, 0, -8.8, x + .35, .65, -8.3, RGB(C.stoneDark), RGB(C.stone)); box(k.gm(x, x, -8.5), x - .1, .65, -8.6, x + .1, .85, -8.45, GL('magenta', 1)); }
+      const gx = b - 6, s = k.sm(gx - 2, gx + 2), g = k.gm(gx - 2, gx + 2);
+      for (let y = 0; y < 4.6; y += .2) { const h = lancet(2.4, 3.3, 4.6, y + .1); if (h <= 0) continue; box(s, gx - h - .35, y, zb, gx - h, y + .2, zb + .4, RGB(C.stoneHi)); box(s, gx + h, y, zb, gx + h + .35, y + .2, zb + .4, RGB(C.stoneHi)); }
+      for (let x = gx - 1.0; x <= gx + 1.01; x += .33) box(g, x - .04, .2, zb + .05, x + .04, 3.4, zb + .1, GL('red', .95));
+      for (const lx of [a + 3.3, b - 3.6]) for (const lz of [-4.4, 4.9]) { const ls = k.sm(lx - .3, lx + .3, lz); box(ls, lx - .15, N.runH, lz - .15, lx + .15, N.runH + .55, lz + .15, RGB(C.iron, 1.3)); box(k.gm(lx, lx, lz), lx - .1, N.runH + .2, lz + .151, lx + .1, N.runH + .45, lz + .16, GL('red', 1)); }
+    },
+    // 애완 예배당: 뒤에 쇠창살 우리 줄 (안에 애완 인간돼지), 여물통, 벽 사슬, 붉은 등
+    kennel(p, k) {
+      const { a, b, zb } = k, cz0 = -7.8, cz1 = -5.6, h = 1.6;
+      for (let x = a + 1.5; x < b - 2.5; x += 3.0) {
+        const s = k.sm(x, x + 2.8, cz1);
+        box(s, x, 0, cz0, x + 2.7, .12, cz1, RGB(C.iron, 1.1));
+        box(s, x, h, cz0, x + 2.7, h + .1, cz1, RGB(C.iron, 1.2));
+        for (let bx = x; bx <= x + 2.71; bx += .18) box(s, bx - .025, .12, cz1 - .05, bx + .025, h, cz1, RGB(C.iron, 1.35));
+        for (const ex of [x, x + 2.7]) for (let bz = cz0; bz < cz1; bz += .3) box(s, ex - .025, .12, bz, ex + .025, h, bz + .05, RGB(C.iron, 1.2));
+        box(s, x + .2, 0, cz1 - .7, x + .9, .25, cz1 - .4, RGB(C.rust, .9));   // 여물통
+        box(k.gm(x + 1.35, x + 1.35, cz0), x + 1.25, h + .2, cz0 + .1, x + 1.45, h + .4, cz0 + .25, GL('red', 1));
+        out.pets.push({ x: x + 1.35 + (R() - .5) * .6, z: (cz0 + cz1) / 2, y: 0, f: R() < .5 ? 1 : -1, ph: R() * 6 });
+      }
+      for (let x = a + 2; x < b - 1; x += 3.4) { const s = k.sm(x, x + .2, zb); for (let i = 0; i < 14; i++) box(s, x - .05, 2.2 + i * .12, zb + .02, x + .05, 2.3 + i * .12, zb + .1, RGB(C.iron, 1.2)); }
+      k.crowd(a + 1, b - 1, zb + .6, cz0 - .1, .5);
+    },
+    // 납골당 라운지 (낮은 바닥): 벽 감실에 쌓인 해골, 석관 소파, 촛불 무더기, 벽 밑 붉은 빛
+    crypt(p, k) {
+      const { a, b, zb, yb } = k, s0 = k.sm(a, b, zb);
+      for (let x = a + 1; x < b - 1; x += 2.2) for (const ny of [yb + .5, yb + 1.5]) {
+        const s = k.sm(x, x + 2, zb);
+        box(s, x, ny - .1, zb + .02, x + 1.8, ny, zb + .4, RGB(C.stoneHi));
+        for (let i = 0; i < 6; i++) { const sx = x + .2 + i * .27, sy = ny + (i & 1) * .02; box(s, sx - .1, sy, zb + .1, sx + .1, sy + .22, zb + .32, RGB(C.skull, .7 + hash3(i, Math.round(x), 2) * .3)); box(s, sx - .06, sy + .08, zb + .32, sx - .02, sy + .13, zb + .33, RGB(C.mortar)); box(s, sx + .02, sy + .08, zb + .32, sx + .06, sy + .13, zb + .33, RGB(C.mortar)); }
+      }
+      frontQ(k.gm(a, b, zb), a + 2.5, yb + .02, b - 2.5, yb + .08, zb + .45, GL('red', .9));
+      for (let x = a + 6; x < b - 6; x += 6.5) {
+        const s = k.sm(x - 1.3, x + 1.3, -6), z0 = -7.2, z1 = -6.1;
+        box(s, x - 1.2, yb, z0, x + 1.2, yb + .55, z1, RGB(C.stone, 1.1), RGB(C.stoneHi));
+        box(s, x - 1.1, yb + .55, z0 + .1, x + 1.1, yb + .75, z1 - .1, RGB(C.velvet), RGB(C.velvet, 1.15));
+        box(s, x - 1.2, yb + .55, z0 - .1, x + 1.2, yb + 1.1, z0 + .15, RGB(C.stone, 1.05));
+        candles(s, k.gm(x, x, -6), x + 1.5, -5.7, yb, 5);
+      }
+      chandelier(k.sm(a + 14, a + 16, -1.5), k.gm(a + 14, a + 16, -1.5), (a + b) / 2, yb + 4.1, -2.2, .7);
+      k.crowd(a + 4, b - 4, zb + .7, -7.5, .8);
+      k.crowd(a + 4, b - 4, -5.9, -5.2, .5);
+    },
+    // 거울 회랑: 기둥 줄(아케이드) + 뒤 벽 거울 판 (보라·청록 네온 테두리)
+    cloister(p, k) {
+      const { a, b, zb } = k;
+      for (let x = a + 1.3; x < b - .5; x += 2.6) {
+        const s = k.sm(x - .3, x + .3, -5.4);
+        for (let y = 0; y < 3.4; y += .3) box(s, x - .2, y, -5.6, x + .2, y + .3, -5.2, tone(C.stoneHi, x, y, 4));
+        box(s, x - .3, 0, -5.7, x + .3, .3, -5.1, RGB(C.stoneDark, 1.3)); box(s, x - .3, 3.3, -5.7, x + .3, 3.55, -5.1, RGB(C.stoneHi));
+        if (x + 2.6 < b) for (let y = 3.4; y < 4.6; y += .12) { const h = lancet(2.2, 3.5, 4.6, y); if (h > 0 && h < 1.1) { box(s, x + 1.3 - h - .1, y, -5.6, x + 1.3 - h + .05, y + .12, -5.2, RGB(C.stoneHi)); box(s, x + 1.3 + h - .05, y, -5.6, x + 1.3 + h + .1, y + .12, -5.2, RGB(C.stoneHi)); } }
+        // 거울 (어두운 광택 + 위로 갈수록 보라빛) + 네온 테두리
+        const mx = x + 1.3, g = k.gm(mx - 1, mx + 1, zb);
+        if (mx < b - 1) {
+          for (let y = .4; y < 3.6; y += .2) { const h = lancet(1.6, 2.6, 3.6, y + .1); if (h <= 0) continue; frontQ(g, mx - h, y, mx + h, y + .2, zb + .08, [.05 + y * .02, .04, .09 + y * .03]); box(g, mx - h - .06, y, zb + .05, mx - h, y + .2, zb + .12, GL('violet', .9)); box(g, mx + h, y, zb + .05, mx + h + .06, y + .2, zb + .12, GL('cyan', .8)); }
+          box(g, mx - .8, .34, zb + .05, mx + .8, .4, zb + .12, GL('violet', .9));
+        }
+      }
+      k.crowd(a + 1, b - 1, -6.4, -5.8, .35);
+    },
+    // VIP 회랑: 낮은 단(벨벳 깔개) + 벨벳 부스·탁자·촛불 + 벨벳 끈 칸막이 + 샹들리에
+    vip(p, k) {
+      const { a, b, zb } = k, dz0 = zb + .2, dz1 = -5.7, dh = .32;
+      const s = k.sm(a, b, dz1);
+      box(s, a + .8, 0, dz0, b - .8, dh, dz1, RGB(C.stoneDark, 1.2), RGB(C.velvetDark, 1.1));
+      for (let x = a + 3; x < b - 2.5; x += 5) {
+        const bs = k.sm(x - 1.3, x + 1.3, -7.5);
+        box(bs, x - 1.3, dh, -8.6, x + 1.3, dh + 1.1, -8.1, RGB(C.velvet), RGB(C.velvet, 1.2));
+        box(bs, x - 1.3, dh, -8.1, x - .95, dh + .55, -6.6, RGB(C.velvet)); box(bs, x + .95, dh, -8.1, x + 1.3, dh + .55, -6.6, RGB(C.velvet));
+        box(bs, x - .45, dh, -7.6, x + .45, dh + .6, -6.9, RGB(C.stoneDark), RGB(C.marble, 1.8));
+        candles(bs, k.gm(x, x, -7), x, -7.25, dh + .6, 3);
+      }
+      ropeLine(k.sm(a + 1, b - 1, -5.35), a + 1.5, b - 1.5, -5.35, 0);
+      chandelier(k.sm(a + 7, a + 9, -1.5), k.gm(a + 7, a + 9, -1.5), (a + b) / 2, 4.2, -2.4, .8);
+      k.crowd(a + 1.5, b - 1.5, -8.0, -7.0, .45, dh);
+    },
+    // 앱스: 오르간(은빛 파이프 + 뒤 흰 역광 판) · DJ 제단(단·계단·데크 불빛·붉은 창살) · 관 스피커 · 가고일 석상 · 불꽃(조명)
+    apse(p, k) {
+      const { a, b, zb, len } = k, cx = a + PARTS.apse.zone.cx, oz = zb + .4;
+      out.organ = { x: cx, z: oz, y: 0, w: 10 };
+      // 흰 역광 판 (파이프 뒤) — 조명이 분위기마다 밝기를 바꿈 (별도 glow 청크: organGlow)
+      const og = new MeshBuilder();
+      frontQ(og, cx - 5.6, .8, cx + 5.6, 7, oz - .05, [1, 1, 1]);
+      out.organGlow = og.build(r);
+      const s = k.sm(cx - 6, cx + 6, oz);
+      // 파이프: 가운데가 높은 대칭 스카이라인 (위쪽은 화면 밖으로 이어짐)
+      for (let i = -13; i <= 13; i++) {
+        const px = cx + i * .4, ht = 2.6 + (1 - Math.abs(i) / 13) * 3.4 + (i % 2 ? -.35 : 0), z = oz + .1 + (Math.abs(i) % 3) * .12;
+        for (let y = 1.1; y < 1.1 + ht; y += .4) box(s, px - .15, y, z, px + .15, Math.min(1.1 + ht, y + .4), z + .26, RGB(C.pipe, .75 + (Math.abs(i) % 2) * .12 + (y > 4 ? .1 : 0)));
+        box(s, px - .1, 1.1 + ht - .02, z + .02, px + .1, 1.1 + ht + .2, z + .24, RGB(C.pipeDark));
+        box(s, px - .08, 1.4, z + .26, px + .08, 1.55, z + .3, RGB(C.mortar));   // 입
+      }
+      // 오르간 몸통 (돌·검은 쇠) + 양옆 뾰족 탑
+      box(s, cx - 5.7, 0, oz, cx + 5.7, 1.1, oz + .9, RGB(C.stoneDark, 1.3), RGB(C.stone));
+      for (const sd of [-1, 1]) for (let y = 0; y < 6; y += .3) { const w = y < 4 ? .5 : .5 - (y - 4) * .22; if (w <= .03) continue; box(s, cx + sd * 6.1 - w, y, oz, cx + sd * 6.1 + w, y + .3, oz + .9, tone(C.stone, sd, y, 5)); }
+      // DJ 제단: 단 + 앞 계단 + 제단 탁자(붉은 창살 빛) + 데크
+      const az0 = -8.6, az1 = -5.0, ah = .7, as = k.sm(cx - 4, cx + 4, az1);
+      box(as, cx - 4, 0, az0, cx + 4, ah, az1 - .6, RGB(C.stoneDark, 1.2), RGB(C.marble, 1.5));
+      for (let i = 0; i < 3; i++) box(as, cx - 1.6 - i * .2, 0, az1 - .6, cx + 1.6 + i * .2, ah - i * .23, az1 - .6 + (i + 1) * .2, RGB(C.stone, 1.1 - i * .05), RGB(C.stoneHi));
+      for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) box(k.gm(cx, cx, az1), cx + sd * (2.5 + i * .4) - .08, .1, az1 - .62, cx + sd * (2.5 + i * .4) + .08, .6, az1 - .58, GL('red', .9));
+      box(as, cx - 1.5, ah, -7.6, cx + 1.5, ah + 1.0, -6.7, RGB(0x121114), RGB(C.steel, 1.5));
+      for (let x = cx - 1.3; x < cx + 1.35; x += .25) box(k.gm(cx, cx, -6.7), x - .05, ah + .15, -6.69, x + .05, ah + .8, -6.66, GL(Math.abs(x - cx) < .5 ? 'magenta' : 'red', .9));
+      for (const sd of [-.75, .75]) { box(k.gm(cx, cx, -7), cx + sd - .35, ah + 1.0, -7.4, cx + sd + .35, ah + 1.03, -6.9, GL('cyan', .9)); box(as, cx + sd - .05, ah + 1.03, -7.2, cx + sd + .05, ah + 1.08, -7.1, RGB(C.chrome)); }
+      // 관 스피커 (양옆) + 가고일 석상 받침
+      for (const sd of [-1, 1]) {
+        coffin(k.sm(cx + sd * 6 - 1, cx + sd * 6 + 1, -7), k.gm(cx + sd * 6, cx + sd * 6, -7), cx + sd * 5.6, -7.4, 0, 3.0, 1.5);
+        coffin(k.sm(cx + sd * 8 - 1, cx + sd * 8 + 1, -7), k.gm(cx + sd * 8, cx + sd * 8, -7), cx + sd * 8, -8.2, 0, 2.2, 1.1);
+        const gs = k.sm(cx + sd * 3.6 - .6, cx + sd * 3.6 + .6, -6);
+        box(gs, cx + sd * 3.6 - .45, 0, -6.6, cx + sd * 3.6 + .45, 1.3, -5.7, RGB(C.stone, 1.05), RGB(C.stoneHi));
+        gargoyle(gs, k.gm(cx + sd * 3.6, cx + sd * 3.6, -6), cx + sd * 3.6, 1.3, -6.35, sd);
+      }
+      k.crowd(a + 1, cx - 9.2, zb + 1, -5.3, p.def.crowd); k.crowd(cx + 9.2, b - 1, zb + 1, -5.3, p.def.crowd);
+      out.apse = { a, b, cx };
+    },
+  };
+
+  for (const p of lay.parts) buildRoom(p);
+  // ---- 메시로 ----
+  const res = {
+    terrain: floor.build(r), chunks: S.build(r), glow: G.build(r), tiles: TL.map(t => t.build(r)),
+    ...out, buildMs: Math.round(performance.now() - t0), faces: floor.n / 4,
+  };
+  return res;
+}
+
+// 정리 (스테이지를 떠날 때)
+export function disposeNightclubMesh(r, m) {
+  if (!m) return;
+  // m.terrain은 Stage.dispose가 지움
+  for (const k of ['chunks', 'glow']) for (const c of m[k] ?? []) r.deleteMesh(c.mesh);
+  for (const t of m.tiles ?? []) for (const c of t) r.deleteMesh(c.mesh);
+  for (const g of m.grates ?? []) r.deleteMesh(g.mesh);
+  if (m.organGlow) r.deleteMesh(m.organGlow);
+}
