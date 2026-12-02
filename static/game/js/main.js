@@ -7,7 +7,7 @@ import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, C
 import { BUTCHER } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
-import { STAGE_COUNT } from './level.js';
+import { STAGE_COUNT, stageCount } from './level.js';
 import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked } from './meta.js';
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
@@ -522,7 +522,7 @@ function showStageClear(final, next) {
   rows.push(['부위 파괴', s.severs, '회']);
   if (s.combo > 1) rows.push(['최대 콤보', s.combo, '콤보']);
   rows.push(['걸린 시간', 0, '', '', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`]);
-  showTally({ title: `<h1 class="goodjob">${final ? 'BOSS DOWN!!' : 'STAGE CLEAR!!'}</h1>`, sub: `CHAPTER ${s.chapter} · STAGE ${s.stage + 1} / ${STAGE_COUNT} · ${game.stage.biome.name}`,
+  showTally({ title: `<h1 class="goodjob">${final ? 'BOSS DOWN!!' : 'STAGE CLEAR!!'}</h1>`, sub: `CHAPTER ${s.chapter} · STAGE ${s.stage + 1} / ${stageCount(game.run)} · ${game.stage.biome.name}`,
     rows, total: s.scrap, runTotal: Math.floor(game.run.scrap) }, next);
 }
 // 보너스 스테이지: 폭주족을 들이받고 끝까지 가면 GOOD JOB!! / 중간에 끝나면(차 대파·폭주족 놓침) 큰 글씨 없이 얌전하게
@@ -582,7 +582,7 @@ function finishRun(win) {
     <div class="panel">
       <h1 class="lose">골든 드래곤 쓰러짐…</h1>
       <div class="stats">
-        <div>도달 <b>CHAPTER ${r.chapter || 1} · STAGE ${r.stage + 1} / ${STAGE_COUNT}</b></div>
+        <div>도달 <b>CHAPTER ${r.chapter || 1} · STAGE ${r.stage + 1} / ${stageCount(game.run)}</b></div>
         ${runStats(r)}
         <div>획득 골드 <b><i class="gc"></i>${(r.banked || 0)}</b> <span class="dim">(이번 판 전체)</span></div>
       </div>
@@ -755,7 +755,7 @@ function updateHud(dt) {
   setText('scrap-n', String(Math.floor(game.run.scrap)));
   const z = game.stage.zones.length;
   if (game.run.lab) setText('stage-info', `무기방 (개발자) · 적 공격 ${game.lab.attack ? '켬' : '끔'} · 적 ${game.lab.count}명`); else
-  setText('stage-info', `CHAPTER ${game.run.chapter || 1} · STAGE ${game.run.stage + 1}/${STAGE_COUNT} · ${game.stage.biome.name} · 구역 ${Math.min(game.zoneIdx + 1, z)}/${z}`);
+  setText('stage-info', `CHAPTER ${game.run.chapter || 1} · STAGE ${game.run.stage + 1}/${stageCount(game.run)} · ${game.stage.biome.name} · 구역 ${Math.min(game.zoneIdx + 1, z)}/${z}`);
   setText('ptitle', game.stats.title ? `「${game.stats.title}」 ` : '');
   const boss = game.enemies.find(e => e.isBoss && !e.dead);
   $('boss').classList.toggle('hidden', !boss);

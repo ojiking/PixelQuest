@@ -12,7 +12,8 @@ import { getModel, WEAPON_MODEL } from './models.js';
 import { Player } from './player.js';
 import { Companion } from './companion.js';
 import { Enemy } from './enemy.js';
-import { Stage, STAGE_COUNT, PIT, SEG_HINTS } from './level.js';
+import { Stage, stageCount, PIT, SEG_HINTS } from './level.js';
+import { FACTORY_CHAPTER } from './config.js';
 import { chunkVisible } from './env.js';
 import { drawFactoryVista } from './factory_vista.js';   // [vista] 육포 공장 먼 풍경
 import { drawFactoryFloor } from './factory_floor.js';   // [floor] 육포 공장 바닥 장식
@@ -197,6 +198,8 @@ export class Game {
     const r = this.run;
     const bosses = U.bosses.length > 1 ? U.bosses.filter(b => b !== r.boss) : U.bosses;
     Object.assign(r, { chapter: r.chapter + 1, stage: 0, scrap: 0, biomes: shuffle([...U.biomes]).slice(0, 2), boss: pick(bosses), rescueUsed: false, fallSaved: false });
+    r.factory = r.chapter === FACTORY_CHAPTER.chapter;   // 챕터 3: 육포 공장 (긴 스테이지 하나 + 강철 가면 도살자)
+    if (r.factory) { r.biomes = ['factory']; r.boss = 'butcher'; }
     this.player = new Player(this, stats.player);
     this.bot = new Companion(this, stats.bot);
     this.applyPerks();
@@ -236,6 +239,7 @@ export class Game {
   }
 
   loadStage(i, opts = {}) {
+    if (this.run?.factory && !this.run.lab && !opts.factory) opts = { ...opts, factory: assembleFactory((Math.random() * 1e9) | 0), zones: true };   // 챕터 3 육포 공장: 매번 파트를 무작위로 조립 (구역·탈출 우리·붕괴 피날레는 시험 플레이와 같음)
     if (this.stage) this.stage.dispose(this.r);
     this.bonus = null;
     this.hooks.onStageStart?.(i);   // 스테이지 음악 (main.js)
@@ -376,7 +380,7 @@ export class Game {
     }
     if (!this.bonus && !this.run.lab && !this.lock && this.zoneIdx >= this.stage.zones.length && this.player.x > this.stage.L - 5 && this.endTimer < 0) {
       this.running = false;
-      const final = this.run.stage + 1 >= STAGE_COUNT;
+      const final = this.run.stage + 1 >= stageCount(this.run);
       this.hooks.onStageClear(final);
     }
     return true;
@@ -797,7 +801,7 @@ export class Game {
     let spot = this.stage.safeSpot(cx + side * (this.viewHalf + 1.2), rand(LANE.zMin + 0.2, LANE.zMax - 0.2));
     // 플레이어 쪽으로 걸어올 길이 낭떠러지로 끊겨 있으면 화면 가장자리 안쪽에서 등장
     if (!this.reachable(spot.x, cx, spot.z)) spot = this.stage.safeSpot(cx + side * (this.viewHalf - 1.2), spot.z);
-    const ch = (this.run.chapter || 1) - 1;
+    const ch = this.run.factory ? FACTORY_CHAPTER.chMul : (this.run.chapter || 1) - 1;   // 육포 공장은 시험 플레이로 맞춘 난이도 근처로
     const e = new Enemy(this, type, spot.x, spot.z, (1 + this.run.stage * 0.15) * (1 + HEAT.enemyHp * this.heat) * (1 + CHAPTER.enemyHp * ch));
     e.power *= (1 + HEAT.enemyPow * this.heat) * (1 + CHAPTER.enemyPow * ch);   // 난이도 · 챕터
     if (this.stage.elev) { const fy = this.floorAt(spot.x, spot.z); if (fy > -50) { e.y = fy; e.groundY = fy; } }   // 층(육포 공장): 그 자리 바닥 높이에서 시작 (깊은 시체 구덩이에서 '떨어져 죽지' 않게)

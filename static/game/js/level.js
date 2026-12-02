@@ -1,4 +1,5 @@
 // 블록 지형 생성 + 스테이지 구성(전투 구역, 오브젝트, 함정 배치)
+import { FACTORY_BIOME } from './config.js';   // 챕터 3 육포 공장
 import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY, FACTORY_FINALE } from './config.js';
 import { hash3, hexToRgb, FACES, MeshBuilder, faceAO } from './voxel.js';
 import { rand, randi, weightedPick } from './math.js';
@@ -125,6 +126,7 @@ function buildTerrain(r, L, biome, seed, hmap, plan, deck, period = 0) {
 }
 
 export const STAGE_COUNT = 2;
+export const stageCount = run => run?.factory ? 1 : STAGE_COUNT;   // 챕터 3 육포 공장은 긴 스테이지 하나
 // 스테이지별 전투 구역 위치 (마지막 스테이지는 보스 구역 하나 더)
 export const stageTriggers = i => i === STAGE_COUNT - 1 ? [18, 42, 66, 90] : [20, 46, 72];
 // 런 전체에서 이 구역의 진행도 0~1 (보스 구역 제외)
@@ -198,7 +200,7 @@ export class Stage {
   constructor(game, index, biomeKey, opts = {}) {
     this.index = index;
     this.final = index === STAGE_COUNT - 1;
-    this.biome = BIOMES[biomeKey];
+    this.biome = biomeKey === 'factory' ? FACTORY_BIOME : BIOMES[biomeKey];
     this.biomeKey = biomeKey;
     this.bonus = opts.bonus || null;
     this.lab = !this.bonus && !!game.run.lab;            // 무기방(개발자): 평평한 빈 마당
@@ -211,7 +213,7 @@ export class Stage {
     this.hmap = new Map();
     this.segments = [];
     this.elev = null;   // 층 높이 함수 (육포 공장 factory.js). 없으면 바닥 = 0
-    if (opts.factory) { this.initFactory(game, opts.factory); if (opts.trial) this.zones = opts.factory.zones.map(z => ({ trigger: z.trigger, cx: z.cx, boss: z.boss, after: z.after, idx: opts.factory.zones.indexOf(z), waves: z.waves.map(w => [...w]) })); return; }   // 시험 플레이: 파트마다 정해진 전투 구역
+    if (opts.factory) { this.initFactory(game, opts.factory); if (opts.trial || opts.zones) this.zones = opts.factory.zones.map(z => ({ trigger: z.trigger, cx: z.cx, boss: z.boss, after: z.after, idx: opts.factory.zones.indexOf(z), waves: z.waves.map(w => [...w]) })); return; }   // 시험 플레이: 파트마다 정해진 전투 구역
 
     const triggers = this.lab || this.bonus ? [] : stageTriggers(index);
 
