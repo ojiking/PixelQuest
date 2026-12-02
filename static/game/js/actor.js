@@ -152,7 +152,8 @@ export class Actor {
 
   activeFrame(a, dt = 0) {
     const d = a.def, g = this.game;
-    if (d.foe && this.foeActive?.(a, dt)) return;   // [foes] 육포 공장 적 특수 공격 (factory_foes.js: 도약·갈고리·식칼 던지기·호루라기)
+    if (d.foe && this.foeActive?.(a, dt)) return;
+    if (d.custom && this.customActive?.(a, dt)) return;   // [bossfix] 판정을 직접 하는 공격 (도살자 회전 베기: 칼끝을 따라 여러 번 — boss_butcher.js)   // [foes] 육포 공장 적 특수 공격 (factory_foes.js: 도약·갈고리·식칼 던지기·호루라기)
     // 샷건: 한 번만 발사 (탄약 1 소모, 총구 불꽃·산탄 궤적·반동)
     if (d.shot) {
       if (a.spawned) return;
@@ -182,7 +183,7 @@ export class Actor {
         if (!(this === g.player && g.flameRec)) g.sfx?.('flame');   // 녹음 반복음이 나고 있으면 예전 합성 불 소리는 생략
         if (this.weapon.dur <= 0) { this.weapon.empty = true; a.t = d.startup + d.active; }
       }
-      g.debris.sparks(this.x + this.facing * 1.2 * this.scale, 1.2 * this.scale, this.z + 0.2, 0xffd27a, 3, 3);
+      g.debris.sparks(this.x + this.facing * 1.2 * this.scale, this.y + 1.2 * this.scale, this.z + 0.2, 0xffd27a, 3, 3);
       tryHits(g, this, a);
       return;
     }
@@ -202,7 +203,7 @@ export class Actor {
     if (d.projectile === 'gib') {
       if (!a.spawned) {
         a.spawned = true;
-        if (this.carry) g.gibs.throwGib(this.carry, this.x + this.facing * 0.5, 1.4 * this.scale, this.z, this.facing, this);
+        if (this.carry) g.gibs.throwGib(this.carry, this.x + this.facing * 0.5, this.y + 1.4 * this.scale, this.z, this.facing, this);
         this.carry = null;
       }
       return;
@@ -210,7 +211,7 @@ export class Actor {
     if (d.projectile) {
       if (!a.spawned) {
         a.spawned = true;
-        const o = { kind: d.projectile, x: this.x + this.facing * 0.5 * this.scale, y: 1.45 * this.scale, z: this.z, dir: this.facing, team: this.team, dmg: d.dmg, owner: this };
+        const o = { kind: d.projectile, x: this.x + this.facing * 0.5 * this.scale, y: this.y + 1.45 * this.scale, z: this.z, dir: this.facing, team: this.team, dmg: d.dmg, owner: this };
         if (d.projectile === 'weapon') {
           if (!this.weapon) return;
           o.weaponType = this.weapon.type; o.dur = this.weapon.dur; o.dmg = WEAPONS[this.weapon.type].throwDmg;
@@ -327,6 +328,10 @@ export class Actor {
     this.lowered = this.fall < 0.2 ? this.model.legLen - Math.max(this.sideLegLen('F'), this.sideLegLen('B')) : 0;
   }
 
+  // 바닥에서 살짝 띄움 (넘어짐·날아감의 시작). [bossfix] 2026-12-02 예전엔 y를 절대값 0.01로 올려서, 바닥이 0보다 낮은 곳
+  //  (육포 공장 시체 방 y -36)에서 맞아 넘어지면 몸이 36 m 위로 순간 이동 → 화면 밖으로 사라졌다가 몇 초 뒤 떨어짐 ('보스·주인공이 갑자기 사라짐'의 원인)
+  liftOff() { const f = this.floor > -50 ? this.floor : this.y; this.y = Math.max(this.y, f + 0.01); }
+
   onLand(impact) {
     const g = this.game;
     if (this.state === 'jump') { this.setState('idle'); if (impact < -6) g.sfx?.('land'); }
@@ -340,7 +345,7 @@ export class Actor {
       if (this.attack.def.momentum) this.attack.air = false; else this.endAttack();
     }
     else if ((this.state === 'down' || this.state === 'dying' || this.state === 'ko') && impact < -4) {
-      g.debris.puff(this.x, 0.1, this.z, [0xbdb6a6, 0x9c958a], 8, 1.5, .14, .45, -0.2);
+      g.debris.puff(this.x, this.y + 0.1, this.z, [0xbdb6a6, 0x9c958a], 8, 1.5, .14, .45, -0.2);
       g.shake(0.06);
     }
   }

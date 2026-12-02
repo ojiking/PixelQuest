@@ -57,17 +57,46 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     out.taken = hp0 - e.hp; out.stateAfter = e.state; out.stillStuck = !!e.btStuck; return out; });
   console.log('칼 박힘(응징 틈):', JSON.stringify(stuck));
   if (!stuck.stuck || stuck.stateAfter !== 'attack' || stuck.taken < 4 * 12 * 1.3) fails.push('내려찍기 뒤 칼이 박힌 응징 틈이 없음');
-  const dodge = await run('btChop', { dx: 3.4, pz: 1.1, after: .5 });
+  // [bossfix] 예고 앞쪽(BUTCHER.track.until)까지는 도살자가 라인을 따라옴 → 가만히 서 있으면 맞고, 예고 끝 무렵에 비키면 피함
+  await prep({ dx: 3.4 });
+  const dodge = await ev(async () => { const g = window.__game, p = g.player, e = window.__b; e.target = p; e.doAttack('btChop'); const d = e.attack.def;
+    await window.__wait(d.startup * .8); p.z = 1.1; p.vz = 0; await window.__wait(d.startup * .2 + .5);
+    return { dmg: Math.round(window.__heroDmg), down: window.__heroDown, bz: +e.z.toFixed(2) }; });
   console.log('내려찍기 (라인 비킴):', JSON.stringify(dodge));
   if (dodge.dmg > 0) fails.push('위아래 라인으로 비켰는데 내려찍기에 맞음');
   // ② 회전 베기: 주인공이 등 뒤에
   const spin = await run('btSpin', { dx: -2.6, hitAt: .5, after: .4 });
   console.log('회전 베기 (등 뒤):', JSON.stringify(spin));
-  if (!(spin.dmg > 8 && spin.down)) fails.push('회전 베기가 등 뒤 주인공을 맞히지 않음');
+  if (!(spin.dmg > 8)) fails.push('회전 베기가 등 뒤 주인공을 맞히지 않음');
+  // [bossfix] 회전 베기 판정 = 칼끝 둘레: 바닥 고리 반지름(칼끝 거리) 바깥은 안 맞고, 라인이 어긋나도 고리 안이면 맞음, 여러 번 벰
+  const ring = await ev(async (cfgR) => { const g = window.__game, p = g.player, out = {};
+    for (const [name, dx, dz] of [['outside', null, 0], ['insideZ', 1.2, 1.6]]) {
+      for (const e of g.enemies) { e.dead = true; e.remove = true; }
+      const b = g.spawnEnemy('butcher', 1); b.x = 12; b.z = 0; b.cool = 99; b.btInit = true; b.btSummonT = 999; window.__b = b;
+      b.doAttack('btSpin'); await window.__wait(b.attack.def.startup + .3);
+      const R = b.btSpinR, RR = cfgR * b.scale / 1.7; out.R = R && +R.toFixed(2); out.ring = +RR.toFixed(2);
+      p.setState('idle'); p.hp = p.maxHp; p.invuln = 0; p.x = b.x + (dx ?? RR + .55); p.z = dz; p.vx = p.vz = 0; window.__heroDmg = 0;
+      let hits = 0; const od = g.onDamage; g.onDamage = (v, d, h, bk) => { if (v === p) hits++; return od.call(g, v, d, h, bk); };
+      while (b.attack && b.attackPhase() === 'active') { if (name === 'outside') { p.x = b.x + RR + .55; p.z = 0; p.vx = 0; } await window.__wait(.02); }
+      g.onDamage = od; out[name] = { dmg: Math.round(window.__heroDmg), hits };
+    }
+    return out; }, cfg.B.spin.reach);
+  console.log('회전 베기 고리:', JSON.stringify(ring));
+  if (!(ring.R > ring.ring - 1 && ring.R <= ring.ring + .01)) fails.push(`회전 베기 칼끝 반지름(${ring.R})이 바닥 고리(${ring.ring})와 다름`);
+  if (ring.outside.dmg > 0) fails.push('고리 밖(고리 + 0.55 m)에 있는데 회전 베기에 맞음');
+  if (!(ring.insideZ.dmg > 0)) fails.push('고리 안(라인이 어긋남)인데 회전 베기에 안 맞음');
   const dizzy = await ev(async () => { const g = window.__game, e = window.__b; while (e.attack && e.attackPhase() !== 'recovery') await window.__wait(.05);
     const { applyHit } = await import('./js/combat.js'); const was = e.state; applyHit(g, e, { attacker: g.player, dmg: 8, knock: 2, dir: 1, zone: 'mid', sever: 0, hitstop: 0, shake: 0 }); return { was, after: e.state }; });
   console.log('회전 뒤 휘청:', JSON.stringify(dizzy));
   if (dizzy.was !== 'attack' || dizzy.after !== 'hurt') fails.push('회전 베기 뒤 휘청(맞으면 움찔)이 없음');
+  // [bossfix] 연타에 갇히지 않음: 공격 중이 아닐 때 연달아 맞으면 움찔은 BUTCHER.armor.flinchGap에 한 번, 움찔한 뒤 곧 반격(flinchCool), burst만큼 맞으면 회전 베기로 털어냄
+  await prep({ dx: 2 });
+  const guard = await ev(async () => { const g = window.__game, e = window.__b, p = g.player; const { applyHit } = await import('./js/combat.js'); let flinch = 0, prev = e.state, counter = null;
+    for (let i = 0; i < 8 && !counter; i++) { applyHit(g, e, { attacker: p, dmg: 7, knock: 1, dir: 1, zone: 'mid', sever: 0, hitstop: 0, shake: 0 }); if (e.state === 'hurt' && prev !== 'hurt') flinch++; prev = e.state; if (e.attack) counter = e.attack.key; await window.__wait(.12); }
+    return { flinch, counter }; });
+  console.log('연타 버팀·응징:', JSON.stringify(guard));
+  if (guard.flinch > 1) fails.push('도살자가 연타에 매번 움찔함 (멈칫대며 맞기만)');
+  if (!guard.counter?.startsWith('bt')) fails.push('연타 중에 반격(회전 베기로 털어내기·바로 공격)하지 않음');
   // ③ 끌며 찌르기
   const lunge = await run('btLunge', { dx: 6.5, hitAt: .2, after: 1 });
   console.log('끌며 찌르기:', JSON.stringify(lunge));

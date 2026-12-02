@@ -183,6 +183,7 @@ export function applyHit(game, v, h) {
   let knockdown = h.knockdown;
   if (v.isBoss && knockdown && dmg < 20 && !h.explosion) knockdown = false;
   if (armored) return true;
+  if (v.hitGuard?.(dmg, h)) return true;   // [bossfix] 도살자: 움찔 간격·연타 응징 (boss_butcher.js butcherGuard)
 
   if (v.mounted && v.isBoss) return true;   // 보스 오토바이: 슈퍼아머 (체력이 깎이면 스스로 내림)
   if (v.mounted && (knockdown || dmg >= 14 || h.explosion)) game.dismount(v, h.dir);
@@ -200,7 +201,7 @@ export function applyHit(game, v, h) {
     v.vy = h.launch ?? 5.5;
     // 세게 맞으면 날아가는 몸이 됨 → 다른 적과 충돌
     if (h.knock >= 7.5 && v.team === 'enemy') v.flung = { owner: h.attacker, hit: new Set() };
-    v.y = Math.max(v.y, 0.01);
+    v.liftOff();   // [bossfix] 지금 바닥 높이 기준 (예전: 절대 0.01 → 낮은 층에서 하늘로 순간 이동)
   } else {
     v.setState('hurt');
     v.hitstun = h.hitstun ?? (v.isBoss ? 0.18 : v.team === 'hero' ? 0.24 : 0.32);

@@ -3,7 +3,7 @@ import { Actor } from './actor.js';
 import { ENEMIES, ATTACKS, LANE, WEAPONS, LIMB_WEAPONS, HEAD_PICKUP, LIFT } from './config.js';
 import { clamp, rand } from './math.js';
 import { weaponOk } from './game.js';
-import { butcherAI, butcherAttackTick, butcherAttackEnd, butcherSnip } from './boss_butcher.js';   // 강철 가면 도살자 전용 AI
+import { butcherAI, butcherAttackTick, butcherAttackEnd, butcherSnip, butcherActive, butcherGuard } from './boss_butcher.js';   // 강철 가면 도살자 전용 AI
 import { FOE_AI, foeTick, foeOnHit } from './factory_foes.js';   // [foes] 육포 공장 적 개성 공격 (인간돼지·도살꾼·해체꾼·조련사)
 
 export class Enemy extends Actor {
@@ -78,7 +78,7 @@ export class Enemy extends Actor {
       it.remove = true;
       this.weapon = { type: it.type, dur: it.dur };
       this.goItem = null;
-      this.game.texts.add(this.x, 2.3 * this.scale, this.z, `${WEAPONS[it.type].name} 획득!`, 'hurt');
+      this.game.texts.add(this.x, this.y + 2.3 * this.scale, this.z, `${WEAPONS[it.type].name} 획득!`, 'hurt');
       this.game.sfx?.('pickup');
       return false;
     }
@@ -98,7 +98,7 @@ export class Enemy extends Actor {
       this.carry = g.gibs.take(gb);
       this.carry.limb = 'head'; this.carry.local = null; this.carry.dur = LIMB_WEAPONS.head.dur;
       this.goItem = null;
-      g.texts.add(this.x, 2.3 * this.scale, this.z, '머리통을 주웠다', 'hurt');
+      g.texts.add(this.x, this.y + 2.3 * this.scale, this.z, '머리통을 주웠다', 'hurt');
       g.sfx?.('pickup');
       return false;
     }
@@ -163,7 +163,7 @@ export class Enemy extends Actor {
     if (this.state === 'attack') {
       if ((this.attack.def.dash || this.attack.def.rush) && this.attackPhase() === 'startup') this.vx = 0;
       if (this.def.ai === 'butcher') butcherAttackTick(this, dt);   // 도살자: 칼 박힘·끌기 불꽃·시체 집기·이어 쓰기 (boss_butcher.js)
-      if (this.attack?.def.rush && this.attackPhase() === 'active' && Math.random() < .5) { g.debris.sparks(this.x + this.facing * 1.6 * this.scale, 1.1 * this.scale, this.z + .2, 0xffd27a, 2, 3); }
+      if (this.attack?.def.rush && this.attackPhase() === 'active' && Math.random() < .5) { g.debris.sparks(this.x + this.facing * 1.6 * this.scale, this.y + 1.1 * this.scale, this.z + .2, 0xffd27a, 2, 3); }
       this.updateAttack(dt);
       this.x = clamp(this.x, g.camX - g.viewHalf - 3, g.camX + g.viewHalf + 3);
       this.pose(dt); return;
@@ -204,7 +204,7 @@ export class Enemy extends Actor {
   // 위험 공격 예고: 머리 위 '!' + 청록 불꽃
   warnMark() {
     const g = this.game;
-    g.debris.sparks(this.x, 2.1 * this.scale, this.z, 0x7ff6ff, 6, 1.5);
+    g.debris.sparks(this.x, this.y + 2.1 * this.scale, this.z, 0x7ff6ff, 6, 1.5);
     g.texts.add(this.x, this.y + 2.35 * this.scale, this.z, '!', 'warn');
   }
 
@@ -303,11 +303,11 @@ export class Enemy extends Actor {
       }
     } else if (ph === 'rev') {
       this.vx = this.vz = 0; this.revving = true; this.face(t);
-      if (Math.random() < 0.4) g.debris.puff(this.x - this.facing * 1.0, 0.3, this.z, [0x777777, 0x999999], 1, 1, .1, .5, -0.1);
+      if (Math.random() < 0.4) g.debris.puff(this.x - this.facing * 1.0, this.y + 0.3, this.z, [0x777777, 0x999999], 1, 1, .1, .5, -0.1);
       if (this.bikeT > (this.isBoss ? 0.85 : 0.65)) { go('charge'); this.chargeHit = new Set(); this.revving = false; }
     } else if (ph === 'charge') {
       this.vx = this.facing * (this.isBoss ? 11 : 9.5); this.vz = 0; this.wantMove = true;
-      if (Math.random() < 0.5) g.debris.puff(this.x - this.facing * 1.0, 0.3, this.z, [0x666666, 0x888888], 1, 1.5, .12, .5, -0.1);
+      if (Math.random() < 0.5) g.debris.puff(this.x - this.facing * 1.0, this.y + 0.3, this.z, [0x666666, 0x888888], 1, 1.5, .12, .5, -0.1);
       // 경로 위의 모두를 들이받음 (같은 편도 예외 없음)
       for (const a of g.actors) {
         if (a === this || !a.alive || this.chargeHit.has(a) || a.state === 'down' || a.y > this.y + 1.0) continue;
@@ -327,7 +327,7 @@ export class Enemy extends Actor {
         g.dismount(this, dir);
         this.hp -= 12;
         if (this.hp <= 0) { g.kill(this, { dir, knock: 6, attacker: null }); return; }
-        this.setState('down'); this.downT = 0; this.vx = dir * 4; this.vy = 5; this.y = Math.max(this.y, 0.01);
+        this.setState('down'); this.downT = 0; this.vx = dir * 4; this.vy = 5; this.liftOff();
         return;
       }
       if (fl < -50) { this.vx *= 0.3; go('turn'); return; }   // 낭떠러지 앞에서 급정거
@@ -417,6 +417,8 @@ export class Enemy extends Actor {
 
   // 보스: 강철 가면 도살자 — 쌍칼 내려찍기·회전 베기·끌며 찌르기·가위 자르기·시체 던지기, 50%↓ 격노 (boss_butcher.js, 수치 config.js BUTCHER)
   butcher(dt, t) { butcherAI(this, dt, t); }
+  customActive(a, dt) { return this.def.ai === 'butcher' && butcherActive(this, a, dt); }   // [bossfix] 회전 베기 판정
+  hitGuard(dmg, h) { return this.def.ai === 'butcher' && butcherGuard(this, dmg, h); }   // [bossfix] 공격 중이 아닐 때 버팀·연타 응징 (combat.js applyHit)
 
   onAttackEnd(interrupted) {
     this.game.releaseToken(this);

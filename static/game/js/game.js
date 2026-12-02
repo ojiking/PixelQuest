@@ -25,6 +25,7 @@ import { labSpawnTrap } from './factory_traps.js';   // [traps] 무기방 U 키
 import { assembleNightclub } from './nightclub.js';   // [nightclub] 지옥 나이트클럽 시험 플레이 (무기방 O 키)
 import { spawnElectricZone } from './nightclub_lights.js';   // [nightclub] 전기 바닥 (무기방 시험)
 import { NIGHTCLUB_TRIAL } from './config.js';   // [nightclub]
+import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
 
 export const PART_NAME = { head: '머리', armF: '팔', armB: '팔', handF: '아래팔', handB: '아래팔', legF: '다리', legB: '다리', shinF: '정강이', shinB: '정강이', torso: '몸통', upper: '상반신', lower: '하반신' };
 
@@ -642,6 +643,7 @@ export class Game {
       S.tilt += (Math.sin(S.t * 5) * .02 - S.tilt) * Math.min(1, dt * 4);
       this.moveSlab(fin, ny, onSlab);
       if (Math.random() < dt * 10) bits(1, 2);
+      this.slabScrape(fin, dt);   // [bossfix] 판 끝이 갱도 벽을 긁으며 떨어짐: 불꽃·끼익·낮은 진동
       if (ny <= target) { if (S.stop < F.stops.length) this.joltSlab(fin, S.stop); else this.landSlab(fin, onSlab); }
       return;
     }
@@ -656,7 +658,9 @@ export class Game {
   dropSlab(stop) {
     const S = this.stage.factory.finale.st, fin = this.stage.factory.finale;
     S.phase = 'fall'; S.stop = stop; S.v = stop ? 2.5 : 1; S.t = 0; S.creak = false;
-    this.sfx?.(stop ? 'clang' : 'boom'); this.sfx?.('crush'); this.shake(stop ? .3 : .5);
+    this.sfx?.(stop ? 'clang' : 'boom'); this.sfx?.('crush'); this.shake(stop ? .45 : .7);
+    this.fileSfx?.('slam', .7);   // [bossfix] 끊어지며 '쿵' (사용자가 고른 내동댕이 녹음)
+    this.rumble(stop ? 120 : 200, .5);
     if (!stop) {   // 처음 무너질 때: 펄리수도 판 위로 (같이 떨어짐), 판 밖에 있던 사람도 판 위로
       for (const h of [this.player, this.bot]) if (!h.hidden && h.state !== 'ko') { h.x = clamp(h.x, fin.a + .8, fin.a + fin.slab - .8); if (h === this.bot) { h.x = clamp(this.player.x - 1.2, fin.a + .8, fin.a + fin.slab - .8); h.y = S.y; } }
     }
@@ -676,10 +680,8 @@ export class Game {
   // 걸림: 세게 덜컹 (흔들림·정지·불꽃·쇳소리), 판 위 캐릭터는 휘청 → 잠시 매달려 삐걱
   joltSlab(fin, i) {
     const F = FACTORY_FINALE, S = fin.st;
-    S.phase = 'hang'; S.t = 0; S.hangT = F.hang[i] ?? 1; S.tilt0 = (i % 2 ? -1 : 1) * .04; S.creak = false;
-    this.shake(F.jolt[i] ?? .5); this.hitstopT = Math.max(this.hitstopT, .06 + i * .025);
-    for (const x of [fin.a + .3, fin.a + fin.slab - .3]) { this.debris.sparks(x, S.y - .7, rand(-3, 4), 0xfff0b0, 14 + i * 6, 5); this.debris.puff(x, S.y - .5, rand(-4, 4), [0x6a4630, 0x5a5550], 10, 2.5, .15, .8, 1); }
-    this.sfx?.('crush'); this.sfx?.('clang'); this.sfx?.('heavy');
+    S.phase = 'hang'; S.t = 0; S.hangT = F.hang[i] ?? 1; S.tilt0 = (i % 2 ? -1 : 1) * .04 * (1 + i * .5); S.creak = false;
+    this.slabImpact(fin, i, false);   // [bossfix] 걸릴 때마다 '쿵!' — 녹음+합성음 겹침, 큰 흔들림·멈춤·화면 밀림·흙먼지·불꽃·진동 (점점 세게)
     for (const a of this.actors) {
       if (a.dead || a.hidden || a.state === 'ko' || Math.abs(a.y - S.y) > .3 || a.x < fin.a - .2 || a.x > fin.a + fin.slab + .2) continue;
       if (a.state === 'idle' || a.state === 'walk' || a.state === 'jump') { a.interrupt?.(); a.setState('hurt'); a.hitstun = a.team === 'hero' ? .3 : .5; a.hurtK = .6; }
@@ -696,10 +698,52 @@ export class Game {
     S.phase = 'landed'; S.tilt = 0;
     this.stage.landFinale();
     for (const a of this.actors) { if (a.x >= fin.a) a.groundY = fin.floorY; }
-    this.shake(F.landShake); this.hitstopT = Math.max(this.hitstopT, .12);
-    this.sfx?.('boom'); this.sfx?.('crush'); this.sfx?.('splat');
-    for (let i = 0; i < 6; i++) this.bleed(fin.a + Math.random() * fin.slab, fin.floorY + .2, rand(-4, 5), Math.random() < .5 ? -1 : 1, 10);   // 시체 더미에 처박힘: 피·살점이 튐
+    this.slabImpact(fin, F.stops.length, true);   // [bossfix] 마지막 착지: 가장 센 '쾅!' + 시체 더미에 처박혀 피·살점이 사방으로
+    this.sfx?.('splat');
+    for (let i = 0; i < F.land.bleed; i++) this.bleed(fin.a + Math.random() * fin.slab, fin.floorY + .2 + Math.random() * .6, rand(-4, 5), Math.random() < .5 ? -1 : 1, F.land.blood);   // 시체 더미에 처박힘: 피·살점이 튐
     this.debris.puff(fin.a + fin.slab / 2, fin.floorY + .3, 0, [0x5a5550, 0x6e1010, 0x8a7a68], 40, 5, .18, 1, .6);
+    for (let i = 0; i < F.land.chunks; i++)   // 살점·뼛조각 덩어리가 높이 튐
+      this.debris.puff(fin.a + Math.random() * fin.slab, fin.floorY + .4, rand(-4, 5), [0x7a1010, 0x5a0c0c, 0xbc937c, 0x9c8a74], 6, 6, .2, 1.4, .3);
+    for (let i = 0; i < 14; i++) this.stains?.add?.(fin.a + Math.random() * fin.slab, fin.floorY, rand(-3.5, 5), 1, 1, .5 + Math.random() * .6);
+  }
+  // [bossfix] 2026-12-02 사용자: '바닥 붕괴 연출이 임팩트가 약하다 — 떨어지고 걸릴 때마다 최소한 묵직한 쿵 소리와 화면 흔들림·진동'
+  //  i = 몇 번째 걸림 (0, 1, 2), land = 마지막 착지. 수치 FACTORY_FINALE.impact (걸릴수록 세게)
+  slabImpact(fin, i, land) {
+    const F = FACTORY_FINALE, I = F.impact, S = fin.st, k = land ? I.landK : 1 + i * I.step;
+    this.shake(land ? F.landShake : F.jolt[i] ?? .8);
+    this.hitstopT = Math.max(this.hitstopT, land ? I.landStop : I.stop + i * I.stopStep);
+    this.camK[1] = -I.kick * k; this.camKV[1] = 0;   // 화면이 아래로 '덜컥' 내려앉았다 튀어 오름 (스프링)
+    this.fileSfx?.('slam', Math.min(1.6, I.slamVol * k));   // 사용자가 고른 '쿠웅' 녹음 (내동댕이)
+    if (land) this.fileSfx?.('explode', I.blastVol);       // 착지는 폭발 녹음을 낮게 깔아 '쾅'
+    this.sfx?.('heavy', Math.min(1.6, k)); this.sfx?.('crush', Math.min(1.5, .8 + .2 * k)); this.sfx?.('clang', land ? .7 : 1); if (land || i >= 1) this.sfx?.('boom', .5 + .25 * k);
+    this.rumble(land ? I.landVib : I.vib + i * I.vibStep, Math.min(1, .55 + .15 * k));
+    const y = S.y;
+    for (const x of [fin.a + .3, fin.a + fin.slab - .3]) {   // 걸린 자리(판 양 끝): 불꽃·녹 가루
+      this.debris.sparks(x, y - .4, rand(-3, 4), 0xfff0b0, Math.round(I.sparks * k), 6);
+      this.debris.puff(x, y - .3, rand(-4, 4), [0x6a4630, 0x5a5550, 0x3a3532], Math.round(10 * k), 2.8, .16, .9, 1);
+    }
+    for (let j = 0; j < I.dust * k; j++) {   // 판 둘레로 퍼지는 흙먼지 (발밑에서 옆으로 확 퍼짐)
+      const x = fin.a + Math.random() * fin.slab, z = rand(-4, 5.5);
+      this.debris.puff(x, y + .15, z, [0x8a8274, 0x6e675c, 0x5a544c], 3, 3.4, .2, .9, -.4);
+    }
+    for (let j = 0; j < 4 + i * 3; j++) this.debris.puff(fin.a + Math.random() * fin.slab, y + 7 + Math.random() * 4, rand(-4, 4), [0x5a5550, 0x3a3532], 2, 1.2, .22, 1.6, 1);   // 위에서 떨어지는 파편
+    for (const a of this.actors) {   // 판 위 캐릭터는 휘청 (착지는 무릎이 꺾이듯 짧게)
+      if (a.dead || a.hidden || a.state === 'ko' || Math.abs(a.y - y) > .3 || a.x < fin.a - .2 || a.x > fin.a + fin.slab + .2) continue;
+      if (a.state === 'idle' || a.state === 'walk' || a.state === 'jump') { a.interrupt?.(); a.setState('hurt'); a.hitstun = (a.team === 'hero' ? .3 : .5) * (land ? .8 : 1); a.hurtK = .6; }
+    }
+  }
+  // [bossfix] 자유 낙하 중: 판 양 끝이 갱도 벽을 긁음 — 속도에 따라 불꽃·끼익·낮은 흔들림
+  slabScrape(fin, dt) {
+    const S = fin.st, I = FACTORY_FINALE.impact, v = S.v / FACTORY_FINALE.vmax;
+    this.shakeMag = Math.max(this.shakeMag, I.fallShake * v);
+    if (Math.random() < dt * I.scrapeSparks * v) for (const x of [fin.a + .15, fin.a + fin.slab - .15]) this.debris.sparks(x, S.y + rand(-.3, .2), rand(-4, 5), 0xffd27a, 4, 4);
+    S.scrapeT = (S.scrapeT ?? 0) - dt;
+    if (S.scrapeT <= 0 && v > .2) { S.scrapeT = I.scrapeGap; this.sfx?.(Math.random() < .5 ? 'clang' : 'crush', .25 + .3 * v); }
+  }
+  // [bossfix] 휴대폰 진동 · 게임패드 진동 (지원할 때만, 실패해도 조용히)
+  rumble(ms, k = .6) {
+    try { if (navigator.vibrate && matchMedia?.('(pointer: coarse)').matches) navigator.vibrate(Math.round(ms)); } catch (e) { /* 지원 안 함 */ }
+    try { for (const gp of navigator.getGamepads?.() ?? []) gp?.vibrationActuator?.playEffect?.('dual-rumble', { duration: Math.round(ms), strongMagnitude: k, weakMagnitude: k * .6 })?.catch?.(() => {}); } catch (e) { /* 지원 안 함 */ }
   }
   drawSlab(r) {
     const sl = this.stage.slab, fin = this.stage.factory?.finale;
@@ -801,7 +845,9 @@ export class Game {
       if (!far || waiting || e.state === 'attack' || e.state === 'down' || e.grabbedBy || dT < (e.bestD ?? 1e9) - 0.4) { e.bestD = dT; e.noProgT = 0; }
       else e.noProgT = (e.noProgT || 0) + dt;
       const kiter = e.def.ai === 'kiter' && e.hasArms() && !off;   // 거리를 두는 적은 제외
-      if (e.offT > 3.5 || e.stuckT > 5 || (!kiter && e.noProgT > 4.5)) {
+      // [bossfix] 보스는 화면 밖에 오래 있을 때만 옮김: 보스는 칼 길이만큼 거리를 두고 맴돌아('far' 2.5 m보다 멂) '다가오지 못함'으로 잘못 세어져
+      //  싸우는 도중 몇 초마다 화면 끝으로 순간 이동했음 ('보스가 갑자기 사라짐'의 둘째 원인)
+      if (e.offT > 3.5 || (!e.isBoss && (e.stuckT > 5 || (!kiter && e.noProgT > 4.5)))) {
         e.bestD = undefined; e.noProgT = 0;
         const side = e.x < L.cx ? -1 : 1;
         let s = this.stage.safeSpot(L.cx + side * (this.viewHalf - 1.5), this.player.z);
@@ -957,7 +1003,7 @@ export class Game {
     const d = a.def, w = WEAPONS[att.weapon?.type];
     if (!w) return;
     const x = att.x + att.facing * 1.1 * att.scale, z = att.z;
-    this.debris.puff(x, 0.1, z, [0xbdb6a6, 0x9c958a, 0x7a7266], 30, 4, .2, .5, 0.6);
+    this.debris.puff(x, att.y + 0.1, z, [0xbdb6a6, 0x9c958a, 0x7a7266], 30, 4, .2, .5, 0.6);
     this.shake(0.3);
     for (const v of this.actors) {
       if (v.team === att.team || a.hit.has(v) || v.dead || v.y - v.floor > 0.5) continue;
@@ -982,7 +1028,7 @@ export class Game {
     if (h?.attacker === this.player) this.player.feedRage?.();   // 광폭 중 처치 → 광폭 연장
     v.interrupt();
     v.setState('dying');
-    v.vx = h.dir * Math.max(3, h.knock) * 1.1; v.vy = 6; v.y = Math.max(v.y, 0.01); v.grounded = false;
+    v.vx = h.dir * Math.max(3, h.knock) * 1.1; v.vy = 6; v.liftOff(); v.grounded = false;
     if (h.knock >= 7.5) v.flung = { owner: h.attacker, hit: new Set() };
     v.facing = -h.dir;
     if (v.mounted) this.dismount(v, h.dir, true);
@@ -1012,7 +1058,7 @@ export class Game {
     const n = randi(a, b);
     const pieces = Math.min(n, 10);
     for (let i = 0; i < pieces; i++) {
-      this.items.push(new Item('scrap', null, v.x, v.z, { y: 1, vy: rand(4, 7), vx: rand(-2, 2), value: n / pieces }));
+      this.items.push(new Item('scrap', null, v.x, v.z, { y: v.y + 1, vy: rand(4, 7), vx: rand(-2, 2), value: n / pieces }));
     }
     if (v.isBoss) this.bossDeath(v, h);
     // 가시 함정에 찔려 죽음: 가시에 꿰여 붉게 산산조각 나며 흩어짐
@@ -1060,7 +1106,7 @@ export class Game {
     v.hp = 0;
     v.interrupt();
     v.setState('ko');
-    v.vx = (h.dir || 1) * 4; v.vy = 5; v.y = Math.max(v.y, 0.01); v.facing = -(h.dir || 1);
+    v.vx = (h.dir || 1) * 4; v.vy = 5; v.liftOff(); v.facing = -(h.dir || 1);
     v.weapon && v === this.player && this.dropWeapon(v);
     if (v.carry) this.dropCarry(v);
     if (v === this.bot) {
@@ -1305,7 +1351,7 @@ export class Game {
     this.rescuePending = false;
     p.hp = Math.round(p.maxHp * BOT.rescueHpRatio);
     p.setState('getup');
-    this.texts.add(p.x, 2.4, p.z, '부활!', 'heal');
+    this.texts.add(p.x, p.y + 2.4, p.z, '부활!', 'heal');
   }
 
   onShatter(v) {
@@ -1317,7 +1363,8 @@ export class Game {
 
   // ff: 이 폭발을 일으킨 보스 (졸개도 휘말리되 보스 자신은 안 다침, 죽은 졸개는 보충 — config.js BOSS_FF)
   explode(x, z, radius, dmg, source, spareTeam = null, ff = null) {
-    this.flashLight(x, 1.2, z, LIGHT.blast);                    // 폭발 순간 주변이 번쩍
+    const y0 = this.stage.elev ? this.stage.floorBase(x) : 0;   // [bossfix] 층(육포 공장)이 있으면 그 자리 바닥 높이에서 터짐 (예전: 늘 y 0 — 시체 방 y -36에선 하늘에서 터짐)
+    this.flashLight(x, y0 + 1.2, z, LIGHT.blast);                    // 폭발 순간 주변이 번쩍
     if (this.stats?.player.fx?.has('pyro')) radius *= 1.25;
     if (source && source.type === 'bomber') {
       source.exploded = true;
@@ -1325,12 +1372,13 @@ export class Game {
       this.releaseToken(source);
       source.shatter();
     }
-    this.debris.puff(x, 0.8, z, [0xffe14a, 0xff8a1f, 0xd94a2a, 0x555555, 0x8a8a8a], 70, 5.5, .26, .8, 0.15);
+    this.debris.puff(x, y0 + 0.8, z, [0xffe14a, 0xff8a1f, 0xd94a2a, 0x555555, 0x8a8a8a], 70, 5.5, .26, .8, 0.15);
     if (!this.fileSfx?.('explode')) this.sfx?.('boom');   // 폭발: 사용자가 준 녹음 (아직 못 불러왔으면 합성음)
     this.shake(0.45);
     this.hitstop(0.07);
     for (const a of this.actors) {
       if (a === source || a === ff || a.dead || a.team === spareTeam) continue;
+      if (this.stage.elev && Math.abs(a.y - y0) > 2.5) continue;   // [bossfix] 다른 층은 안 맞음
       const d = Math.hypot(a.x - x, (a.z - z) * 1.2);
       if (d > radius) continue;
       const heroMul = a.team === 'hero' ? HERO_BLAST : 1;
@@ -1481,7 +1529,7 @@ export class Game {
         this.sfx?.('pickup');
         if (o.kind === 'food') {
           p.hp = Math.min(p.maxHp, p.hp + 30);
-          this.texts.add(p.x, 2.2, p.z, '+30', 'heal');
+          this.texts.add(p.x, p.y + 2.2, p.z, '+30', 'heal');
         } else {
           if (p.carry) this.dropCarry(p);
           if (p.weapon) this.dropWeapon(p);
@@ -1489,14 +1537,14 @@ export class Game {
           const dur = o.dur * (fresh && this.run.perks.has('durable') ? 1.6 : 1) * (fresh ? this.stats.player.durMul : 1);
           p.weapon = { type: o.type, dur: Math.round(dur) };
           if (o.type === 'manhole') this.stat('manhole');
-          this.texts.add(p.x, 2.3, p.z, WEAPONS[o.type].name, 'item');
+          this.texts.add(p.x, p.y + 2.3, p.z, WEAPONS[o.type].name, 'item');
         }
         return;
       case 'throwCarry': p.startAttack(p.carry.kind === 'barrel' || p.carry.kind === 'moto' ? 'pThrowBarrel' : 'pThrowGib'); return;
       case 'barrel': case 'moto':
         o.broken = true; // 바닥에서 치움
         p.carry = { kind: act.type };
-        this.texts.add(p.x, 2.6, p.z, act.type === 'barrel' ? '폭탄 드럼통 — 던져라!' : '오토바이 번쩍! — 던져라!', 'item');
+        this.texts.add(p.x, p.y + 2.6, p.z, act.type === 'barrel' ? '폭탄 드럼통 — 던져라!' : '오토바이 번쩍! — 던져라!', 'item');
         this.sfx?.('pickup');
         return;
       case 'throwWeapon': p.startAttack('pThrow'); return;
@@ -1509,7 +1557,7 @@ export class Game {
         const lk = limbKind(o.part);
         p.carry.limb = lk; p.carry.local = null;
         if (lk) p.carry.dur = LIMB_WEAPONS[lk].dur;
-        this.texts.add(p.x, 2.3, p.z, (PART_NAME[o.part] ?? '조각') + (lk ? ' — 휘둘러라!' : ''), 'item');
+        this.texts.add(p.x, p.y + 2.3, p.z, (PART_NAME[o.part] ?? '조각') + (lk ? ' — 휘둘러라!' : ''), 'item');
       }
     }
   }
@@ -1593,8 +1641,8 @@ export class Game {
       const d = Math.hypot(o.x - e.x, (o.z - e.z) * 1.3);
       if (d < R) applyHit(this, o, { attacker: p, dmg: S.splash * p.power, knock: 4, dir: Math.sign(o.x - e.x) || dir, zone: 'low', knockdown: true, launch: 3.5, sever: 0.3, hitstop: .04, shake: .1 });
     }
-    this.debris.puff(e.x, 0.15, e.z, [0x8a7a62, 0x6a5e4c, 0xa89880], 18, 3.2, .16, .5, 0.4);   // 바닥 먼지
-    this.bleed(e.x, 0.5, e.z, dir, 18);
+    this.debris.puff(e.x, e.y + 0.15, e.z, [0x8a7a62, 0x6a5e4c, 0xa89880], 18, 3.2, .16, .5, 0.4);   // 바닥 먼지
+    this.bleed(e.x, e.y + 0.5, e.z, dir, 18);
     this.addCombo();
     if (e.dead) { this.stat('knee'); this.goreBonus(e, 'knee'); }
     if (!this.recHit?.('slam', air ? 1.15 : 1) && !this.sample?.('bodySlam', false, air ? 1.25 : 1)) this.sfx?.('slam', air ? 1.35 : 1.1);   // 녹음(시험 중, 무기방 / 키) 또는 합성음   // 바닥 '쿠웅' (예전 소리에선 heavy)   // 새 효과음: 바닥에 쿵 (점프 내동댕이는 더 크게)
@@ -1617,8 +1665,8 @@ export class Game {
 
   dropWeapon(a) {
     if (!a.weapon) return;
-    if (this.run?.lab && a === this.player) { this.debris.puff(a.x, 0.8, a.z, [0xd8d0c0, 0xffffff], 6, 1.2, .1, .35, -0.3); a.weapon = null; return; }   // 무기방: 버린 무기는 사라짐(진열대에 다시 생김)
-    this.items.push(new Item('weapon', a.weapon.type, a.x, a.z, { y: 0.8, vy: 3, vx: -a.facing * 1.5, dur: Math.min(a.weapon.dur, WEAPONS[a.weapon.type].dur) }));
+    if (this.run?.lab && a === this.player) { this.debris.puff(a.x, a.y + 0.8, a.z, [0xd8d0c0, 0xffffff], 6, 1.2, .1, .35, -0.3); a.weapon = null; return; }   // 무기방: 버린 무기는 사라짐(진열대에 다시 생김)
+    this.items.push(new Item('weapon', a.weapon.type, a.x, a.z, { y: a.y + 0.8, vy: 3, vx: -a.facing * 1.5, dur: Math.min(a.weapon.dur, WEAPONS[a.weapon.type].dur) }));
     a.weapon = null;
   }
 
@@ -1626,7 +1674,7 @@ export class Game {
     const vox = getModel(this.r, WEAPON_MODEL[a.weapon.type]).voxels;
     mat4.identity(M); mat4.translate(M, a.x + a.facing * 0.6, 1.0, a.z);
     this.debris.burst(vox, M, { frac: 0.8, size: 0.1, spread: 2 });
-    this.texts.add(a.x, 2.3, a.z, '무기 파손!', 'hurt');
+    this.texts.add(a.x, a.y + 2.3, a.z, '무기 파손!', 'hurt');
     this.sfx?.('crush');
     a.weapon = null;
   }
@@ -1675,7 +1723,7 @@ export class Game {
     const w = a.weapon;
     if (!w) return;
     a.weapon = null;
-    this.texts.add(a.x, 2.3, a.z, WEAPONS[w.type].ammo ? '탄약 소진!' : '연료 소진!', 'hurt');
+    this.texts.add(a.x, a.y + 2.3, a.z, WEAPONS[w.type].ammo ? '탄약 소진!' : '연료 소진!', 'hurt');
     const vox = getModel(this.r, WEAPON_MODEL[w.type]).voxels;
     mat4.identity(M); mat4.translate(M, a.x - a.facing * .4, 1.0, a.z);
     this.debris.burst(vox, M, { frac: .7, size: .1, spread: 1.6, impulse: [-a.facing * 2, 2, 0] });
@@ -1685,7 +1733,7 @@ export class Game {
   dropShield(v) {
     if (!v.blocks) return;
     v.blocks = false;
-    this.items.push(new Item('weapon', 'manhole', v.x, v.z, { y: 1, vy: 4, vx: -v.facing * 1.5 }));
+    this.items.push(new Item('weapon', 'manhole', v.x, v.z, { y: v.y + 1, vy: 4, vx: -v.facing * 1.5 }));
     this.texts.add(v.x, v.y + 2.2 * v.scale, v.z, '방패 떨어짐!', 'sever');
     this.sfx?.('clang');
   }
@@ -1706,7 +1754,7 @@ export class Game {
     const m = new Prop('moto', s.x, s.z);
     m.tilt = dir > 0 ? Math.PI : 0;
     this.props.push(m);
-    this.debris.sparks(v.x, 0.4, v.z + 0.2, 0xfff3a0, 14, 4);
+    this.debris.sparks(v.x, v.y + 0.4, v.z + 0.2, 0xfff3a0, 14, 4);
     this.sfx?.('clang');
     if (!dying) {
 
@@ -1735,8 +1783,8 @@ export class Game {
     a.carry = null;
     if (!c) return;
     (c.lastM ?? []).forEach((M, i) => this.debris.burst(c.members[i].voxels, M, { frac: .85, size: .1, spread: 2.4 }));
-    this.bleed(a.x + a.facing * 0.8, 1.2, a.z, a.facing, 30);
-    this.texts.add(a.x, 2.3, a.z, '박살!', 'sever');
+    this.bleed(a.x + a.facing * 0.8, a.y + 1.2, a.z, a.facing, 30);
+    this.texts.add(a.x, a.y + 2.3, a.z, '박살!', 'sever');
     this.sfx?.('splat');
   }
 
@@ -1829,17 +1877,17 @@ export class Game {
     if (pr.kind === 'moto') {
       // 던진 오토바이: 충돌 즉시 대폭발 + 부품이 사방으로
       const T = TRAPS.moto;
-      mat4.identity(M); mat4.translate(M, pr.x, Math.max(0.3, pr.y), pr.z);
+      mat4.identity(M); mat4.translate(M, pr.x, Math.max(this.stage.floorBase(pr.x) + 0.3, pr.y), pr.z);
       this.debris.burst(getModel(this.r, 'moto').voxels, M, { frac: .7, size: .12, spread: 5 });
 
       this.explode(pr.x, pr.z, T.throwRadius, T.throwDmg * (pr.owner === this.player ? this.stats.player.throwMul : 1), null, pr.team);
       return;
     }
     if (pr.kind === 'weapon' && pr.dur > 1 && !this.run.lab) {
-      this.items.push(new Item('weapon', pr.weaponType, pr.x, pr.z, { y: Math.max(0.2, pr.y), vy: 3, vx: -sign(pr.vx) * 1.5, dur: pr.dur - 1 }));
+      this.items.push(new Item('weapon', pr.weaponType, pr.x, pr.z, { y: Math.max(this.stage.floorBase(pr.x) + 0.2, pr.y), vy: 3, vx: -sign(pr.vx) * 1.5, dur: pr.dur - 1 }));
     } else {
       const key = pr.kind === 'weapon' ? WEAPON_MODEL[pr.weaponType] : pr.kind === 'barrel' || pr.kind === 'moto' ? pr.kind : pr.kind === 'shuriken' ? 'shuriken' : 'brick';
-      mat4.identity(M); mat4.translate(M, pr.x, Math.max(0.1, pr.y), pr.z);
+      mat4.identity(M); mat4.translate(M, pr.x, Math.max(this.stage.floorBase(pr.x) + 0.1, pr.y), pr.z);
       this.debris.burst(getModel(this.r, key).voxels, M, { frac: 0.9, size: 0.1, spread: 2 });
     }
   }
@@ -2145,6 +2193,7 @@ export class Game {
         r.drawMesh(getModel(r, key).mesh, M);
       }
       drawFoeShots(this, r);   // [foes] 날아가는 식칼
+      drawButcherFx(r, this);   // [bossfix] 회전 베기 예고 고리·궤적
       this.gibs.draw(r);
       this.drawDust(r);
       let rn = 0;

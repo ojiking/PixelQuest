@@ -10,7 +10,8 @@
 //  졸개도 휘말림: 내려찍기·회전·찌르기·가위에 같은 편 졸개도 다침 (config.js BOSS_FF — 죽은 만큼 보충)
 // 수치는 config.js BUTCHER. 무기방: 0 키로 보스 순환(철거반장 → 사이보그 → 도살자), Y 키 = 도살자 바로 격노
 import { BUTCHER, FACTORY_FINALE, LANE } from './config.js';
-import { mat4, rand } from './math.js';
+import { mat4, rand, sign } from './math.js';
+import { applyHit } from './combat.js';
 
 const B = BUTCHER;
 const RM = mat4.create(), PM = mat4.create();
@@ -35,11 +36,18 @@ export function bladeTip(e, side) {
   return mat4.point([0, 0, 0], PM, t[0], t[1], t[2]);
 }
 const blades = e => (e.parts.handF?.alive ? 1 : 0) + (e.parts.handB?.alive ? 1 : 0);
+// 회전 베기가 닿는 최대 반지름(m, 몸 가운데 → 칼끝, 바닥에서 본 원) = 바닥 고리 반지름. 칼끝 판정도 이 값을 넘지 않음
+const spinReach = e => B.spin.reach * e.scale / 1.7;
+const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
 // ------------------------------------------------------------------ AI (enemy.js Enemy.butcher → 여기)
 export function butcherAI(e, dt, t) {
   const g = e.game;
   if (!e.btInit) { e.btInit = true; e.btSummonT = B.rage.summonEvery; e.btLast = null; e.btTurnT = 0; }
+  // [bossfix] 가만히 서 있는 주인공 응징: 가까이서 B.punish.still초 넘게 안 움직이면 쿨타임 무시
+  const still = Math.hypot(t.vx ?? 0, t.vz ?? 0) < .3 && Math.abs(t.x - e.x) < B.punish.near;
+  e.btStillT = still ? (e.btStillT ?? 0) + dt : 0;
+  if (e.btStillT > B.punish.still && e.cool > 0) { e.cool = 0; e.btStillT = 0; }
   if (!e.btRage && e.hp < e.maxHp * B.rage.hp) enrage(e);
   if (e.btRage) rageTick(e, dt);
   const side = e.x < t.x ? -1 : 1;
@@ -60,7 +68,7 @@ export function butcherAI(e, dt, t) {
   // 이동: 칼 길이만큼 떨어진 거리(내려찍기가 닿는 곳)를 유지하며 라인을 맞춤
   const keep = B.keep * e.scale;
   const tx = dx < keep * .6 ? e.x + side * 1.5 : t.x + side * keep;
-  e.moveToward(e.inScreen(tx, .8), t.z, sp * (dx > keep + 3 ? 1.15 : .8));
+  e.moveToward(e.inScreen(tx, .8), t.z, sp * (dx > keep + 3 ? 1.5 : 1));   // [bossfix] 멀면 성큼성큼 다가옴 (예전 1.15·.8배)
 }
 
 // 상황에 맞는 공격 고르기 (같은 공격을 연달아 잘 안 씀)
@@ -75,9 +83,13 @@ function choose(e, dx, dz) {
     if (d < B.pick.spin * s) { around++; if ((a.x - e.x) * e.facing < 0) behind = true; }
   }
   if (around >= 2 || behind) w.btSpin = 3;
-  if (near && dz < .6) { w.btScissor = 3; w.btSpin = (w.btSpin ?? 0) + 1.5; w.btChop = 1.5; }
-  else if (mid && dz < .5) { w.btChop = 4; w.btSpin = (w.btSpin ?? 0) + 1; }
-  else if (dz < .45 && dx < B.pick.far * s && e.onScreen(.6)) { w.btLunge = 3; if (dx > B.pick.hurl * s && blades(e) && e.hasArms()) w.btHurl = 2.2; }
+  // [bossfix] 라인(z)이 조금 어긋나도 공격을 시작함 — 예고 동안 라인을 따라옴(B.track). 예전엔 z를 딱 맞출 때까지 걷기만 해서 멈칫거림
+  const R = spinReach(e);
+  if (near && dz < 1.0) { w.btScissor = 3; w.btSpin = (w.btSpin ?? 0) + 1.5; w.btChop = 1.5; }
+  else if (mid && dz < 1.0) { w.btChop = 4; if (dx < R) w.btSpin = (w.btSpin ?? 0) + 1.2; }
+  else if (dz < 1.2 && dx < B.pick.far * s && e.onScreen(.6)) { w.btLunge = 3; if (dx > B.pick.hurl * s && blades(e) && e.hasArms()) w.btHurl = 2.6; }
+  else if (dx < R && dz < R * .8) w.btSpin = (w.btSpin ?? 0) + 1;   // 라인이 많이 어긋나도 칼 둘레 안이면 회전 베기
+  if (dx > B.punish.far && blades(e) && e.hasArms() && e.onScreen(.6)) w.btHurl = (w.btHurl ?? 0) + 3;   // 멀리 도망친 주인공에게 시체를 던짐
   if (e.btLast && w[e.btLast]) w[e.btLast] *= .3;
   let sum = 0; for (const k in w) sum += w[k];
   if (!sum) return null;
@@ -149,6 +161,15 @@ export function butcherAttackTick(e, dt) {
   if (!a || !a.key.startsWith('bt')) return;
   const d = a.def, s = d.startup, end = s + d.active, ph = e.attackPhase();
   e.dmgTakenMul = 1;
+  // [bossfix] 슈퍼아머: 예고(startup)는 B.armor.windup만큼 맞기 전엔 안 끊기고, 휘두르는 순간(active)은 안 끊김. 응징 틈(recovery)은 아래 패턴별 (칼 박힘·휘청·쏠림)
+  if (ph !== 'recovery') { e.poise = B.armor.windup; if (ph === 'active') e.armorAcc = Math.min(e.armorAcc, -1e6); }
+  else if (!a.btRec) { a.btRec = true; e.poise = e.def.poise; e.armorAcc = 0; }
+  // [bossfix] 예고 앞쪽(track.until)까지는 라인(z)을 따라옴 — 끝에 위아래로 비키면 피함
+  const tg = e.target;
+  if (ph === 'startup' && tg && a.key !== 'btSpin' && a.t < s * B.track.until) {
+    const dz = tg.z - e.z, st = B.track.speed * dt;
+    e.z = Math.max(LANE.zMin, Math.min(LANE.zMax, e.z + Math.max(-st, Math.min(st, dz))));
+  }
   if (a.key === 'btChop') {
     if (ph === 'startup' && Math.random() < .3) g.debris.sparks(e.x - e.facing * .3 * e.scale, e.y + 3.4 * e.scale, e.z + .2, 0x7ff6ff, 1, 1);
     if (a.t >= s && !a.btImpact) {   // 내리찍은 순간: 칼끝이 바닥에 박힘 — 흙먼지·불꽃·핏물, 화면 흔들림
@@ -171,8 +192,8 @@ export function butcherAttackTick(e, dt) {
       if (Math.random() < dt * 8) for (const sd of ['F', 'B']) { const tp = bladeTip(e, sd); if (tp) g.debris.sparks(tp[0], g.floorAt(tp[0], tp[2]) + .1, tp[2] + .2, 0xffd27a, 2, 2); }
     }
   } else if (a.key === 'btSpin') {
-    if (ph === 'active' && Math.random() < .7) for (const sd of ['F', 'B']) { const tp = bladeTip(e, sd); if (tp) g.debris.sparks(tp[0], tp[1], tp[2], 0xd8d0c0, 1, 1.5); }
-    if (ph === 'active' && !a.btWhoosh) { a.btWhoosh = true; g.sfx?.('swing'); }
+    if (ph === 'active') for (const sd of ['F', 'B']) { const tp = bladeTip(e, sd); if (tp && Math.random() < .8) g.debris.sparks(tp[0], Math.max(tp[1], g.floorAt(tp[0], tp[2]) + .05), tp[2], 0xffd27a, 2, 2.5); }   // 칼끝이 바닥을 긁으며 불꽃 (고리를 따라)
+    if (ph === 'startup' && !a.btGrind && a.t > s * .35) { a.btGrind = true; g.sfx?.('clang', .7); }   // 칼을 비비며 예고
     // 다 돌고 나면 어지러워 휘청: 응징 틈 (맞으면 움찔 — 버팀 없음)
     if (ph === 'recovery') { if (!e.btDizzy) { e.btDizzy = true; g.texts.add(e.x, e.y + 2.7 * e.scale, e.z, B.spin.dizzyText, 'item'); } e.armorAcc = e.poise; e.dmgTakenMul = B.spin.dizzyMul; }
   } else if (a.key === 'btLunge') {
@@ -197,8 +218,110 @@ export function butcherAttackTick(e, dt) {
 
 // 공격이 끝나거나 끊김
 export function butcherAttackEnd(e, interrupted) {
-  e.dmgTakenMul = 1; e.btStuck = false; e.btDizzy = false;
+  e.dmgTakenMul = 1; e.btStuck = false; e.btDizzy = false; e.poise = e.def.poise; e.btTrail = null;
   if (interrupted) { e.btChain = null; e.btChainNext = null; }
+}
+
+// ------------------------------------------------------------------ [bossfix] 회전 베기 판정 (actor.activeFrame → enemy.customActive → 여기)
+// 2026-12-02 사용자: '회전 공격이 어떻게 맞는 건지 모르겠다' → 예전엔 앞뒤 4.4 m × 라인 1.5 m 상자 한 번 판정이라 보이는 칼과 맞는 곳이 달랐음.
+//  이제 두 칼끝을 매 프레임 따라가며, 칼이 지나간 부채꼴(몸 가운데 → 칼끝 반지름) 안의 몸을 벰 — 칼이 지나갈 때마다 한 번씩(최대 hitMax번, downAt번째에 넘어짐).
+//  바닥 고리(drawButcherFx)의 반지름도 같은 칼끝 거리라 고리 밖에 있으면 안 맞음
+export function butcherActive(e, a, dt) {
+  if (a.def.custom !== 'spin') return false;
+  const g = e.game, S = B.spin, d = a.def;
+  a.btHits ??= new Map();
+  const tips = [];
+  for (const sd of ['F', 'B']) {
+    const tp = bladeTip(e, sd); if (!tp) continue;
+    const ang = Math.atan2(tp[2] - e.z, tp[0] - e.x), r = Math.min(spinReach(e), Math.hypot(tp[0] - e.x, tp[2] - e.z));
+    e.btSpinR = r;   // 지금 칼끝 반지름 (테스트용)
+    const prev = a['btAng' + sd]; a['btAng' + sd] = ang;
+    const tr = (e.btTrail ??= { F: [], B: [] })[sd]; tr.push([ang, r, tp[1], g.time]); if (tr.length > 12) tr.shift();
+    if (prev == null) continue;
+    const sweep = wrap(ang - prev);
+    if (sd === 'F') { a.btTurn = (a.btTurn ?? 0) + Math.abs(sweep); if (a.btTurn > Math.PI) { a.btTurn -= Math.PI; g.sfx?.('swing'); } }   // 반 바퀴마다 '휙'
+    tips.push({ prev, sweep, r });
+  }
+  for (const v of g.actors) {
+    const ff = d.bossFF && v !== e && v.team === e.team;
+    if ((v.team === e.team && !ff) || v.dead || v.hidden || v.remove || Math.abs(v.y - e.y) > 1.3) continue;
+    const dx = v.x - e.x, dz = v.z - e.z, dist = Math.hypot(dx, dz), rad = v.radius ?? .4;
+    const n = a.btHits.get(v) ?? 0;
+    if (n >= S.hitMax || dist < S.inner || g.time - (v.btSpinT ?? -9) < .14) continue;
+    const va = Math.atan2(dz, dx), w = Math.asin(Math.min(1, rad / Math.max(dist, .01)));
+    let hit = false;
+    for (const t of tips) {
+      if (dist > t.r + rad) continue;
+      const off = wrap(va - t.prev);
+      if (t.sweep >= 0 ? off >= -w && off <= t.sweep + w : off <= w && off >= t.sweep - w) { hit = true; break; }
+    }
+    if (!hit) continue;
+    const h = { attacker: e, dmg: d.dmg, knock: d.knock, dir: sign(dx) || e.facing, zone: d.zone, knockdown: n + 1 >= S.downAt, sever: d.sever, mode: 'cut',
+      hitstop: d.hitstop, shake: d.shake, strong: true, big: n + 1 >= S.downAt };
+    if (ff) h.ff = e;
+    a.btHits.set(v, n + 1); v.btSpinT = g.time;
+    if (applyHit(g, v, h)) {
+      e.onHitLanded?.(v, d, h);
+      g.debris.sparks(v.x - h.dir * .15, v.y + 1.1 * v.scale, v.z + .25, 0xfff0c0, 10, 4);   // 칼이 몸을 스치며 튀는 불꽃
+    }
+  }
+  return true;
+}
+
+// [bossfix] 공격 중이 아닐 때 맞으면 (combat.applyHit → enemy.hitGuard → 여기). true = 피해만 받고 움찔하지 않음
+//  예전: 맞을 때마다 0.18초 움찔(hurt) → 그동안 쿨타임도 안 줄어 연타에 갇혀 '서서 맞기만' 했음
+//  이제: 움찔은 B.armor.flinchGap초에 한 번, 움찔하면 곧바로 반격(flinchCool), burstWin초 안에 burst 넘게 맞으면 회전 베기로 털어냄
+export function butcherGuard(e, dmg, h) {
+  if (e.state === 'attack' || e.state === 'down' || e.state === 'getup' || h.explosion) return false;
+  const g = e.game, A = B.armor, now = g.time;
+  e.btHeat = (e.btHeat ?? 0) * Math.exp(-(now - (e.btHeatT ?? now)) / A.burstWin) + dmg; e.btHeatT = now;
+  if (e.btHeat >= A.burst && blades(e) && e.grounded && e.hp > 0) {
+    e.btHeat = 0; e.interrupt?.();
+    start(e, 'btSpin', true); e.cool = Math.max(e.cool, .4);
+    return true;
+  }
+  if (now - (e.btFlinchAt ?? -9) < A.flinchGap) { e.vx += (h.dir || 0) * .8; return true; }
+  e.btFlinchAt = now; e.cool = Math.min(e.cool, A.flinchCool);
+  return false;
+}
+
+// [bossfix] 회전 베기 예고·궤적 (game.render → 캐릭터 다음): 예고 동안 칼끝이 닿는 둘레를 바닥 고리로(청록·핏빛 깜빡, 점점 진하게),
+//  도는 동안은 불꽃빛 고리 + 칼끝 뒤로 끌리는 궤적. 고리 반지름 = 판정 최대 반지름 (spinReach)
+const FXB = new Float32Array(700 * 7);
+export function drawButcherFx(r, g) {
+  const S = B.spin, RG = S.ring;
+  let n = 0;
+  const put = (x, y, z, s, c) => { if (n >= 700) return; const o = n * 7; FXB[o] = x; FXB[o + 1] = y; FXB[o + 2] = z; FXB[o + 3] = s; FXB[o + 4] = c[0]; FXB[o + 5] = c[1]; FXB[o + 6] = c[2]; n++; };
+  let alpha = .8;
+  for (const e of g.enemies) {
+    if (e.def.ai !== 'butcher' || e.dead || e.attack?.key !== 'btSpin') continue;
+    const a = e.attack, ph = e.attackPhase(), R = spinReach(e);
+    const fl = g.floorAt(e.x, e.z), fy = (fl > -50 ? fl : e.y) + .04;
+    if (ph === 'startup' || ph === 'active') {
+      const u = ph === 'startup' ? Math.min(1, a.t / a.def.startup) : 1;
+      const c = ph === 'startup' ? (Math.floor(g.time * 14) % 2 ? RG.warn : RG.bone) : RG.spark;
+      alpha = ph === 'startup' ? .45 + .5 * u : .85;
+      for (const [rr, col, k] of [[R + .1, RG.dark, 1.15], [R, c, 1], [R - .11, c, .8]]) for (let i = 0; i < RG.n; i++) {   // 바깥 검은 테 + 두 줄 고리
+        const t = i / RG.n * Math.PI * 2;
+        put(e.x + Math.cos(t) * rr, fy - (col === RG.dark ? .01 : 0), e.z + Math.sin(t) * rr, RG.size * k * (ph === 'startup' ? .7 + .3 * u : 1), col);
+      }
+    }
+    // 칼끝 궤적: 최근 칼끝 각도 사이를 촘촘히 이어 그림 (최근일수록 큼)
+    if (ph === 'active' && e.btTrail) for (const sd of ['F', 'B']) {
+      const tr = e.btTrail[sd];
+      for (let i = 1; i < tr.length; i++) {
+        const [a0, r0, y0, t0] = tr[i - 1], [a1, r1, y1, t1] = tr[i], age = g.time - t1;
+        if (age > .22) continue;
+        const sw = wrap(a1 - a0), k = Math.max(2, Math.ceil(Math.abs(sw) / .09));
+        for (let j = 0; j < k; j++) {
+          const f = j / k, an = a0 + sw * f, rr = r0 + (r1 - r0) * f, yy = y0 + (y1 - y0) * f;
+          const s = .13 * (1 - age / .22) * (.5 + .5 * f);
+          for (const q of [1, .82, .64]) put(e.x + Math.cos(an) * rr * q, yy, e.z + Math.sin(an) * rr * q, s * (q === 1 ? 1 : .7), RG.trail);
+        }
+      }
+    }
+  }
+  if (n) r.drawInstances(FXB, n, alpha, true);
 }
 
 // 가위 자르기에 낀 졸개: 작은 적은 두 동강 (보스 자신·큰 적은 그냥 맞음)
@@ -239,7 +362,8 @@ export function butcherPose(e, T, a, d, ph) {
     }
     case 'btSpin': {   // 웅크려 몸을 비틀었다가(예고) 두 팔을 앞뒤로 쭉 뻗고 빙글빙글 → 어지러워 휘청
       if (S || A) {
-        aim(T, 'F', 1.05, Math.PI / 2 + .05); aim(T, 'B', -1.0, -Math.PI / 2 + .25);
+        const SP = B.spin.pose;   // [bossfix] 칼끝이 그리는 원 = 판정 원 (예전 자세는 칼끝 반지름 6.2 m — 화면 대부분을 덮어 어디까지 닿는지 읽을 수 없었음)
+        aim(T, 'F', SP.armF, SP.bladeF); aim(T, 'B', SP.armB, SP.bladeB);
         T.torso = -.15; T.legF = .55; T.shinF = -.45; T.legB = -.5; T.shinB = -.4;
         if (S) { T.twist = 1.1 * ease(u); e.poseRate = 7; }
         else { e.spin = ((a.t - d.startup) / d.active) * Math.PI * 2 * B.spin.turns; e.poseRate = 40; }

@@ -173,7 +173,7 @@ export const ENEMIES = {
   cyborg:  { name: '사이보그 폭주왕 쇠톱', model: 'cyborg', hp: 700, speed: 1.9, scale: 1.7, ai: 'cyborg', attacks: ['eSawRush', 'eSawSweep', 'eSlam', 'eCharge'], scrap: [45, 45], poise: 34, boss: true, bike: true, saw: true },
   boss:    { name: '철거반장 굴삭', model: 'boss',    hp: 520, speed: 1.6,  scale: 1.55, ai: 'boss',    attacks: ['eSlam', 'eCharge', 'eHurl'], scrap: [30, 30], poise: 30, boss: true },
   // 육포 공장 보스(모델 1단계, 챕터 진행에는 아직 안 넣음): 강철 가면 + 양손 거대 마체테(모델 손에 붙어 있음). 전용 AI는 나중에 — 지금은 철거반장 AI 재사용
-  butcher: { name: '강철 가면 도살자', model: 'butcher', hp: 800, speed: 1.5, scale: 1.7, ai: 'butcher', attacks: ['btChop', 'btSpin', 'btLunge', 'btScissor', 'btHurl'], scrap: [45, 45], poise: 34, boss: true },   // 전용 AI: boss_butcher.js, 수치 BUTCHER
+  butcher: { name: '강철 가면 도살자', model: 'butcher', hp: 800, speed: 2.0, scale: 1.7, ai: 'butcher', attacks: ['btChop', 'btSpin', 'btLunge', 'btScissor', 'btHurl'], scrap: [45, 45], poise: 34, boss: true },   // 전용 AI: boss_butcher.js, 수치 BUTCHER
 };
 
 // 난이도 곡선: 런 진행도 t (0 = 첫 전투 구역, 1 = 보스 직전 구역)
@@ -259,11 +259,12 @@ export const BOSS_FF = { replace: true, delay: 1.2, maxQueue: 6 };
 // btChop 머리 위 쌍칼 내려찍기(좁은 라인 — 위아래로 비킴) / btSpin 회전 베기(둘레 전체 — 물러남) / btLunge 끌며 찌르기(라인 돌진 — 위아래로 비킴)
 // btScissor 가위 자르기(가까운 앞, 낀 작은 졸개는 두 동강) / btHurl 시체 던지기(멀리 — 라인을 따라 날아옴)
 // bossFF: 같은 편 졸개도 휘말림 (BOSS_FF 보충 규칙 그대로)
+//  [bossfix] 2026-12-02 공격이 두 배쯤 잦아져서 한 방 피해는 조금 낮춤: 내려찍기 26 → 22 · 찌르기 20 → 18 · 가위 22 → 17 · 회전 16(한 번) → 9 × 최대 2번(칼끝이 지나갈 때마다)
 export const BUTCHER_ATTACKS = {
-  btChop:    { startup: 1.05, active: .10, recovery: 1.55, range: [.1, 3.0], depth: .45, dmg: 26, knock: 7,   zone: 'high', mode: 'cut', sever: 3,   anim: 'btChop',    knockdown: true, telegraph: true, bossFF: true, hitstop: .14, shake: .2, big: true },
-  btSpin:    { startup: .85,  active: 1.05, recovery: 1.1, range: [0, 2.6],  depth: 1.5, dmg: 16, knock: 8,   zone: 'mid',  mode: 'cut', sever: 2.4, anim: 'btSpin',    knockdown: true, telegraph: true, bossFF: true, hitstop: .1, shake: .2, aoe: true },
-  btLunge:   { startup: 1.1,  active: .42, recovery: 1.0,  range: [-.1, 2.9], depth: .45, dmg: 20, knock: 9,  zone: 'mid',  mode: 'cut', sever: 2.5, anim: 'btLunge',   knockdown: true, telegraph: true, bossFF: true, hitstop: .12, shake: .25, dash: 10 },
-  btScissor: { startup: .75,  active: .12, recovery: .85,  range: [.1, 2.2], depth: .6,  dmg: 22, knock: 5,   zone: 'all',  mode: 'cut', sever: 4,   anim: 'btScissor', knockdown: true, telegraph: true, bossFF: true, hitstop: .12, shake: .2, snip: true },
+  btChop:    { startup: 1.05, active: .10, recovery: 1.55, range: [.1, 3.0], depth: .45, dmg: 22, knock: 7,   zone: 'high', mode: 'cut', sever: 3,   anim: 'btChop',    knockdown: true, telegraph: true, bossFF: true, hitstop: .14, shake: .2, big: true },
+  btSpin:    { startup: .95,  active: 1.05, recovery: 1.1, range: [0, 2.6],  depth: 1.5, dmg: 9,  knock: 6,   zone: 'mid',  mode: 'cut', sever: 2.4, anim: 'btSpin',    knockdown: false, telegraph: true, bossFF: true, hitstop: .06, shake: .12, aoe: true, custom: 'spin' },   // [bossfix] custom: 판정은 boss_butcher.js butcherActive가 칼끝을 따라 직접 (BUTCHER.spin)
+  btLunge:   { startup: 1.1,  active: .42, recovery: 1.0,  range: [-.1, 2.9], depth: .45, dmg: 18, knock: 9,  zone: 'mid',  mode: 'cut', sever: 2.5, anim: 'btLunge',   knockdown: true, telegraph: true, bossFF: true, hitstop: .12, shake: .25, dash: 10 },
+  btScissor: { startup: .75,  active: .12, recovery: .85,  range: [.1, 2.2], depth: .6,  dmg: 17, knock: 5,   zone: 'all',  mode: 'cut', sever: 4,   anim: 'btScissor', knockdown: true, telegraph: true, bossFF: true, hitstop: .12, shake: .2, snip: true },
   btHurl:    { startup: 1.25, active: .05, recovery: .8, anim: 'btHurl', projectile: 'barrel', telegraph: true, needArms: true },   // 'barrel' = 들고 있는 무거운 것(시체 bt_corpse)을 던지는 길 (actor.activeFrame)
 };
 Object.assign(ATTACKS, BUTCHER_ATTACKS);
@@ -275,16 +276,28 @@ Object.assign(ATTACKS, BUTCHER_ATTACKS);
 // scissor: snipMaxHp 이 체력 이하인 졸개는 가위에 두 동강 / hurl: pickAt 예고 중 시체를 집는 시점(비율) · corpse 날아오는 시체(피해·넉백)
 // rage: hp 이 비율 아래로 떨어지면 격노 · atkSpeed 공격 속도 · speed 걷는 속도 배수 · cool 쿨타임 배수 · chain 이어 쓸 확률
 //       first 격노 순간 기어 나오는 인간돼지 수 · summon/summonEvery 그 뒤 몇 초마다 몇 마리 · maxMinions 졸개가 이만큼 있으면 안 부름
+// [bossfix] 2026-12-02 사용자: '보스가 자꾸 멈칫거리며 서서 맞기만 한다' → 공격 간격(cool)을 절반 이하로, 빠르게 다가오고(speed 1.5 → 2.0), 슈퍼아머(armor)·응징(punish)
+// armor: windup 예고(startup) 동안 버티는 피해량(이만큼 맞기 전엔 안 끊김, 휘두르는 순간(active)은 안 끊김) · flinchGap 공격 중이 아닐 때 움찔하는 최소 간격(초 — 그 사이 맞으면 피해만 받고 버팀)
+//        burst / burstWin: 공격 중이 아닐 때 burstWin초 안에 이만큼 맞으면 바로 회전 베기로 털어냄(연타 응징) · flinchCool 움찔한 뒤 다음 공격까지 최대(초)
+// punish: still 주인공이 이 거리(m) 안에서 이 시간(초) 넘게 가만히 서 있으면 쿨타임 무시하고 바로 공격 · far 이보다 멀면 시체 던지기·찌르기로 거리를 좁힘
+// track: 내려찍기·찌르기·가위 예고 동안 라인(z)을 따라오는 속도(m/s, 예고 앞쪽 trackUntil 비율까지만 — 끝에 비키면 피함)
+// spin(회전 베기 판정 — 칼끝을 따라감): hitMax 한 몸을 최대 몇 번 · downAt 이 번째로 맞으면 넘어짐 · inner 칼이 닿지 않는 몸 가까운 안쪽(m)
+//   reach 칼끝 반지름 상한(m, 몸 크기 1.7 기준 — 바닥 고리 반지름 = 판정 최대 거리, 실제 칼끝은 약 5.3~5.6) · ring 바닥 예고 고리(n 점 수·size 점 크기, 색 0~1: 예고 = warn 청록 ↔ bone 뼛빛 깜빡, 도는 동안 = spark 불꽃빛, dark 바깥 검은 테, trail 칼끝 궤적)
 export const BUTCHER = {
-  keep: 2.0, turn: .45, chainGap: .2,
+  keep: 1.7, turn: .3, chainGap: .15,
   pick: { near: 1.45, mid: 2.6, far: 5.2, hurl: 3.4, spin: 1.9 },
-  cool: { btChop: [1.3, 2.0], btSpin: [1.4, 2.0], btLunge: [1.5, 2.2], btScissor: [1.0, 1.5], btHurl: [1.6, 2.3] },
+  cool: { btChop: [.55, .95], btSpin: [.6, 1.0], btLunge: [.6, 1.0], btScissor: [.4, .75], btHurl: [.7, 1.1] },
+  armor: { windup: 70, flinchGap: 1.5, burst: 42, burstWin: 1.8, flinchCool: .3 },
+  punish: { still: .8, near: 6, far: 6.5 },
+  track: { speed: 1.4, until: .7 },
   chop: { shake: .5, stuck: 1.05, stuckMul: 1.35, bladeDown: 1.2, windup: 4.55, stuckText: '칼이 박혔다' },
-  spin: { turns: 1.75, dizzyMul: 1.2, dizzyText: '휘청' },
+  spin: { turns: 1.75, dizzyMul: 1.2, dizzyText: '휘청', hitMax: 2, downAt: 2, inner: .25, reach: 5.6,
+          pose: { armF: 1.05, bladeF: 1.3, armB: -1.0, bladeB: -.65 },   // 회전 자세: 팔 각·칼 각(아래 0 ~ 앞 1.57, 뒤는 음수). 예전(칼 수평 1.62·-1.32)은 칼끝이 1.6 m 높이로 반지름 6.2 m를 돌았음 → 칼끝을 바닥에 긁듯 내려 반지름 약 5.5 m (불꽃이 고리를 따라 튐)
+          ring: { n: 96, size: .13, warn: [.5, .95, 1], bone: [.92, .86, .7], spark: [1, .72, .32], dark: [.04, .03, .03], trail: [.75, .7, .62] } },   // 시체 방 바닥이 피범벅이라 핏빛 고리는 묻힘 → 뼛빛·청록 깜빡 + 바깥 검은 테
   lunge: { creep: 1.1, drag: .95, overMul: 1.2 },
   scissor: { snipMaxHp: 60, snipText: '싹둑' },
   hurl: { pickAt: .45, corpse: { dmg: 14, knock: 6, speed: 8, vy: 2.2, grav: 9 } },
-  rage: { hp: .5, atkSpeed: 1.25, speed: 1.35, cool: .6, chain: .55, first: 2, summon: 2, summonEvery: 9, maxMinions: 3, minion: 'humanpig',
+  rage: { hp: .5, atkSpeed: 1.25, speed: 1.35, cool: .55, chain: .7, first: 2, summon: 2, summonEvery: 9, maxMinions: 3, minion: 'humanpig',
           banner: '강철 가면 도살자 격노 — 시체 구덩이가 들끓는다', summonText: '시체 더미에서 기어 나옴' },
 };
 
@@ -376,7 +389,12 @@ export const FACTORY_FIXED = ['entrance', 'pen1F', 'rampUp', 'gallery', 'edgePit
 //  rageZ: 격노한 도살자가 부른 인간돼지가 기어 나오는 뒤쪽 시체 더미 앞 z · rageIn: 잠긴 화면 끝에서 안쪽으로 들어온 거리 범위(m)
 export const FACTORY_FINALE = {
   slab: 10, trigger: 3, crack: 1.3, floorY: -36,
-  stops: [-5, -14, -24], hang: [1.6, 1.3, 1.0], grav: 13, vmax: 15, jolt: [.35, .5, .7], landShake: 1.0,
+  stops: [-5, -14, -24], hang: [1.6, 1.3, 1.0], grav: 13, vmax: 15, jolt: [.9, 1.15, 1.4], landShake: 1.9,   // [bossfix] 흔들림 .35·.5·.7·1.0 → 두세 배
+  // [bossfix] 2026-12-02 사용자: '붕괴 연출 임팩트가 약하다 — 걸릴 때마다 최소한 묵직한 쿵 소리·화면 흔들림·진동' (game.slabImpact·slabScrape)
+  //  step 걸릴 때마다 세기 +비율 · landK 착지 세기 · stop/stopStep/landStop 멈춤(히트스톱, 초) · kick 화면이 아래로 덜컥 밀리는 양 · slamVol 내동댕이 녹음 크기 · blastVol 착지 폭발 녹음 크기
+  //  vib/vibStep/landVib 진동 길이(ms) · sparks 걸린 자리 불꽃 수 · dust 흙먼지 덩이 수 · fallShake 자유 낙하 중 떨림 · scrapeSparks 초당 벽 긁는 불꽃 · scrapeGap 긁는 소리 간격(초)
+  impact: { step: .35, landK: 2.1, stop: .12, stopStep: .05, landStop: .24, kick: .22, slamVol: 1.0, blastVol: .55, vib: 140, vibStep: 60, landVib: 380, sparks: 22, dust: 18, fallShake: .12, scrapeSparks: 26, scrapeGap: .11 },
+  land: { bleed: 14, blood: 14, chunks: 10 },   // 착지: 시체 더미에 처박혀 튀는 피 줄기 수·세기, 살점 덩어리 수
   riders: { at: 1, types: ['humanpig', 'humanpig'] }, camFollow: 14,
   pass: 12, room: 30, breachH: 5.4, doorH: 5.2, doorZ: -4.2, roomH: 12, throne: 37,
   rageZ: -3.05, rageIn: [1.2, 3.2],

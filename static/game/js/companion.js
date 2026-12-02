@@ -52,7 +52,7 @@ export class Companion extends Actor {
     // 너무 멀어지면 (틈 건너편 등) 부스터로 플레이어 곁에 복귀
     if (Math.abs(this.x - p.x) > 11 && p.grounded && !g.rescuePending) {
       const s = g.stage.safeSpot(p.x - p.facing * 1.2, p.z + 0.6);
-      g.debris.puff(this.x, 0.5, this.z, [0xff8a1f, 0xffe14a, 0x888888], 12, 2, .15, .4, -0.5);
+      g.debris.puff(this.x, this.y + 0.5, this.z, [0xff8a1f, 0xffe14a, 0x888888], 12, 2, .15, .4, -0.5);
       this.x = s.x; this.z = s.z; this.y = g.floorAt(s.x, s.z); this.vx = this.vz = 0;
       g.say(this, '부스터 점프!');
     }

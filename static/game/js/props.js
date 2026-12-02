@@ -112,7 +112,7 @@ export class Item {
     if (this.y > fl || this.vy > 0) {
       this.vy -= 20 * dt; this.y += this.vy * dt; this.x += this.vx * dt;
       if (this.y <= fl && this.y > fl - 0.5) { this.y = fl; this.vy = Math.abs(this.vy) > 3 ? -this.vy * 0.3 : 0; this.vx *= 0.5; }
-      if (this.y < -6) { this.remove = true; return; }
+      if (this.y < (fl > -50 ? fl : game.stage.floorBase(this.x)) - 6) { this.remove = true; return; }   // [bossfix] 층 바닥 기준 (예전: 절대 -6 → 시체 방 y -36에선 떨어뜨린 무기·골드가 바로 사라짐)
     }
     // 음식(체력 회복): 가까이 가면 자동으로 먹음. 체력이 가득이면 남겨 둠
     if (this.kind === 'food' && this.vy === 0) {
