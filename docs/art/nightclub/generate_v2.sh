@@ -3,6 +3,7 @@
 #  - 전체가 보라색이 아니라, 조명 빛줄기와 빛 웅덩이만 화려하게 · 나머지(강철·석조·바닥)는 은은하고 어둡게
 #  - 보스 무기: 쇠사슬에 달린 철구(전류가 흐르는 가시 철구, 철퇴 아님) · 눈이 보이지 않게 얼굴을 다 가리는 철모
 #  - 같은 컨셉으로 더 다양한 시안 (고를 수 있게)
+#  → 사용자 확정: 보스 v2_boss_d (용접 마스크형 철모), 애완 인간돼지 v2_pets_b (가죽 마구·입마개)
 cd /home/user/pixelquest
 D=docs/art/nightclub/out; R=docs/art/ref; M=docs/art/meatfactory; N=docs/art/nightclub
 C="3D voxel art game character model sheet in exactly the same style as the reference images: chunky clearly visible voxel cubes, stubby beat 'em up proportions with big heads and big fists, rendered like a 3D voxel toy, plain flat medium-grey studio background, soft studio lighting, no text, no labels. B-movie action horror tone, exaggerated and stylized, cartoonish, tough and menacing, not sexualized."

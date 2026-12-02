@@ -1,0 +1,17 @@
+#!/bin/bash
+# 지옥 나이트클럽 4차: 배경 시안 더 많이 (2026-12-02 사용자). 확정: 보스 = v2_boss_d(용접 마스크·붉은 창·전류 철구), 애완 인간돼지 = v2_pets_b(가죽 마구·입마개)
+#  규칙(3차와 같음): 건축·바닥은 어두운 숯빛·쇠빛으로 은은하게, 빛줄기·스포트라이트·레이저·바닥 빛 웅덩이만 화려한 색. 1차 그림은 참고로 넣지 않음(보라로 끌려감)
+cd /home/user/pixelquest
+D=docs/art/nightclub/out; N=docs/art/nightclub
+eval "$(sed -n '/^B=/p;/^gen() {/,/; }$/p' $N/generate_v2.sh)"
+K="The architecture and floor are dark charcoal grey stone and black rusty iron, NOT purple or pink; only the light beams, spotlight cones, lasers, neon strips and the light pools they cast are vivid colors."
+T=docs/art/target_ingame.webp
+gen v4_bg_bar "$B Hell nightclub long bar: a gothic black iron bar counter running along the back with skull taps and shelves of glowing bottles, bar stools, chained human pig pets (bald men, human faces, leather harness and muzzle cage) tied at the bar rail, hanging iron chandeliers with candles, cyan under-counter strips and warm amber pools from pendant lamps, a single magenta beam from above. $K" --image $T &
+gen v4_bg_kennel "$B The pet kennel of the hell nightclub: rows of iron dog cages with captive human pigs (bald men, human faces, leather harnesses, muzzle cages) along a gothic stone wall, feeding troughs, whips hanging on hooks, a raised dark steel catwalk above with spiked railings, narrow red light shafts and pools under caged lamps, a blue electrified floor grate as a trap. $K" --image $T &
+gen v4_bg_catwalk "$B Fashion-show catwalk of the hell nightclub: a long raised runway of black steel down the middle of a gothic nave, flanked by dark pews turned into lounge seats, pointed arch windows, rows of moving spotlight heads on a truss above shooting crossing beams of magenta, white and cyan that make bright ovals on the dark runway, haze. $K" --image $T &
+gen v4_bg_organ "$B Organ loft and DJ altar of the hell nightclub: a gigantic dark iron pipe organ wall turned into a DJ booth, gothic steel tracery, speaker stacks shaped like coffins, the pipes lit from below by thin red and violet uplight beams, laser fans spraying from the booth across the smoke, bright light pools on the dark dance floor in front. $K" --image $T &
+gen v4_bg_stairs "$B Grand staircase of the hell nightclub: wide dark stone and iron stairs climbing to an upper gallery (a two-level stage, floor changes height), spiked iron balustrades, statues of horned demons holding torches, LED strips under each step glowing cyan, magenta beams falling from a high rose window, red pools on the landings. $K" --image $T &
+gen v4_bg_mirror "$B Mirror hall of the hell nightclub: a gothic corridor lined with tall cracked mirrors in black iron frames and pointed arches, a mirror ball and rotating beams reflected endlessly, mostly dark, the mirrors catching streaks of magenta, cyan and gold light, broken glass and blood on the dark floor. $K" --image $T &
+gen v4_bg_backstage "$B Backstage of the hell nightclub: dark industrial gothic room behind the stage with iron scaffolding, cables, speaker crates, a torture rack and chains, crates of shock bombs with blue glowing coils, a tesla coil crackling blue in the corner, lit only by a few narrow work light beams and blue electric glow. $K" --image $T &
+gen v4_bg_crypt "$B Crypt lounge under the hell nightclub: a low dark vaulted crypt of stone and black iron with sarcophagi used as tables, skull niches in the walls, iron cages hanging, purple light only from small uplights in the skull niches and a red laser grid over a pit trap, bright pools of colored light on the dark floor. $K" --image $T &
+wait
