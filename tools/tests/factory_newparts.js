@@ -3,7 +3,7 @@
 //   역회전 컨베이어: 속도가 +/− 둘 다 나옴(멈췄다 뒤집힘), 위에 선 주인공이 양쪽으로 실려 감, 경광등 깜빡임
 //   도축 라인: 흘러오는 고깃덩이가 길 위에 선 적을 넘어뜨림 + 주인공도 밀쳐 넘어뜨림, 고깃덩이가 길을 가로지름
 //   우리 줄: 우리 4개 + 갇힌 인간돼지
-//  스크린샷 out/newparts_*.png (인자 hq = 고품질 몇 장 더, 느림)
+//  스크린샷 out/newparts_*.png (인자 hq = 고품질 스크린샷만 — 동작 검사는 건너뜀, 아주 느림)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game'), SP = path.join(__dirname, 'out'); fs.mkdirSync(SP, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
@@ -32,6 +32,10 @@ const SEQ = ['entrance', 'penRow1F', 'rampUp', 'gallery', 'revBelt', 'rampDown',
   const go = async (x, z, w = 2.2) => { await ev(([x, z]) => { const g = window.__game, p = g.player; p.x = x; p.z = z; p.y = g.floorAt(x, z); p.groundY = p.y; p.vx = p.vz = 0; }, [x, z]); await gwait(w); };
   const shot = async name => { const f = `${SP}/newparts_${HQ ? 'hq_' : ''}${name}.png`; await page.screenshot({ path: f }); console.log('shot', f); };
 
+  if (HQ) {   // 고품질: 스크린샷만 (동작 검사는 가벼운 화면에서)
+    for (const [k, z, n] of [['hookLine', 2.6, 'hookline'], ['revBelt', 1.5, 'revbelt'], ['penRow1F', .5, 'penrow']]) { await go(parts[k][0] + 11.5, z, 2.5); await shot(n); }
+    console.log('errors', errs.length ? errs : 'none'); await browser.close(); process.exit(errs.length ? 1 : 0);
+  }
   // ① 우리 줄 광장
   const pr = parts.penRow1F;
   await go(pr[0] + 12, .5, 1.5);
@@ -78,7 +82,6 @@ const SEQ = ['entrance', 'penRow1F', 'rampUp', 'gallery', 'revBelt', 'rampDown',
   if (!line.heroDown) fails.push('도축 라인: 주인공이 밀쳐지지 않음');
   if (!(line.inLane >= 3)) fails.push('도축 라인: 고깃덩이가 길을 가로지르지 않음');
   await go(hl[0] + 11, 2.6, 2); await shot('hookline');
-  if (HQ) { await go(rb[0] + 12, 2, 2); await shot('revbelt_2'); }
   console.log('errors', errs.length ? errs : 'none');
   console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok');
   await browser.close(); process.exit(fails.length || errs.length ? 1 : 0);
