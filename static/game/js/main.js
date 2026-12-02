@@ -260,6 +260,7 @@ function renderLabUI() {
     <button class="btn small" data-lab="fire">불 번짐 시험: 적 무리에 불붙이기 (\\)</button>
     <button class="btn small" data-lab="floors">층 시험장(육포 공장): <b>${game.lab?.floors ? '켬' : '끔'}</b> (F)</button>
     <button class="btn small" data-lab="trial">육포 공장 시험 플레이 — 무작위 배치 (G)</button>
+    <button class="btn small" data-lab="foes">공장 적 소환: <b>${['인간돼지 무리', '도살꾼', '해체꾼', '조련사+돼지', '섞인 무리'][((L.foeSet ?? -1) + 1) % 5]}</b> (V)</button>
     <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
     <button class="btn small" data-lab="taunt">갱스터 도발 시험 (')</button>
     <button class="btn small" data-lab="scream">비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)</button>
@@ -287,6 +288,7 @@ function labOption(k) {
     e.hp = Math.min(e.hp, Math.floor(e.maxHp * BUTCHER.rage.hp) - 1);
   }
   if (k === 'floors') game.labFloors();
+  if (k === 'foes') game.labFoes();   // [foes] 육포 공장 적 소환 순환: 인간돼지 무리 → 도살꾼 → 해체꾼 → 조련사+돼지 → 섞인 무리 (적 공격 자동 켬)
   if (k === 'trial') { game.labTrial(); L.open = false; }   // 육포 공장 시험 플레이 (파트 무작위 조립 — 전투 구역 2~3개 + 바닥 붕괴·시체 구덩이 보스) — 옵션 창은 접어 화면을 가리지 않게 (` 키로 다시 펼침)   // 육포 공장 층 이동 기반 시험
   if (k === 'aggro') { game.aggro = game.aggro ? 0 : 1; try { localStorage.setItem('pq_aggro', String(game.aggro)); } catch {} }   // 적 공격성 예전/새 방식 (저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
   if (k === 'hitfeel') { game.hitfeel = game.hitfeel ? 0 : 1; try { localStorage.setItem('pq_hitfeel2', String(game.hitfeel)); } catch {} }   // 타격감 예전/새 방식 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
@@ -688,6 +690,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'KeyF') labOption('floors');
   if (mode === 'run' && game.run?.lab && e.code === 'KeyY') labOption('btrage');   // 강철 가면 도살자 바로 격노
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
   if (mode === 'run' && game.run?.lab && e.code === 'Quote') labOption('taunt');
   if (mode === 'run' && game.run?.lab && e.code === 'Slash') labOption('rechits');
   if (mode === 'run' && game.run?.lab && e.code === 'Backquote') labOption('toggle');

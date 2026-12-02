@@ -625,5 +625,5 @@ Object.assign(BUILDERS, FACTORY_PROP_BUILDERS);
 
 export const WEAPON_MODEL = {
   pipe: 'w_pipe', machete: 'w_machete', block: 'w_block', golf: 'w_golf', chainsaw: 'w_chainsaw',
-  axe: 'w_axe', bat: 'w_bat', sledge: 'w_sledge', chain: 'w_chain', pickaxe: 'w_pickaxe', whip: 'w_whip', flail: 'w_flail', nunchaku: 'w_nunchaku', shotgun: 'w_shotgun', flamer: 'w_flamer', katana: 'w_katana', manhole: 'w_manhole',
+  axe: 'w_axe', bat: 'w_bat', sledge: 'w_sledge', chain: 'w_chain', pickaxe: 'w_pickaxe', whip: 'w_whip', flail: 'w_flail', nunchaku: 'w_nunchaku', shotgun: 'w_shotgun', flamer: 'w_flamer', katana: 'w_katana', manhole: 'w_manhole', cleaver: 'w_cleaver',
 };

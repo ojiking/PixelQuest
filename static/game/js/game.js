@@ -18,6 +18,7 @@ import { drawFactoryVista } from './factory_vista.js';   // [vista] 육포 공�
 import { Item, Prop } from './props.js';
 const CAR_FLASH = [1, 1, 1, .6], CAR_WARN = [1, .5, .1, .5], CAR_ALARM = [1, .85, .3, .18];
 import { applyHit } from './combat.js';
+import { updateFoeShots, fillFoeShots, drawFoeShots, labSpawnFoes } from './factory_foes.js';   // [foes] 육포 공장 적: 갈고리·사슬·식칼
 
 export const PART_NAME = { head: '머리', armF: '팔', armB: '팔', handF: '아래팔', handB: '아래팔', legF: '다리', legB: '다리', shinF: '정강이', shinB: '정강이', torso: '몸통', upper: '상반신', lower: '하반신' };
 
@@ -142,6 +143,9 @@ export class Game {
   }
 
   // 무기방 '층 시험장': 육포 공장 층 이동 기반(구조물 모양 포함) ↔ 평범한 무기방 마당 전환
+  // [foes] 무기방 V 키: 육포 공장 적 소환 순환 (factory_foes.js LAB_FOE_SETS)
+  labFoes() { if (this.run?.lab && !this.bonus) return labSpawnFoes(this); }
+
   labFloors() {
     if (!this.run?.lab) return;
     this.lab.floors = !this.lab.floors; this.lab.trial = false; this.lab.attack = false;
@@ -237,10 +241,11 @@ export class Game {
     this.camY = undefined;
     this.stains.init(this.stage.L);   // 스테이지 크기에 맞는 새 핏자국 맵
     this.props = this.stage.props; this.traps = this.stage.traps; this.items = this.stage.items;
-    this.projectiles = []; this.enemies = []; this.tokens.clear();
+    this.projectiles = []; this.foeShots = []; this.enemies = []; this.tokens.clear();
     this.debris.clear(); this.gibs.clear(); this.texts.clear();
     for (const h of [this.player, this.bot]) {
       h.vx = h.vy = h.vz = 0; h.y = 0; h.groundY = 0; h.impaled = false; h.grounded = true; h.fellOut = false; h.hidden = false; h.facing = 1; h.attack = null; h.weapon = h === this.player ? h.weapon : null;
+      h.latchers = []; h.latchMash = 0; h.latchFace = null;   // [foes] 매달린 인간돼지 풀기
       if (h.state !== 'ko') h.setState('idle');
     }
     this.player.x = 3; this.player.z = 0;
@@ -268,7 +273,7 @@ export class Game {
     this.stage = new Stage(this, this.run.stage, 'city', { bonus: BONUS_ROAD });
     this.stains.init(this.stage.L, BONUS_ROAD.stainWindow);   // 긴 코스: 핏자국 맵은 창만 만들고 차를 따라 밂
     this.props = this.stage.props; this.traps = []; this.items = [];
-    this.projectiles = []; this.enemies = []; this.tokens.clear(); this.flashes = [];
+    this.projectiles = []; this.foeShots = []; this.enemies = []; this.tokens.clear(); this.flashes = [];
     this.debris.clear(); this.gibs.clear(); this.texts.clear();
     this.lock = null; this.zoneIdx = 0; this.curSeg = null; this.endTimer = -1; this.rescuePending = false;
     this.tauntQ = null; this.lastTaunt = -99;
@@ -336,6 +341,7 @@ export class Game {
     this.updateFlung();
     this.clampHeroes();
     this.updateProjectiles(dt);
+    updateFoeShots(this, dt);   // [foes] 해체꾼 갈고리·조련사 사슬 끌어오기·날아가는 식칼
     for (const it of this.items) it.update(dt, this);
     for (const p of this.props) p.update(dt, this);
     for (const t of this.traps) t.update(dt, this);
@@ -385,10 +391,10 @@ export class Game {
     const list = this.actors;
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
-      if (a.dead || a.state === 'down' || a.state === 'ko') continue;
+      if (a.dead || a.state === 'down' || a.state === 'ko' || a.latchOn) continue;   // [foes] 매달린 인간돼지는 밀지 않음
       for (let j = i + 1; j < list.length; j++) {
         const b = list[j];
-        if (b.dead || b.state === 'down' || b.state === 'ko') continue;
+        if (b.dead || b.state === 'down' || b.state === 'ko' || b.latchOn) continue;
         if (a.team === 'hero' && b.team === 'hero') continue; // 주인공 ↔ 볼트: 충돌 없음 (겹쳐 지나감)
         if (this.bonus && (a.team === 'hero' || b.team === 'hero')) continue;   // 보너스: 차에 탄 사람은 밀지 않음 (차가 직접 판정)
         const dx = b.x - a.x, dz = b.z - a.z;
@@ -2099,10 +2105,12 @@ export class Game {
         const key = pr.kind === 'weapon' ? WEAPON_MODEL[pr.weaponType] : pr.kind === 'barrel' || pr.kind === 'moto' || pr.kind === 'bt_corpse' ? pr.kind : pr.kind === 'shuriken' ? 'shuriken' : 'brick';
         r.drawMesh(getModel(r, key).mesh, M);
       }
+      drawFoeShots(this, r);   // [foes] 날아가는 식칼
       this.gibs.draw(r);
       this.drawDust(r);
       let rn = 0;
       for (const a of this.actors) rn = a.fillRope(this.ropeBuf, rn, 1200);
+      rn = fillFoeShots(this, this.ropeBuf, rn, 1200);   // [foes] 갈고리 사슬·조련사 휩쓸기 사슬
       r.drawInstances(this.ropeBuf, rn);
       r.drawInstances(this.debris.inst, this.debris.fill());
 

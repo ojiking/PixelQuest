@@ -20,6 +20,7 @@ const HEAVY = new Set(['barrel', 'moto', 'bt_corpse']); // 머리 위로 들어 
 const BURN = [1, .45, .08, .35];
 const WARN = [.55, 1, 1, .62];   // 공격 예고: 피(빨강)와 겹치지 않는 밝은 청록
 const GHOST = [.6, .9, 1, .7];   // 숄더 태클 잔상 색
+const RAGE = [1, .15, .1, .38];   // [foes] 광분한 인간돼지 색
 const GOLD_GHOST = [1, .78, .18, .75];   // 골드러쉬 금빛 잔상 색 (마지막 값 = 물드는 정도, GOLD_RUSH.tint)
 
 export class Actor {
@@ -151,6 +152,7 @@ export class Actor {
 
   activeFrame(a, dt = 0) {
     const d = a.def, g = this.game;
+    if (d.foe && this.foeActive?.(a, dt)) return;   // [foes] 육포 공장 적 특수 공격 (factory_foes.js: 도약·갈고리·식칼 던지기·호루라기)
     // 샷건: 한 번만 발사 (탄약 1 소모, 총구 불꽃·산탄 궤적·반동)
     if (d.shot) {
       if (a.spawned) return;
@@ -481,6 +483,13 @@ export class Actor {
       case 'dash':
         T.torso = -.5; T.armF = -.9; T.armB = -.7; T.handF = .4; T.handB = .4;
         T.legF = .9; T.shinF = -.3; T.legB = -.6; T.shinB = -1.2; T.head = .2; break;
+      case 'latched': {   // [foes] 인간돼지가 매달림: 몸을 비틀며 두 팔로 떼어내려 버둥 (연타하면 더 세게 흔듦)
+        const w = this.wriggle > 0 ? 1.8 : 1, f = t * 17;
+        T.armF = 1.0 + Math.sin(f) * .5 * w; T.armB = 1.2 - Math.sin(f) * .5 * w; T.handF = 1.6 + Math.sin(f * 1.3) * .4; T.handB = 1.5;
+        T.torso = .12 + Math.sin(f * .5) * .12 * w; T.twist = Math.sin(f * .7) * .35 * w; T.head = .25 + Math.sin(f * 1.1) * .12;
+        const lw = this.vx || this.vz ? Math.sin(this.walkPhase) : 0;
+        T.legF = .3 + lw * .35; T.legB = -.3 - lw * .35; T.shinF = -.35; T.shinB = -.35; rate = 26; break;
+      }
       case 'repair': T.armF = 1.3 + Math.sin(t * 20) * .3; T.armB = 1.3 - Math.sin(t * 20) * .3; T.handF = .8; T.handB = .8; T.torso = -.4; break;
       case 'attack': this.poseRate = 0; this.attackPose(T); rate = this.poseRate || 35; break;
     }
@@ -553,6 +562,10 @@ export class Actor {
           aF = .55; aB = .35; T.handF = T.handB = .5; head = C.head - .25 + Math.sin(t * 30) * .3; pitch -= .06; rate = 26;
         }
         break;
+      }
+      case 'latch': {   // [foes] 주인공 몸에 매달림: 몸을 세워 앞발로 끌어안고 뒷다리로 버둥, 고개를 마구 흔들며 물어뜯음
+        pitch += .95; aF = aB = 1.55 + Math.sin(t * 13 + o) * .12; T.handF = T.handB = 1.1; head = .05 + Math.sin(t * 31 + o) * .32;
+        T.legF = .4 + Math.sin(t * 17 + o) * .45; T.legB = .4 - Math.sin(t * 17 + o) * .45; T.shinF = T.shinB = -1.0; rate = 30; break;
       }
       case 'hurt': {   // 맞음: 앞발이 들리며 몸을 젖히고 고개가 뒤로 꺾임 (세기 hurtK)
         const hk = this.hurtK ?? 1;
@@ -813,6 +826,42 @@ export class Actor {
         else if (A) { const w = Math.sin(t * 28); T.legF = w * .9; T.legB = -w * .9; T.shinF = -Math.max(0, -w) * 1.1; T.shinB = -Math.max(0, w) * 1.1; T.torso = -.6; T.armF = T.armB = -1.1; }
         else { T.head = Math.sin(t * 9) * .35; T.armF = .3; T.armB = .3; T.torso = .15; }
         break;
+      // [foes] 육포 공장 적 개성 공격 자세
+      case 'flurry': {   // 도살꾼 난도질: 예고 = 마체테를 머리 위로 치켜들고 부들부들 / 베기 = 위아래로 번갈아 내려 긋고 올려 그으며 밀고 들어감
+        const run = Math.sin(t * 24);
+        if (S) { const j = Math.sin(t * 46) * .14; T.armF = 2.95 + j; T.handF = .55; T.grip = -.3; T.armB = 2.0 + j; T.handB = .9; T.torso = .22; T.head = -.2 + j; T.legF = .5; T.shinF = -.5; T.legB = -.45; T.shinB = -.35; this.poseRate = 30; }
+        else if (A) {
+          const k = (a.t - d.startup) / (d.tick || .25), n = Math.floor(k), u = k - n, dn = n % 2 === 0;
+          T.armF = dn ? 2.8 - u * 2.6 : .2 + u * 2.6; T.handF = .15; T.grip = dn ? -.6 : -1.2; T.twist = dn ? .5 - u : -.5 + u;
+          T.armB = .5; T.handB = 1.2; T.torso = -.32; T.head = .15;
+          T.legF = .55 + run * .35; T.legB = -.45 - run * .35; T.shinF = -.3 - Math.max(0, -run) * .6; T.shinB = -.4 - Math.max(0, run) * .6; this.poseRate = 60;
+        } else { T.armF = .35; T.handF = .3; T.armB = .3; T.torso = -.15 + Math.sin(t * 6) * .06; T.head = .35; T.legF = .3; T.legB = -.3; T.shinB = -.3; this.poseRate = 10; }   // 숨 고르기: 칼을 늘어뜨리고 헐떡
+        break;
+      }
+      case 'leap': {   // 도살꾼 도약 내려찍기: 웅크리며 칼을 뒤로 → 공중에서 두 팔로 칼을 머리 위로 → 착지하며 깊게 내리찍은 자세
+        if (S) { T.legF = 1.0; T.shinF = -1.6; T.legB = -.1; T.shinB = -1.4; T.torso = -.45; T.armF = 3.0; T.handF = .6; T.armB = 2.6; T.handB = .4; T.head = .3; this.poseRate = 22; }
+        else if (A) { T.legF = 1.25; T.shinF = -1.7; T.legB = .2; T.shinB = -1.5; T.torso = .25; T.armF = 3.1; T.handF = .3; T.armB = 2.9; T.handB = .3; T.head = -.15; this.poseRate = 30; }
+        else { T.legF = .75; T.shinF = -1.0; T.legB = -.55; T.shinB = -.5; T.torso = -.7; T.armF = .25; T.handF = 0; T.armB = .3; T.handB = .2; T.head = .4; this.poseRate = 50; }
+        break;
+      }
+      case 'hookthrow': case 'yank': {   // 해체꾼 갈고리·조련사 낚아채기: 예고 = 머리 위로 빙빙 돌림 / 던짐 = 팔을 곧게 뻗음 / 끝 = 뒤로 젖히며 감아 당김
+        const big = d.anim === 'yank' ? 1.15 : 1;
+        if (S) { const c = t * 16; T.armF = 2.75 + Math.sin(c) * .35; T.handF = .4 + Math.cos(c) * .3; T.armB = .5; T.handB = 1.0; T.torso = .12 * big; T.twist = Math.sin(c) * .2; T.legF = .4; T.legB = -.35; T.shinB = -.3; this.poseRate = 30; }
+        else if (A) { T.armF = 1.6; T.handF = 0; T.grip = -1.57; T.armB = .9; T.handB = .6; T.torso = -.3; T.head = .1; T.legF = .6; T.shinF = -.2; T.legB = -.5; T.shinB = -.2; this.poseRate = 40; }
+        else { T.armF = .8; T.handF = 1.2; T.armB = .7; T.handB = 1.2; T.torso = .3; T.head = -.1; T.legF = .1; T.legB = -.55; T.shinB = -.4; }
+        break;
+      }
+      case 'chainsweep': {   // 조련사 휩쓸기: 예고 = 한 팔을 머리 위로 들고 사슬을 빙빙 / 휩쓸기 = 허리를 크게 돌리며 팔을 수평으로
+        if (S) { const c = t * 15; T.armF = 2.9 + Math.sin(c) * .15; T.handF = .3; T.armB = .6; T.handB = 1.0; T.torso = .1; T.twist = .5 + Math.sin(c) * .15; T.legF = .45; T.legB = -.4; T.shinB = -.3; this.poseRate = 28; }
+        else { const u = A ? Math.min(1, (a.t - d.startup) / d.active) : 1; T.armF = 1.5; T.handF = 0; T.grip = -1.57; T.armB = .4; T.handB = .9; T.twist = 1.0 - 2.1 * u; T.torso = -.25; T.legF = .55; T.shinF = -.2; T.legB = -.5; T.shinB = -.3; this.poseRate = A ? 45 : 14; }
+        break;
+      }
+      case 'roar': {   // 조련사 호루라기·포효: 고개를 젖히고 두 팔을 벌려 부들부들 (예고) → 앞으로 숙이며 울부짖음
+        const j = Math.sin(t * 40) * .1;
+        if (S) { T.head = -.6 + j; T.torso = .3; T.armF = 2.3 + j; T.armB = 2.1 - j; T.handF = .5; T.handB = 1.6; T.legF = .4; T.legB = -.4; T.shinF = T.shinB = -.2; }
+        else { T.head = .3 + j * 2; T.torso = -.25; T.armF = 1.2 + j; T.armB = 1.1 - j; T.handF = T.handB = .9; T.legF = .5; T.legB = -.5; T.shinF = T.shinB = -.3; }
+        break;
+      }
       case 'fuse': T.armF = 2.6; T.armB = 2.6; T.head = Math.sin(t * 30) * .15; break;
       case 'spin':
         T.legF = 1.4; T.shinF = 0; T.armF = 1.5; T.armB = 1.5; T.handF = T.handB = 0;
@@ -908,6 +957,7 @@ export class Actor {
     const a = this.attack;
     if (a && a.def.telegraph && this.attackPhase() === 'startup' && Math.floor(this.game.time * 14) % 2) return WARN;
     if (this.revving && Math.floor(this.game.time * 14) % 2) return WARN; // 폭주족 돌진 예고
+    if (this.enraged > 0 && Math.floor(this.game.time * 8) % 2) return RAGE;   // [foes] 조련사 호루라기에 광분한 인간돼지: 붉게 깜빡
     return this.tintRage ?? null;   // 강철 가면 도살자 격노: 붉게 달아오름 (boss_butcher.js)
   }
 

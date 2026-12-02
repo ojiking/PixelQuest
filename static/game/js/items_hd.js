@@ -67,6 +67,19 @@ export const ITEM_BUILDERS = {
       }
     }
   }),
+  // ---------------- 식칼(해체꾼): 짧은 나무 손잡이(리벳 셋) + 넓은 네모 칼날(아래가 날, 등 쪽 구멍) + 피 얼룩 — 마체테보다 짧고 훨씬 넓어 실루엣이 다름
+  w_cleaver: r => single(r, 22, 12, 2, [3, 8, 1], g => {
+    rbox(g, 0, 6, 0, 7, 9, 1, woodT(0x4a2e1a), 1);                                  // 손잡이
+    for (const x of [1, 3, 5]) { g.set(x, 8, 0, STEEL_L); g.set(x, 8, 1, STEEL_L); }
+    g.fill(8, 5, 0, 8, 10, 1, 0x3a3a3c);                                             // 받침쇠
+    for (let x = 9; x <= 21; x++) for (let y = 0; y <= 10; y++) for (let z = 0; z <= 1; z++) {
+      if (x === 21 && y === 10) continue;                                             // 둥근 모서리
+      if ((x === 18 || x === 19) && (y === 7 || y === 8)) continue;                   // 걸어 두는 구멍
+      let c = y <= 0 ? EDGE : y === 1 ? 0xdce0e4 : y === 10 ? 0x7a7e84 : pick(x, y, z, 0xa8acb0, 0x94989c, 0xbcc0c4);
+      if (y >= 1 && hash3(x, y >> 1, 77) < .16 + (10 - y) * .012) c = hash3(x, y, 5) < .5 ? 0x7a1414 : 0x8e1418;   // 피 얼룩 (날 쪽에 많음)
+      g.set(x, y, z, grime(x, y, z, c, 0x5a4a40, y > 1 ? .1 : 0, 7));
+    }
+  }),
   // ---------------- 콘크리트 블록: 구멍 두 개 + 깨진 모서리 + 삐져나온 철근
   w_block: r => single(r, 14, 12, 12, [-1, 6, 6], g => {
     const C = (x, y, z) => pick(x, y, z, 0xa09e98, 0x8a8882, 0xb4b2ac, .3, .18);

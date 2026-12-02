@@ -124,6 +124,26 @@ export const ATTACKS = {
   eHurl:   { startup: .95, active: .05, recovery: .7, anim: 'hurl', projectile: 'barrel', telegraph: true, needArms: true, carry: 'barrel', blast: { radius: 2.2, dmg: 18 } },   // blast: 터질 때 반경(m)·피해
   eThrow:  { startup: .50, active: .05, recovery: .60, anim: 'throw', projectile: 'brick', dmg: 6, needArms: true },
   eFuse:   { startup: .80, active: .05, recovery: 0, anim: 'fuse', telegraph: true, explode: { radius: 1.9, dmg: 24 } },
+  // ======== 육포 공장 적 개성 공격 (2026-12-01 사용자: '적들의 공격 패턴에 개성이 없다') — 동작은 js/factory_foes.js, 수치 FACTORY_FOES
+  //  foe: factory_foes.js가 특수 처리하는 공격 종류. 무기를 들고 있어도 eWeapon으로 바뀌지 않음(doAttack). dmg는 무기 배율이 아니라 그대로의 피해
+  // 인간돼지 '매달리기': 덮쳐 물기와 같은 도약 → 주인공에게 닿으면 몸에 달라붙어 계속 물어뜯음 (털어내기는 FACTORY_FOES.pig.latch)
+  eLatch:   { startup: .26, active: .30, recovery: .55, range: [-.1, .95], depth: .5, dmg: 3, knock: 0, zone: 'mid', hitstop: .05, anim: 'pounce', dash: 7.2, needLegs: true, foe: 'latch', hitstun: .2 },
+  // 도살꾼 '광란 난도질': 마체테를 머리 위로 치켜들고 부들부들(예고) → 앞으로 밀고 들어오며 4연속 베기 (tick마다 판정) → 긴 숨 고르기(반격 틈)
+  eFlurry:  { startup: .62, active: 1.0, recovery: .9, range: [.1, 1.25], depth: .5, dmg: 5, knock: .9, zone: 'mid', mode: 'cut', sever: 1.6, tick: .25, hitstun: .4, hitstop: .04, anim: 'flurry', telegraph: true, rush: 2.3, needArms: true, foe: 'flurry' },
+  // 도살꾼 '도약 내려찍기': 웅크림(예고) → 중거리에서 뛰어올라 주인공 앞에 떨어지며 세로로 쪼갬 (착지할 때 판정, 넘어뜨림)
+  eLeap:    { startup: .5, active: 1.2, recovery: .75, range: [-.4, 1.25], depth: .6, dmg: 16, knock: 5, zone: 'head', mode: 'cut', sever: 2.0, hitstop: .12, shake: .3, anim: 'leap', knockdown: true, telegraph: true, needLegs: true, foe: 'leap' },
+  // 해체꾼 '고기 갈고리 던지기': 갈고리를 머리 위로 빙빙(예고) → 라인을 따라 일직선으로 던짐 → 걸리면 끌어와 식칼로 내려찍음(eCleave)
+  eHook:    { startup: .55, active: .6, recovery: .55, anim: 'hookthrow', telegraph: true, needArms: true, foe: 'hook' },
+  // 해체꾼 '식칼 던지기': 빙글빙글 도는 식칼 (빗나가면 다른 적도 벰 — 팔다리가 잘림)
+  eCleaverThrow: { startup: .42, active: .05, recovery: .55, anim: 'throw', needArms: true, foe: 'cleaver' },
+  // 해체꾼 끌어온 뒤 내려찍기 (짧은 예비 동작, 넘어뜨림)
+  eCleave:  { startup: .2, active: .1, recovery: .5, range: [.1, 1.1], depth: .55, dmg: 12, knock: 4.5, zone: 'mid', mode: 'cut', sever: 2.4, hitstop: .1, shake: .15, anim: 'swing', knockdown: true, needArms: true, foe: 'cleave' },
+  // 조련사 '긴 사슬 휩쓸기': 사슬을 머리 위로 빙빙(예고) → 허리 높이로 넓게 휩쓸어 앞쪽 3.6 m·라인 앞뒤 넓게 (넘어뜨림)
+  eSweep:   { startup: .7, active: .24, recovery: .75, range: [-.3, 3.0], depth: 1.15, dmg: 12, knock: 6, zone: 'low', hitstop: .1, shake: .18, anim: 'chainsweep', knockdown: true, telegraph: true, needArms: true, foe: 'sweep' },
+  // 조련사 '호루라기·포효': 고개를 젖히고 호루라기(예고) → 근처 인간돼지가 미쳐 날뜀 (FACTORY_FOES.handler.roar)
+  eRoar:    { startup: .75, active: .05, recovery: .6, anim: 'roar', telegraph: true, foe: 'roar' },
+  // 조련사 '사슬 낚아채기': 짧은 거리 갈고리 — 걸리면 끌어와 내려찍기(eSlam)
+  eYank:    { startup: .5, active: .5, recovery: .5, anim: 'yank', telegraph: true, needArms: true, foe: 'yank' },
 };
 
 // ---------------- 적 ----------------
@@ -137,12 +157,14 @@ export const ENEMIES = {
   ninja:   { name: '그림자 닌자',  model: 'ninja',    hp: 26,  speed: 3.6,  scale: .95,  ai: 'ninja',   attacks: ['eSlash', 'eShuriken'],      scrap: [2, 3], katana: true },
   biker:   { name: '폭주족',       model: 'biker',    hp: 55,  speed: 2.4,  scale: 1,    ai: 'biker',   attacks: ['ePunch'],                    scrap: [2, 4], pickup: true, bike: true },
   // 인간돼지(육포 공장, 1단계 임시 모델 = 깡패 축소): 이성이 없어 주인공을 보면 무작정 돌진 — 구덩이도 피하지 않음(reckless). sight: 알아채는 거리(m)
-  humanpig: { name: '인간돼지', model: 'humanpig', hp: 22, speed: 3.4, scale: 1.0, ai: 'humanpig', attacks: ['eBite'], scrap: [1, 2], reckless: true, sight: 12 },
+  humanpig: { name: '인간돼지', model: 'humanpig', hp: 22, speed: 3.4, scale: 1.0, ai: 'humanpig', attacks: ['eBite', 'eLatch'], scrap: [1, 2], reckless: true, sight: 12 },   // 매달리기·무리 시차·광분은 FACTORY_FOES.pig
   // 육포 공장 식인종 셋 (모델: chars_cannibals.js). 아직 출현 곡선(ENEMY_CURVE)에는 넣지 않음 — 챕터 3 연결은 나중에
-  //  도살꾼: 깡패와 같은 싸움꾼이지만 늘 마체테를 듦 / 해체꾼: 고기칼 대신 마체테(식칼 무기 없음) / 조련사: 큰 체형, 체인(해금 전이면 맨손)
-  cannibal: { name: '도살꾼', model: 'cannibal', hp: 44,  speed: 2.1,  scale: 1,    ai: 'brawler', attacks: ['ePunch'],          scrap: [2, 3], pickup: true, armed: { chance: 1, types: ['machete'] } },
-  skinner:  { name: '해체꾼', model: 'skinner',  hp: 40,  speed: 2.4,  scale: 1.05,  ai: 'brawler', attacks: ['ePunch'],          scrap: [2, 3], pickup: true, armed: { chance: 1, types: ['machete'] } },
-  handler:  { name: '조련사', model: 'handler',  hp: 110, speed: 1.4,  scale: 1.2,  ai: 'brawler', attacks: ['eSlam', 'ePunch'], scrap: [3, 5], poise: 10, pickup: true, armed: { chance: 1, types: ['chain', 'pipe'] } },   // 사슬이 아직 해금 전이면 파이프 (weaponOk가 잠긴 무기를 뺌)
+  //  2026-12-01 개성 공격 (js/factory_foes.js, 수치 FACTORY_FOES):
+  //  도살꾼: 광란의 마체테 — 4연속 난도질(eFlurry) + 중거리 도약 내려찍기(eLeap) / 해체꾼: 거리를 두는 잔꾀꾼 — 갈고리로 끌어와 식칼(eHook→eCleave) + 식칼 던지기
+  //  조련사: 느린 대장 — 긴 사슬 휩쓸기(eSweep) + 호루라기로 인간돼지 광분(eRoar) + 사슬 낚아채기(eYank). 체인(해금 전이면 파이프)
+  cannibal: { name: '도살꾼', model: 'cannibal', hp: 48,  speed: 2.5,  scale: 1,    ai: 'cannibal', attacks: ['ePunch', 'eFlurry', 'eLeap'], scrap: [2, 3], pickup: true, armed: { chance: 1, types: ['machete'] } },
+  skinner:  { name: '해체꾼', model: 'skinner',  hp: 40,  speed: 2.6,  scale: 1.05,  ai: 'skinner', attacks: ['ePunch', 'eHook', 'eCleaverThrow', 'eCleave'], scrap: [2, 3], cleaver: true },   // cleaver: 늘 식칼을 듦 (닌자의 katana처럼, 죽으면 떨어뜨림)
+  handler:  { name: '조련사', model: 'handler',  hp: 120, speed: 1.3,  scale: 1.2,  ai: 'handler', attacks: ['eSlam', 'eSweep', 'eRoar', 'eYank'], scrap: [3, 5], poise: 16, pickup: true, armed: { chance: 1, types: ['chain', 'pipe'] } },   // 사슬이 아직 해금 전이면 파이프 (weaponOk가 잠긴 무기를 뺌) — 휩쓸기 사슬은 허리 사슬 뭉치를 풀어 씀(그림만)
   bomber:  { name: '폭죽 꼬마',   model: 'bomber',  hp: 14,  speed: 3.7,  scale: .72,  ai: 'rusher',  attacks: ['eFuse'],                     scrap: [1, 1] },
   cyborg:  { name: '사이보그 폭주왕 쇠톱', model: 'cyborg', hp: 700, speed: 1.9, scale: 1.7, ai: 'cyborg', attacks: ['eSawRush', 'eSawSweep', 'eSlam', 'eCharge'], scrap: [45, 45], poise: 34, boss: true, bike: true, saw: true },
   boss:    { name: '철거반장 굴삭', model: 'boss',    hp: 520, speed: 1.6,  scale: 1.55, ai: 'boss',    attacks: ['eSlam', 'eCharge', 'eHurl'], scrap: [30, 30], poise: 30, boss: true },
@@ -657,6 +679,8 @@ export const WEAPONS = {
   nunchaku: { name: '쌍절곤',        dmg: 8,  reach: .6,  dur: 22, sever: .8,  knock: 1,   throwDmg: 10, mode: 'knock', weight: 2, combo: ['nun1', 'nun2', 'nun1', 'nunF'] },
   flail:    { name: '철퇴',          dmg: 21, reach: .95, dur: 12, sever: 1.8, knock: 1.3, throwDmg: 22, mode: 'crush', slow: 1.2, weight: 1.5, combo: ['swing', 'swing', 'smash'] },
   whip:     { name: '채찍',          dmg: 7,  reach: 1.75, dur: 18, sever: 1.3, knock: .6,  throwDmg: 6,  mode: 'cut',   zone: 'arms', weight: 2, combo: ['lash', 'lash', 'lashPull'] },
+  // 식칼(해체꾼만 들고 나옴, 상자에서 안 나옴): 짧고 무거운 정육 식칼 — 내려찍어 뼈째 자름
+  cleaver:  { name: '식칼',          dmg: 15, reach: .25, dur: 12, sever: 3.0, knock: .9,  throwDmg: 20, mode: 'cut',   bisect: .3, weight: 0, combo: ['chop', 'chopF'] },
   pickaxe:  { name: '곡괭이',        dmg: 17, reach: .55, dur: 12, sever: 2.2, knock: 1,   throwDmg: 20, mode: 'crush', zone: 'head', weight: 2, combo: ['swing', 'smash'] },
 };
 export const FIST_SEVER = .55;
@@ -794,7 +818,7 @@ export const SCREAM = {
   jitter: .06,         // 매번 목소리 높이를 ±6% 흔듦
   endFade: .09,        // 길이를 잘라 쓸 때 끝을 줄이는 시간(초)
   // 적 종류별 목소리 높이 (재생 속도 배율: 1보다 작으면 낮고 굵게, 크면 높게). 같은 적은 태어날 때 ±8% 다르게
-  voice: { grunt: 1, thrower: 1.08, charger: .9, shield: .92, ninja: 1.12, biker: .96, bomber: 1.5, brute: .7, boss: .62, cyborg: .66, butcher: .58 },
+  voice: { grunt: 1, thrower: 1.08, charger: .9, shield: .92, ninja: 1.12, biker: .96, bomber: 1.5, brute: .7, boss: .62, cyborg: .66, butcher: .58, humanpig: 1.38, cannibal: .95, skinner: 1.1, handler: .72 },
   // 상황별: pool = 재료 묶음, len = 앞에서부터 이만큼(초)만 쓰고 끝을 줄임 (없으면 끝까지)
   pain:    { pool: 'all',    chance: .3, len: [.2, .3], rate: 1.05, vol: .5 },     // 살아서 맞음: 앞부분만 짧게 '억!'
   death:   { pool: 'all',    chance: .9, len: [.6, 1.2], rate: 1, vol: .9 },       // 죽을 때 단말마
@@ -803,6 +827,8 @@ export const SCREAM = {
   burn:    { pool: 'long',   len: [1.0, 1.6], rate: .95, vol: .75, gap: [.12, .4], vibrato: 7, depth: .05 },   // 불붙어 패닉: 긴 비명을 1~1.6초씩 떨리게, 틈틈이 반복 (패닉이 끝나면 멈춤)
   fall:    { pool: 'fade',   rate: 1.05, drop: .45, vol: .95 },                     // 낭떠러지로 떨어짐: 잦아드는 비명이 음까지 뚝 떨어지며 멀어짐
   boss:    { pool: 'long',   len: [2.6, 3.2], rate: .85, vol: 1.1 },               // 보스 최후: 긴 비명을 아주 낮게 (보스 목소리 .62~.66 × .85 ≈ 반 속도), 3초 안팎에서 줄임
+  squeal:  { pool: 'short',  len: [.16, .3], rate: 1.25, vol: .45 },            // 인간돼지 꽥: 짧은 비명을 높게 (돼지 목소리 1.38 × 1.25) — 알아챔·매달림·광분
+  roar:    { pool: 'long',   len: [.8, 1.2], rate: .8, vol: .9 },                // 조련사 포효(호루라기와 함께): 긴 비명을 낮게
   taunt:   { pool: 'laugh',  len: [1.2, 2.2], rate: 1, vol: .85 },              // 도발 웃음 (적 종류별 목소리 높이도 따름: 덩치는 더 굵게, 꼬마는 깔깔)
 };
 
@@ -1086,4 +1112,43 @@ export const SFX3 = {
   // 거의 동시(win초 안)에 더 센 소리가 오면 앞 소리를 duckPrev로 줄이고(맞는 순간 '탁'은 이미 남), 동시에 겹친 같거나 센 소리 위에는 duckNew배씩 작게(최소 minGain)
   // 앞 소리의 꼬리가 울리는 중에 새 타격이 오면 앞 꼬리를 tailDuck로 줄임 → 새 타격의 '탁'이 묻히지 않음 (빠른 연속 베기, 처치 뒤 다음 적)
   poly: { win: .05, max: 3, same: .015, duckPrev: .45, duckNew: .6, tailDuck: .3, minGain: .3 },
+};
+
+// ---------------- 육포 공장 적 개성 (2026-12-01 사용자: '적들의 공격 패턴에 개성이 없다') — 동작 js/factory_foes.js, 공격 수치 ATTACKS.e*(foe)
+// 무기방 V 키 = 공장 적 소환 순환 (인간돼지 무리 → 도살꾼 → 해체꾼 → 조련사+인간돼지 → 섞인 무리)
+export const FACTORY_FOES = {
+  pig: {
+    // 무리: 한 마리가 주인공을 알아채면 radius(m) 안의 인간돼지도 함께 미쳐 날뜀 — 각자 delay(초) 만큼 늦게 출발해 파도처럼 몰려옴
+    pack: { radius: 7, delay: [.05, .75] },
+    attackRange: 1.55,            // 덮치기 시작 거리(m)
+    cool: [.7, 1.1],              // 덮친 뒤 다음 덮치기까지(초)
+    squealRate: .25,              // 달리는 동안 초당 꽥 소리 확률
+    // 매달리기: 덮치기가 닿으면 주인공 몸에 달라붙음. chance = 덮칠 때 매달리기를 고를 확률(광분하면 chanceRage), max = 동시에 매달리는 수
+    //  bite: 물어뜯기 간격(초)·피해 / slow: 매달린 동안 주인공 이동 속도 배율 / mash: 털어내기에 필요한 공격 키 연타 수(한 마리 더 붙을 때마다 + mashPer)
+    //  mashDecay: 연타가 이 시간(초)마다 1씩 줄어듦 / maxT: 이 시간(초)이 지나면 스스로 떨어짐 / off: 주인공 몸에서 떨어진 자리(x m, 높이 m)
+    //  shake: 털려 나갈 때 피해·날아가는 세기·뜨는 세기 / ripGrab: L 키 = 한 마리를 뜯어내 그대로 머리 위로 번쩍 (잡기)
+    latch: { chance: .55, chanceRage: .85, max: 2, bite: { every: .5, dmg: 3 }, slow: .45, mash: 5, mashPer: 2, mashDecay: .8, maxT: 6, off: { x: .42, y: .55 },
+             shake: { dmg: 5, knock: 5.5, up: 4.5 }, ripGrab: true },
+    // 광분(조련사 호루라기): 지속 시간(초)·속도 배율·덮치기 간격 배율. 몸이 붉게 깜빡이고 콧김(하얀 김)
+    rage: { time: 5, speed: 1.5, cool: .5 },
+  },
+  cannibal: {
+    flurryRange: 2.0,             // 난도질을 시작하는 거리(m) — 4연속 베기가 밀고 들어오며 땅을 덮음
+    leap: { min: 2.7, max: 5.6, vy: 8.2, land: .85, cd: [3.5, 5.5] },   // 도약 내려찍기: 거리 범위(m) · 뛰어오르는 속도 · 주인공 앞 착지 간격(m) · 재사용 대기(초)
+    rest: [1.0, 1.5],             // 큰 공격 뒤 숨 고르기(초) — 이때 응징할 수 있음
+  },
+  skinner: {
+    keep: [3.6, 5.4],             // 선호 거리(m): 이 거리를 유지하며 맴돎, 가까이 오면 물러남
+    backOff: 2.3,                 // 이보다 가까우면 뒷걸음질(속도 1.25배)
+    hook: { range: 7.6, speed: 15, back: 20, pull: 9.5, stunAfter: .35, dmg: 4, cd: [4.5, 6.5], chance: .55 },   // 갈고리: 최대 거리 · 날아가는/감아 들이는 속도 · 끌어당기는 속도(m/s) · 끌려온 뒤 경직(초) · 걸릴 때 피해 · 재사용 대기 · 던질 때 갈고리를 고를 확률
+    cleaver: { speed: 11.5, dmg: 8, sever: 2.6, life: .75, enemyDmg: 12, drop: .4 },   // 식칼 던지기: 속도 · 주인공 피해 · 절단 배율 · 날아가는 시간(초) · 빗나가 다른 적을 맞힐 때 피해 · 바닥에 떨어져 주울 수 있게 남을 확률(무기방 제외)
+    cool: [1.5, 2.3],
+  },
+  handler: {
+    sweepRange: [1.3, 3.5],       // 휩쓸기를 고르는 거리(m, 배율 포함 판정은 ATTACKS.eSweep.range)
+    sweepLen: 3.5,                // 휩쓸기 사슬 그림 길이(m)
+    roar: { radius: 10, cd: [8, 11], first: [1.5, 3] },   // 호루라기: 효과 반경(m) · 재사용 대기(초) · 등장 뒤 첫 호루라기까지(초)
+    yank: { range: 4.6, min: 2.4, speed: 16, back: 20, pull: 8, stunAfter: .4, dmg: 3, cd: [4, 6] },   // 사슬 낚아채기
+    cool: [1.5, 2.3],
+  },
 };

@@ -1,6 +1,7 @@
 import { Actor } from './actor.js';
 import { heroModelKey } from './models.js';
 import { PLAYER, WEAPONS, LIMB_WEAPONS, BERSERK, FOOTPRINT, LIFT, KIAI } from './config.js';
+import { heroLatch } from './factory_foes.js';   // [foes]
 
 const FIST_COMBO = ['jab', 'cross', 'kick'];
 const FIST_COMBO4 = ['jab', 'cross', 'elbow', 'kick'];
@@ -147,6 +148,7 @@ export class Player extends Actor {
     this.physics(dt);
     this.updateFootprints(dt);
     if (this.state === 'ko') { this.pose(dt); return; }
+    if ((this.latchers?.length || this.state === 'latched') && heroLatch(this, dt, inp)) { this.pose(dt); return; }   // [foes] 인간돼지가 매달림: 느리게 걷기만, J 연타 = 털어내기, L = 뜯어내 번쩍 들기
     if (this.updateCommon(dt)) { this.pose(dt); return; }
 
     const mx = inp.axisX(), mz = inp.axisZ();

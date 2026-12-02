@@ -122,6 +122,8 @@ export class Companion extends Actor {
     const g = this.game, p = g.player;
     const list = g.enemies.filter(e => e.alive && Math.abs(e.x - g.camX) < g.viewHalf + 0.5);
     if (!list.length) return null;
+    const latched = list.find(e => e.latchOn === p);   // [foes] 주인공에게 매달린 인간돼지를 먼저 떼어냄
+    if (latched) return latched;
     const nearest = (from) => list.reduce((b, e) => (Math.hypot(e.x - from.x, e.z - from.z) < Math.hypot(b.x - from.x, b.z - from.z) ? e : b));
     switch (this.tacticDef.id) {
       case 'guard': {

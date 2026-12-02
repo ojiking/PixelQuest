@@ -4,6 +4,7 @@ import { ENEMIES, ATTACKS, LANE, WEAPONS, LIMB_WEAPONS, HEAD_PICKUP, LIFT } from
 import { clamp, rand } from './math.js';
 import { weaponOk } from './game.js';
 import { butcherAI, butcherAttackTick, butcherAttackEnd, butcherSnip } from './boss_butcher.js';   // 강철 가면 도살자 전용 AI
+import { FOE_AI, foeTick, foeOnHit } from './factory_foes.js';   // [foes] 육포 공장 적 개성 공격 (인간돼지·도살꾼·해체꾼·조련사)
 
 export class Enemy extends Actor {
   constructor(game, type, x, z, hpMul = 1) {
@@ -26,6 +27,7 @@ export class Enemy extends Actor {
     this.guardBroken = 0; this.turnT = 0; this.dodgeCd = 1; this.flip = 0; this.flipping = false;
     this.mounted = !!def.bike;       // 폭주족: 오토바이에 탄 채 등장
     if (def.katana) this.weapon = { type: 'katana', dur: 999 };
+    if (def.cleaver) this.weapon = { type: 'cleaver', dur: 999 };   // [foes] 해체꾼: 늘 식칼을 듦
     if (def.saw) this.weapon = { type: 'chainsaw', dur: 9999 }; // 팔에 달린 전기톱 (팔을 자르면 떨어짐)
     // 처음부터 무기를 들고 나오는 적
     const armedTypes = def.armed?.types.filter(weaponOk) ?? [];   // 아직 해금 안 된 무기는 들고 나오지 않음
@@ -107,6 +109,7 @@ export class Enemy extends Actor {
 
   onHitLanded(v, d, hit) {
     if (d.snip && this.def.ai === 'butcher') butcherSnip(this, v, hit);   // 도살자 가위: 낀 작은 졸개는 두 동강
+    if (d.foe) foeOnHit(this, v, d);   // [foes] 매달리기 시작·기록
     if (d.weapon && this.weapon) {
       this.weapon.dur -= 1;
       if (this.weapon.dur <= 0) this.game.breakWeapon(this);
@@ -140,6 +143,8 @@ export class Enemy extends Actor {
         return;
       }
     }
+    foeTick(this, dt);   // [foes] 광분(조련사 호루라기) 시간·콧김
+    if (this.latchOn && this.latchUpdate(dt)) { this.pose(dt); return; }   // [foes] 주인공 몸에 매달려 물어뜯는 중
     this.physics(dt);
     if (this.flipping) { this.flip += dt * 13; if (this.grounded) { this.flipping = false; this.flip = 0; } }
     if (this.updateCommon(dt)) { g.releaseToken(this); this.pose(dt); return; }
@@ -220,7 +225,7 @@ export class Enemy extends Actor {
   // 팔/다리가 없으면 쓸 수 있는 공격으로 대체
   doAttack(key) {
     // 무기를 들고 있으면 무기로 휘두름 (덩치의 내려찍기는 유지)
-    if ((this.weapon || this.carry?.limb) && this.hasArms() && !['eSlam', 'eCharge', 'eFuse', 'eShuriken', 'eSlash', 'eBash', 'eSawRush', 'eSawSweep'].includes(key)) {
+    if ((this.weapon || this.carry?.limb) && this.hasArms() && !['eSlam', 'eCharge', 'eFuse', 'eShuriken', 'eSlash', 'eBash', 'eSawRush', 'eSawSweep'].includes(key) && !ATTACKS[key].foe) {   // [foes] 공장 적 개성 공격은 그대로
       const horiz = !!this.weapon && ['bat', 'chain', 'machete', 'whip'].includes(this.weapon.type);
       key = horiz ? 'eWeaponH' : 'eWeapon';
     }
@@ -380,15 +385,7 @@ export class Enemy extends Actor {
     g.spawnEnemy('biker', 1); g.spawnEnemy('biker', -1);
   }
 
-  // 인간돼지: 주인공을 알아채면 앞뒤 안 가리고 일직선으로 돌진 → 가까우면 덮쳐 물기. 구덩이도 안 피함 (actor.moveToward reckless)
-  humanpig(dt, t) {
-    const dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
-    this.face(t);
-    if (!this.mad && Math.hypot(dx, dz) > (this.def.sight ?? 12)) { this.vx *= .8; this.vz *= .8; return; }   // 아직 못 봄: 어슬렁
-    this.mad = true;
-    if (dx < 1.5 && dz < 0.45 && this.cool <= 0) { this.doAttack('eBite'); this.cool = rand(.7, 1.1); return; }
-    this.moveToward(t.x, t.z, this.def.speed);
-  }
+  // 인간돼지·도살꾼·해체꾼·조련사 AI는 factory_foes.js (FOE_AI — 파일 끝에서 붙임)
 
   rusher(dt, t) {
     const dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
@@ -466,3 +463,6 @@ export class Enemy extends Actor {
     this.moveToward(this.inScreen(t.x + side * want, 1.0), t.z, this.def.speed * (this.cool < 0.35 ? 1.3 : 1));
   }
 }
+
+// [foes] 육포 공장 적 AI·특수 공격 처리 (factory_foes.js)
+Object.assign(Enemy.prototype, FOE_AI);
