@@ -20,6 +20,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const open = await rect('#labui'), btns = await rect('#tbtns'), pad = await rect('#stick') ?? await rect('#joy');
   console.log('open panel', open, 'buttons', btns, 'overlap buttons:', overlap(open, btns), 'options:', await ev(() => document.querySelectorAll('#labui [data-lab]').length));
   await page.screenshot({ path: SP + '/lab_mobile_open.png' });
+  const outside = () => ev(() => [...document.querySelectorAll('#labui button')].filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).map(b => b.textContent.trim()));
+  console.log('tabs', await ev(() => [...document.querySelectorAll('#labui .labtab')].map(b => b.textContent)), 'outside screen:', await outside());
+  if ((await outside()).length) errs.push('lab buttons outside the screen');
+  for (const t of [1, 2, 3, 4, 5]) { await page.tap(`[data-lab="tab${t}"]`); await page.waitForTimeout(250); const o = await outside(); if (o.length) errs.push('tab' + t + ' outside: ' + o.join(',')); await page.screenshot({ path: SP + `/lab_mobile_tab${t}.png` }); }
+  await page.tap('[data-lab="tab0"]'); await page.waitForTimeout(250);
   await page.tap('[data-lab="attack"]'); await page.waitForTimeout(300);
   console.log('after tapping attack: still open', await ev(() => document.getElementById('labui').classList.contains('open')), 'attack', await ev(() => window.__game.lab.attack));
   await page.tap('[data-lab="toggle"]'); await page.waitForTimeout(300);

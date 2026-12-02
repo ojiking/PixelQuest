@@ -242,38 +242,37 @@ function renderLabUI() {
   labUI.classList.toggle('open', open);
   labUI.classList.toggle('folded', !open);
   const tog = IS_MOBILE ? `🔧 무기방 옵션 ${open ? '▲ 접기' : '▼'}` : open ? '▲ 옵션 접기 (`)' : '🔧 무기방 옵션 펼치기 (`)';
-  labUI.innerHTML = `<button class="btn small labtoggle" data-lab="toggle">${tog}</button>` + (!open ? '' : `<div class="lt">무기방 <span class="dim">개발자 전용</span></div><div class="labopts">
-    <button class="btn small" data-lab="attack">적 공격: <b>${L.attack ? '켬' : '끔'}</b> (1)</button>
-    <button class="btn small" data-lab="count">적 수: <b>${L.count}</b> (2)</button>
-    <button class="btn small" data-lab="infinite">내구도: <b>${L.infinite ? '무한' : '정상'}</b> (3)</button>
-    <button class="btn small" data-lab="rage">피 뒤집어쓰기 → 광폭 (4)</button>
-    <button class="btn small" data-lab="puddle">발밑에 피 웅덩이 (5)</button>
-    <button class="btn small" data-lab="light">조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)</button>
-    <button class="btn small" data-lab="hq">그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)</button>
-    <button class="btn small" data-lab="boss">보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)</button>
-    <button class="btn small" data-lab="btrage">강철 가면 도살자 바로 격노 (Y)</button>
-    <button class="btn small" data-lab="hitstop">히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)</button>
-    <button class="btn small" data-lab="hitfeel">타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])</button>
-    <button class="btn small" data-lab="aggro">적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)</button>
-    <button class="btn small" data-lab="crt">브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)</button>
-    <button class="btn small" data-lab="model">골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)</button>
-    <button class="btn small" data-lab="fire">불 번짐 시험: 적 무리에 불붙이기 (\\)</button>
-    <button class="btn small" data-lab="floors">층 시험장(육포 공장): <b>${game.lab?.floors ? '켬' : '끔'}</b> (F)</button>
-    <button class="btn small" data-lab="trial">육포 공장 시험 플레이 — 무작위 배치 (G)</button>
-    <button class="btn small" data-lab="foes">공장 적 소환: <b>${['인간돼지 무리', '도살꾼', '해체꾼', '조련사+돼지', '섞인 무리'][((L.foeSet ?? -1) + 1) % 5]}</b> (V)</button>
-    <button class="btn small" data-lab="bonus">보너스 스테이지: 캐딜락 돌진 (=)</button>
-    <button class="btn small" data-lab="taunt">갱스터 도발 시험 (')</button>
-    <button class="btn small" data-lab="scream">비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)</button>
-    <button class="btn small" data-lab="kiai">주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)</button>
-    <button class="btn small" data-lab="rechits">타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)</button>
-    <button class="btn small" data-lab="punchy">타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)</button>
+  // 옵션을 종류별 탭으로 묶음 (2026-12-02 사용자: 휴대폰에서 메뉴가 너무 많아 조작이 어렵다) — 휴대폰은 고른 탭만 2열로, PC는 탭 줄 + 고른 탭
+  const B = (k, t) => `<button class="btn small" data-lab="${k}">${t}</button>`;
+  const tabs = [
+    ['전투', [B('attack', `적 공격: <b>${L.attack ? '켬' : '끔'}</b> (1)`), B('count', `적 수: <b>${L.count}</b> (2)`), B('infinite', `내구도: <b>${L.infinite ? '무한' : '정상'}</b> (3)`),
+      B('rage', '피 뒤집어쓰기 → 광폭 (4)'), B('puddle', '발밑에 피 웅덩이 (5)'),
+      B('fire', '불 번짐 시험: 적 무리에 불붙이기 (\\)'), B('taunt', "갱스터 도발 시험 (')")]],
+    ['조정', [B('hitstop', `히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)`),
+      B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`)]],
+    ['육포 공장', [B('trial', '육포 공장 시험 플레이 — 무작위 배치 (G)'), B('floors', `층 시험장: <b>${L.floors ? '켬' : '끔'}</b> (F)`),
+      B('foes', `공장 적 소환: <b>${['인간돼지 무리', '도살꾼', '해체꾼', '조련사+돼지', '섞인 무리'][((L.foeSet ?? -1) + 1) % 5]}</b> (V)`)]],
+    ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
+    ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
+      B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
+    ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
+      B('rechits', `타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)`), B('punchy', `타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)`)]],
+  ];
+  if (L.tab == null) { try { L.tab = +(localStorage.getItem('pq_lab_tab') ?? 0) || 0; } catch { L.tab = 0; } }
+  L.tab = Math.max(0, Math.min(tabs.length - 1, L.tab | 0));
+  const tabRow = `<div class="labtabs">${tabs.map(([n], i) => `<button class="btn small labtab${i === L.tab ? ' on' : ''}" data-lab="tab${i}">${n}</button>`).join('')}</div>`;
+  const body = IS_MOBILE ? tabs[L.tab][1].join('') : tabs.map(([n, list]) => `<div class="labgrp">${n}</div>${list.join('')}`).join('');   // PC: 모든 옵션을 종류별 제목 아래 (단축키로 바로 씀)
+  labUI.innerHTML = `<button class="btn small labtoggle" data-lab="toggle">${tog}</button>` + (!open ? '' : `<div class="lt">무기방 <span class="dim">개발자 전용</span></div>${IS_MOBILE ? tabRow : ''}<div class="labopts">
+    ${body}
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
-  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([0123456789=\-\[\]\\;'\/,]\)/g, '');
+  if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([^()<>\s]\)/g, '');   // 휴대폰: 단축키 표시 '(G)' 등 지움
   labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
 }
 function labOption(k) {
   const L = game.lab;
   if (!game.run?.lab || !L) return;
+  if (/^tab\d$/.test(k)) { L.tab = +k.slice(3); try { localStorage.setItem('pq_lab_tab', String(L.tab)); } catch {} renderLabUI(); return; }   // 옵션 탭 고르기 (브라우저에 저장)
+  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'floors'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (k === 'toggle') { L.open = !L.open; if (!IS_MOBILE) try { localStorage.setItem('pq_lab_open', L.open ? '1' : '0'); } catch {} }   // 옵션 패널 펼치기/접기 (PC는 저장)
   if (k === 'attack') L.attack = !L.attack;
   if (k === 'count') { L.count = L.count === 1 ? 3 : L.count === 3 ? 0 : 1; for (const e of game.enemies.filter(e => !e.dead).slice(L.count)) { e.dead = true; e.remove = true; game.releaseToken(e); } }
