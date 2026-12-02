@@ -120,7 +120,8 @@ export class ClubCrowd {
     this.models = { m: dancerModel(game.r, 'm').model, f: dancerModel(game.r, 'f').model };
   }
   update(dt, game) {
-    const ahead = game.camX + (game.viewHalf ?? 9) + CR.spawnAhead, behind = (game.camMax ?? game.camX) - (game.viewHalf ?? 9) - 4;
+    this.maxCam = Math.max(this.maxCam ?? -1e9, game.camX);   // 지나온 가장 오른쪽 (무기방은 카메라가 뒤로도 가서 game.camMax를 안 씀)
+    const ahead = game.camX + (game.viewHalf ?? 9) + CR.spawnAhead, behind = this.maxCam - (game.viewHalf ?? 9) - 4;
     for (const e of this.edge) {
       if (e.spawned || e.x > ahead || e.x < behind) continue;
       if (e.side === 1 && game.stage.zones.some(z => Math.abs(z.cx - e.x) < CR.frontClear)) { e.spawned = true; continue; }   // 앞쪽 가장자리 무리는 전투 화면 가운데를 가리지 않게
@@ -143,9 +144,16 @@ export class ClubCrowd {
     let n = 0, cnt = 0;
     const put = (x, y, z, s, c) => { const o = n * 7; ib[o] = x; ib[o + 1] = y; ib[o + 2] = z; ib[o + 3] = s; ib[o + 4] = c[0]; ib[o + 5] = c[1]; ib[o + 6] = c[2]; n++; };
     const LX = [.055, .05, .065], HI = [.11, .1, .13];   // 검은 라텍스 (조명을 받으면 색이 비침)
+    // 앞줄(길 가까이) 몇 명은 진짜 관객 모델로 (고품질만) — 나머지는 큐브 실루엣
+    const near = lite ? [] : this.far.filter(d => d.z > CR.far.modelZ && Math.abs(d.x - cx) < (game.viewHalf ?? 9) + 2).sort((p, q) => Math.abs(p.x - cx) - Math.abs(q.x - cx)).slice(0, CR.far.models);
+    for (const d of near) {
+      const T = {}, o = danceTargets(T, beat * (1 + nc.frenzy * .4), d.move, d.ph);
+      mat4.identity(PM_R); mat4.translate(PM_R, d.x, d.y + o.lift, d.z); mat4.rotateY(PM_R, (d.ph - .5) * .8 + o.twist); mat4.scale(PM_R, d.s, d.s, d.s);
+      drawPosed(r, d.f ? this.models.f : this.models.m, PM_R, T);
+    }
     for (const d of this.far) {
       const hw = (15.5 - d.z) * .6 + 1.5;
-      if (Math.abs(d.x - cx) > hw) continue;
+      if (Math.abs(d.x - cx) > hw || near.includes(d)) continue;
       if (++cnt > max) break;
       const b = beat * (1 + nc.frenzy * .4) + d.ph, s = Math.sin(b * Math.PI * 2), up = Math.max(0, s), bob = Math.abs(Math.sin(b * Math.PI)) * .06 * d.s;
       const S = d.s * (d.f ? .93 : 1), y = d.y + bob + (d.move === 2 ? up * .18 : 0), x = d.x, z = d.z;

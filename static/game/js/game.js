@@ -1334,7 +1334,7 @@ export class Game {
       const d = Math.hypot(a.x - x, (a.z - z) * 1.2);
       if (d > radius) continue;
       const heroMul = a.team === 'hero' ? HERO_BLAST : 1;
-      applyHit(this, a, { attacker: null, ff: a.team === 'enemy' ? ff : null, explosion: true, dmg: dmg * (1 - d / radius * 0.5) * heroMul, knock: 6, dir: sign(a.x - x) || 1, zone: 'all', knockdown: true, sever: 2, hitstop: 0, shake: 0 });
+      applyHit(this, a, { attacker: a.team === 'neutral' && spareTeam === 'hero' ? this.player : null, ff: a.team === 'enemy' ? ff : null, explosion: true, dmg: dmg * (1 - d / radius * 0.5) * heroMul, knock: 6, dir: sign(a.x - x) || 1, zone: 'all', knockdown: true, sever: 2, hitstop: 0, shake: 0 });   // [nightclub] 주인공 편이 던진 폭발물에 죽은 관객은 주인공 몫 (숨은 집계)
     }
     for (const p of this.props) {
       if (p.broken) continue;

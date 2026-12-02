@@ -16,11 +16,11 @@ const MOOD = process.argv.find(a => a.startsWith('mood='))?.slice(5) ?? null;
   await page.evaluate(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(1500);
   await page.addStyleTag({ content: '#labui, #labtags { display: none !important; }' });
   await page.evaluate(s => window.__game.labClub(s), SEED); await page.waitForTimeout(500);
-  const info = await page.evaluate(() => { const g = window.__game, c = g.stage.club; return { seq: c.seq, L: c.L, parts: c.parts.map(p => [p.key, p.a]), zones: c.zones.map(z => [z.part, z.cx]), grates: c.grates, ms: g.stage.buildMs, faces: g.stage.clubMesh.faces }; });
+  const info = await page.evaluate(() => { const g = window.__game, c = g.stage.club; return { views: c.stairs.filter(s => s.view).map(s => s.a), seq: c.seq, L: c.L, parts: c.parts.map(p => [p.key, p.a]), zones: c.zones.map(z => [z.part, z.cx]), grates: c.grates, ms: g.stage.buildMs, faces: g.stage.clubMesh.faces }; });
   console.log(JSON.stringify(info));
   const xs = XS.length ? XS : info.parts.map(([k, a]) => a + 9);
   for (const x of xs) {
-    const r = await page.evaluate(async ({ x, mood }) => { const g = window.__game, p = g.player; g.lock = null; for (const z of g.stage.zones) z.trigger = 1e9; p.x = x; p.z = .5; p.y = g.floorAt(x, .5); p.groundY = p.y; p.hp = p.maxHp; g.camX = x; g.camMax = x;
+    const r = await page.evaluate(async ({ x, mood }) => { const g = window.__game, p = g.player; g.lock = null; for (const z of g.stage.zones) z.trigger = 1e9; p.x = x; p.z = .5; p.y = g.floorAt(x, .5); p.groundY = p.y; p.hp = p.maxHp; g.camX = x; g.camMax = x; g.camY = p.y;
       for (const e of g.enemies) { e.dead = true; e.remove = true; }
       if (mood) g.stage.nightclub.setMood(mood);
       const t0 = g.time, w0 = performance.now(); let fr = 0; while (g.time - t0 < (window.__wait ?? 1.2)) { await new Promise(r => requestAnimationFrame(r)); fr++; }

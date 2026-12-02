@@ -1300,6 +1300,15 @@ export const FACTORY_BIOME = { ...BIOMES.plains, name: '육포 공장' };
 export const NIGHTCLUB = {
   laneZMin: -4.4,       // 이 스테이지에서 걸을 수 있는 뒤쪽 끝 z (평소 LANE.zMin -3.2 → 더 넓게. 스테이지를 떠나면 되돌림)
   runH: .9,             // 런웨이(가운데 통로 무대) 높이(m)
+  floorH: 5,            // 탑 한 층 높이(m) — 계단탑 하나를 지나면 이만큼 오름 (카메라는 각도 그대로 높이만 따라감)
+  gate: { h: 4.6, open: 1.6, cheer: .35 },   // 계단 철문: 높이(m)·열리는 시간(초)·열릴 때 군중 환호(광기 +)
+  master: { focus: 2.4 },   // 층 주인 입장: 조명이 모이는 시간(초)
+  // 바깥 풍경 계단 (계단탑 벽의 깨진 큰 창 너머 달밤의 폐허 뉴욕 — 시끄러운 클럽 사이의 조용한 대비): 꼭대기 층 바로 아래 계단은 늘, 다른 계단 하나는 pExtra 확률
+  //  margin: 창 양옆 벽 폭(m) · sill: 창턱 높이(계단 바닥 기준) · drop: 도시 바닥이 탑 층보다 낮은 정도(m) · moon [x 오프셋, 높이(층 기준), 반지름] · sky [지평선 색, 위 색]
+  //  layers: 마천루 실루엣 [z, 색, 최소·최대 높이, 건물 사이 간격] · fireP: 건물마다 불길 확률 · light: 창으로 드는 달빛(점광원 반경·세기·색)
+  outside: { pExtra: .45, margin: 1.2, sill: 1.1, drop: 26, moon: [4, -10, 3.2], sky: [[.2, .25, .34], [.03, .04, .08]],
+    layers: [[-24, [.045, .05, .07], 6, 22, 1.2], [-33, [.07, .08, .11], 8, 26, .8], [-44, [.1, .12, .16], 10, 30, .5]], fireP: .14,
+    light: { r: 10, k: 1.3, c: [.55, .66, .95] } },
   cryptY: -1.0,         // 납골당 라운지 바닥 높이(m, 계단으로 내려감)
   camFollow: 3,         // 카메라가 층 높이를 따라가는 빠르기
   frontZ: 6.1,          // 앞쪽 가시 난간 z (화면 맨 아래 장식)
@@ -1339,51 +1348,68 @@ export const NIGHTCLUB = {
   wash: { every: 3.6, h: 3.4, w: .8, alpha: .1, refl: 2.6, reflA: .13 },   // 뒤 벽 업라이트: 간격(m)·빛 높이·폭·불투명도, 젖은 바닥에 비친 줄 길이·불투명도 (반사는 고품질만)
   lite: { reflections: false, outerCone: false, fog: false, crowdMul: .35, edgeMul: .6 },   // 가벼운 화면(그래픽카드 없음): 젖은 바닥 반사 줄무늬·바깥 빛줄기·안개막 생략, 군중 수 배율
 };
-// 방(파트) 종류 — 테마·뒤 깊이·조명. backZ: 방 뒤 벽 z (그 앞이 먼 군중이 춤추는 넓은 바닥) · pal: 이 방 조명 색 · spots/lasers: 기구 수
+// 층(방) 종류 — 테마·뒤 깊이·조명. backZ: 방 뒤 벽 z (그 앞이 먼 군중이 춤추는 넓은 바닥) · pal: 이 방 조명 색 · spots/lasers: 기구 수
 //  floor: flag(젖은 판석) / marble(검은 대리석) / glass(빛나는 유리 타일 댄스 플로어) / crypt(낡은 판석) · crowd: 먼 군중 밀도(명/m) · edge: 길 가장자리 손님 무리 수
+//  (crypt 납골당 라운지는 탑 구조(2026-12-02)에서 빠짐 — 코드·모양은 남겨 둠)
 export const NIGHTCLUB_ROOMS = {
-  narthex:  { name: '나르텍스 (입구)',       backZ: -8.5,  pal: ['red', 'amber'],               spots: 2, lasers: 0, floor: 'flag',   crowd: .5,  edge: 1 },
-  nave:     { name: '신랑 (댄스 플로어)',    backZ: -13,   pal: ['magenta', 'cyan', 'violet'],  spots: 5, lasers: 3, floor: 'glass',  crowd: 2.6, edge: 3, mirrorBall: true },
-  bar:      { name: '측면 예배당 (긴 바)',   backZ: -8.2,  pal: ['magenta', 'violet', 'cyan'],  spots: 3, lasers: 2, floor: 'marble', crowd: .5,  edge: 2 },
-  runway:   { name: '중앙 통로 (런웨이)',    backZ: -11.5, pal: ['magenta', 'cyan', 'white'],   spots: 6, lasers: 2, floor: 'flag',   crowd: 2.0, edge: 2 },
-  kennel:   { name: '애완 예배당 (사육장)',  backZ: -9,    pal: ['red', 'amber', 'magenta'],    spots: 3, lasers: 0, floor: 'flag',   crowd: .8,  edge: 2 },
-  crypt:    { name: '납골당 라운지',         backZ: -8.5,  pal: ['red', 'violet'],              spots: 3, lasers: 1, floor: 'crypt',  crowd: 1.0, edge: 2 },
-  cloister: { name: '거울 회랑',             backZ: -6.8,  pal: ['violet', 'cyan'],             spots: 2, lasers: 2, floor: 'marble', crowd: .3,  edge: 1 },
-  vip:      { name: 'VIP 회랑',              backZ: -9,    pal: ['red', 'violet'],              spots: 2, lasers: 0, floor: 'marble', crowd: .6,  edge: 1 },
-  apse:     { name: '앱스 (오르간 DJ 제단)', backZ: -12,   pal: ['white'],                      spots: 6, lasers: 0, floor: 'marble', crowd: 1.4, edge: 2, organ: true },
+  narthex:  { name: '나르텍스 (입구)',          backZ: -8.5,  pal: ['red', 'amber'],               spots: 1, lasers: 0, floor: 'flag',   crowd: .5,  edge: 0 },
+  nave:     { name: '1층 신랑 (댄스 플로어)',   backZ: -13,   pal: ['magenta', 'cyan', 'violet'],  spots: 5, lasers: 3, floor: 'glass',  crowd: 2.6, edge: 3, mirrorBall: true },
+  bar:      { name: '측면 예배당 (긴 바)',      backZ: -8.2,  pal: ['magenta', 'violet', 'cyan'],  spots: 3, lasers: 2, floor: 'marble', crowd: .5,  edge: 2 },
+  runway:   { name: '중앙 통로 (런웨이)',       backZ: -11.5, pal: ['magenta', 'cyan', 'white'],   spots: 6, lasers: 2, floor: 'flag',   crowd: 2.0, edge: 2 },
+  kennel:   { name: '애완 예배당 (사육장)',     backZ: -9,    pal: ['red', 'amber', 'magenta'],    spots: 3, lasers: 0, floor: 'flag',   crowd: .8,  edge: 2 },
+  crypt:    { name: '납골당 라운지',            backZ: -8.5,  pal: ['red', 'violet'],              spots: 3, lasers: 1, floor: 'crypt',  crowd: 1.0, edge: 2 },
+  cloister: { name: '거울 회랑',                backZ: -6.8,  pal: ['violet', 'cyan'],             spots: 3, lasers: 2, floor: 'marble', crowd: .3,  edge: 2 },
+  vip:      { name: '성가대석 라운지 (트리포리움)', backZ: -9, pal: ['red', 'violet'],             spots: 3, lasers: 1, floor: 'marble', crowd: .6,  edge: 2 },
+  stair:    { name: '계단탑',                   backZ: -6.6,  pal: ['amber', 'red'],               spots: 0, lasers: 0, floor: 'flag',   crowd: 0,   edge: 1 },
+  apse:     { name: '꼭대기 층 오르간 다락 (DJ 제단)', backZ: -12, pal: ['white'],                 spots: 6, lasers: 0, floor: 'marble', crowd: 1.4, edge: 2, organ: true },
 };
-// 파트 (nightclub.js assembleNightclub가 이어 붙임). 좌표는 파트 안 x(m). room: 방 테마(NIGHTCLUB_ROOMS) · zone: 전투 구역(cx 화면 고정 중심, trig 들어서면 잠기는 x)
-//  steps: [[x0, x1, 'run'|'down'|'crypt'|'up']] 계단 (몸은 경사처럼 오르내림, 그림은 계단) · grate: 전기 쇠창살 함정 후보 자리 [[x, z]] (드물게만 씀)
-//  waves: 웨이브 묶음 이름(NIGHTCLUB_WAVES) — 없으면 'tiers'
-export const NIGHTCLUB_PARTS = {
-  narthex:  { len: 18, room: 'narthex' },
-  nave:     { len: 30, room: 'nave',    zone: { cx: 15 }, grate: [[9, 2.6], [21, -2.2]] },
-  bar:      { len: 28, room: 'bar',     zone: { cx: 14 }, grate: [[20, 2.8]] },
-  runway:   { len: 32, room: 'runway',  zone: { cx: 16 }, steps: [[3, 4.6, 'run'], [27.4, 29, 'down']] },
-  kennel:   { len: 28, room: 'kennel',  zone: { cx: 14 }, waves: 'kennel', grate: [[8, 2.4], [20, -2.4]] },
-  crypt:    { len: 30, room: 'crypt',   zone: { cx: 15 }, steps: [[2, 3.6, 'crypt'], [26.4, 28, 'up']], grate: [[10, 2.2], [20, 2.2]] },
-  cloister: { len: 16, room: 'cloister' },
-  vip:      { len: 16, room: 'vip' },
-  apse:     { len: 32, room: 'apse',    zone: { cx: 17, trig: 12.5, boss: true } },
+// 파트 (nightclub.js assembleNightclub가 이어 붙임) — '사망유희'식 탑 (2026-12-02 사용자): 층 하나 = 넓은 전투 방 하나(러시 2~3웨이브 + 층 주인),
+//  다 깨면 계단 철문이 열리고 계단탑(stair)으로 한 층(NIGHTCLUB.floorH m) 올라감 → 꼭대기 층 = 오르간 다락 보스 방
+//  좌표는 파트 안 x(m). room: 방 테마(NIGHTCLUB_ROOMS) · zone: 전투 구역(cx 화면 고정 중심, trig 들어서면 잠기는 x) · rise: 이 파트를 지나며 오르는 높이(계단탑)
+//  steps: [[x0, x1, 'run'|'down']] 방 안 계단 (런웨이 무대) · grate: 전기 쇠창살 함정 후보 자리 [[x, z]] (드물게만 씀) · waves: 웨이브 묶음(NIGHTCLUB_WAVES.rooms) — 없으면 층 단계 기본
+export const NIGHTCLUB_PARTS = {   // 방 길이는 잠긴 화면보다 조금 넓게 · 구역 중심은 오른쪽으로 — 잠긴 화면 오른쪽 끝에 다음 계단 입구(철문)가 걸쳐 보이게
+  narthex:  { len: 10, room: 'narthex' },                                            // 1층 입구 (시작 자리)
+  nave:     { len: 25, room: 'nave',     zone: { cx: 14.6, trig: 8 }, grate: [[8, 2.6], [20, -2.2]] },
+  bar:      { len: 24, room: 'bar',      zone: { cx: 14, trig: 6 }, grate: [[17, 2.8]] },
+  runway:   { len: 25, room: 'runway',   zone: { cx: 14.6, trig: 6.5 }, steps: [[2.4, 4.0, 'run'], [22.5, 24.1, 'down']] },
+  kennel:   { len: 24, room: 'kennel',   zone: { cx: 14, trig: 6 }, waves: 'kennel', grate: [[6, 2.4], [18, -2.4]] },
+  cloister: { len: 24, room: 'cloister', zone: { cx: 14, trig: 6 } },
+  vip:      { len: 24, room: 'vip',      zone: { cx: 14, trig: 6 }, grate: [[17, 2.2]] },
+  stair:    { len: 14, room: 'stair', rise: true },                                // 계단탑: 철문(아래 층 구역을 깨면 열림) → 한 층 오름
+  apse:     { len: 30, room: 'apse',     zone: { cx: 16, trig: 11, boss: true } },
 };
-// 조립 규칙: 나르텍스 → 신랑(첫 전투 방, 성당 순서) → 나머지 전투 방 무작위(arenas개, 겹치지 않게) → 앞방(쉬어 가는 회랑) → 앱스(보스)
-//  전투 방 사이에 쉬어 가는 회랑(cloister·vip)을 pRest 확률로, 같은 회랑을 바로 두 번 쓰지 않음 · len: 전체 길이 범위(m)
-//  pGrate: 후보 자리마다 전기 쇠창살을 둘 확률 · maxGrates: 한 판 최대 (사용자 '함정보다 넓은 공간' → 드물게)
-export const NIGHTCLUB_ASSEMBLY = { arenas: [3, 4], arenaW: [.45, .55], side: ['bar', 'runway', 'kennel', 'crypt'], rest: ['cloister', 'vip'], pRest: .6, len: [150, 240], pGrate: .15, maxGrates: 2, tries: 60 };
+// 조립 규칙: [나르텍스 + 신랑](1층) → 계단 → 가운데 층 mid개(바·런웨이·사육장·거울 회랑·성가대석 중 겹치지 않게 무작위 순서) → 계단 → 꼭대기 오르간 다락(보스)
+//  mid: 가운데 층 수 범위 · midW: 그 무게 · pGrate: 후보 자리마다 전기 쇠창살을 둘 확률 · maxGrates: 한 판 최대 (사용자 '함정보다 넓은 공간' → 드물게)
+export const NIGHTCLUB_ASSEMBLY = { mid: [3, 4], midW: [.45, .55], side: ['bar', 'runway', 'kennel', 'cloister', 'vip'], pGrate: .15, maxGrates: 2 };
 // 웨이브 (지금은 있는 적으로 임시 — 다음 작업에서 채찍 여전사·전류 폭탄수·애완 인간돼지·보스 여왕으로 바꿈)
-//  tiers[단계] = 변형 목록, 변형 = 웨이브 목록, 웨이브 = 적 종류 목록. 전투 방 순서대로 단계 0 → 끝
-//  kennel: 애완 예배당 전용(인간돼지 위주) · boss: 앱스 보스 구역 웨이브 목록 (호위 → 보스)
+//  floors[층 번호 0~4] = 변형 목록, 변형 = 웨이브 목록, 웨이브 = 적 종류 목록 — 층이 올라갈수록 어려움 (사망유희)
+//  rooms[방]: 그 방 전용 웨이브 (층 번호로 고름, 없으면 floors) · boss: 꼭대기 층 보스 구역 웨이브 목록 (호위 → 보스)
+//  masters[방]: 층 주인(그 층 마지막 웨이브에 혼자 등장 + 조명이 입장에 모임). type = 지금 쓰는 임시 적, plan = 계획(적 AI 작업이 만들 것 — docs/art/nightclub/README.md 맨 아래)
 export const NIGHTCLUB_WAVES = {
-  tiers: [
+  floors: [
     [[['grunt', 'grunt', 'thrower'], ['grunt', 'bomber', 'grunt', 'thrower']], [['grunt', 'grunt', 'grunt'], ['thrower', 'bomber', 'grunt']]],
-    [[['grunt', 'thrower', 'bomber', 'grunt'], ['brute', 'grunt', 'thrower']], [['humanpig', 'humanpig', 'grunt', 'grunt'], ['bomber', 'bomber', 'thrower', 'grunt']]],
-    [[['brute', 'grunt', 'grunt', 'thrower'], ['humanpig', 'humanpig', 'humanpig', 'bomber', 'grunt']], [['grunt', 'grunt', 'bomber', 'thrower', 'grunt'], ['brute', 'humanpig', 'humanpig', 'thrower']]],
+    [[['grunt', 'thrower', 'bomber', 'grunt'], ['grunt', 'grunt', 'thrower', 'humanpig']], [['humanpig', 'humanpig', 'grunt', 'grunt'], ['bomber', 'bomber', 'thrower', 'grunt']]],
+    [[['grunt', 'grunt', 'bomber', 'thrower', 'humanpig'], ['humanpig', 'humanpig', 'humanpig', 'bomber', 'grunt']], [['grunt', 'grunt', 'bomber', 'thrower', 'grunt'], ['humanpig', 'humanpig', 'thrower', 'grunt']]],
+    [[['grunt', 'grunt', 'grunt', 'bomber', 'thrower', 'humanpig'], ['humanpig', 'humanpig', 'humanpig', 'bomber', 'grunt', 'thrower']], [['bomber', 'bomber', 'grunt', 'grunt', 'thrower', 'thrower'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt']]],
+    [[['grunt', 'grunt', 'grunt', 'bomber', 'bomber', 'thrower', 'humanpig'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt', 'thrower', 'bomber']]],
   ],
-  kennel: [
-    [[['humanpig', 'humanpig', 'humanpig', 'grunt'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'thrower']]],
-    [[['humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt'], ['humanpig', 'humanpig', 'humanpig', 'brute']]],
-    [[['humanpig', 'humanpig', 'humanpig', 'humanpig', 'bomber', 'grunt'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'brute']]],
-  ],
+  rooms: {
+    kennel: [
+      [[['humanpig', 'humanpig', 'humanpig', 'grunt'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'thrower']]],
+      [[['humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'thrower']]],
+      [[['humanpig', 'humanpig', 'humanpig', 'humanpig', 'bomber', 'grunt'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt']]],
+      [[['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt', 'bomber'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'thrower']]],
+      [[['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'bomber'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt', 'thrower']]],
+    ],
+  },
+  masters: {
+    nave:     { type: 'brute',   plan: '문지기 여전사 — 덩치 큰 체형 + 쇠사슬 채찍, 손님을 집어 던짐' },
+    bar:      { type: 'brute',   plan: '레게머리 조련 대장 — 묶인 애완돼지 여럿을 한꺼번에 풀어 연속 돌진' },
+    runway:   { type: 'charger', plan: "흰 단발 '톱모델' — 런웨이 위를 걸으며 핀 조명, 아주 긴 채찍", walk: true },
+    kennel:   { type: 'brute',   plan: '챔피언 애완돼지 — 가시 갑옷 초대형 돼지, 벽까지 밀어붙이는 돌진' },
+    cloister: { type: 'ninja',   plan: '모히칸 쌍채찍 — 두 손에 채찍, 빠른 연타' },
+    vip:      { type: 'brute',   plan: '폭탄수 대장 — 전기 폭탄 연발, 바닥 넓게 감전' },
+  },
   boss: [['grunt', 'thrower'], ['boss']],   // 임시: 철거반장 자리 (보스 여왕이 생기면 'queen' 등으로)
 };
 export const NIGHTCLUB_TRIAL = { start: 'bat', boss: 'boss' };   // 시험 플레이 시작 무기 · 보스 종류(run.boss — 보스 곡·소개 화면)
@@ -1395,13 +1421,13 @@ export const NIGHTCLUB_TRAPS = {
   zone: { warn: .6, stun: 1.1, dmg: 6, enemyDmg: 10, crowdDmg: 14, tick: .9, hitY: .35, knock: .4, arcs: 7 },
 };
 // 관객(춤추는 손님 — nightclub_crowd.js): 검은 라텍스 전신 슈트 남·녀 두 종류. 공격하지 않지만 모든 공격에 휘말려 죽음 (도망치지 않고 계속 춤)
-//  models: 모델 키 → 아직 모델이 없을 때 쓸 임시 모델 (모델 작업이 dancer_m·dancer_f를 넣으면 자동으로 그걸 씀)
+//  models: 모델 키 → 그 모델을 못 만들 때만 쓸 대신 모델 (진짜 모델 dancer_m·dancer_f는 chars_nightclub.js)
 //  edgeZ: 길 가장자리 손님이 서는 z 범위 [[뒤 끝], [앞 끝]] · group: 무리당 사람 수 · hp: 체력 · writhe: 맞거나 감전되면 경련하는 시간(초)
 export const NIGHTCLUB_CROWD = {
   models: { dancer_m: 'ninja', dancer_f: 'ninja' },
   edgeZ: [[-4.3, -3.6], [4.3, 4.65]], group: [2, 3], hp: 14, scale: [.9, 1.0], writhe: .9,
   headlessBeats: 6,     // 머리가 날아간 몸이 쓰러지기 전에 더 추는 박자 수
-  far: { maxDraw: 220, maxDrawLite: 70 },   // 먼 군중(큐브 실루엣): 한 번에 그리는 최대 수
+  far: { maxDraw: 220, maxDrawLite: 70, models: 12, modelZ: -8 },   // 먼 군중(큐브 실루엣): 한 번에 그리는 최대 수 · 고품질에선 z가 modelZ보다 앞인 앞줄 models명을 진짜 관객 모델로
   spawnAhead: 7,        // 화면 오른쪽 끝에서 이만큼(m) 앞 방의 손님까지 미리 세움
   frontClear: 6.5,      // 앞쪽 가장자리(카메라 가까이) 무리는 전투 구역 중심에서 이만큼(m) 안에는 안 세움 (싸움을 가리지 않게)
 };

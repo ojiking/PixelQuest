@@ -13,7 +13,7 @@ import { chunkVisible } from './env.js';
 import { applyHit } from './combat.js';
 import { partAt } from './nightclub.js';
 
-const IDM = mat4.create(), M = mat4.create();
+const IDM = mat4.create(), M = mat4.create(), OUT_T = [1, 1, 1, -1], FIRE_T = [1, 1, 1, -1];
 const GLOW = (k, c = null) => [c ? c[0] * k : k, c ? c[1] * k : k, c ? c[2] * k : k, -1];   // gl.js 빛나는 정점색 모드 (tint.a = -1)
 const lerp = (a, b, t) => a + (b - a) * t;
 const col = n => N.glow[n] ?? N.glow.white;
@@ -89,11 +89,14 @@ export class ClubLights {
     this.x = undefined; this.z = undefined;   // stage.traps 안에 있음 (safeSpot이 함정 자리로 보지 않게)
     this.cur = [];                            // 이번 프레임 빛 웅덩이 (점광원 후보)
     // 뒤 벽 업라이트 (벽을 물들이는 색 빛 — 먼 군중이 그 앞에서 실루엣으로 보이게) + 젖은 바닥에 비친 줄
+    this.gates = mesh.gates.map(g => ({ ...g, open: 0, cueT: 0 }));   // 계단 철문 (open 0~1)
+    this.focusT = 0; this.focus = null;                                  // 층 주인 입장: 조명이 모임
     this.washes = [];
     for (const p of lay.parts) {
       const yb = p.room === 'crypt' ? N.cryptY : 0, pal = p.def.pal, W = N.wash;
       let i = 0;
-      for (let x = p.a + 1.8; x < p.b - 1; x += W.every, i++) this.washes.push({ x, y: yb, z: p.def.backZ + .4, col: pal[i % pal.length], ph: (i * .37) % 1, room: p.room });
+      if (p.room === 'stair') continue;
+      for (let x = p.a + 1.8; x < p.b - 1; x += W.every, i++) this.washes.push({ x, y: p.y + yb, z: p.def.backZ + .4, col: pal[i % pal.length], ph: (i * .37) % 1, room: p.room });
     }
   }
   // 분위기 직접 정하기 ('party'|'alarm'|'boss', null = 자동 — 구역 잠김을 따름)
@@ -101,7 +104,7 @@ export class ClubLights {
   // 광기 올리기 (적·관객이 죽을 때): 학살이 곧 파티
   addFrenzy(v) { this.frenzy = Math.min(N.frenzy.max, this.frenzy + v); }
   // 그 자리 바닥 높이 (그림용: 런웨이 무대 밖 바닥은 0)
-  yAt(x, z) { const p = partAt(this.lay, x); if (p.room === 'runway' && (z < -4.7 || z >= 5.2)) return 0; return this.stage.floorBase(x); }
+  yAt(x, z) { const p = partAt(this.lay, x); if (p.room === 'runway' && (z < -4.7 || z >= 5.2) && !this.lay.ramps.some(q => x >= q.a && x < q.b)) return p.y; return this.stage.floorBase(x); }
 
   update(dt, game) {
     this.t += dt;
@@ -135,6 +138,18 @@ export class ClubLights {
       p.vy -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       const fy = this.yAt(p.x, p.z); if (p.y < fy + .02 && p.vy < 0) { p.y = fy + .02; p.vy *= -.3; p.vx *= .5; p.vz *= .5; p.b++; }
     }
+    // 계단 철문: 그 층 구역을 깨면 덜컹거리며 올라감 + 계단에 핀 조명·군중 환호 (다음 층으로 가라는 신호 — 글씨 없음)
+    for (const g of this.gates) {
+      const want = game.zoneIdx > g.zone && !(game.lock && game.lock.zone === game.stage.zones[g.zone]) ? 1 : 0;
+      if (want && g.open === 0 && g.cueT <= 0) { g.cueT = 4; this.addFrenzy(N.gate.cheer); game.sfx?.('clang'); game.shake?.(.12); }
+      g.open = Math.max(0, Math.min(1, g.open + (want ? 1 : -1) * dt / N.gate.open));
+      if (g.cueT > 0) g.cueT -= dt;
+      if (want && g.open < 1 && Math.random() < dt * 12) game.debris?.sparks?.(g.x, g.y + .2, (Math.random() - .5) * 8, 0xffc070, 2, 2);   // 철문이 갈리며 튀는 불꽃
+    }
+    // 층 주인 입장: 마지막 웨이브가 시작되면 그 방 조명이 모두 주인에게 모임 (N.master.focus초)
+    const LK = game.lock;
+    if (LK?.zone?.master && LK.wave === LK.zone.waves.length - 1 && !LK.masterCue) { LK.masterCue = true; this.focusT = N.master.focus; this.focusType = LK.zone.master; this.addFrenzy(.2); }
+    if (this.focusT > 0) { this.focusT -= dt; const m = game.enemies.filter(e => e.type === this.focusType && !e.dead).pop(); this.focus = m ? { x: m.x, z: m.z } : (this.focus ?? { x: LK?.cx ?? game.camX, z: .5 }); } else this.focus = null;   // 주인을 못 찾으면(아직 안 나옴) 화면 가운데
     // 무빙 라이트 목표 (빛 웅덩이) 계산
     this.cur.length = 0;
     const cx = game.camX, vh = (game.viewHalf ?? 9) + 5, sw = N.spot.sweep, fr = 1 + this.frenzy * 1.5;
@@ -147,6 +162,7 @@ export class ClubLights {
       const ar = this.t * MD.alarm.spin + s.ph, ax = s.x + Math.cos(ar) * 2.6, az = .2 + Math.sin(ar) * 2.8;
       const bc = this.mesh.apse ? this.mesh.apse.cx : s.x, bx = (s.room === 'apse' ? bc : s.x) + Math.sin(this.t * .35 + s.ph) * 4.5, bz = .3 + Math.cos(this.t * .27 + s.ph * 2) * 2.4;
       s.tx = px * K.party + ax * K.alarm + bx * K.boss; s.tz = pz * K.party + az * K.alarm + bz * K.boss;
+      if (this.focus) { const f = Math.min(1, this.focusT * 2, (N.master.focus - this.focusT) * 3); s.tx += (this.focus.x + Math.sin(s.ph * 5) * .4 - s.tx) * f; s.tz += (this.focus.z + Math.cos(s.ph * 5) * .3 - s.tz) * f; }   // 층 주인에게 핀 조명
       s.tz = Math.max(LANE.zMin - 2, Math.min(5.4, s.tz));
       s.ty = this.yAt(s.tx, s.tz);
       const pc = col(s.col), rc = col('red'), wc = col('white');
@@ -154,7 +170,8 @@ export class ClubLights {
       const swap = Math.floor(this.beat / 8 + s.ph) % 3 === 0 && s.part.def.pal.length > 1 ? col(s.part.def.pal[(s.part.def.pal.indexOf(s.col) + 1) % s.part.def.pal.length]) : pc;
       const ak = K.alarm * (Math.sin(ar * 2) > -.2 ? 1 : .35);
       s.c = [swap[0] * K.party + rc[0] * ak + wc[0] * K.boss, swap[1] * K.party + rc[1] * ak + wc[1] * K.boss, swap[2] * K.party + rc[2] * ak + wc[2] * K.boss];
-      s.int = (K.party + K.alarm * .9 + K.boss * 1.1) * (1 + this.strobe);
+      s.int = (K.party + K.alarm * .9 + K.boss * 1.1) * (1 + this.strobe) * (this.focus ? 1.3 : 1);
+      if (this.focus) { const w = col('white'), f = Math.min(1, this.focusT); s.c = [s.c[0] + (w[0] - s.c[0]) * f * .6, s.c[1] + (w[1] - s.c[1]) * f * .6, s.c[2] + (w[2] - s.c[2]) * f * .6]; }
       this.cur.push(s);
     }
     this.crowd?.update(dt, game);
@@ -166,6 +183,8 @@ export class ClubLights {
     const list = this.cur.filter(s => Math.abs(s.tx - cx) < (game.viewHalf ?? 9) + 2).sort((p, q) => Math.abs(p.tx - cx) - Math.abs(q.tx - cx));
     for (const s of list.slice(0, S.maxLights)) out.push({ x: s.tx, y: s.ty + 1.7, z: s.tz, r: S.lightR, k: S.lightK * s.int, c: s.c });
     if (this.k.boss > .05 && this.mesh.organ && Math.abs(this.mesh.organ.x - cx) < 16) out.push({ x: this.mesh.organ.x, y: 3.5, z: -4.5, r: 14, k: 1.6 * this.k.boss, c: [1, .97, .92] });
+    for (const v of this.mesh.views) if (cx > v.a - 9 && cx < v.b + 9) { const O = N.outside.light, py = game.player?.y ?? v.y; out.push({ x: Math.max(v.a + 1, Math.min(v.b - 1, game.player?.x ?? cx)) - 1.5, y: py + 3.5, z: -6.2, r: O.r, k: O.k, c: O.c }); }   // 깨진 창으로 드는 달빛 (주인공 윤곽에 차가운 빛)
+    for (const g of this.gates) if (g.cueT > 0 || (g.open > .5 && Math.abs(g.x - cx) < 14)) out.push({ x: g.x + 1.6, y: g.y + 2.2, z: .4, r: 6, k: 1.4, c: [1, .9, .7] });   // 열린 계단 입구를 비춤
     for (const l of this.lamps) if (Math.abs(l.x - cx) < (game.viewHalf ?? 9)) out.push({ x: l.x, y: l.y, z: l.z, r: 4, k: .9 * this.k.party + .3, c: col('amber') });
   }
 
@@ -176,6 +195,14 @@ export class ClubLights {
     const ng = GLOW(neon, [1, 1 - K.alarm * .55, 1 - K.alarm * .55]);
     for (const c of this.mesh.chunks) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, null, 0, 1, null, false);
     for (const c of this.mesh.glow) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, ng, 0);
+    // 바깥 풍경 (계단탑 깨진 창 너머 달밤의 폐허 뉴욕): 분위기와 무관한 차가운 색 그대로 + 불길 깜빡임
+    for (const c of this.mesh.outside) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, OUT_T, 0);
+    if (this.mesh.fireMesh.length) { const f = .75 + Math.sin(this.t * 13) * .12 + Math.sin(this.t * 7.3) * .1; FIRE_T[0] = FIRE_T[1] = FIRE_T[2] = f; for (const c of this.mesh.fireMesh) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, FIRE_T, 0); }
+    for (const g of this.gates) {   // 계단 철문 (열린 만큼 위로)
+      if (Math.abs(g.x - cx) > (game.viewHalf ?? 9) + 8) continue;
+      const shake = g.open > 0 && g.open < 1 ? (Math.random() - .5) * .04 : 0;
+      mat4.identity(M); mat4.translate(M, g.x + shake, g.y + g.open * (g.h - .3), 0); r.drawMesh(g.mesh, M, null, 0);
+    }
     // 유리 댄스 타일: 묶음마다 방 색이 2박마다 돌아감, 박자마다 맥동 (경보 = 붉게 점멸, 보스 = 희미하게)
     const pal = ['magenta', 'cyan', 'violet'], st = Math.floor(this.beat / 2), pulse = .55 + .45 * Math.pow(1 - (this.beat % 1), 2);
     this.mesh.tiles.forEach((chs, g) => {
@@ -242,6 +269,14 @@ export class ClubLights {
       mat4.identity(M); mat4.translate(M, og.x, 2.6, og.z + .7); mat4.rotateZ(M, -Math.sin(this.t * .15) * .08 + .1); mat4.scale(M, 11, 8, 1);
       r.drawMesh(sh.fan, M, [1, 1, 1, 1], 0, .07 * K.boss);
     }
+    // 열린 계단 입구 핀 조명 (아치 띠에서 계단 발치로)
+    for (const g of this.gates) {
+      if (g.open <= 0 || Math.abs(g.x - cx) > (game.viewHalf ?? 9) + 8) continue;
+      const k = Math.min(1, g.open * 1.5) * (g.cueT > 0 ? 1.4 : .8);
+      aim(M, g.x + .6, g.y + N.portal.rib[0] - .1, -1.2, 1.4, -(N.portal.rib[0] - .1), 1.8, Math.hypot(1.4, N.portal.rib[0] - .1, 1.8), 1.1);
+      r.drawMesh(sh.cone, M, [1, .92, .75, 1], 0, .22 * k);
+      mat4.identity(M); mat4.translate(M, g.x + 2, g.y + .02, .6); mat4.scale(M, 1.3, 1, 1.1); r.drawMesh(sh.disc, M, [1, .92, .75, 1], 0, .3 * k);
+    }
     // 무빙 라이트 빛줄기
     for (const s of this.cur) {
       const dx = s.tx - s.x, dy = s.ty - s.y, dz = s.tz - s.z, len = Math.hypot(dx, dy, dz);
@@ -256,7 +291,7 @@ export class ClubLights {
       if (Math.abs(l.x - cx) > (game.viewHalf ?? 9) + 10) continue;
       const fr = 1 + this.frenzy + K.alarm, t = this.t * l.sp * fr + l.ph;
       for (let j = 0; j < 3; j++) {
-        const tx = l.x + Math.sin(t + j * 1.1) * 7, tz = 1.2 + Math.cos(t * 1.3 + j * .9) * 3.2, ty = this.yAt(tx, tz);
+        const tx = Math.max(l.part.a + .8, Math.min(l.part.b - .8, l.x + Math.sin(t + j * 1.1) * 7)), tz = 1.2 + Math.cos(t * 1.3 + j * .9) * 3.2, ty = this.yAt(tx, tz);
         const c = K.alarm > .5 ? col('red') : col(l.col);
         aim(M, l.x, l.y, l.z, tx - l.x, ty - l.y, tz - l.z, Math.hypot(tx - l.x, ty - l.y, tz - l.z), N.laser.r);
         r.drawMesh(sh.rod, M, [c[0] * 1.6, c[1] * 1.6, c[2] * 1.6, 1], 0, N.laser.alpha * Math.min(1, la));
@@ -270,8 +305,13 @@ export class ClubLights {
       ib[o] = p.x; ib[o + 1] = p.y; ib[o + 2] = p.z; ib[o + 3] = N.sparks.size * (p.b ? .8 : 1); ib[o + 4] = 1.6 * k; ib[o + 5] = (1.0 - p.b * .2) * k; ib[o + 6] = .45 * k; n++;
     }
     if (n) r.drawInstances(ib, n, 1, true);
+    // 바깥 불길 연기 기둥 (고품질만)
+    if (!lite) for (const f of this.mesh.fires) {
+      if (Math.abs(f.x - cx) > 40) continue;
+      for (let i = 0; i < 3; i++) { mat4.identity(M); mat4.translate(M, f.x + Math.sin(this.t * .3 + i) * .6 + i * .8, f.y + 1 + i * 2.6, f.z + .2); mat4.scale(M, 1.1 + i * .7, 3, 1); r.drawMesh(sh.card, M, [.12, .11, .12, 1], 0, .35 - i * .08); }
+    }
     // 안개막 (분위기 색, 고품질만)
-    if (!lite || L.fog) {
+    if ((!lite || L.fog) && partAt(this.lay, cx).room !== 'stair') {   // 계단탑(바깥 풍경)에선 안개막 없음
       const hc = K.boss > .5 ? [.6, .58, .6] : K.alarm > .5 ? [.5, .05, .08] : [.32, .08, .4];
       for (const [z, al] of N.fog.cards) {
         mat4.identity(M); mat4.translate(M, cx, this.stage.floorBase(cx) - .1, z); mat4.scale(M, 30, N.fog.h, 1);
@@ -301,6 +341,10 @@ export class ElectricField {
   constructor() { this.zones = []; this.inst = new Float32Array(1500 * 7); this.x = undefined; this.z = undefined; }
   update(dt, game) {
     const Z = NT.zone;
+    for (const a of game.actors) if (a.shockT > 0) {   // 감전된 몸: 잠깐 파란 불꽃이 튐 (a.shockT — 채찍 담당이 '경직된 목표'를 알아볼 때도 씀)
+      a.shockT -= dt;
+      if (Math.random() < dt * 14) game.debris?.sparks?.(a.x + (Math.random() - .5) * .4, (a.y ?? 0) + .4 + Math.random() * 1.2, a.z + .1, 0x9fe8ff, 2, 2);
+    }
     for (const zn of this.zones) {
       zn.t += dt;
       if (zn.t >= zn.warn + zn.dur) { zn.done = true; continue; }

@@ -166,6 +166,22 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
 - 남은 일: 수치 다듬기(사용자 플레이 뒤), 보스전 확인.
 - `full_run.js`의 '챕터 2 보너스' 확인은 기계가 바쁠 때(다른 테스트 동시 실행) 가끔 실패 — 합치기 전 버전에서도 똑같이 재현, 단독 재실행하면 통과.
 
+## 9-4. 지옥 나이트클럽 (다음 스테이지) 환경·레벨 구조 (2026-12-02)
+- **무기방 O 키 = 시험 플레이** ('나이트클럽' 탭: 시험 플레이 · 조명 분위기 순환(자동/파티/경보/보스) · 전기 바닥 시험). 방 무작위 조립, 시드는 배너·콘솔·`window.__clubSeed`, 쓰러지면 같은 배치로 처음부터, 다 깨면 평범한 무기방 마당으로. 본 게임 챕터에는 아직 연결 안 함. 음악은 전용 곡이 없어 시험 플레이에서 육포 공장 곡이 그대로 나옴(임시 — `main.js` onStageStart).
+- **파일**: `nightclub.js`(조립 `assembleNightclub`·`buildLayout`, 바닥 높이 `makeElev`, 구조물 `buildNightclubMesh`) · `nightclub_lights.js`(`ClubLights` = `stage.nightclub`, `spawnElectricZone`, `ShockGrate`) · `nightclub_crowd.js`(`Dancer`, 먼 군중, 공연자) · `nightclub_stage.js`(Stage에 붙이기). 공유 파일 수정은 모두 `// [nightclub]` 표시: `level.js`(Stage 생성·dispose 한 줄씩), `game.js`(labClub·labClubMood·labShock, labTrial/updateTrial 분기, kill의 `v.onKilled?.(h)`·관객은 처치 수 제외, 던진 몸이 관객도 맞힘, render의 `drawPost`, collectLights의 `pushLights`), `main.js`(O 키·탭), `gl.js`(빛나는 정점색 모드 tint.a = -1), `config.js` 맨 끝 블록.
+- **레벨 = '사망유희'식 탑** (사용자 2026-12-02): [나르텍스 + 1층 신랑] → (계단탑 → 가운데 층) × 3~4(바·런웨이·사육장·거울 회랑·성가대석 중 무작위, 겹치지 않음) → 계단탑 → 꼭대기 앱스(보스). 층 하나 = 넓은 전투 방 하나(러시 + 층 주인), 다 깨면 계단 철문이 열림(`ClubLights.gates`, 아래 층 구역 번호 `stairs[i].zone`) → 계단탑 14 m를 걸어 한 층(`NIGHTCLUB.floorH` 5 m) 오름(층 높이 elev 방식, 카메라 높이 따라감). 길이 177~212 m. 규칙 검사 `node tools/tests/nightclub_assembly.js`(시드 2000, 위반 0). 걷는 길 뒤 끝을 -4.4로 넓힘(`nightclub_stage.js`가 `LANE.zMin`을 바꾸고 dispose에서 되돌림). 바깥 풍경 계단(깨진 창 너머 달밤의 폐허 뉴욕, `NIGHTCLUB.outside`): 꼭대기 바로 아래 계단은 늘 + 하나 더 45%. 납골당 라운지(-1 m)는 탑에서 빠짐(코드·모양 남음).
+- **조명 분위기 API**: `stage.nightclub.setMood('party'|'alarm'|'boss'|null)` — null(기본) = 자동: `game.lock`이 있으면 alarm, 보스 구역이면 boss, 없으면 party. 광기 `stage.nightclub.addFrenzy(v)` / 값 `stage.nightclub.frenzy`(0~1, 처치·관객 죽음으로 오름) / 박자 `stage.nightclub.beat`(128 BPM, 광기에 따라 빨라짐).
+- **다음 작업(적·보스)이 꽂을 곳**:
+  1. 웨이브: `config.js` `NIGHTCLUB_WAVES` — `floors[층 번호 0~4]`(층이 오를수록 어려움, 변형 중 하나를 고름) / `rooms.kennel[층 번호]`(애완 예배당 전용) / `masters[방] = { type, plan }`(층 주인 — 그 층 마지막 웨이브 `[type]`로 혼자 등장, 등장 때 조명이 모임 `ClubLights.focus`, 지금 type은 임시 적, plan이 만들 정예) / `boss`(꼭대기 보스 구역 웨이브 목록: 지금 `[['grunt','thrower'], ['boss']]` → 예 `[['whip_mohawk','whip_bob'], ['queen']]`). 적 종류 이름만 바꾸면 됨(`ENEMIES`에 등록된 키). 런웨이 층 주인은 `walk: true`(런웨이를 걸어 입장하는 연출 자리 — 아직 동작 없음, 적 AI가 `lock.zone.masterWalk`를 보고 처리).
+  2. 보스: `NIGHTCLUB_TRIAL.boss`(run.boss — 보스 곡·소개 화면 키)와 `NIGHTCLUB_WAVES.boss`. 보스 구역은 `NIGHTCLUB_PARTS.apse.zone`(꼭대기 층 방 안 x 16, 들어서면 잠기는 x 11) — 잠긴 화면이 오르간 제단 가운데. 오르간 위치 `stage.clubMesh.organ`(x, z), 제단 `stage.clubMesh.apse.cx`.
+  3. 전류 폭탄: `spawnElectricZone(game, x, z, { r, warn, dur, stun, dmg, enemyDmg, crowdDmg, owner, spare: 'enemy' })` (`nightclub_lights.js`) — 예고 테두리·지지직·감전 경직(applyHit hitstun)·관객 경련까지 다 됨. 어느 스테이지에서도 동작(game.traps에 ElectricField가 자동으로 생김). 감전 중인 몸엔 `a.shockT`(0.6초)가 남음 — 채찍 담당이 '경직된 주인공'을 노릴 때 `p.state === 'hurt' && p.shockT > 0`로 알 수 있음.
+  4. 관객: `Dancer`는 `team: 'neutral'`, `neutral: true` — `game.enemies`·구역 완료·`pickTarget`·잡기·공격 차례에서 빠짐. 적 공격(채찍 tryHits·돼지 돌진·폭발)은 자동으로 관객도 맞힘(팀이 달라서). 관객을 일부러 겨냥하게 하려면 `game.actors.filter(a => a.neutral && !a.dead)`. 관객 경련은 `d.writhe(k)`. 돼지가 관객을 볼링 핀처럼 날리면 그대로 고어.
+  5. 숨은 결말 집계: `game.stat('innocents')`가 `Dancer.onKilled`에서만(주인공 편이 죽였을 때) — 새 공격이 주인공 편 소유면 `attacker`를 주인공으로 넘기면 셈. 화면에 절대 표시 금지.
+  6. 모델: 관객은 `dancer_m`·`dancer_f`(chars_nightclub.js)를 자동으로 씀. 먼 군중은 큐브 실루엣 + 고품질에선 앞줄 12명만 진짜 모델.
+- **성능** (그래픽카드 없는 가벼운 경로, 1280×720, 이 기계는 무기방 빈 마당도 평균 134 ms라 느림): 육포 공장 시험 269 ms ↔ 나이트클럽 186~255 ms(방마다), 보스 분위기 불꽃 271 ms — 육포 공장과 같은 수준. 가벼운 경로는 바깥 빛줄기·안개막·바닥 반사 줄 생략, 먼 군중 35%, 가장자리 관객 60%. 측정 `tools/tests/nightclub_perf.js`.
+- **테스트**: `nightclub_trial.js`(O 키 시작·여러 시드 끝까지·분위기·런웨이/납골당 높이·관객 규칙·숨은 집계·전기 바닥·쓰러짐 재시작) · `nightclub_assembly.js`(node) · `nightclub_shots.js`(방·분위기 스크린샷, hq=1 고품질) · `nightclub_smoke.js`(개발용 빠른 확인) · `nightclub_perf.js`.
+- **알려진 한계·남은 일**: 아직 본 게임 챕터 연결 없음 / 전용 음악 없음 / 관객 비명·전기 소리 없음(소리는 사용자 승인 뒤) / 런웨이 무대 위아래 높이 차이를 몸이 경사로 오르내림(계단 그림) / 먼 군중은 판정 없는 그림 / 미러볼 빛 조각은 바닥에만.
+
 ## 10. 세션에서 한 일 (요약)
 **2026-11-30**: 효과음 개편 시도 — 힉스필드 효과음 생성(Mirelo)으로 타격음·기합·비명·로봇 소리 28개를 만들어 무기방에서 시험 → 사용자 반려(싱크·노이즈) → 기존 합성음을 여러 겹으로 강화한 '강화 타격음'을 만들어 무기방에서 시험 → 사용자 '전보다 낫다' → 본 게임 기본값. 타이틀 음악이 첫 입력에 바로 나오게 수정, 음악만 끄는 버튼(타이틀 ♪·일시정지 메뉴·N 키).
 

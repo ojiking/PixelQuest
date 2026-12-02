@@ -17,10 +17,10 @@ export function initNightclubStage(stage, game, lay) {
   const m = buildNightclubMesh(game.r, lay, stage.elev);
   stage.terrain = m.terrain; stage.clubMesh = m;
   stage.hazardN = 0; stage.puddles = null;
-  // 핏자국 맵: 납골당(-1 m)~런웨이(+0.9 m)를 한 번에 담게 (game.loadStage가 floorDecor.stainH·stainY0을 읽음 — 공장 바닥 장식 그리기는 끔)
-  stage.floorDecor = { chunks: [], puddles: [], slabChunks: [], heads: [], stainH: 4.8, stainY0: N.cryptY - .6 };
+  // 핏자국 맵: 한 층(런웨이 무대 +0.9 m 포함)을 담는 높이 (game.loadStage가 floorDecor.stainH·stainY0을 읽음 — 공장 바닥 장식 그리기는 끔)
+  stage.floorDecor = { chunks: [], puddles: [], slabChunks: [], heads: [], stainH: 4.8, stainY0: -.6 };   // 층을 오르면 Stains.setFloor가 범위를 그 층으로 옮김
   stage.floorDecorOff = true;
-  stage.zones = lay.zones.map((z, i) => ({ trigger: z.trigger, cx: z.cx, boss: z.boss, after: null, idx: i, waves: z.waves.map(w => [...w]), room: z.room }));
+  stage.zones = lay.zones.map((z, i) => ({ trigger: z.trigger, cx: z.cx, boss: z.boss, after: null, idx: i, waves: z.waves.map(w => [...w]), room: z.room, floor: z.floor, master: z.master, masterWalk: z.masterWalk }));   // master: 층 주인 종류 (마지막 웨이브) — 적 AI 작업이 lock.zone.master로 알아봄
   const nc = stage.nightclub = new ClubLights(game, stage, lay, m);
   nc.crowd = new ClubCrowd(game, lay, m, lay.seed);
   stage.traps.push(nc);                                   // 조명·관객 갱신·그리기 (game.update/render가 traps를 돌 때)
