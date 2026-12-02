@@ -253,7 +253,8 @@ function renderLabUI() {
       B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`)]],
     ['육포 공장', [B('trial', '육포 공장 시험 플레이 — 무작위 배치 (G)'), B('floors', `층 시험장: <b>${L.floors ? '켬' : '끔'}</b> (F)`),
       B('foes', `공장 적 소환: <b>${['인간돼지 무리', '도살꾼', '해체꾼', '조련사+돼지', '섞인 무리'][((L.foeSet ?? -1) + 1) % 5]}</b> (V)`),
-      B('traps', `공장 함정 세우기: <b>${['분쇄기 해치', '고기 압착기', '바닥 원형 톱'][((L.trapI ?? -1) + 1) % 3]}</b> (U)`)]],
+      B('traps', `공장 함정 세우기: <b>${['분쇄기 해치', '고기 압착기', '바닥 원형 톱'][((L.trapI ?? -1) + 1) % 3]}</b> (U)`),
+      B('ch3', '본 게임 챕터 3(육포 공장)부터 시작 — 기록은 남음')]],
     ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
@@ -318,6 +319,7 @@ function labOption(k) {
   if (k === 'punchy') setSoundSet((soundSet() + 1) % 3);   // 타격음 3단 순환: 예전 → 강화 → 강화2 → 예전 (직접 싸우며 비교, 저장 안 함 — 나가면 본 게임 설정 = 강화2)
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
   if (k === 'exit') { leaveLab(); showTitle(); return; }
+  if (k === 'ch3') { leaveLab(); startRun(); game.run.chapter = 2; mode = 'run'; game.continueRun(computeStats(meta)); return; }   // 개발자: 챕터 1·2를 건너뛰고 본 게임 챕터 3(육포 공장)부터 (아지트에서 다음 챕터로 가는 것과 같은 continueRun)
   if (k === 'bonus') { labUI.classList.add('hidden'); labTags.classList.add('hidden'); game.startBonus('lab'); return; }   // 보너스 스테이지 바로 시험 (끝나면 무기방으로)
   renderLabUI();
 }
