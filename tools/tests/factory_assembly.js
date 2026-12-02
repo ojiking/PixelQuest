@@ -4,6 +4,7 @@
 //   컨베이어 통로 앞은 구덩이, 바닥 높이가 끊기지 않음(층이 다르면 경사로), 피날레 앞은 2층, 전망 1개 이상, 경사로 3개 이상(내리막 1개 이상),
 //   전투 사이엔 쉬어 가는 파트, 같은 전투 파트가 연달아 오지 않음, 구역 중심 ±5 m 구덩이 없음, 구역 중심 길 가운데가 (역회전이 아닌) 컨베이어 아님,
 //   난이도 단계가 늘어남(첫 전투 1단계·마지막 4단계), 건조대 = 전투 두 개에 하나, 우리마다 문이 한 번은 터짐, 먼 배경 구간 = 파트 수
+//   [traps] 화면 폭(17.6 m) 창마다 위험 요소(구덩이·컨베이어·경사로·도축 레일·함정·피날레) 하나 이상, 함정이 구덩이·우리·건조대·레일·경사로·다른 함정과 안 겹침
 const fs = require('fs'), path = require('path'), os = require('os');
 const SRC = path.resolve(__dirname, '../../static/game/js');
 const N = +(process.argv[2] ?? 2000);
@@ -14,6 +15,9 @@ fs.writeFileSync(path.join(TMP, 'package.json'), '{"type":"module"}');
 (async () => {
   const { assembleFactory, makeElev, rackOk } = await import(path.join(TMP, 'factory.js'));
   const { FACTORY_PARTS: P, FACTORY_ASSEMBLY: A } = await import(path.join(TMP, 'config.js'));
+  const { hazardGaps, trapOk } = await import(path.join(TMP, 'factory_traps.js'));
+  const WIN = 17.6;   // 화면 폭 (viewHalf 8.8 × 2)
+  const gapMax = [], trapN = [], kinds = {}, autoN = [];
   const viol = {}, bad = (k, s) => { (viol[k] ??= []).push(s); };
   const lens = [], arenaN = {}, ramps = {}, partUse = {}, floorSeq = {};
   for (let seed = 0; seed < N; seed++) {
@@ -61,6 +65,13 @@ fs.writeFileSync(path.join(TMP, 'package.json'), '{"type":"module"}');
       if (cs.some(c => !c.opened)) bad('문이 안 터지는 우리', seed + ':' + z.part);
     });
     if (L.vista.length !== seq.length || L.vista.some(v => !v.theme)) bad('먼 배경 구간', seed);
+    // [traps] 화면마다 함정 기믹: 위험 요소 없는 구간이 화면 폭보다 길면 위반
+    const gaps = hazardGaps(L, 0, L.finale.a), gm = Math.max(0, ...gaps.map(([a, b]) => b - a));
+    gapMax.push(gm);
+    if (gm >= WIN) bad('위험 요소 없는 화면', seed + ':' + gaps.filter(([a, b]) => b - a >= WIN).map(([a, b]) => a.toFixed(1) + '~' + b.toFixed(1)).join('/'));
+    trapN.push(L.traps.length); autoN.push(L.traps.filter(t => t.auto).length);
+    for (const t of L.traps) kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
+    for (const t of L.traps) { const rest = L.traps.filter(o => o !== t), all = L.traps; L.traps = rest; if (!trapOk(L, t)) bad('함정 자리 겹침', seed + ':' + t.kind + '@' + t.x); L.traps = all; }
   }
   lens.sort((a, b) => a - b);
   const q = f => lens[Math.min(lens.length - 1, Math.floor(f * lens.length))];
@@ -70,6 +81,8 @@ fs.writeFileSync(path.join(TMP, 'package.json'), '{"type":"module"}');
   console.log('전투 수(보스 제외):', JSON.stringify(arenaN), ' 경사로 수:', JSON.stringify(ramps));
   console.log('전투 파트 사용:', JSON.stringify(partUse));
   console.log('전투 층 흐름 상위:', JSON.stringify(Object.entries(floorSeq).sort((a, b) => b[1] - a[1]).slice(0, 8)));
+  gapMax.sort((a, b) => a - b); trapN.sort((a, b) => a - b);
+  console.log(`[traps] 위험 요소 없는 가장 긴 구간(m): 중앙 ${gapMax[gapMax.length >> 1].toFixed(1)} / 최대 ${gapMax[gapMax.length - 1].toFixed(1)} (화면 폭 ${WIN}) · 함정 수: 최소 ${trapN[0]} / 중앙 ${trapN[trapN.length >> 1]} / 최대 ${trapN[trapN.length - 1]} (자동 평균 ${(autoN.reduce((s, v) => s + v, 0) / autoN.length).toFixed(1)}) · 종류 ${JSON.stringify(kinds)}`);
   console.log('예시 #4:', assembleFactory(4).seq.join(' → '), assembleFactory(4).L + ' m');
   const nv = Object.values(viol).reduce((s, v) => s + v.length, 0);
   for (const [k, v] of Object.entries(viol)) console.log(`위반 ${k}: ${v.length}개 (예: ${v.slice(0, 5).join(', ')})`);

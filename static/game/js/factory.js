@@ -12,6 +12,7 @@ import { FACTORY, FACTORY_PARTS, FACTORY_ASSEMBLY, FACTORY_FIXED, FACTORY_FINALE
 import { mat4 } from './math.js';
 import { FACES, MeshBuilder, hexToRgb, hash3, VoxGrid } from './voxel.js';
 import { Chunks, vnoise, mixC, shadeC } from './env.js';
+import { planFactoryTraps } from './factory_traps.js';   // [traps] 육포 공장 함정 (분쇄기 해치·고기 압착기·바닥 원형 톱)
 
 // ---------------- 조립 ----------------
 // 시드 있는 난수 (같은 시드 = 같은 배치 → 버그 재현)
@@ -154,6 +155,7 @@ export function buildLayout(seq, seed = 0, opt = {}) {
     if (spot == null) { const z = lay.zones.find(z => z.part === lay.parts[w.i].key && z.cx >= lay.parts[w.i].a && z.cx < lay.parts[w.i].b); if (z && rackOk(lay, z.cx + 3)) { spot = z.cx + 3; y = w.y; } }
     if (spot != null) lay.racks.push({ x: spot, y });
   }
+  planFactoryTraps(lay, seed);   // [traps] 함정 배치 (파트 데이터 + 화면마다 하나 이상 자동 채우기) → lay.traps
   return lay;
 }
 

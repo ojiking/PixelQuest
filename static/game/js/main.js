@@ -251,7 +251,8 @@ function renderLabUI() {
     ['조정', [B('hitstop', `히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)`),
       B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`)]],
     ['육포 공장', [B('trial', '육포 공장 시험 플레이 — 무작위 배치 (G)'), B('floors', `층 시험장: <b>${L.floors ? '켬' : '끔'}</b> (F)`),
-      B('foes', `공장 적 소환: <b>${['인간돼지 무리', '도살꾼', '해체꾼', '조련사+돼지', '섞인 무리'][((L.foeSet ?? -1) + 1) % 5]}</b> (V)`)]],
+      B('foes', `공장 적 소환: <b>${['인간돼지 무리', '도살꾼', '해체꾼', '조련사+돼지', '섞인 무리'][((L.foeSet ?? -1) + 1) % 5]}</b> (V)`),
+      B('traps', `공장 함정 세우기: <b>${['분쇄기 해치', '고기 압착기', '바닥 원형 톱'][((L.trapI ?? -1) + 1) % 3]}</b> (U)`)]],
     ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
@@ -272,7 +273,7 @@ function labOption(k) {
   const L = game.lab;
   if (!game.run?.lab || !L) return;
   if (/^tab\d$/.test(k)) { L.tab = +k.slice(3); try { localStorage.setItem('pq_lab_tab', String(L.tab)); } catch {} renderLabUI(); return; }   // 옵션 탭 고르기 (브라우저에 저장)
-  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'floors'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
+  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (k === 'toggle') { L.open = !L.open; if (!IS_MOBILE) try { localStorage.setItem('pq_lab_open', L.open ? '1' : '0'); } catch {} }   // 옵션 패널 펼치기/접기 (PC는 저장)
   if (k === 'attack') L.attack = !L.attack;
   if (k === 'count') { L.count = L.count === 1 ? 3 : L.count === 3 ? 0 : 1; for (const e of game.enemies.filter(e => !e.dead).slice(L.count)) { e.dead = true; e.remove = true; game.releaseToken(e); } }
@@ -287,6 +288,7 @@ function labOption(k) {
     e.hp = Math.min(e.hp, Math.floor(e.maxHp * BUTCHER.rage.hp) - 1);
   }
   if (k === 'floors') game.labFloors();
+  if (k === 'traps') game.labTraps();   // [traps] 육포 공장 함정 세우기 순환: 분쇄기 해치 → 고기 압착기 → 바닥 원형 톱 (주인공 앞)
   if (k === 'foes') game.labFoes();   // [foes] 육포 공장 적 소환 순환: 인간돼지 무리 → 도살꾼 → 해체꾼 → 조련사+돼지 → 섞인 무리 (적 공격 자동 켬)
   if (k === 'trial') { game.labTrial(); L.open = false; }   // 육포 공장 시험 플레이 (파트 무작위 조립 — 전투 구역 2~3개 + 바닥 붕괴·시체 구덩이 보스) — 옵션 창은 접어 화면을 가리지 않게 (` 키로 다시 펼침)   // 육포 공장 층 이동 기반 시험
   if (k === 'aggro') { game.aggro = game.aggro ? 0 : 1; try { localStorage.setItem('pq_aggro', String(game.aggro)); } catch {} }   // 적 공격성 예전/새 방식 (저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
@@ -690,6 +692,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'KeyY') labOption('btrage');   // 강철 가면 도살자 바로 격노
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyU') labOption('traps');   // [traps] 공장 함정 세우기
   if (mode === 'run' && game.run?.lab && e.code === 'Quote') labOption('taunt');
   if (mode === 'run' && game.run?.lab && e.code === 'Slash') labOption('rechits');
   if (mode === 'run' && game.run?.lab && e.code === 'Backquote') labOption('toggle');

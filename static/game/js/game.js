@@ -19,7 +19,8 @@ import { drawFactoryFloor } from './factory_floor.js';   // [floor] 육포 공�
 import { Item, Prop } from './props.js';
 const CAR_FLASH = [1, 1, 1, .6], CAR_WARN = [1, .5, .1, .5], CAR_ALARM = [1, .85, .3, .18];
 import { applyHit } from './combat.js';
-import { updateFoeShots, fillFoeShots, drawFoeShots, labSpawnFoes } from './factory_foes.js';   // [foes] 육포 공장 적: 갈고리·사슬·식칼
+import { updateFoeShots, fillFoeShots, drawFoeShots, labSpawnFoes, pigTrickle, pigSpawnGap } from './factory_foes.js';   // [foes] 육포 공장 적: 갈고리·사슬·식칼·인간돼지 떼
+import { labSpawnTrap } from './factory_traps.js';   // [traps] 무기방 U 키
 
 export const PART_NAME = { head: '머리', armF: '팔', armB: '팔', handF: '아래팔', handB: '아래팔', legF: '다리', legB: '다리', shinF: '정강이', shinB: '정강이', torso: '몸통', upper: '상반신', lower: '하반신' };
 
@@ -146,6 +147,8 @@ export class Game {
   // 무기방 '층 시험장': 육포 공장 층 이동 기반(구조물 모양 포함) ↔ 평범한 무기방 마당 전환
   // [foes] 무기방 V 키: 육포 공장 적 소환 순환 (factory_foes.js LAB_FOE_SETS)
   labFoes() { if (this.run?.lab && !this.bonus) return labSpawnFoes(this); }
+  // [traps] 무기방 U 키: 주인공 앞에 육포 공장 함정 세우기 순환 (분쇄기 해치 → 고기 압착기 → 바닥 원형 톱, factory_traps.js)
+  labTraps() { if (this.run?.lab && !this.bonus) return labSpawnTrap(this); }
 
   labFloors() {
     if (!this.run?.lab) return;
@@ -471,11 +474,11 @@ export class Game {
     const st = this.stage, C = FACTORY_CAGE;
     if (!st.cages || st.cagesReady) return;
     st.cagesReady = true;
-    const spots = [[-.55, .42], [.55, .6], [0, 1.05]];
+    const spots = [[-.55, .42], [.55, .6], [0, 1.05], [-.7, 1.15], [.75, 1.2]];   // [foes] 2026-12-02 우리마다 최대 5마리 (떼거리)
     for (const c of st.cages) {
       c.captives = [];
       for (let k = 0; k < c.n; k++) {
-        const [dx, dz] = spots[k % 3];
+        const [dx, dz] = spots[k % spots.length];
         const e = new Enemy(this, 'humanpig', c.x + dx, C.zBack + dz);
         e.y = c.y + .1; e.grounded = true; e.facing = k % 2 ? -1 : 1; e.homeX = e.x; e.homeZ = e.z; e.ph = k * 1.7 + c.x;
         c.captives.push(e);
@@ -696,6 +699,7 @@ export class Game {
       if (L.spawnT <= 0) {
         L.spawnT = 0.45;
         let qi = 0;
+        if (L.queue[0] === 'humanpig' && this.stage.factory) L.spawnT = pigSpawnGap();   // [foes] 인간돼지 떼는 우르르 (짧은 간격)
         // 첫 스테이지: 돌격 헬멧은 한 번에 한 명만 (살아 있으면 다른 적을 먼저 내보내고, 없으면 기다림)
         if (this.run.stage === 0) {
           const busy = this.enemies.filter(e => e.type === 'charger' && !e.dead).length >= EARLY_CHARGER_MAX;
@@ -709,7 +713,7 @@ export class Game {
     }
     if (this.cagesBusy()) return;                                      // 탈출 우리에서 뛰쳐나오는 중
     const alive = this.enemies.filter(e => !e.remove && !e.impaled);   // 꼬챙이에 꽂힌 시체는 남아 있어도 끝난 것으로
-    if (alive.length) { this.unstick(L, alive, dt); return; }
+    if (alive.length) { pigTrickle(this, L, dt); this.unstick(L, alive, dt); return; }   // [foes] 싸우는 동안 화면 끝에서 인간돼지가 더 기어 나옴 (육포 공장)
     L.nextT -= dt;
     if (L.nextT > 0) return;
     L.wave++;

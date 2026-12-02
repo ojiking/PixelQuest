@@ -12,6 +12,7 @@ import { makeElev, buildFactoryMesh, BeltReverser } from './factory.js';
 import { buildFactoryProps, jerkyRackSpots } from './factory_props.js';
 import { buildFactoryVista, disposeFactoryVista } from './factory_vista.js';   // [vista] 먼 풍경
 import { buildFactoryFloor, disposeFactoryFloor } from './factory_floor.js';   // [floor] 바닥 핏자국·웅덩이·조각·꼬챙이 머리
+import { makeTrap } from './factory_traps.js';   // [traps] 육포 공장 함정
 
 const AIR = 0, GRASS = 1, DIRT = 2, LANEB = 3, STONE = 4, WALL = 5, WALL2 = 6, GLASS = 7, WOOD = 8, LEAVES = 9, VOID = 10;
 const SIDE = 11, TRIM = 12, FAR = 13, RAIL = 14, GHOST = 15, BUILD0 = 20;   // GHOST: 장애물 칸 (그리지 않고 틈새 그늘만) // 도시용 블록 (BUILD0~ 건물 외벽 색)
@@ -416,6 +417,7 @@ export class Stage {
     this.biome = { ...this.biome, ...FACTORY.env };       // 공장 안 조명·안개
     this.factoryProps = buildFactoryProps(game.r, lay, this.elev);   // 철망 울타리·갈고리 레일·뼈 장식 (factory_props.js, game.drawFactoryProps)
     for (const hl of this.factoryProps.lines) this.traps.push(hl);   // 도축 라인: 흘러가는 고깃덩이가 부딪힌 사람을 밀침
+    for (const t of lay.traps ?? []) this.traps.push(makeTrap(t));   // [traps] 분쇄기 해치·고기 압착기·바닥 원형 톱 (factory_traps.js)
     for (const [x, z] of jerkyRackSpots(lay)) this.props.push(new Prop('jerkyRack', x, z, this.floorBase(x)));   // 부술 수 있는 육포 건조대 → 인간 육포(회복)
     this.floorDecor = buildFactoryFloor(game.r, lay, this.elev, jerkyRackSpots(lay));   // [floor] (factory_floor.js, game.render가 그림 · 핏자국은 game.loadStage가 칠함)
     this.vista = buildFactoryVista(game.r, lay, this.elev);   // [vista] 길 뒤 낮은 홀·먼 시설·갱도 (factory_vista.js, game.render가 그림)

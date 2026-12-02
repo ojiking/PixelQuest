@@ -25,27 +25,74 @@ function handPos(a) {
 // ================================================================ AI (Enemy.prototype에 붙음 — enemy.js)
 export const FOE_AI = {
   // ---------------- 인간돼지: 알아채면 무리 전체가 시차를 두고 돌진 → 덮치기(물기 또는 매달리기). 구덩이도 안 피함(reckless)
+  //  2026-12-02 사용자: '움직임이 훨씬 난폭하게' → 지그재그 질주(갑자기 홱 꺾기) · 수시로 광란 돌진 · 3~5 m에서 박치기 도약(eLunge)
+  //   · 앞의 돼지·낮은 턱을 뛰어넘기 · 달리며 경련(crawlPose) · 따로 쓰는 공격 차례(F.pig.tokens — 차례가 없으면 둘레에서 맴돌며 으르렁)
   humanpig(dt, t) {
     const g = this.game, P = F.pig;
-    const dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
+    const dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z), dir = t.x >= this.x ? 1 : -1;
     this.face(t);
     if (!this.mad && Math.hypot(dx, dz) > (this.def.sight ?? 12)) { this.vx *= .8; this.vz *= .8; return; }   // 아직 못 봄: 어슬렁
     if (!this.mad) {   // 알아챔: 꽥! + 근처 무리도 함께 (각자 조금씩 늦게 출발)
-      this.mad = true; this.madDelay = rand(0, P.pack.delay[0]);
+      this.mad = true; this.madDelay = rand(0, P.pack.delay[0]); this.spasm = P.spasm.spike;
       g.scream?.('squeal', this);
-      for (const o of pigsNear(g, this.x, this.z, P.pack.radius)) if (!o.mad) { o.mad = true; o.madDelay = rand(...P.pack.delay); }
+      for (const o of pigsNear(g, this.x, this.z, P.pack.radius)) if (!o.mad) { o.mad = true; o.madDelay = rand(...P.pack.delay); o.spasm = P.spasm.spike; }
     }
     if (this.madDelay > 0) { this.madDelay -= dt; this.vx *= .7; this.vz *= .7; return; }   // 출발 전: 제자리에서 앞발로 땅을 긁으며 노려봄
-    const rage = this.enraged > 0;
-    if (dx < P.attackRange && dz < 0.45 && this.cool <= 0) {
-      const p = g.player;
-      const canLatch = t === p && p.grounded && !p.grabbing && !p.dead && ['idle', 'walk', 'attack', 'hurt', 'latched'].includes(p.state) && latchers(p).length < P.latch.max;
-      this.doAttack(canLatch && Math.random() < (rage ? P.latch.chanceRage : P.latch.chance) ? 'eLatch' : 'eBite');
-      this.cool = rand(...P.cool) * (rage ? P.rage.cool : 1);
-      return;
+    // 광란 돌진: 수시로 튀어나감 (꽥 + 몸을 비틂)
+    this.burstCd = (this.burstCd ?? rand(...P.burst.cd)) - dt;
+    if (this.burstT > 0) this.burstT -= dt;
+    if (this.burstCd <= 0) {
+      this.burstCd = rand(...P.burst.cd);
+      if (dx < 11) { this.burstT = P.burst.time; this.spasm = P.spasm.spike; if (Math.random() < .45) g.scream?.('squeal', this); log(g, 'burst'); }
+    }
+    this.lungeCd = (this.lungeCd ?? rand(.5, 1.5)) - dt;
+    this.hopCd = (this.hopCd ?? 0) - dt;
+    const rage = this.enraged > 0, wild = rage || this.burstT > 0;
+    const busy = pigAttackers(g, t, this) >= P.tokens + (wild ? P.rageExtra : 0);   // 공격 차례(인간돼지끼리 따로)
+    const pitAhead = [.8, 1.6, 2.4, 3.2, 4].some(k => g.floorAt(this.x + dir * k, this.z) < -50);   // 앞이 구덩이면 뛰지 않음 — 건너뛰지 않고 무작정 달려들다 빠지게 (reckless 그대로)
+    if (!busy && this.cool <= 0) {
+      if (dx < P.attackRange && dz < 0.45) {
+        const p = g.player;
+        const canLatch = t === p && p.grounded && !p.grabbing && !p.dead && ['idle', 'walk', 'attack', 'hurt', 'latched'].includes(p.state) && latchers(p).length < P.latch.max;
+        this.doAttack(canLatch && Math.random() < (rage ? P.latch.chanceRage : P.latch.chance) ? 'eLatch' : 'eBite');
+        this.cool = rand(...P.cool) * (rage ? P.rage.cool : 1);
+        return;
+      }
+      const L = P.lunge;   // 박치기 도약: 중거리에서 부들부들 웅크렸다가 낮고 멀리 날아듦
+      if (dx > L.min && dx < L.max && dz < L.dz && this.lungeCd <= 0 && this.grounded && !pitAhead && this.onScreen(.6)) {
+        this.lungeCd = rand(...L.cd);
+        if (Math.random() < L.chance * (wild ? 1.4 : 1)) {
+          this.doAttack('eLunge'); this.spasm = P.spasm.spike;
+          this.cool = rand(...P.cool) * (rage ? P.rage.cool : 1);
+          g.debris.puff(this.x - dir * .3, this.y + .05, this.z, [0xbdb6a6, 0x9c958a], 4, .8, .1, .3, -0.2);
+          return;
+        }
+      }
     }
     if (Math.random() < dt * P.squealRate) g.scream?.('squeal', this);
-    this.moveToward(t.x, t.z, this.def.speed * (rage ? P.rage.speed : 1));
+    // 지그재그 질주: 주인공 라인을 중심으로 앞뒤(z)로 흔들며, 가끔 홱 꺾음
+    const Z = P.zig;
+    this.zigPh = (this.zigPh ?? rand(0, 6.3)) + dt * Z.freq * (wild ? 1.4 : 1);
+    this.jinkT = (this.jinkT ?? rand(...Z.jink)) - dt;
+    if (this.jinkT <= 0) { this.jinkT = rand(...Z.jink); this.zigPh += rand(...Z.jump) * (Math.random() < .5 ? -1 : 1); this.jinked = .14; this.spasm = Math.max(this.spasm ?? 0, .7); }
+    const near = Math.min(1, dx / Z.near);
+    let tx = t.x, tz = t.z + Math.sin(this.zigPh) * Z.amp * near;
+    if (busy) tx = t.x - dir * (P.circle[0] + (this.slot + 1) / 2 * (P.circle[1] - P.circle[0]));   // 차례가 없으면 둘레에서 맴돎 (지그재그는 그대로 — 으르렁대며 들썩)
+    tz = clamp(tz, LANE.zMin + .2, LANE.zMax - .2);
+    const sp = this.def.speed * (rage ? P.rage.speed : 1) * (this.burstT > 0 ? P.burst.speed : 1) * (busy && dx < P.circle[1] + .6 ? .7 : 1);
+    this.moveToward(tx, tz, sp);
+    if (this.grounded && !busy && dx > 1.2) this.vz = clamp((tz - this.z) * 5, -sp * .9, sp * .9);   // 앞뒤 흔들림을 또렷하게 (moveToward는 x 쪽이 커서 z가 묻힘)
+    if (this.jinked > 0) { this.jinked -= dt; if (this.grounded) this.vz += Math.sign(Math.cos(this.zigPh)) * Z.kick; }   // 홱 꺾을 때 옆으로 튐
+    // 뛰어넘기: 앞을 막은 다른 인간돼지·낮은 턱, 또는 그냥 신나서 껑충
+    if (this.grounded && this.hopCd <= 0 && dx > 1.8 && !pitAhead && this.legCount() === 2) {
+      const H = P.hop;
+      const ahead = g.enemies.some(o => o !== this && o.type === 'humanpig' && !o.dead && o.grounded && (o.x - this.x) * dir > 0 && Math.abs(o.x - this.x) < H.look && Math.abs(o.z - this.z) < .5);
+      const fl = g.floorAt(this.x + dir * .7, this.z), step = fl > -50 && fl - this.y > .35 && fl - this.y < H.step;
+      if (ahead || step || Math.random() < dt * H.rand) {
+        this.vy = H.vy; this.grounded = false; this.vx = dir * Math.max(Math.abs(this.vx), H.fwd); this.hopCd = H.cd; this.spasm = Math.max(this.spasm ?? 0, .8);
+        log(g, ahead ? 'hopOver' : 'hop');
+      }
+    }
   },
 
   // ---------------- 도살꾼: 바짝 붙으면 난도질, 중거리면 도약 내려찍기, 큰 공격 뒤엔 숨을 고름
@@ -160,6 +207,16 @@ export const FOE_AI = {
       case 'roar':
         if (!a.spawned) { a.spawned = true; roar(this); }
         return true;
+      case 'lunge':   // 인간돼지 박치기 도약: 날아오르는 순간만 처리 (앞으로 쭉 나아가며 판정은 보통 dash 처리)
+        if (!a.launched) {
+          a.launched = true;
+          const t = this.target;
+          this.vy = F.pig.lunge.vy; this.grounded = false;
+          this.vz = t ? clamp((t.z - this.z) / d.active, -2.2, 2.2) : 0;
+          g.scream?.('squeal', this); log(g, 'lunge');
+          g.debris.puff(this.x, this.y + .1, this.z, [0xbdb6a6, 0x9c958a], 6, 1.4, .12, .35, -0.2);
+        }
+        return false;
     }
     return false;
   },
@@ -184,6 +241,27 @@ export const FOE_AI = {
     return true;
   },
 };
+
+// 지금 목표에게 덤비는(덮치기·박치기 중인) 인간돼지 수 — 인간 적의 공격 차례(game.requestToken)와 따로 셈
+function pigAttackers(g, t, self) {
+  let n = 0;
+  for (const e of g.enemies) if (e !== self && e.type === 'humanpig' && !e.dead && e.state === 'attack' && e.target === t) n++;
+  return n;
+}
+// 웨이브 생성 간격 (game.updateZones — 인간돼지는 우르르)
+export const pigSpawnGap = () => F.pig.spawnGap;
+// 싸우는 동안 화면 끝에서 인간돼지가 조금씩 더 기어 나옴 (game.updateZones, 살아 있는 적이 있을 때 매 프레임). 웨이브마다 perWave[난이도 단계]마리
+export function pigTrickle(g, L, dt, any = false) {   // any: 육포 공장이 아닌 판에서도 (테스트)
+  if ((!g.stage.factory && !any) || !L.zone || L.zone.boss || L.wave < 0) return;
+  const T = F.pig.trickle;
+  if (L.trW !== L.wave) { L.trW = L.wave; L.trLeft = T.perWave[L.zone.tier ?? 0] ?? T.perWave[0]; L.trT = T.first; }
+  if (L.trLeft <= 0 || (L.trT -= dt) > 0) return;
+  L.trT = rand(...T.every);
+  if (g.enemies.filter(e => e.type === 'humanpig' && !e.dead).length >= T.maxAlive) return;
+  const e = g.spawnEnemy('humanpig', Math.random() < .5 ? -1 : 1);
+  e.mad = true; e.madDelay = 0; e.trickle = true; e.spasm = F.pig.spasm.spike;
+  L.trLeft--; log(g, 'trickle');
+}
 
 // 매달린 인간돼지 목록 (죽었거나 떨어진 것은 뺌)
 export function latchers(p) {
@@ -279,6 +357,11 @@ function roar(h) {
 
 // Enemy.update 앞에서 매 프레임: 광분 시간 줄이기 + 콧김
 export function foeTick(e, dt) {
+  if (e.type === 'humanpig') {   // 경련 세기: 미쳐 날뛰는 동안 기본 떨림, 맞으면 확 튐 → 천천히 가라앉음 (actor.js crawlPose)
+    const S = F.pig.spasm;
+    if (e.state === 'hurt') e.spasm = S.spike;
+    e.spasm = Math.max(e.mad ? S.twitch : 0, (e.spasm ?? 0) - dt * S.decay);
+  }
   if (e.enraged > 0) {
     e.enraged -= dt;
     if (Math.random() < dt * 9) e.game.debris.puff(e.x + e.facing * .6, e.y + .45, e.z, [0xffffff, 0xe6e6e6], 1, .6, .08, .4, -0.8);

@@ -584,6 +584,18 @@ export class Actor {
       }
       case 'getup': fallT = Math.PI / 2 * (1 - Math.min(1, this.st / .35)); break;
     }
+    // [foes] 경련 (2026-12-02 '움직임이 훨씬 난폭하게'): 미쳐 날뛰는 인간돼지는 달리며 고개·몸통·다리가 제멋대로 떨림 (세기 spasm — factory_foes.js foeTick)
+    //  박치기 도약(eLunge) 예고 중엔 웅크린 채 온몸을 부들부들
+    const sp = this.spasm ?? 0, lungeTele = st === 'attack' && this.attack?.def.foe === 'lunge' && this.attackPhase() === 'startup';
+    if (!fallT && (sp > 0 || lungeTele) && (st === 'walk' || st === 'jump' || st === 'idle' || st === 'attack')) {
+      const k = lungeTele ? 1.2 : sp;
+      head += (Math.sin(t * 43 + o) * .28 + Math.sin(t * 17.3 + o * 3) * .18) * k;
+      pitch += Math.sin(t * 31 + o * 2) * .1 * k;
+      aF += Math.sin(t * 37 + o) * .25 * k; aB += Math.sin(t * 29 + o * 1.3) * .22 * k;
+      T.legF += Math.sin(t * 27 + o) * .2 * k; T.legB -= Math.sin(t * 23 + o * 2) * .2 * k;
+      lift += Math.abs(Math.sin(t * 19 + o)) * .035 * k;
+      if (lungeTele) rate = 40;
+    }
     // 앞다리(팔)를 둘 다 잃으면 가슴·얼굴을 바닥에 끌며 뒷다리로 밀고 감
     if (!fallT && !this.armOK('F') && !this.armOK('B')) { pitch -= .7; head += .5; }
     T.torso = pitch; T.armF = aF - pitch; T.armB = aB - pitch; T.head = head - pitch;

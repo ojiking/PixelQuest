@@ -27,7 +27,7 @@ const HQ = process.argv.includes('hq');
     window.__T = {
       clear() { for (const e of g.enemies) { e.dead = true; e.remove = true; g.releaseToken(e); } g.foeShots = []; g.foeLog = {}; const p = g.player; p.latchers = []; if (p.state !== 'idle') p.setState('idle'); p.x = 14; p.z = .6; p.vx = p.vz = 0; p.facing = 1; p.weapon = null; p.grabbing = null; g.lab.count = 0; g.lab.attack = true; },
       spawn(type, dx, dz = 0, o = {}) { const p = g.player, e = g.spawnEnemy(type, dx > 0 ? 1 : -1); e.x = p.x + dx; e.z = p.z + dz; e.y = g.floorAt(e.x, e.z); e.groundY = e.y; e.facing = dx > 0 ? -1 : 1; Object.assign(e, o); return e; },
-      async wait(sec, cond) { const t0 = g.time; while (g.time - t0 < sec) { if (cond && cond()) return true; await new Promise(r => setTimeout(r, 25)); } return cond ? !!cond() : true; },
+      async wait(sec, cond, each) { const t0 = g.time; while (g.time - t0 < sec) { if (each) each(); if (cond && cond()) return true; await new Promise(r => setTimeout(r, 25)); } return cond ? !!cond() : true; },
     };
     g.bot.x = -60;
   });
@@ -41,7 +41,7 @@ const HQ = process.argv.includes('hq');
 
   // ============ 인간돼지 매달리기
   console.log('\n[인간돼지]');
-  await ev(() => { window.__T.clear(); window.__C.FACTORY_FOES.pig.latch.chance = 1; window.__T.spawn('humanpig', 3.5); });
+  await ev(() => { window.__T.clear(); window.__C.FACTORY_FOES.pig.latch.chance = 1; window.__C.FACTORY_FOES.pig.lunge.chance = 0; window.__T.spawn('humanpig', 3.5); });
   check(await shot('pig_latch', "p.latchers?.length >= 1 && p.latchers[0].latchT > .25", 10), '덮치면 주인공에게 매달림');
   let r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T;
     await T.wait(1.6);
@@ -89,7 +89,46 @@ const HQ = process.argv.includes('hq');
   console.log('  ', JSON.stringify(r));
   check(r.max === 2, `동시에 매달리는 수 최대 2 (관측 ${r.max})`);
   check(r.starts.length >= 3 && r.starts[r.starts.length - 1] - r.starts[0] > .15, `무리가 시차를 두고 출발 (${r.starts.join(', ')})`);
-  await ev(() => { window.__C.FACTORY_FOES.pig.latch.chance = .55; });
+  await ev(() => { window.__C.FACTORY_FOES.pig.latch.chance = .55; window.__C.FACTORY_FOES.pig.lunge.chance = .55; });
+
+  // ============ 인간돼지 난폭한 움직임 (2026-12-02): 지그재그 · 박치기 도약 · 뛰어넘기 · 광란 돌진 · 따로 쓰는 공격 차례 · 화면 끝에서 더 기어 나옴
+  console.log('\n[인간돼지 난폭]');
+  await ev(() => { window.__C.FACTORY_FOES.pig.lunge.chance = 0; });
+  r = await ev(async () => { const g = window.__game, T = window.__T; T.clear(); const p = g.player; const e = T.spawn('humanpig', 13, 0, { mad: true, madDelay: 0, cool: 99 }); let zMin = 9, zMax = -9, jinks = 0, lastVz = 0;
+    await T.wait(2.5, () => Math.abs(e.x - p.x) < 2.6, () => { zMin = Math.min(zMin, e.z); zMax = Math.max(zMax, e.z); if (Math.sign(e.vz) !== Math.sign(lastVz) && Math.abs(e.vz) > .5) jinks++; lastVz = e.vz; });
+    return { zSpan: +(zMax - zMin).toFixed(2), jinks, spasm: +(e.spasm ?? 0).toFixed(2) }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.zSpan > .8 && r.jinks >= 2, `지그재그로 홱홱 꺾으며 달려듦 (라인 폭 ${r.zSpan} m, 방향 바꿈 ${r.jinks}번)`);
+  check(r.spasm > .2, `달리며 경련 (세기 ${r.spasm})`);
+  // 박치기 도약: 3~5 m에서 웅크렸다 날아들어 들이받음 (주인공이 밀려남)
+  await ev(() => { const T = window.__T; T.clear(); window.__C.FACTORY_FOES.pig.lunge.chance = 1; T.spawn('humanpig', 4.2, 0, { mad: true, madDelay: 0, cool: 0, lungeCd: 0 }); });
+  check(await shot('pig_lunge_tele', "g.enemies.some(e => e.attack?.key === 'eLunge' && e.attack.t > .2 && e.attack.t < e.attack.def.startup)", 6), '박치기 도약 예고(웅크려 부들부들)');
+  check(await shot('pig_lunge_air', "g.enemies.some(e => e.attack?.key === 'eLunge' && e.attack.launched && e.y > e.groundY + .2)", 3), '박치기 도약 (공중)');
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, x0 = p.x; await T.wait(2, () => (g.foeLog.lungeHit || 0) > 0); await T.wait(.25); return { lunge: g.foeLog.lunge || 0, hit: g.foeLog.lungeHit || 0, pushed: +Math.abs(p.x - x0).toFixed(2) }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.lunge >= 1 && r.hit >= 1 && r.pushed > .4, `박치기가 맞고 주인공이 밀려남 (${r.pushed} m)`);
+  await ev(() => { window.__C.FACTORY_FOES.pig.lunge.chance = 0; });
+  // 뛰어넘기: 앞에 멈춘 돼지를 뒤 돼지가 넘어 감
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('humanpig', 5, 0, { mad: true, madDelay: 99, cool: 99 }); T.spawn('humanpig', 7.5, 0, { mad: true, madDelay: 0, cool: 99, zigPh: 0, jinkT: 99 }); window.__C.FACTORY_FOES.pig.zig.amp = 0; });
+  r = await ev(async () => { const g = window.__game, T = window.__T; await T.wait(4, () => (g.foeLog.hopOver || 0) > 0); return { hopOver: g.foeLog.hopOver || 0, hop: g.foeLog.hop || 0 }; });
+  await ev(() => { window.__C.FACTORY_FOES.pig.zig.amp = 1.5; });
+  console.log('  ', JSON.stringify(r));
+  check(r.hopOver >= 1, '앞을 막은 인간돼지를 뛰어넘음');
+  // 떼거리: 10마리 — 공격 차례(동시에 덤비는 수)가 정해진 수를 넘지 않음, 광란 돌진이 나옴
+  await ev(() => { const T = window.__T; T.clear(); window.__C.FACTORY_FOES.pig.lunge.chance = .55; for (let i = 0; i < 10; i++) T.spawn('humanpig', (i % 2 ? -1 : 1) * (6 + i * .5), (i % 5 - 2) * .8); });
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, P = window.__C.FACTORY_FOES.pig; let maxAtk = 0, t0 = performance.now(), frames = 0, g0 = g.time;
+    await T.wait(6, null, () => { frames++; maxAtk = Math.max(maxAtk, g.enemies.filter(e => e.type === 'humanpig' && !e.dead && e.state === 'attack' && e.target === p).length); });
+    return { maxAtk, limit: P.tokens + P.rageExtra, burst: g.foeLog.burst || 0, lunge: g.foeLog.lunge || 0, latch: g.foeLog.latch || 0, alive: g.enemies.filter(e => !e.dead).length }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.maxAtk >= 2 && r.maxAtk <= r.limit, `떼거리 공격 차례: 동시에 덤비는 인간돼지 ${r.maxAtk} (최대 ${r.limit})`);
+  check(r.burst >= 1, `광란 돌진 (${r.burst}번)`);
+  await page.screenshot({ path: `${SP}/foes_pig_swarm.png` });
+  // 화면 끝에서 더 기어 나옴 (전투 구역 흉내: 단계 3 웨이브)
+  r = await ev(async () => { const g = window.__game, T = window.__T, { pigTrickle } = await import('./js/factory_foes.js'); T.clear(); g.player.latchers = [];
+    const L = { zone: { tier: 3 }, wave: 0 }, n0 = g.enemies.length; await T.wait(12, () => L.trLeft === 0, () => pigTrickle(g, L, 1 / 60, true));   // 평범한 무기방 마당에서도 (any)
+    const pigs = g.enemies.filter(e => e.trickle && !e.dead); return { n: pigs.length, edge: pigs.every(e => Math.abs(e.x - g.camX) > g.viewHalf - 1.5) || pigs.length === 0, log: g.foeLog.trickle || 0 }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.log === 5, `싸우는 동안 화면 끝에서 인간돼지가 더 기어 나옴 (${r.log}마리)`);
 
   // ============ 도살꾼
   console.log('\n[도살꾼]');

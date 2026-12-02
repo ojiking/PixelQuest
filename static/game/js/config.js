@@ -144,6 +144,9 @@ export const ATTACKS = {
   eRoar:    { startup: .75, active: .05, recovery: .6, anim: 'roar', telegraph: true, foe: 'roar' },
   // 조련사 '사슬 낚아채기': 짧은 거리 갈고리 — 걸리면 끌어와 내려찍기(eSlam)
   eYank:    { startup: .5, active: .5, recovery: .5, anim: 'yank', telegraph: true, needArms: true, foe: 'yank' },
+  // 인간돼지 '몸통 박치기 도약' (2026-12-02 사용자: '인간돼지 움직임이 훨씬 난폭하게'): 3~5 m 떨어진 곳에서 부들부들 웅크림(예고) → 낮게 멀리 날아들어
+  //  들이받음 (밀려남 + 짧은 경직, 넘어뜨리지는 않음). 빗나가면 앞으로 미끄러지며 굴러 숨 고르기 — 수치 FACTORY_FOES.pig.lunge
+  eLunge:   { startup: .38, active: .36, recovery: .62, range: [-.1, 1.0], depth: .55, dmg: 6, knock: 4.6, zone: 'mid', hitstop: .06, shake: .1, anim: 'pounce', dash: 10, needLegs: true, foe: 'lunge', hitstun: .32 },
 };
 
 // ---------------- 적 ----------------
@@ -157,7 +160,8 @@ export const ENEMIES = {
   ninja:   { name: '그림자 닌자',  model: 'ninja',    hp: 26,  speed: 3.6,  scale: .95,  ai: 'ninja',   attacks: ['eSlash', 'eShuriken'],      scrap: [2, 3], katana: true },
   biker:   { name: '폭주족',       model: 'biker',    hp: 55,  speed: 2.4,  scale: 1,    ai: 'biker',   attacks: ['ePunch'],                    scrap: [2, 4], pickup: true, bike: true },
   // 인간돼지(육포 공장, 1단계 임시 모델 = 깡패 축소): 이성이 없어 주인공을 보면 무작정 돌진 — 구덩이도 피하지 않음(reckless). sight: 알아채는 거리(m)
-  humanpig: { name: '인간돼지', model: 'humanpig', hp: 22, speed: 3.4, scale: 1.0, ai: 'humanpig', attacks: ['eBite', 'eLatch'], scrap: [1, 2], reckless: true, sight: 12 },   // 매달리기·무리 시차·광분은 FACTORY_FOES.pig
+  //  2026-12-02 '훨씬 난폭하게·훨씬 많이': 체력 22 → 13 (주먹 두 방·마체테 한두 방에 터지는 떼거리), 속도 3.4 → 4.1, 박치기 도약(eLunge)
+  humanpig: { name: '인간돼지', model: 'humanpig', hp: 13, speed: 4.1, scale: 1.0, ai: 'humanpig', attacks: ['eBite', 'eLatch', 'eLunge'], scrap: [1, 1], reckless: true, sight: 13 },   // 매달리기·무리 시차·광분·지그재그·박치기·뛰어넘기는 FACTORY_FOES.pig
   // 육포 공장 식인종 셋 (모델: chars_cannibals.js). 아직 출현 곡선(ENEMY_CURVE)에는 넣지 않음 — 챕터 3 연결은 나중에
   //  2026-12-01 개성 공격 (js/factory_foes.js, 수치 FACTORY_FOES):
   //  도살꾼: 광란의 마체테 — 4연속 난도질(eFlurry) + 중거리 도약 내려찍기(eLeap) / 해체꾼: 거리를 두는 잔꾀꾼 — 갈고리로 끌어와 식칼(eHook→eCleave) + 식칼 던지기
@@ -232,7 +236,8 @@ export const GORE_BONUS = {
   homerun: { label: '홈런', v: 4 }, golf: { label: '헤드샷', v: 3 }, shatter: { label: '산산조각', v: 4 }, bisect: { label: '두 동강', v: 4 },
   blast: { label: '폭사', v: 2 }, knee: { label: '내동댕이', v: 1 },
   burn: { label: '연쇄 화형', v: 1 },
-  impale: { label: '꼬치', v: 3 },   // 육포 공장: 꼬챙이 구덩이에 떨어뜨림   // 내가 붙인 불이 다른 적에게 옮을 때마다
+  impale: { label: '꼬치', v: 3 },
+  mince: { label: '다짐육', v: 3 }, press: { label: '압착', v: 3 }, saw: { label: '톱질', v: 2 },   // 육포 공장 함정(factory_traps.js)으로 죽인 적: 분쇄기 해치 · 고기 압착기 · 바닥 원형 톱   // 육포 공장: 꼬챙이 구덩이에 떨어뜨림   // 내가 붙인 불이 다른 적에게 옮을 때마다
 };
 export const ZONE_HEAL = 0;
 
@@ -302,39 +307,44 @@ export const FACTORY_TRIAL = {
 //  hooks 머리 위 갈고리 레일 · gallery 앞 난간(아래층 홀을 내려다보는 전망) · vista 먼 배경 주제(factory_vista.js)
 //  pitStart / pitEnd 구덩이가 파트 시작·끝에 붙음 (구덩이끼리 연달아 붙지 않게) · needPitBefore 앞 파트가 구덩이로 끝나야 함
 //  belts의 6번째 'rev' = 주기적으로 방향이 뒤집히는 컨베이어 (FACTORY.revBelt) · line { x0, x1, z } 길을 가로지르는 도축 레일(FACTORY_LINE)
+//  traps [[x, 종류, z]] 이 파트에 꼭 두는 함정 (grinder 분쇄기 해치·press 고기 압착기·saw 바닥 원형 톱 — FACTORY_TRAPS, 나머지는 자동 채우기)
 //  racks는 '후보 자리' — 무작위 조립에선 전투 파트 두 개에 하나꼴로만 건조대를 둠(FACTORY_ASSEMBLY.rackEvery), 고정 배치는 전부
-const W_1F = [['cannibal', 'cannibal', 'humanpig', 'humanpig'], ['handler', 'humanpig', 'humanpig', 'cannibal']];
-const W_2F = [['skinner', 'humanpig', 'humanpig', 'cannibal'], ['humanpig', 'humanpig', 'humanpig', 'skinner', 'cannibal']];
+// 2026-12-02 사용자: '인간돼지 수는 훨씬 많게, 조금 더 어렵게' → 웨이브마다 인간돼지 6~10마리 떼 + 식인종 2~4 (전엔 2~3마리 + 1~3)
+//  pk(n, 앞, 뒤): 인간돼지 n마리를 가운데 두고 앞뒤로 다른 적 (인간돼지는 FACTORY_FOES.pig.spawnGap 간격으로 우르르 쏟아짐)
+const pk = (n, pre = [], post = []) => [...pre, ...Array(n).fill('humanpig'), ...post];
+const W_1F = [pk(6, ['cannibal'], ['cannibal']), pk(7, ['handler'], ['cannibal'])];
+const W_2F = [pk(6, ['skinner'], ['cannibal']), pk(8, ['cannibal'], ['skinner'])];
 // 무작위 조립의 난이도 단계 (2026-12-01 사용자: '스테이지가 너무 짧다' → 길이 2배, 전투 4~6개): 전투 파트 순서대로 1→4단계
 //  (파트 자체 waves 대신 씀 — 고정 배치는 파트 waves 그대로). 단계마다 변형 몇 개 중 하나. 탈출 우리가 웨이브마다 인간돼지를 빼 가므로 웨이브마다 인간돼지 2마리 이상
-//  1단계: 2웨이브·3마리 / 2단계: 2웨이브·4마리(조련사) / 3단계: 3웨이브·4마리(해체꾼·조련사) / 4단계: 3웨이브·5마리(조련사·해체꾼 많이)
+//  2026-12-02 떼거리: 1단계: 2웨이브·돼지 6~7 + 1~2 / 2단계: 2웨이브·돼지 7~8 + 2(조련사) / 3단계: 3웨이브·돼지 8~9 + 2~3(해체꾼·조련사) / 4단계: 3웨이브·돼지 9~10 + 2~4
+//  + 싸우는 동안 화면 끝에서 더 기어 나오는 인간돼지(FACTORY_FOES.pig.trickle, 단계별 웨이브마다 2~5)
 export const FACTORY_WAVES = [
-  [[['cannibal', 'humanpig', 'humanpig'], ['cannibal', 'humanpig', 'humanpig']],
-   [['humanpig', 'humanpig', 'cannibal'], ['cannibal', 'cannibal', 'humanpig', 'humanpig']]],
-  [W_1F,
-   [['cannibal', 'humanpig', 'humanpig', 'cannibal'], ['skinner', 'humanpig', 'humanpig', 'cannibal']]],
-  [[['cannibal', 'humanpig', 'humanpig', 'skinner'], ['handler', 'humanpig', 'humanpig', 'cannibal'], ['skinner', 'cannibal', 'humanpig', 'humanpig']],
-   [['handler', 'humanpig', 'humanpig', 'cannibal'], ['skinner', 'humanpig', 'humanpig', 'cannibal'], ['handler', 'skinner', 'humanpig', 'humanpig']]],
-  [[['skinner', 'humanpig', 'humanpig', 'cannibal', 'cannibal'], ['handler', 'humanpig', 'humanpig', 'humanpig', 'skinner'], ['handler', 'skinner', 'cannibal', 'humanpig', 'humanpig']],
-   [['handler', 'humanpig', 'humanpig', 'cannibal', 'skinner'], ['skinner', 'skinner', 'humanpig', 'humanpig', 'cannibal'], ['handler', 'handler', 'humanpig', 'humanpig', 'humanpig']]],
+  [[pk(6, ['cannibal']), pk(7, ['cannibal'], ['cannibal'])],
+   [pk(6, [], ['cannibal']), pk(7, ['cannibal', 'cannibal'])]],
+  [[pk(7, ['cannibal'], ['cannibal']), pk(8, ['handler'], ['cannibal'])],
+   [pk(7, ['cannibal'], ['skinner']), pk(8, ['skinner'], ['cannibal'])]],
+  [[pk(8, ['cannibal'], ['skinner']), pk(8, ['handler'], ['cannibal']), pk(9, ['skinner', 'cannibal'], ['cannibal'])],
+   [pk(8, ['handler'], ['cannibal']), pk(8, ['skinner'], ['cannibal']), pk(9, ['handler', 'skinner'])]],
+  [[pk(9, ['skinner', 'cannibal'], ['cannibal']), pk(9, ['handler'], ['skinner']), pk(10, ['handler', 'skinner'], ['cannibal'])],
+   [pk(9, ['handler', 'cannibal'], ['skinner']), pk(9, ['skinner', 'skinner'], ['cannibal']), pk(10, ['handler', 'handler'], ['cannibal', 'skinner'])]],
 ];
 export const FACTORY_PARTS = {
-  entrance:    { len: 12, y: 0, vista: 'breeding', decor: [[3, 'tools', 'back'], [8, 'crates', 'front'], [9.5, 'brine', 'back']] },
-  pen1F:       { len: 18, y: 0, vista: 'breeding', zone: { cx: 8, waves: W_1F }, cages: [[2, 3, [1, 1]], [13, 3, [1, 0]]], racks: [4.5, 12], decor: [[7.5, 'skulls', 'back'], [16, 'sacks', 'front']] },
-  belt1F:      { len: 18, y: 0, vista: 'slaughter', zone: { cx: 9, waves: W_1F }, belts: [[3, 15, -3.2, -1.5, -1]], cages: [[16, 3, [1, 1]]], racks: [7], decor: [[1, 'bones', 'back'], [12, 'crates', 'front']] },
-  pit1F:       { len: 20, y: 0, vista: 'slaughter', zone: { cx: 8, waves: W_1F }, pits: [[16, 18]], cages: [[3, 3, [1, 1]]], racks: [10], decor: [[12, 'tools', 'back'], [6, 'sacks', 'front']] },
+  entrance:    { len: 12, y: 0, vista: 'breeding', traps: [[9, 'press']], decor: [[3, 'tools', 'back'], [8, 'crates', 'front'], [9.5, 'brine', 'back']] },
+  pen1F:       { len: 18, y: 0, vista: 'breeding', zone: { cx: 8, waves: W_1F }, traps: [[7.5, 'grinder', -1.7]], cages: [[2, 4, [2, 2]], [13, 4, [2, 1]]], racks: [4.5, 12], decor: [[7.5, 'skulls', 'back'], [16, 'sacks', 'front']] },
+  belt1F:      { len: 18, y: 0, vista: 'slaughter', zone: { cx: 9, waves: W_1F }, belts: [[3, 15, -3.2, -1.5, -1]], cages: [[16, 4, [2, 2]]], racks: [7], decor: [[1, 'bones', 'back'], [12, 'crates', 'front']] },
+  pit1F:       { len: 20, y: 0, vista: 'slaughter', zone: { cx: 8, waves: W_1F }, pits: [[16, 18]], cages: [[3, 4, [2, 2]]], racks: [10], decor: [[12, 'tools', 'back'], [6, 'sacks', 'front']] },
   rampUp:      { len: 12, ramp: [0, 3], vista: 'conveyors' },
   rampDown:    { len: 12, ramp: [3, 0], vista: 'conveyors' },
-  gallery:     { len: 10, y: 3, vista: 'lowerHall', gallery: true, racks: [7], decor: [[3, 'chalk', 'back']] },
-  galleryAmb:  { len: 10, y: 3, vista: 'lowerHall', gallery: true, ambush: [[5, 3, 2]], racks: [8.5] },
-  edgePit2F:   { len: 17, y: 3, vista: 'slaughter', zone: { cx: 7, waves: W_2F }, belts: [[6, 14, -3.2, -1.5, 1]], pits: [[14, 17]], pitEnd: true, cages: [[3, 3, [1, 2]]], racks: [10], decor: [[0.5, 'bones', 'back']] },
-  twoPits2F:   { len: 22, y: 3, vista: 'slaughter', zone: { cx: 11, waves: W_2F }, pits: [[0, 2], [20, 22]], pitStart: true, pitEnd: true, cages: [[6, 3, [1, 1]], [16, 3, [0, 1]]], racks: [11], decor: [[11, 'brine', 'back']] },
-  cross2F:     { len: 18, y: 3, vista: 'conveyors', zone: { cx: 9, waves: W_2F }, belts: [[2, 16, -3.2, -1.5, 1], [2, 16, 2.7, 3.7, -1]], hooks: true, cages: [[9, 3, [1, 1]]], racks: [17.2, .8], decor: [[1, 'sacks', 'front'], [16.5, 'skulls', 'back']] },
+  gallery:     { len: 10, y: 3, vista: 'lowerHall', gallery: true, traps: [[4.5, 'saw', .9]], racks: [7], decor: [[3, 'chalk', 'back']] },
+  galleryAmb:  { len: 10, y: 3, vista: 'lowerHall', gallery: true, ambush: [[5, 4, 3]], racks: [8.5] },
+  edgePit2F:   { len: 17, y: 3, vista: 'slaughter', zone: { cx: 7, waves: W_2F }, belts: [[6, 14, -3.2, -1.5, 1]], pits: [[14, 17]], pitEnd: true, cages: [[3, 4, [2, 2]]], racks: [10], decor: [[0.5, 'bones', 'back']] },
+  twoPits2F:   { len: 22, y: 3, vista: 'slaughter', zone: { cx: 11, waves: W_2F }, pits: [[0, 2], [20, 22]], pitStart: true, pitEnd: true, cages: [[6, 4, [2, 1]], [16, 4, [1, 2]]], racks: [11], decor: [[11, 'brine', 'back']] },
+  cross2F:     { len: 18, y: 3, vista: 'conveyors', zone: { cx: 9, waves: W_2F }, belts: [[2, 16, -3.2, -1.5, 1], [2, 16, 2.7, 3.7, -1]], hooks: true, cages: [[9, 4, [2, 2]]], racks: [17.2, .8], decor: [[1, 'sacks', 'front'], [16.5, 'skulls', 'back']] },
   beltCorridor:{ len: 13, y: null, vista: 'conveyors', belts: [[0, 13, -3.2, 3.7, -1]], needPitBefore: true, hooks: true, decor: [[6, 'skulls', 'back']] },
-  ambushHall:  { len: 12, y: null, vista: 'breeding', ambush: [[3, 3, 2], [9, 2, 1]], hooks: true, decor: [[6, 'arch', 'back']] },
+  ambushHall:  { len: 12, y: null, vista: 'breeding', ambush: [[3, 4, 3], [9, 3, 2]], hooks: true, decor: [[6, 'arch', 'back']] },
   // 새 전투 파트 (2026-12-01 긴 스테이지용 — 같은 파트가 너무 자주 되풀이되지 않게)
   // 우리 줄 광장: 뒤쪽에 우리 4개가 나란히 — 웨이브마다 차례로 문이 터짐(1·2번 → 3·4번 → 남은 놈 전부)
-  penRow1F:    { len: 24, y: 0, vista: 'breeding', zone: { cx: 12, waves: W_1F }, cages: [[6.5, 2, [1, 0, 1]], [10, 2, [1, 0, 1]], [14, 2, [0, 1, 1]], [17.5, 2, [0, 1, 1]]], racks: [21.5, 2.5], decor: [[1.5, 'bones', 'back'], [21.5, 'chalk', 'back'], [4, 'sacks', 'front']] },
+  penRow1F:    { len: 24, y: 0, vista: 'breeding', zone: { cx: 12, waves: W_1F }, cages: [[6.5, 3, [2, 0, 1]], [10, 3, [1, 1, 1]], [14, 3, [0, 2, 1]], [17.5, 3, [0, 1, 2]]], racks: [21.5, 2.5], decor: [[1.5, 'bones', 'back'], [21.5, 'chalk', 'back'], [4, 'sacks', 'front']] },
   // 역회전 컨베이어 라인: 길 전체가 컨베이어 — 몇 초마다 멈칫(경광등 깜빡) 뒤 방향이 뒤집힘 (FACTORY.revBelt). 아무 층
   revBelt:     { len: 24, y: null, vista: 'conveyors', zone: { cx: 12, waves: W_1F }, belts: [[3, 20, -3.2, 3.7, 1, 'rev']], racks: [21.8, 1.5], decor: [[1, 'crates', 'front'], [22.5, 'sacks', 'back']] },
   // 도축 라인: 뒤에서 나온 레일이 길을 가로질러 다시 뒤로 — 매달린 고깃덩이가 계속 흘러가며 부딪힌 사람을 밀쳐 넘어뜨림 (FACTORY_LINE). 아무 층
@@ -376,6 +386,32 @@ export const FACTORY_FINALE = {
 // railH: 레일 높이(층 바닥 기준, 고깃덩이 아래 끝이 바닥 위 약 0.3 m) · gap: 고깃덩이 간격(m) · hitR: 부딪힘 반경(x·z, m) · hitTop: 이보다 높이 뜬 몸은 안 부딪힘
 // dmg: 주인공·펄리수 / 적 피해 · knock: 밀쳐 내는 세기 · cool: 같은 몸을 다시 칠 때까지(초) · swing: 평소 흔들림(라디안) · bump: 부딪힌 뒤 흔들림
 export const FACTORY_LINE = { back: -9.5, railH: 2.65, speed: 1.15, gap: 3.1, hitR: [.45, .42], hitTop: 1.1, dmg: [5, 9], knock: 5.5, cool: .9, swing: .06, bump: .35 };
+// ---------------- 육포 공장 함정 (factory_traps.js — 2026-12-02 사용자: '모든 화면에 함정 기믹이 최소 하나, 조금 더 어렵게')
+// 시간은 초, 거리는 m. dmg = 주인공·펄리수 피해, enemyDmg = 적 피해(보통 적은 거의 즉사), bossDmg = 보스 피해. 적이 함정에 죽으면 고어 보너스(GORE_BONUS mince·press·saw)
+export const FACTORY_TRAPS = {
+  // 분쇄기 해치: 바닥 철문 w × d. closed 닫힘 → warn 예고(경광등 깜빡·문짝 덜컹·불꽃) → open 열림(톱니 드럼이 돎, 위에 서 있으면 갈림)
+  //  hitY: 바닥에서 이보다 높이 떠 있으면 안전(뛰어넘기) · launch/knock: 주인공이 튕겨 나오는 세기 · doorAng: 문짝이 젖혀지는 각(rad) · spin: 드럼 회전(rad/s)
+  grinder: { w: 2.4, d: 2.0, closed: 3.4, warn: 1.2, open: 1.8, hitY: .25, dmg: 18, bossDmg: 30, launch: 9, knock: 4.5, doorAng: 1.75, spin: 14 },
+  // 고기 압착기: 머리 위 레일(길을 가로지름)의 쇳덩이(w × h × d)가 stops(z) 정거장을 차례로 돌며 내리찍음
+  //  move 이동 → aim 겨눔(그림자가 짙어지고 부들부들·김·붉은 테두리) → slam 내리찍기 → hold 눌러 있음(밑으로 못 들어감) → rise 올라감
+  //  railY 레일 높이 · upY 올라가 있을 때 쇳덩이 바닥 높이 · hitTop 이보다 높이 뜬 몸은 안 맞음
+  press: { w: 2.0, h: .8, d: 1.7, stops: [-1.9, .7, 3.3], move: .75, aim: 1.15, slam: .1, hold: .6, rise: .85, railY: 4.7, upY: 2.7, hitTop: 2.2, dmg: 22, enemyDmg: 80, bossDmg: 45, knock: 5.5,
+           mince: { per: 3, max: 6 } },   // 컨베이어 위 압착기: 깔린 몸·시체 하나당 다짐육 덩어리 per개(최대 max) + 눌린 고기 판 1, 빈 판이면 고기 판 1 (컨베이어에 실려 감)
+  // 바닥 원형 톱: 길이 len 홈(x 방향)을 따라 반지름 r 톱날이 달림. hide 숨음 → warn 예고(출발 끝에서 불꽃) → rise 솟음 → 달림(speed m/s) → 가라앉음, 다음은 반대 방향
+  //  hitY: 바닥에서 이보다 높이 뜨면 안전 · hitZ: 홈 라인에서 이만큼(z) 안이면 맞음 · cool: 같은 몸을 다시 벨 때까지 · sever: 적 팔다리 절단 배율
+  saw: { len: 6, r: .7, hide: 1.5, warn: .9, rise: .22, speed: 5, spin: 26, hitY: .85, hitZ: .42, cool: .6, dmg: 12, enemyDmg: 34, bossDmg: 18, sever: 3.2, knock: 4 },
+  shred: { frac: .35, blood: .85, size: .13, up: 6 },   // 함정에 갈린 시체·조각이 붉게 부서지는 정도 (TRAPS.spike.shred와 같은 뜻)
+  textEvery: 6,                                         // 같은 함정의 '분쇄기' 같은 작은 정보 글씨는 이 시간(초)에 한 번만
+  // 자동 배치 (planFactoryTraps): 위험 요소(구덩이·컨베이어·경사로·도축 레일·함정·피날레) 없는 구간이 maxGap(m)보다 길면 함정을 채움
+  //  → 화면 폭(약 17.6 m) 어디를 봐도 하나 이상. startX 이보다 앞(시작 자리)엔 안 둠 · pitPad/cagePad/rackPad 구덩이·우리·건조대와 떨어질 거리 · gap 함정끼리 거리
+  //  z: 종류별 후보 라인 · weights: 전투 파트 안(arena) / 쉬어 가는 파트(rest)에서 종류 무게
+  //  beltPress: 길이 minLen(m) 이상 바닥 컨베이어마다 압착기 하나 (2026-12-02 사용자: '압착기 아주 좋은 아이디어 — 컨베이어 위에서 찍고, 찍힌 건 다짐육이 되어 흘러가게')
+  fill: { maxGap: 11, startX: 6, beltPress: { minLen: 5 }, pitPad: 1.5, cagePad: 1.2, rackPad: 1.8, gap: 2.5,
+          z: { grinder: [-1.7, .3, 2.3], press: [0], saw: [-1.3, .9, 2.9] },
+          weights: { arena: { grinder: 3, press: 3, saw: 1 }, rest: { grinder: 1, press: 2, saw: 3 } } },
+  color: { steel: 0x5a5550, rust: 0x6b4a36, seam: 0x2a2624, bolt: 0x8a8076, frame: 0x3a3836, shade: 0x2a2826, pit: 0x120f0e, blood: 0x6a0c12,
+           blade: 0x8e8a84, bladeDark: 0x55524e, edge: 0xb8b2a6, chain: 0x5c5853, chainDark: 0x3a3634, haz: 0xa4822e, hazDark: 0x26221e, beacon: [1.0, .55, .12] },
+};
 // 탈출 우리: 우리 하나 폭·깊이·높이(m), 뒤쪽 z(뒤 끝), 뛰쳐나와 떨어지는 z, 도약 시간(초), 매복 반경(m), 문이 열리는 정도(라디안)
 export const FACTORY_CAGE = { w: 2.6, d: 1.5, h: 1.7, zBack: -6.5, landZ: -2.6, leapT: .55, leapH: 1.1, ambushR: 3, gateOpen: -1.9, burstGap: .7 };
 export const FACTORY = {
@@ -1203,6 +1239,25 @@ export const FACTORY_FOES = {
              shake: { dmg: 5, knock: 5.5, up: 4.5 }, ripGrab: true },
     // 광분(조련사 호루라기): 지속 시간(초)·속도 배율·덮치기 간격 배율. 몸이 붉게 깜빡이고 콧김(하얀 김)
     rage: { time: 5, speed: 1.5, cool: .5 },
+    // ---- 2026-12-02 사용자: '인간돼지 움직임이 훨씬 난폭하게, 수는 훨씬 많게' ----
+    // 지그재그 질주: 주인공 라인을 중심으로 amp(m)만큼 좌우(앞뒤 z)로 흔들며 달려듦, freq = 흔들림 빠르기(rad/s). near(m)보다 가까우면 흔들림을 줄임
+    //  jink: 이 간격(초)마다 갑자기 방향을 홱 꺾음(위상 jump rad + 순간 가속 kick m/s)
+    zig: { amp: 1.5, freq: 4.5, near: 2.4, jink: [.3, .75], jump: [1.2, 2.6], kick: 2.6 },
+    // 광란 돌진(혼자서도 수시로): cd(초)마다 time(초) 동안 speed배로 튀어나감 + 꽥 + 몸을 비틂
+    burst: { cd: [1.8, 3.6], time: .65, speed: 1.55 },
+    // 박치기 도약(eLunge): 거리 min~max(m)·라인 차 dz(m) 안에서, cd(초)마다 chance 확률. vy = 뛰어오르는 속도
+    lunge: { min: 2.6, max: 5.0, dz: .7, cd: [2.2, 3.8], chance: .55, vy: 4.4 },
+    // 뛰어넘기: 바로 앞에 다른 인간돼지·낮은 턱(높이 step m 이하)이 있으면 넘어 뛰어감 (vy 위로·fwd 앞으로 m/s), 그냥 달리다가도 초당 rand 확률로 껑충
+    hop: { vy: 5.6, fwd: 5.2, look: 1.0, step: 1.3, cd: .5, rand: .35 },
+    // 경련: 달리는 동안 몸·고개가 마구 떨림 (twitch 기본 세기, 꽥·맞음·광란 때 spike만큼 확 튐 → decay초당 줄어듦) — actor.js crawlPose
+    spasm: { twitch: .35, spike: 1, decay: 2.2 },
+    // 따로 쓰는 공격 차례(인간 적의 AGGRO.tokens와 별개): 한 목표에게 동시에 덤비는(덮치기·박치기 중인) 인간돼지 수. 차례가 없으면 2~3.5 m에서 맴돌며 으르렁
+    //  광분(호루라기)·광란 중엔 +rageExtra
+    tokens: 4, rageExtra: 2, circle: [2.0, 3.4],
+    // 웨이브 생성: 인간돼지는 spawnGap(초) 간격으로 몰려 나옴(다른 적은 0.45초). 싸우는 동안 화면 끝에서 조금씩 더 기어 나옴(trickle):
+    //  every(초) 간격, 웨이브마다 perWave[난이도 단계](고정 배치는 [0]) 마리, 살아 있는 인간돼지가 maxAlive 이상이면 쉼
+    spawnGap: .14,
+    trickle: { every: [1.5, 3.0], perWave: [2, 3, 4, 5], maxAlive: 12, first: 2.5 },
   },
   cannibal: {
     flurryRange: 2.0,             // 난도질을 시작하는 거리(m) — 4연속 베기가 밀고 들어오며 땅을 덮음
