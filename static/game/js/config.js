@@ -339,8 +339,11 @@ export const FACTORY_PARTS = {
   revBelt:     { len: 24, y: null, vista: 'conveyors', zone: { cx: 12, waves: W_1F }, belts: [[3, 20, -3.2, 3.7, 1, 'rev']], racks: [21.8, 1.5], decor: [[1, 'crates', 'front'], [22.5, 'sacks', 'back']] },
   // 도축 라인: 뒤에서 나온 레일이 길을 가로질러 다시 뒤로 — 매달린 고깃덩이가 계속 흘러가며 부딪힌 사람을 밀쳐 넘어뜨림 (FACTORY_LINE). 아무 층
   hookLine:    { len: 22, y: null, vista: 'slaughter', zone: { cx: 11, waves: W_1F }, line: { x0: 4, x1: 18, z: .4 }, racks: [20.5, 1.5], decor: [[1, 'tools', 'back'], [20.6, 'brine', 'back']] },
-  // 마지막: 무너지는 바닥(slab) → 수십 m 수직 갱도를 덜컹대며 떨어짐 → 시체 구덩이 보스전 (FACTORY_FINALE)
-  finale:      { len: 26, y: 3, vista: 'corpsepit', finale: true, zone: { cx: 10.5, boss: true, after: 'landed', waves: [['cannibal', 'skinner', 'humanpig'], ['butcher', 'humanpig', 'humanpig']] } },
+  // 마지막: 무너지는 바닥(slab) → 수십 m 수직 갱도를 덜컹대며 떨어짐 → 갱도 바닥(0~10) → 통로(10~22: 꼬챙이 구덩이 + 매복 우리) → 시체 방(22~52) 보스전 (FACTORY_FINALE)
+  // [finale] 2026-12-02 사용자: '보스전이 낙하 구역과 시체 방에 걸쳐 애매함' → 갱도 바닥·통로·시체 방을 따로. 보스 구역은 착지 뒤(after 'landed') 방 한가운데(cx 37)에 와야 잠김 (trig = 트리거 자리)
+  //  len = FACTORY_FINALE.slab + pass + room (갱도 폭 = 무너지는 판 길이)
+  finale:      { len: 52, y: 3, vista: 'corpsepit', finale: true, pits: [[14, 16]], ambush: [[19, 2, 2]],
+                 zone: { cx: 37, trig: 36, boss: true, after: 'landed', waves: [['butcher', 'humanpig', 'humanpig']] } },
 };
 // 조립 규칙 (assembleFactory): 입구로 시작, 피날레로 끝 · 보스 전 전투 파트 arenas개 · 층이 다르면 경사로 파트를 끼움 · 구덩이 파트끼리 연달아 금지
 //  · 경사로 바로 뒤 구덩이 금지 · 전망(gallery) 파트 최소 1개 · 전체 길이 len 범위 · 맞지 않으면 다시 뽑음(tries), 끝내 안 되면 고정 배치
@@ -348,7 +351,8 @@ export const FACTORY_PARTS = {
 //  · 같은 전투 파트는 되도록 한 번만 (다 쓰면 최근 두 전투에 없던 것) · 웨이브는 전투 순서대로 난이도 단계(FACTORY_WAVES)
 // arenaW: 전투 수(arenas[0]부터) 뽑는 무게 · first2F: 첫 전투가 2층일 확률 · pSwitch: 다음 전투가 층을 바꿀 확률 · pExtra: 쉬어 가는 파트를 하나 더 붙일 확률
 // rackEvery: 전투 파트 몇 개마다 육포 건조대 하나 (2번째·4번째·6번째 전투) · maxAmbush: 매복 통로는 한 판에 이만큼까지
-export const FACTORY_ASSEMBLY = { arenas: [4, 6], arenaW: [.3, .4, .3], len: [220, 280], tries: 300, first2F: .3, pSwitch: .65, minMoves: 3, pCorridor: .6, pAmbush: .45, pGallery: .7, pExtra: .35, rackEvery: 2, maxAmbush: 2 };
+// [finale] len: 피날레 파트가 26 → 52 m로 늘어난 만큼(+26) 범위도 같이 올림 (나머지 파트 길이 분포는 그대로)
+export const FACTORY_ASSEMBLY = { arenas: [4, 6], arenaW: [.3, .4, .3], len: [246, 306], tries: 300, first2F: .3, pSwitch: .65, minMoves: 3, pCorridor: .6, pAmbush: .45, pGallery: .7, pExtra: .35, rackEvery: 2, maxAmbush: 2 };
 // 고정 배치 (테스트·층 시험장 F 키): 승인된 v2 순서
 export const FACTORY_FIXED = ['entrance', 'pen1F', 'rampUp', 'gallery', 'edgePit2F', 'beltCorridor', 'finale'];
 
@@ -356,11 +360,17 @@ export const FACTORY_FIXED = ['entrance', 'pen1F', 'rampUp', 'gallery', 'edgePit
 // slab: 무너지는 바닥 길이(m, 파트 앞쪽) · trigger: 파트 시작에서 이만큼 들어오면 금이 감 · crack: 금 가는 시간(초) · floorY: 구덩이 바닥 높이(m)
 // stops: 걸리는 높이들 (그 사이는 자유 낙하) · hang: 걸려 있는 시간(초) · grav/vmax: 바닥 낙하 가속·최고 속도 · jolt: 걸릴 때 화면 흔들림(점점 세게)
 // riders: 두 번째로 걸렸을 때 위에서 뛰어내려 같이 떨어지는 적 · camFollow: 낙하 중 카메라가 높이를 따라가는 빠르기 · mounds: 바닥 시체 더미(낮은 턱, 올라설 수 있음)
+// [finale] 착지 뒤 구조 (2026-12-02): 갱도 바닥 [0, slab) → 통로 [slab, slab+pass) → 시체 방 [slab+pass, slab+pass+room) — 파트 len과 맞출 것
+//  pass: 통로 길이(m) · room: 시체 방 길이(m, 잠긴 화면 반폭 약 13.5 m보다 넉넉히 — 잠긴 화면에 통로·갱도가 안 보이게) · breachH: 갱도 오른쪽 벽이 찢어진 구멍 높이(m)
+//  doorH / doorZ: 시체 방 입구(부서진 문) 높이·뒤쪽 끝 z (그 뒤는 벽) · roomH: 방 옆벽 높이 · throne: 방 뒤 가운데 시체 왕좌(파트 안 x) — 방 깊은 곳(z < -7)은 FACTORY_VISTA.room
+//  rageZ: 격노한 도살자가 부른 인간돼지가 기어 나오는 뒤쪽 시체 더미 앞 z · rageIn: 잠긴 화면 끝에서 안쪽으로 들어온 거리 범위(m)
 export const FACTORY_FINALE = {
   slab: 10, trigger: 3, crack: 1.3, floorY: -36,
   stops: [-5, -14, -24], hang: [1.6, 1.3, 1.0], grav: 13, vmax: 15, jolt: [.35, .5, .7], landShake: 1.0,
   riders: { at: 1, types: ['humanpig', 'humanpig'] }, camFollow: 14,
-  mounds: [[15, -2, 2, .35], [19, 2, 2, .35], [22, -1, 1, .35]],   // [x(파트 안), z, 길이(m), 높이]
+  pass: 12, room: 30, breachH: 5.4, doorH: 5.2, doorZ: -4.2, roomH: 12, throne: 37,
+  rageZ: -3.05, rageIn: [1.2, 3.2],
+  mounds: [[26, 2, 2, .35], [30, -2, 1, .35], [44, -2, 2, .35], [47, 3, 1, .35]],   // [x(파트 안), z, 길이(m), 높이] — 시체 방 안 (가운데 ±4 m는 비움: 보스와 싸우는 피범벅 한복판)
 };
 // 도축 라인(파트 hookLine의 line): 뒤(z back)에서 나온 레일이 x1에서 길로 들어와 x0까지 길을 가로지른 뒤 다시 뒤로 나감 — 매달린 고깃덩이가 speed로 흘러감
 // railH: 레일 높이(층 바닥 기준, 고깃덩이 아래 끝이 바닥 위 약 0.3 m) · gap: 고깃덩이 간격(m) · hitR: 부딪힘 반경(x·z, m) · hitTop: 이보다 높이 뜬 몸은 안 부딪힘
@@ -410,7 +420,9 @@ export const FACTORY_VISTA = {
   belt: { speed: [.7, 1.3], gap: [1.0, 1.7] },  // 먼 컨베이어: 물건 흐르는 속도·간격 범위
   chop: 1.5,            // 도마 앞 일꾼 칼질 빠르기 (번/초)
   boss: { rows: [-11.5, -15.5, -20, -25.5, -32, -39], gap: 1.15, railY: 4.6 },   // 도축장 홀: 매달린 시체 줄 z, 간격, 레일 높이(홀 바닥 기준)
-  pit: { wallZ: -14, girderZ: -9.6, mound: 4.2, lampEvery: 8, chainGap: 2.2 },   // 시체 구덩이 갱도: 뒷벽 z, 앞쪽 철골 z, 바닥 시체 산 높이(m), 뒷벽 등 높이 간격(m), 사슬 간격(m). 갱도 높이 = 구간 floorY(바닥) ~ upperY(위층) + 9
+  pit: { wallZ: -14, girderZ: -9.6, mound: 4.2, lampEvery: 8, chainGap: 2.2 },
+  // [finale] 시체 방 (corpsepit 구간의 e.room ~ b): 뒷벽 z·벽 높이(m), 작업등 z 줄·높이, 매달린 시체 레일 높이·줄 z·간격, 가운데 기둥 줄 z, 뒤로 높아지는 시체 산 높이(m)
+  room: { backZ: -19, h: 12, lampZ: [-10.5, -15], lampY: 5.6, railY: 4.8, rows: [-9.6, -12, -14.5], gap: 1.2, colZ: -11.8, mound: 3.6 },   // 시체 구덩이 갱도: 뒷벽 z, 앞쪽 철골 z, 바닥 시체 산 높이(m), 뒷벽 등 높이 간격(m), 사슬 간격(m). 갱도 높이 = 구간 floorY(바닥) ~ upperY(위층) + 9
   fogCards: [[-15, .12, 4], [-23, .16, 6], [-31, .2, 8], [-39, .24, 10]],   // 반투명 안개막 [z, 불투명도, 높이(m)] — 멀수록 짙게
   lite: { far: false, fine: false, anim: false, fog: false },   // 가벼운 화면(그래픽카드 없음): 먼 층·잔 장식(정지한 무리·시체·철망 살)·움직이는 것·안개막 그릴지
   maxInst: 6000,        // 움직이는 작은 물건(컨베이어 짐·사슬·김) 최대 개수

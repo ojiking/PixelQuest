@@ -4,7 +4,7 @@
 //  ② 피 웅덩이: 물웅덩이(puddles.js puddleBlob)를 진한 검붉은 색으로 — 물 재질(gl.js)에 반사 약하게·물결 거의 없게 (끈적한 피)
 //  ③ 흩어진 조각: 뼈(넓적다리·갈비·척추·두개골·턱)·살점(비계 줄)·내장 줄·사슬 더미·바닥 고리 사슬·족쇄(열림·닫힘, 잘린 발이 낀 것)·잔 부스러기
 //     뒤 난간에서 늘어뜨린 사슬. 모두 판정 없고 낮음 (싸우는 캐릭터가 가려지지 않게)
-//  ④ 꼬챙이에 꽂은 인간돼지 머리: 길 뒤·앞 가장자리, 전투 구역 입구 줄, 경사로 꼭대기 꼬치, 전망 난간, 시체 구덩이 가장자리
+//  ④ 꼬챙이에 꽂은 인간돼지 머리: 길 뒤·앞 가장자리, 전투 구역 입구 줄, 경사로 꼭대기 꼬치, 전망 난간, 시체 방 입구·방 안·왕좌 양옆
 //     꼬챙이(피가 흘러내림)는 합친 메시, 머리는 인간돼지 모델의 잘린 머리(chars_humanpig.js)를 여러 번 그림
 // 컨베이어·꼬챙이 구덩이 위에는 두지 않음. 무너지는 판(피날레) 위 장식은 판과 함께 떨어지게 판 행렬로 그림. 시체 구덩이 바닥도 덮음
 // 정적인 것은 x 청크로 합친 메시(화면 근처·같은 높이대만 그림), 가벼운 화면은 잔 부스러기를 뺌. 수치 config.js FACTORY_FLOOR
@@ -301,7 +301,9 @@ export function buildFactoryFloor(r, lay, elev, racks = []) {
   const cageHit = (x, z, m = 0) => lay.cages.some(c => Math.abs(x - c.x) < C.w / 2 + m && z < C.zBack + C.d + m);
   const rackHit = (x, z, m = 0) => racks.some(([rx, rz]) => Math.abs(x - rx) < .7 + m && Math.abs(z - rz) < .7 + m);
   const mounds = fin ? FACTORY_FINALE.mounds.map(([mx, mz, ml]) => [fin.a + mx, Math.floor(mz), ml]) : [];
-  const moundHit = (x, z, m = 0) => mounds.some(([mx, mz, ml]) => x > mx - m && x < mx + ml + m && z > mz - m && z < mz + 1 + m);
+  const moundHit = (x, z, m = 0) => mounds.some(([mx, mz, ml]) => x > mx - m && x < mx + ml + m && z > mz - m && z < mz + 1 + m)
+    || (fin && Math.abs(x - (fin.a + FACTORY_FINALE.throne)) < 2 + m && z < -3.5 + m);   // [finale] 시체 왕좌·도마 자리도 비움
+  const r0 = fin ? fin.room : Infinity, tx = fin ? fin.a + FACTORY_FINALE.throne : 0, mid = fin ? (fin.room + fin.b) / 2 : 0;   // [finale] 시체 방 시작·왕좌·한가운데
   const decorHit = (x, z, m = 0) => lay.decor.some(d => Math.abs(d.x - x) < 1.6 + m && (d.side === 'back' ? z < -3.3 : z > 4.6));   // factory_props 장식 묶음 자리
   // 배수구 (factory.js와 같은 규칙으로 다시 계산 — 핏줄기가 흘러들 곳)
   const grates = [];
@@ -320,7 +322,7 @@ export function buildFactoryFloor(r, lay, elev, racks = []) {
   // ---------------------------------------------------------------- ① 핏자국
   const A = new Acc(-1, XE, SZ0, SZ0 + SZN / 10, stainOK), sd = (lay.seed ?? 0) % 997;
   for (let i = 0; i < A.nx; i++) for (let k = 0; k < A.nz; k++) {                    // 묵은 얼룩 (넓게 깔린 마른 피)
-    const x = A.x0 + (i + .5) / 10, z = A.z0 + (k + .5) / 10, pit = fin && x >= s1;
+    const x = A.x0 + (i + .5) / 10, z = A.z0 + (k + .5) / 10, pit = fin && x >= r0;   // [finale] 흥건한 건 시체 방만 (통로는 보통)
     const n = vnoise(x * .55, z * .7, 31 + sd) * .62 + vnoise(x * 2.2, z * 2.2, 37) * .38 + (z > GUT0 - .6 && z < GUT1 + .5 ? .12 : 0);
     const T = pit ? F.pitMottle : F.mottle;
     if (n > T) A.put(x, z, 200 + Math.min(55, (n - T) * 600));   // 높은 값 = 짙게 마른 묵은 피
@@ -358,10 +360,15 @@ export function buildFactoryFloor(r, lay, elev, racks = []) {
     const up = q.to > q.from, z = rr(RZ0 + .3, RZ1 - .3), x0 = up ? rr(q.b - 4, q.b) : rr(q.a, q.a + 4);
     A.rivulet(x0, z, up ? -1 : 1, rr(-.1, .1), rr(4, 10), rr(120, 190), ri(0, 999), R() < .5 ? .2 : .1);
   }
-  if (fin) {                                                                           // 시체 구덩이: 흥건하게 + 큰 끈 자국
-    for (let i = 0; i < 6; i++) A.blob(rr(s1 + 1, fin.b - 1), rr(-5, 4.5), rr(.6, 1.4), rr(.5, 1.1), rr(180, 240), ri(0, 999));
-    for (let i = 0; i < 3; i++) { const x0 = rr(s1 + 1, fin.b - 4); drag(x0, rr(-4, 3), x0 + rr(2, 5), rr(-3, 4)); }
-    for (let i = 0; i < 8; i++) A.splat(rr(s1 + .5, fin.b - .5), rr(-4.5, 4.8), rr(.4, .8), rr(80, 200), R);
+  if (fin) {                                                                           // [finale] 통로: 시체를 방으로 끌고 간 자국 / 시체 방: 흥건하게 + 한가운데 피범벅 + 왕좌 앞으로 끈 자국
+    for (let i = 0; i < 3; i++) { const z = rr(-2.5, 3.5); drag(s1 + rr(.5, 2), z, r0 + rr(2, 5), z + rr(-1.2, 1.2), .5); }
+    for (let i = 0; i < 4; i++) A.splat(rr(s1 + .5, r0), rr(-4.5, 4.5), rr(.3, .6), rr(80, 200), R);
+    for (let i = 0; i < 7; i++) A.blob(rr(r0 + 1, fin.b - 1), rr(-5, 4.5), rr(.6, 1.4), rr(.5, 1.1), rr(180, 240), ri(0, 999));
+    A.blob(mid, .6, 3.6, 2.6, 190, ri(0, 999)); A.blob(mid + rr(-1.5, 1.5), rr(-1, 2), 2.2, 1.6, 120, ri(0, 999));   // 한가운데: 넓게 고인 피 (가운데는 막 흘린 선홍)
+    for (let i = 0; i < 6; i++) A.splat(mid + rr(-5, 5), rr(-3, 4.5), rr(.5, 1), rr(70, 140), R);
+    for (let i = 0; i < 4; i++) { const x0 = rr(r0 + 1, fin.b - 3); drag(x0, rr(-2, 4), tx + rr(-1, 1), -3.4); }        // 왕좌 앞으로 끌고 간 자국
+    for (let i = 0; i < 3; i++) { const x0 = rr(r0 + 1, fin.b - 4); drag(x0, rr(-4, 3), x0 + rr(2, 5), rr(-3, 4)); }
+    for (let i = 0; i < 8; i++) A.splat(rr(r0 + .5, fin.b - .5), rr(-4.5, 4.8), rr(.4, .8), rr(80, 200), R);
   }
 
   // ---------------------------------------------------------------- ② 피 웅덩이 (메시 + 밑에 진한 핏자국 → 밟으면 피 발자국)
@@ -369,8 +376,8 @@ export function buildFactoryFloor(r, lay, elev, racks = []) {
   const pudN = Math.round(L10 * P.per10m) + (fin ? 5 : 0);
   let pudCells = 0;
   for (let i = 0; i < pudN; i++) {
-    const inPitHall = fin && i >= pudN - 5;
-    const cx = inPitHall ? rr(s1 + 1, fin.b - 1.5) : rr(viewMin + 1, endX - 1), cz = R() < .25 ? rr(-5.6, -4.4) : rr(-3, 4.3);
+    const inPitHall = fin && i >= pudN - 5;   // [finale] 시체 방 웅덩이
+    const cx = inPitHall ? rr(r0 + 1, fin.b - 1.5) : rr(viewMin + 1, endX - 1), cz = R() < .25 ? rr(-5.6, -4.4) : rr(-3, 4.3);
     if (!free(cx, cz, .3)) continue;
     const y0 = floorY(cx), rx = rr(...P.size) * (inPitHall ? 1.5 : 1), rz = rx * rr(.45, .8);
     const ok = (x, z) => stainOK(x, z) && !beltHit(x, z, .15) && !inPit(x, .25) && !onRamp(x, .15) && !moundHit(x, z, .1) && Math.abs(floorY(x) - y0) < .01 && !(rampAt(x));
@@ -408,9 +415,9 @@ export function buildFactoryFloor(r, lay, elev, racks = []) {
       counts[key]++;
     }
   }
-  // 시체 구덩이 바닥에 더 (배율만큼)
-  if (fin) for (let i = 0; i < Math.round(pitLen / 10 * (F.bones + F.meat) * (F.pitMul - 1)); i++) {
-    const x = rr(s1 + .4, fin.b - .9), z = rr(-6, 5.5);
+  // 시체 방 바닥에 더 (배율만큼) [finale]
+  if (fin) for (let i = 0; i < Math.round((fin.b - r0) / 10 * (F.bones + F.meat) * (F.pitMul - 1)); i++) {
+    const x = rr(r0 + .4, fin.b - .9), z = rr(-6, 5.5);
     if (!free(x, z, .15)) continue;
     put(main, R() < .5 ? meatChunk(R, 1.2) : (R() < .5 ? femur(R) : rib(R)), x, z, fin.floorY); counts[R() < .5 ? 'meat' : 'bones']++;
   }
@@ -476,10 +483,13 @@ export function buildFactoryFloor(r, lay, elev, racks = []) {
     if (headSpot(x, z)) pike(x, z, rail ? rr(1.5, 1.9) : rr(...HD.h), R() < .25 ? 2 : 1, rail);
     if (R() < .35) { const xf = x + rr(2, 5), zf = HD.frontZ[floorY(xf) > .01 ? 1 : 0]; if (headSpot(xf, zf)) pike(xf, zf, rr(...HD.frontH), 1); }
   }
-  // 시체 구덩이 가장자리: 뒤 꼬치 2 + 앞 낮은 것 2
+  // [finale] 시체 방 입구(통로 끝): 문 양옆 뒤 꼬치 2 + 앞 낮은 것 1 / 방 안 뒤 가장자리 꼬치 2 / 왕좌 양옆 높은 꼬챙이
   if (fin) {
-    for (let k = 0; k < 2; k++) { const x = s1 + 1.5 + k * (fin.b - s1 - 3) / 1.6 + rr(0, 1.5), z = -5.6; if (headSpot(x, z)) pike(x, z, HD.h[1], ri(...HD.kebabN)); }
-    for (let k = 0; k < 2; k++) { const x = s1 + 2.5 + k * (fin.b - s1 - 4) / 1.5 + rr(0, 1), z = 5.45; if (headSpot(x, z)) pike(x, z, rr(...HD.frontH), 1); }
+    for (const x of [r0 - 1.7, r0 - .9]) { const z = -5.5 + rr(-.1, .1); if (headSpot(x, z, .3)) pike(x, z, HD.h[1] + rr(0, .3), ri(...HD.kebabN)); }
+    if (headSpot(r0 - 1.3, 5.45)) pike(r0 - 1.3, 5.45, rr(...HD.frontH), 1);
+    if (headSpot(r0 + 1.4, -5.7)) pike(r0 + 1.4, -5.7, HD.h[1], 2);
+    for (const x of [r0 + 6.5, fin.b - 6]) if (headSpot(x, -4.1)) pike(x, -4.1, HD.h[1], ri(...HD.kebabN));
+    for (const d of [-2.6, 2.6]) if (headSpot(tx + d, -3.7, .2)) pike(tx + d, -3.7, HD.h[1] + .5, 1);
   }
   // 칠판 → 핏자국 칸 목록 [x, z, 표면 높이, 값, 경사로 여부]
   const ent = [];

@@ -4,7 +4,7 @@
 //  ③ 섬뜩한 장식 묶음: 뼈 울타리, 해골 피라미드, 갈비뼈 아치, 정육 도구 벽, 뼈 담근 소금물 통, 돼지 도장 자루·육포 상자, 돼지 얼굴 칠판
 //  ④ 부술 수 있는 육포 건조대(Prop 'jerkyRack' — props.js): 부수면 인간 육포(회복)가 떨어짐. 모델은 아래 FACTORY_PROP_BUILDERS
 //  ⑤ 탈출 우리: 무거운 녹슨 쇠우리 틀(정적) + 문(움직임, cageGate 모델). 안의 인간돼지는 진짜 'humanpig' 모델 (game.js drawCages)
-//  ⑥ 시체 구덩이(피날레): 가장자리 시체 더미, 바닥 시체 더미 턱(FACTORY_FINALE.mounds), 흩어진 팔다리·뼈·핏물, 천장에서 늘어진 고깃덩이
+//  ⑥ 피날레: 통로(끌려가다 떨어진 조각) → 시체 방(뒤·앞 가장자리·구석 시체 더미, 바닥 시체 턱 FACTORY_FINALE.mounds, 흩어진 조각, 도살자의 시체 왕좌·도마, 도구 벽·해골 더미, 천장에서 늘어진 고깃덩이)
 // 장식은 모두 걸어다니는 길(LANE) 밖(뒤쪽 띠 z -5.9 ~ -3.6, 앞쪽 끝 z 5.15 ~)에만 둠. 수치는 config.js FACTORY_PROPS
 // 정적인 것은 x 구간별로 합친 메시(청크)로 → 그리는 횟수가 적음. 흔들리는 것만 따로 그림
 import { FACTORY_PROPS, FACTORY_CAGE, FACTORY_FINALE, FACTORY_LINE, LANE } from './config.js';
@@ -461,6 +461,40 @@ function scrap(seed) {
   return g;
 }
 
+// [finale] 도살자의 시체 왕좌 (시체 방 뒤 가운데, 3.4 × 3.3 × 2.2 m): 시체를 쌓은 받침·앉는 자리 + 뒤로 높이 쌓은 등받이 + 해골 관 + 팔걸이 해골
+function throneGrid(seed) {
+  const W = 68, Hh = 84, D = 44, g = new VoxGrid(W, Hh, D);
+  // 녹슨 쇠 의자 뼈대 (뒤 두 기둥 + 가로대 + 뾰족한 끝에 꽂힌 해골) — 시체 산과 구별되는 왕좌 윤곽
+  for (const px of [9, 55]) { box(g, px, 0, 3, px + 3, 74, 6, rustSteel(px)); for (let k = 0; k < 4; k++) box(g, px + 1, 75 + k, 4, px + 2, 75 + k, 5, k < 3 ? STEEL_L : BLOOD); skull(g, px - 1, 66, 7, px, .9); }
+  for (const y of [48, 62]) box(g, 9, y, 4, 58, y + 2, 5, rustSteel(y));
+  for (let x = 14; x < 54; x += 5) box(g, x, 63, 4, x, 66 + (x % 3), 5, STEEL);   // 가로대 위 가시
+  box(g, 0, 0, 0, W - 1, 0, D - 1, (x, y, z) => { const n = vnoise(x * .15 + seed, z * .15, 8); return n > .3 ? (n > .6 ? BLOOD_D : 0x6e1010) : -2; });   // 핏물
+  let i = 0;
+  for (let y = 3; y < 20; y += 3.2) for (let x = 8; x < W - 8; x += 9) corpseBlob(g, x + hv(i, 1, seed) * 4, y, 10 + hv(i, 2, seed) * 24, ++i % 2 === 0, seed + i, .95);   // 받침
+  for (let y = 21; y < 54; y += 3) {   // 등받이: 위로 갈수록 좁게
+    const half = 26 - (y - 21) * .38;
+    for (let x = W / 2 - half; x < W / 2 + half; x += 10) corpseBlob(g, x + hv(i, 3, seed) * 3, y, 7 + hv(i, 4, seed) * 6, ++i % 2 === 0, seed + i, .8);
+  }
+  for (const sx of [3, W - 15]) for (let y = 18; y < 30; y += 4) corpseBlob(g, sx + 6, y, 24, sx > 10, seed + ++i, .7);   // 팔걸이
+  for (let x = 14; x < W - 18; x += 6) skull(g, x, 54 + Math.round(Math.sin(x * .4) * 2 + 2), 9, x + seed, .7);   // 해골 관
+  for (const sx of [5, W - 11]) skull(g, sx, 31, 26, sx + 3, .9);
+  for (let x = 2; x < W - 2; x++) if (hv(x, 9, seed) < .18) for (let z = D - 1; z > 0; z--) { let y = Hh - 1; while (y > 0 && g.get(x, y, z) < 0) y--; if (y > 2) { for (let k = 0; k < 2 + hv(x, z, 1) * 6 && y - k > 0; k++) if (g.get(x, y - k, z) >= 0) g.set(x, y - k, z, k < 2 ? BLOOD_L : BLOOD); break; } }   // 흘러내린 피
+  return g;
+}
+// [finale] 도마: 굵은 통나무 토막 + 나이테 + 피에 젖은 윗면 + 박힌 큰 식칼 + 고깃덩이 (1.2 × 1.25 m)
+function choppingBlock(seed) {
+  const g = new VoxGrid(24, 25, 24), c = 11.5, R = 10.5, top = 15;
+  for (let y = 0; y <= top; y++) for (let x = 0; x < 24; x++) for (let z = 0; z < 24; z++) {
+    const d = Math.hypot(x - c, z - c); if (d > R + (y < 2 ? 1 : 0)) continue;
+    g.set(x, y, z, y === top ? (hv(x, y, z, seed) < .55 ? BLOOD : (Math.round(d) % 3 ? WOOD_L : WOOD_D)) : d > R - 1.2 ? (hv(x >> 1, y, z, seed) < .3 ? WOOD_D : WOOD) : WOOD_L);
+  }
+  for (let x = 0; x < 24; x++) for (let z = 12; z < 24; z++) if (g.get(x, top - 1, z) >= 0 && hv(x, 3, z, seed) < .22) for (let y = top - 1; y > top - 3 - hv(x, z, 4) * 9 && y > 0; y--) if (Math.hypot(x - c, z - c) > R - 1.2) g.set(x, y, z, BLOOD);   // 옆으로 흘러내린 피
+  box(g, 6, top - 2, 11, 15, top + 5, 12, (x, y) => y > top + 3 ? STEEL : hv(x, y, 2) < .3 ? BLOOD : STEEL_L);   // 박힌 식칼 날 (반쯤 박힘)
+  box(g, 15, top + 3, 11, 21, top + 4, 12, WOOD_D);                                                              // 손잡이
+  ell(g, 6, top + 2, 6, 3, 1.6, 2.4, (x, y, z) => hv(x, y, z, 6) < .3 ? FAT : MEAT);                            // 고깃덩이
+  return g;
+}
+
 // ================================================================ 배치 (조립된 배치에 맞춰). 결과: { chunks, swing, faces, cages, pitDecor }
 // lay = assembleFactory()/factoryFixedLayout(), elev(x) = 바닥 높이
 export function buildFactoryProps(r, lay, elev) {
@@ -481,7 +515,7 @@ export function buildFactoryProps(r, lay, elev) {
   }
   // 꼬챙이 구덩이 가장자리: 길 밖(뒤·앞)만 막음 — 길은 뛰어 건너야 하므로 비움
   for (const p of pits) {
-    const y = elev(p.a - .1), front = y > .01 ? 6.0 : 7.0;
+    const fp = fin && p.a >= fin.pass, y = fp ? fin.floorY : elev(p.a - .1), front = y > .01 || fp ? 6.0 : 7.0;   // [finale] 통로 구덩이: 착지 뒤 바닥 높이
     fencePanel(ch, p.a, y, P.pitBackZ, p.b - p.a, P.railH, { barb: true });
     fencePanel(ch, p.a, y, P.pitFrontZ, p.b - p.a, P.railH, { barb: true });
     for (const x of [p.a - .06, p.b]) { fencePanel(ch, x, y, -6.1, P.pitBackZ + 6.1, P.railH, { axis: 'z', barb: true }); fencePanel(ch, x, y, P.pitFrontZ, front - .15 - P.pitFrontZ, P.railH, { axis: 'z', barb: true }); }
@@ -530,24 +564,42 @@ export function buildFactoryProps(r, lay, elev) {
       case 'arch': at(ribArch(), s5, x - 1.3, zB - .35, y); break;
     }
   }
-  // ⑤ 시체 구덩이 (피날레): 가장자리 시체 더미 + 바닥 더미 턱 + 흩어진 조각 + 천장에서 늘어진 고깃덩이
+  // ⑤ 피날레 [finale 2026-12-02]: 갱도 바닥(판이 떨어진 자리 — 장식 없음, 먼 배경의 잔해 더미) → 통로(끌려가다 버려진 조각·사슬) → 시체 방
+  //  시체 방: 뒤 가장자리 시체 더미 줄 + 양 끝 구석 높은 더미 + 앞 가장자리 낮은 더미 + 올라설 수 있는 턱(FACTORY_FINALE.mounds) + 흩어진 조각
+  //   + 뒤 가운데 도살자의 시체 왕좌·도마(큰 식칼이 박힘) + 양옆 도구 벽·해골 더미 + 천장에서 늘어진 고깃덩이
   let pitDecor = 0;
   if (fin) {
-    const yD = fin.floorY, s1 = fin.a + fin.slab, b = fin.b;
-    const put = (g, x, z, y = yD) => { ch.add(g, CV, x, y, z); pitDecor++; };
-    for (let x = s1 + .3; x < b - 1.5; x += P.corpsePileGap) {
-      put(corpsePile(2.6, 2.2, 1.1 + hash3(x | 0, 1, 1) * .7, (x * 7) | 0), x, -6.5);                 // 뒤 가장자리 (높게)
-      put(corpsePile(2.4, 1.1, .45, (x * 11) | 0), x + .4, 4.85);                                        // 앞 가장자리 (낮게 — 발이 가려지지 않게)
+    const F = FACTORY_FINALE, yD = fin.floorY, s1 = fin.pass, r0 = fin.room, b = fin.b, tx = fin.a + F.throne;
+    const put = (g, x, z, y = yD, s = CV) => { ch.add(g, s, x, y, z); pitDecor++; };
+    const nearThrone = (x, w = 0) => x + w > tx - 2.6 && x < tx + 2.6;
+    // 통로: 뒤쪽 띠에 끌려가다 떨어진 조각·핏물, 문 앞 낮은 더미
+    for (let x = s1 + 1.2, i = 0; x < r0 - 1; x += 2.2, i++) { if (inPit(x - .5, x + 1)) continue; put(scrap(i * 5 + 2), x, -5.4 + (i % 2) * .6); put(bloodPool(26, 16, i + 40), x - .3, -5.6, yD + .005); }
+    put(corpsePile(2.2, 1.6, .7, 913), r0 - 2.6, -6.5);
+    // 시체 방 뒤 가장자리 (높게, 왕좌 자리는 비움) + 앞 가장자리 (낮게 — 발이 가려지지 않게)
+    for (let x = r0 + 2.8; x < b - 3.2; x += P.corpsePileGap) {
+      if (!nearThrone(x, 2.6)) put(corpsePile(2.6, 2.2, 1.1 + hash3(x | 0, 1, 1) * .8, (x * 7) | 0), x, -6.5);
+      put(corpsePile(2.4, 1.1, .45, (x * 11) | 0), x + .4, 4.85);
     }
-    for (const [mx, mz, ml, mh] of FACTORY_FINALE.mounds) put(corpsePile(ml, 1, mh, (mx * 13) | 0), fin.a + mx, Math.floor(mz));   // 올라설 수 있는 시체 턱 (높이 칸은 level.landFinale)
+    // 양 끝 구석: 벽까지 쌓인 높은 시체 산 (방이 시체로 꽉 찬 느낌 — 잠긴 화면 밖에서 걸어 들어올 때 보임)
+    for (const [x, sd] of [[r0 + .2, 71], [b - 3.0, 73]]) { put(corpsePile(2.8, 3.2, 2.4, sd), x, -6.5); put(corpsePile(2.6, 1.3, .7, sd + 1), x + .1, 4.6); }
+    for (const [mx, mz, ml, mh] of F.mounds) put(corpsePile(ml, 1, mh, (mx * 13) | 0), fin.a + mx, Math.floor(mz));   // 올라설 수 있는 시체 턱 (높이 칸은 level.landFinale)
     for (let i = 0; i < P.corpseScatter; i++) {
-      const x = s1 + .5 + hash3(i, 5, 1) * (b - s1 - 2), z = -2.8 + hash3(i, 5, 2) * 7;
-      if (FACTORY_FINALE.mounds.some(([mx, mz, ml]) => x > fin.a + mx - 1 && x < fin.a + mx + ml + .5 && Math.abs(z - mz) < 1.3)) continue;
+      const x = r0 + 1 + hash3(i, 5, 1) * (b - r0 - 2.5), z = -2.8 + hash3(i, 5, 2) * 7;
+      if (F.mounds.some(([mx, mz, ml]) => x > fin.a + mx - 1 && x < fin.a + mx + ml + .5 && Math.abs(z - mz) < 1.3)) continue;
       put(scrap(i * 3 + 1), x, z); put(bloodPool(30, 20, i), x - .4, z - .3, yD + .005);
     }
-    // 홀 천장 보에서 늘어진 사슬 + 매달린 고깃덩이 (흔들림)
+    // 도살자의 시체 왕좌 + 도마 (뒤 가운데 — 잠긴 화면 한가운데 뒤에 보임) + 양옆 도구 벽·해골 더미
+    const th = throneGrid(907);
+    put(th, tx - th.w * CV / 2, -6.6);
+    const bk = choppingBlock(5);
+    put(bk, tx - .2 - bk.w * CV / 2, -4.45);
+    put(bloodPool(70, 30, 9), tx - 1.75, -4.9, yD + .006);
+    put(toolWall(), tx - 4.9, -6.45); put(toolWall(), tx + 2.9, -6.45);
+    put(skullPyramid(3), tx + 5.2, -6.3); put(skullPyramid(3), tx - 6.4, -6.3);
+    // 천장 보에서 늘어진 사슬 + 매달린 고깃덩이 (흔들림) — 시체 방만
     const yR = yD + 6.6, top = yD + 9.2;
-    for (let x = s1 + 1.5; x < b - 1; x += P.corpseHangGap) {
+    for (let x = r0 + 1.5; x < b - 1; x += P.corpseHangGap) {
+      if (Math.abs(x - tx) < 1.2) continue;
       const z = -4.4 + hash3(x | 0, 7, 7) * 1.2, cg = new VoxGrid(3, Math.round((top - yR) / s6), 3);
       chain(cg, 1, 1, 0, cg.h - 1); ch.add(cg, s6, x - s6, yR, z - s6);
       swing.push({ model: hash3(x | 0, 8, 8) < .6 ? 'fp_carcass' : 'fp_hook', x, y: yR, z, ph: x, amp: P.swayAmp * 1.3, w: P.swaySpeed });

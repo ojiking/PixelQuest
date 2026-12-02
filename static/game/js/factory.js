@@ -5,7 +5,8 @@
 // 스테이지 = 파트(config.js FACTORY_PARTS)를 무작위로 이어 붙임 (assembleFactory). 고정 배치(v2) = factoryFixedLayout()
 // 배치 v2 (2026-12-01): 뒤 벽을 없애고 낮은 난간만 → 길 뒤(z < -7)와 2층 앞 아래(z > 6)는 먼 배경(factory_vista.js) 자리로 비워 둠
 //   남는 것: 바닥 판 끝, 2층 데크 밑 철골(허공으로 내려감), 경사로, 구덩이, 컨베이어, 드문드문 높은 철골 기둥, 줄에 매달린 작업등
-// 피날레: 바닥이 무너져(slab) 수직 갱도를 덜컹대며 수십 m 떨어짐 → 시체 구덩이 보스전 (연출은 game.updateCollapse, 수치 FACTORY_FINALE)
+// 피날레: 바닥이 무너져(slab) 수직 갱도를 덜컹대며 수십 m 떨어짐 → 갱도 바닥 착지 → 찢어진 벽 구멍으로 통로(꼬챙이 구덩이·매복 우리) → 부서진 문 너머 시체 방 한가운데에서 보스전
+//  (연출은 game.updateCollapse, 수치 FACTORY_FINALE — [finale] 2026-12-02 '보스전이 낙하 구역과 시체 방에 걸쳐 애매함' → 셋으로 나눔)
 // 장식 소품(철망·뼈·우리 등)은 factory_props.js 몫. 수치·색은 config.js FACTORY
 import { FACTORY, FACTORY_PARTS, FACTORY_ASSEMBLY, FACTORY_FIXED, FACTORY_FINALE, FACTORY_CAGE, FACTORY_WAVES, FACTORY_LINE, LANE } from './config.js';
 import { mat4 } from './math.js';
@@ -111,7 +112,8 @@ export function buildLayout(seq, seed = 0, opt = {}) {
       fy = to;
     } else {
       fy = p.y != null ? p.y * H / 3 : y;
-      if (p.finale) lay.finale = { a, b, slab: F.slab, yUp: fy, floorY: F.floorY, trigger: a + F.trigger, st: { y: fy, landed: false } };
+      // [finale] 착지 뒤: 갱도 바닥 [a, pass) → 통로 [pass, room) → 시체 방 [room, b)
+      if (p.finale) lay.finale = { a, b, slab: F.slab, yUp: fy, floorY: F.floorY, trigger: a + F.trigger, pass: a + F.slab, room: a + F.slab + F.pass, st: { y: fy, landed: false } };
       else {
         const lf = lay.floors[lay.floors.length - 1];
         if (lf && lf.b === a && Math.abs(lf.y - fy) < .01) lf.b = b; else lay.floors.push({ a: lay.floors.length ? a : -14, b, y: fy });
@@ -128,16 +130,17 @@ export function buildLayout(seq, seed = 0, opt = {}) {
       zi = lay.zones.length;
       if (!p.zone.boss) arena = ai++;
       const waves = opt.waves && arena >= 0 ? opt.waves[arena] : p.zone.waves;
-      lay.zones.push({ trigger: a + p.zone.cx - 2.45, cx: a + p.zone.cx, boss: !!p.zone.boss, after: p.zone.after ?? null, waves: waves.map(w => [...w]), part: key, tier: opt.tiers && arena >= 0 ? opt.tiers[arena] : null });
+      lay.zones.push({ trigger: a + (p.zone.trig ?? p.zone.cx - 2.45), cx: a + p.zone.cx, boss: !!p.zone.boss, after: p.zone.after ?? null, waves: waves.map(w => [...w]), part: key, tier: opt.tiers && arena >= 0 ? opt.tiers[arena] : null });
     }
     for (const [cx, n, rel] of p.cages ?? []) lay.cages.push({ x: a + cx, y: fy, n, release: [...rel], zone: zi, ambush: 0 });
-    for (const [cx, n, k] of p.ambush ?? []) lay.cages.push({ x: a + cx, y: fy, n, release: [], zone: -1, ambush: k });
+    for (const [cx, n, k] of p.ambush ?? []) lay.cages.push({ x: a + cx, y: p.finale ? F.floorY : fy, n, release: [], zone: -1, ambush: k });   // [finale] 통로 매복 우리는 갱도 바닥 높이
     if (!opt.rackEvery) for (const rx of p.racks ?? []) lay.racks.push({ x: a + rx, y: fy });
     else if (arena >= 0 && arena % opt.rackEvery === opt.rackEvery - 1) rackWant.push({ i: lay.parts.length, xs: (p.racks ?? []).map(rx => a + rx), y: fy });
     for (const [dx, kind, side] of p.decor ?? []) lay.decor.push({ x: a + dx, y: fy, kind, side });
     if (p.hooks) lay.hooks.push({ a, b, y: fy });
     if (p.gallery) lay.galleries.push({ a, b, y: fy });
-    lay.vista.push({ a, b, theme: p.vista, floorY: p.finale ? F.floorY : p.ramp ? Math.min(fy, lay.ramps[lay.ramps.length - 1].from) : fy, upperY: p.finale ? fy : undefined, part: key });
+    lay.vista.push({ a, b, theme: p.vista, floorY: p.finale ? F.floorY : p.ramp ? Math.min(fy, lay.ramps[lay.ramps.length - 1].from) : fy, upperY: p.finale ? fy : undefined, part: key,
+      ...(p.finale ? { pass: a + F.slab, room: a + F.slab + F.pass } : {}) });   // [finale] 먼 배경도 갱도·통로·시체 방으로 나눠 그림
     lay.parts.push({ key, a, b, y: fy });
     x = b; y = fy;
   }
@@ -235,7 +238,8 @@ export function buildFactoryMesh(r, lay, elev) {
   const rampAt = x => lay.ramps.find(rp => x >= rp.a && x < rp.b);
   const beltIn = (x, z) => lay.belts.some(b => x >= b.a && x < b.b && z >= b.z0 && z < b.z1 + 1);
   const base = x => { const rp = rampAt(x); return rp ? Math.min(rp.from, rp.to) : elev(x); };   // 그 자리 '층' 바닥 (경사로 밑은 낮은 층)
-  const zF = x => rampAt(x) || base(x) > .01 ? DF : Z1F;    // 그 자리 바닥 앞 끝 z (1층 = 7, 경사로 밑·2층 = 6)
+  const zF = x => (fin && x >= fin.a) || rampAt(x) || base(x) > .01 ? DF : Z1F;    // 그 자리 바닥 앞 끝 z (1층 = 7, 경사로 밑·2층·피날레 = 6)
+  const pitTop = x => fin && x >= fin.pass ? fin.floorY : elev(x);   // [finale] 구덩이 윗면 높이 (통로 구덩이는 착지 뒤 바닥 — 만들 때는 아직 착지 전이라 elev가 벽 높이)
   const near = new Chunks(8);
   const steelC = (base, x, y, z) => mixC(base, P.frameRust, clamp01(vnoise(x * 1.5, y * 1.5 + z, 13) * 1.4 - .55));
   const cageGap = x => lay.cages.some(c => Math.abs(c.x - x) < FACTORY_CAGE.w / 2 + .15)    // 우리 자리 (뒤 난간을 비움)
@@ -365,7 +369,7 @@ export function buildFactoryMesh(r, lay, elev) {
 
   // ---- 4) 꼬챙이 구덩이: 피 고인 바닥 + 녹슬고 끝이 피에 젖은 꼬챙이 숲 + 가장자리 경고 줄무늬 ----
   for (const p of lay.pits) {
-    const top = elev(p.a), sy = top - FACTORY.spikeDepth;
+    const top = pitTop(p.a), sy = top - FACTORY.spikeDepth;
     for (let x = p.a; x < p.b - 1e-6; x += .25) for (let z = PZ0; z < zF(p.a) - 1e-6; z += .25) {
       const v = vnoise(x * 1.1, z * 1.1, 41);
       topQ(mb, x, z, Math.min(p.b, x + .25), z + .25, sy, RGB(mixC(P.pit, P.spikeBlood, clamp01(v * 1.2 - .3)), .85 + hh(x, 3, z) * .2));
@@ -434,7 +438,7 @@ export function buildFactoryMesh(r, lay, elev) {
     W.emit(near, { jitter: .1 });
   }
   for (const p of lay.pits) {
-    const top = elev(p.a), sy = top - FACTORY.spikeDepth;
+    const top = pitTop(p.a), sy = top - FACTORY.spikeDepth;
     const W = new VoxWorld(.1, p.a - .2, p.b + .2, sy - .1, top + .1, PZ0 - .2, zF(p.a) + .1, 4);
     const wallC = (x, y, z) => {
       const t = top - y, u = x + z;
@@ -562,7 +566,7 @@ export function buildFactoryMesh(r, lay, elev) {
 // 피날레 구조. 돌려줌: slab { mesh(바닥 판 사각형), chunks(판 위 난간·판 밑 철골), x0, x1, y0(처음 높이) } — game이 st.y만큼 내려 그림
 function buildFinale(r, lay, fin, mb, near, glow, lamps, floorCol, steelC) {
   const P = FACTORY.color, F = FACTORY_FINALE, Z0 = -6.6, DF = 6.0;
-  const a = fin.a, s1 = fin.a + fin.slab, b = fin.b, yU = fin.yUp, yD = fin.floorY, hallTop = yD + 10;
+  const a = fin.a, s1 = fin.a + fin.slab, b = fin.b, yU = fin.yUp, yD = fin.floorY;
   // (1) 무너지는 바닥: 철판 + 금 간 자국(어두운 선) + 앞 테두리 + 뒤 난간 + 판 밑 철골 틀
   const smb = new MeshBuilder(), sch = new Chunks(6);
   for (let x = a; x < s1 - 1e-6; x += .25) for (let z = Z0; z < DF - .2 - 1e-6; z += .25) topQ(smb, x, z, x + .25, z + .25, yU, floorCol(x + .125, z + .125, yU));
@@ -587,21 +591,51 @@ function buildFinale(r, lay, fin, mb, near, glow, lamps, floorCol, steelC) {
   S.emit(sch, { jitter: .1 });
   const slab = { mesh: smb.build(r), chunks: sch.build(r), x0: a, x1: s1, y0: yU };
 
-  // (2) 갱도 벽: 왼쪽 = 위층 바닥 끝이 그대로 갱도 벽으로 이어짐(x = a, +x 면) / 오른쪽 = 위층 길의 끝 벽 → 아래는 시체 구덩이 홀 천장까지 (x = s1, -x 면)
+  // (2) 벽 [finale 2026-12-02 갱도 바닥 · 통로 · 시체 방을 따로]
+  //  갱도: 왼쪽 = 위층 바닥 끝이 그대로 갱도 벽(x = a, +x 면) / 오른쪽 = 위층 길의 끝 벽(x = s1) — 바닥에서 breachH까지 찢어져 뚫림(통로로 나가는 구멍)
+  //  통로 끝 = 시체 방 왼쪽 벽(x = r0): 부서진 문(doorZ ~ 앞 끝, doorH 높이)만 뚫림 / 방 오른쪽 끝 벽(x = b)
+  //  x 면은 양쪽(-x: 왼쪽에서 보임, +x: 오른쪽에서 보임)을 다 붙임 — 통로·방 안에서 뒤돌아봐도 갱도 속이 비쳐 보이지 않게
+  const r0 = fin.room, rH = yD + F.roomH;
   const wallCol = (y, z, k) => {
     let c = mixC(P.pitWall, P.frameRust, clamp01(vnoise(z * .5, y * .35, 3 + k) * 1.3 - .45));
     if (vnoise(z * 2.1, y * .15, 9 + k) > .72) c = mixC(c, P.dried, .75);                      // 위에서 흘러내린 핏줄
     if (Math.abs(((y % 2.4) + 2.4) % 2.4) < .12) c = P.seam;
     return RGB(c, .85 + hh(z, y, k) * .15);
   };
-  for (let y = yD; y < yU - 1e-6; y += .5) for (let z = Z0; z < DF - 1e-6; z += .5) mb.quad(FACES[0], a - 1, y, z, 1, .5, .5, wallCol(y, z, 1));
-  for (let y = hallTop; y < yU + 9 - 1e-6; y += .5) for (let z = Z0; z < DF - 1e-6; z += .5) mb.quad(FACES[1], s1, y, z, 1, .5, .5, wallCol(y, z, 2));
-  for (let y = yD; y < yD + 12 - 1e-6; y += .5) for (let z = Z0; z < DF - 1e-6; z += .5) mb.quad(FACES[1], b, y, z, 1, .5, .5, wallCol(y, z, 3));   // 홀 오른쪽 끝 벽
+  const xWall = (x, y0, y1, k, sides, skip) => {   // sides: -1 = -x 면만, 1 = +x 면만, 0 = 둘 다 · skip(y, z): 뚫린 칸
+    for (let y = y0; y < y1 - 1e-6; y += .5) for (let z = Z0; z < DF - 1e-6; z += .5) {
+      if (skip?.(y, z)) continue;
+      const c = wallCol(y, z, k);
+      if (sides <= 0) mb.quad(FACES[1], x, y, z, 1, .5, .5, c);
+      if (sides >= 0) mb.quad(FACES[0], x - 1, y, z, 1, .5, .5, c.map(v => v * .8));
+    }
+  };
+  const breachTop = z => yD + F.breachH + Math.floor(hh(z, 4, 7) * 3) * .5 - (Math.abs(z - .5) < 3 ? 0 : .5);   // 찢어진 구멍 위 가장자리 (들쭉날쭉, 길 가운데가 조금 더 높음)
+  xWall(a, yD, yU, 1, 1);
+  xWall(s1, yD, yU + 9, 2, 0, (y, z) => y < breachTop(z));
+  xWall(r0, yD, rH, 3, 0, (y, z) => y < yD + F.doorH && z + .25 > F.doorZ);
+  xWall(b, yD, rH, 4, -1);
+  frontQ(mb, a - 10, yD - 1.4, a, yU - .8, DF, RGB(P.dark, .8));   // 갱도 왼쪽 바깥 앞면 (낙하·착지 때 화면 왼쪽 아래가 허공으로 비지 않게 — z 6 앞의 먼 배경은 가리지 않음)
+  const G = new VoxWorld(.2, a - .4, s1 + .4, yD - 1.2, yU + 9.2, Z0 - .4, DF + .2, 6);                  // 갱도 (높음)
+  const R = new VoxWorld(.2, s1 - .4, b + .2, yD - 1.2, rH + .2, Z0 - .4, DF + .2, 6);                   // 통로·시체 방 (낮음)
   // 위층 끝 벽 앞면 표시: 경고 줄무늬 띠 + 녹슨 셔터
-  const G = new VoxWorld(.2, a - .4, b + .2, yD - 1.2, yU + 9.2, Z0 - .4, DF + .2, 6);
   G.fill(s1 - .2, yU, Z0, s1, yU + .4, DF, (x, y, z) => (Math.floor((y + z) / .4) & 1) ? P.haz : P.hazDark);
   G.fill(s1 - .2, yU + .4, -3.6, s1, yU + 4.6, 4.2, (x, y, z) => (Math.round(y * 5) % 2) ? shadeC(P.sheet, .8) : P.sheetRust);   // 닫힌 셔터
-  G.fill(s1 - .2, hallTop - .8, Z0, s1 + .6, hallTop, DF, (x, y, z) => steelC(P.beam, x, y, z));                                // 홀 천장 보 (갱도 → 홀 입구)
+  // 갱도 바닥 → 통로 구멍: 찢어져 휜 철판 혀(위 가장자리에서 늘어짐) + 무너진 들보 + 뒤 가장자리 잔해
+  for (let z = Z0; z < DF - 1e-6; z += .5) {
+    const t = breachTop(z), hang = hh(z, 6, 1) < .35 ? .6 + hh(z, 7, 1) * 1.1 : .15;
+    R.fill(s1 - .2, t - hang, z, s1 + .2, t, z + .45, (x, y, zz) => hh(zz, y, 3) < .15 ? P.dried : steelC(P.sheetRust, x, y, zz));
+    if (hang > .5) R.fill(s1 + .2, t - hang - .3, z + .1, s1 + .6, t - hang, z + .35, steelC(P.sheet, s1, t, z));   // 휜 끝이 통로 쪽으로 말림
+  }
+  R.line(s1 + .2, yD, s1 + 1.6, yD + 2.6, Z0 + .2, Z0 + .6, .16, P.beamDark);                             // 무너진 들보가 구멍 뒤쪽에 비스듬히
+  R.fill(s1 - .6, yD, Z0, s1 + 1.4, yD + .5, Z0 + 1.2, (x, y, z) => hh(x, y, z) < .3 ? P.dried : mixC(P.pitWall, P.concrete, hh(x, z, 2)));   // 잔해 더미 (뒤 가장자리)
+  // 시체 방 입구: 부서진 문틀 — 뒤 문설주(doorZ), 경고 줄무늬 상인방, 앞쪽은 부러진 기둥 토막, 문짝 하나는 통로 쪽 뒤에 비스듬히 기대 있음
+  R.fill(r0 - .3, yD, F.doorZ - .3, r0 + .3, yD + F.doorH, F.doorZ, (x, y, z) => steelC(P.beam, x, y, z));
+  R.fill(r0 - .3, yD + F.doorH - .6, F.doorZ - .3, r0 + .3, yD + F.doorH, DF, (x, y, z) => (Math.floor((x + y + z) / .4) & 1) ? P.haz : P.hazDark);
+  R.fill(r0 - .3, yD, DF - .45, r0 + .3, yD + .9, DF - .05, (x, y, z) => steelC(P.beam, x, y, z));
+  R.fill(r0 - .2, yD + F.doorH - 1.6, DF - .45, r0 + .2, yD + F.doorH - .6, DF - .05, (x, y, z) => y < yD + F.doorH - 1.2 && hh(x, y, z) < .5 ? -2 : steelC(P.beam, x, y, z));   // 위에 남은 기둥 끝 (찢어짐)
+  R.line(r0 - 2.6, yD, r0 - .35, yD + 3.6, Z0 + .1, Z0 + .3, .45, steelC(P.sheetRust, r0, yD, 0));       // 기대 놓인 문짝
+  for (let k = 0; k < 4; k++) { const cz = F.doorZ + 1.2 + k * 2.4, len = .6 + hh(k, 2, 9) * .5; for (let y = yD + F.doorH - .6 - len; y < yD + F.doorH - .6; y += .4) R.fill(r0 - .1, y, cz - .1 + ((Math.round(y * 2.5) & 1) ? .1 : 0), r0 + .1, y + .3, cz + .1, P.rail); }   // 상인방에서 늘어진 짧은 사슬
   // (3) 걸리는 곳 (stops): 1번 = 양쪽 벽에서 튀어나온 I빔 / 2번 = 비스듬히 끼인 컨베이어 틀 / 3번 = 팽팽한 사슬 + 휜 철골
   F.stops.forEach((h, i) => {
     const y = h - .8;   // 판 밑 높이
@@ -619,12 +653,12 @@ function buildFinale(r, lay, fin, mb, near, glow, lamps, floorCol, steelC) {
   // 갱도 지나가는 표시: 양쪽 벽 가로 띠 철골(4 m마다), 뒤 기둥(z -6.9), 세로 배관, 비상등
   for (let y = yD + 2; y < yU; y += 4) {
     G.fill(a, y, Z0, a + .3, y + .4, DF, (x, yy, z) => steelC(P.beam, x, yy, z));
-    if (y > hallTop) G.fill(s1 - .3, y, Z0, s1, y + .4, DF, (x, yy, z) => steelC(P.beam, x, yy, z));
+    if (y > yD + F.breachH + 1.6) G.fill(s1 - .3, y, Z0, s1, y + .4, DF, (x, yy, z) => steelC(P.beam, x, yy, z));
   }
-  for (const cx of [a + .6, s1 - .6, ...[s1 + 4, s1 + 10, b - 1].filter(x => x < b - .5)]) {
-    const top = cx > s1 ? hallTop : yU;
-    G.fill(cx - .2, yD, -7.0, cx + .2, top, -6.6, (x, y, z) => Math.round(y * 5) % 6 === 0 ? P.bolt : steelC(P.beam, x, y, z));
-  }
+  const col = (W, cx, top) => W.fill(cx - .2, yD, -7.0, cx + .2, top, -6.6, (x, y, z) => Math.round(y * 5) % 6 === 0 ? P.bolt : steelC(P.beam, x, y, z));
+  for (const cx of [a + .6, s1 - .6]) col(G, cx, yU);
+  for (let cx = r0 + .6; cx < b - .3; cx += 7.4) col(R, cx, rH);
+  col(R, b - .6, rH);
   G.fill(a + 3.5, yD, -6.6, a + 3.8, yU, -6.3, (x, y, z) => mixC(P.pipe, P.pipeRust, clamp01(vnoise(x, y * .3, 29) * 1.4 - .4)));
   G.fill(a + 6.2, yD, -6.6, a + 6.4, yU, -6.4, P.pipeRust);
   for (let y = yD + 6; y < yU - 2; y += 7.5) {                                                          // 갱도 비상등 (벽 받침에 매단 철망 등)
@@ -634,17 +668,29 @@ function buildFinale(r, lay, fin, mb, near, glow, lamps, floorCol, steelC) {
     boxQ(glow, lx - .2, y - .44, lz - .2, lx + .2, y, lz + .2, [1, 1, 1]);
     lamps.push({ x: lx, y, z: lz + 2.2 });
   }
-  // (4) 시체 구덩이 홀 바닥 (slab이 떨어져 놓이는 자리는 slab이 바닥) + 앞 단면 + 홀 등
-  for (let x = s1; x < b - 1e-6; x += .25) for (let z = Z0; z < DF - 1e-6; z += .25) topQ(mb, x, z, x + .25, z + .25, yD, floorCol(x + .125, z + .125, 0, 1.2));
+  // 통로: 뒤쪽 낮은 배관 두 줄 + 받침 + 벽 받침 등 하나 (어둑하게)
+  R.fill(s1 + .2, yD + 2.4, -6.75, r0 - .3, yD + 2.7, -6.45, (x, y, z) => mixC(P.pipe, P.pipeRust, clamp01(vnoise(x * .6, 3, 31) * 1.4 - .4)));
+  R.fill(s1 + .2, yD + 3.1, -6.75, r0 - .3, yD + 3.3, -6.55, P.pipeRust);
+  for (let x = s1 + 2; x < r0 - 1; x += 3.5) R.fill(x, yD + 2.2, -6.8, x + .12, yD + 3.4, -6.4, P.beamDark);
+  { const lx = (s1 + r0) / 2 + 1, ly = yD + 3.9, lz = -5.6;
+    R.fill(lx - .1, ly + .2, -6.6, lx + .1, ly + .4, lz, P.beamDark); R.fill(lx - .3, ly, lz - .3, lx + .3, ly + .2, lz + .3, P.shade);
+    boxQ(glow, lx - .2, ly - .44, lz - .2, lx + .2, ly, lz + .2, [1, 1, 1]); lamps.push({ x: lx, y: ly, z: lz + 2.4 }); }
+  // (4) 갱도 바닥 오른쪽부터 끝까지 바닥 (갱도 바닥은 떨어진 판이 바닥) — 통로 구덩이 칸은 비움. 시체 방은 한가운데로 갈수록 피에 절음 + 앞 단면 + 방 등
+  const pitIn = x => lay.pits.some(p => x >= p.a && x < p.b), PZ0 = -6.2, mid = (r0 + b) / 2;
+  for (let x = s1; x < b - 1e-6; x += .25) {
+    const gore = x < r0 ? .5 : 1.1 + clamp01(1 - Math.abs(x + .125 - mid) / 9) * .9;
+    for (let z = Z0; z < DF - 1e-6; z += .25) { if (pitIn(x + .125) && z + .125 >= PZ0) continue; topQ(mb, x, z, x + .25, z + .25, yD, floorCol(x + .125, z + .125, 0, gore)); }
+  }
   frontQ(mb, a, yD - 1.4, b, yD, DF, RGB(P.dark));
-  for (let lx = s1 + 2; lx < b - 1; lx += 7) {
-    const ly = yD + 4.4, lz = -5.0;
-    G.fill(lx - .1, ly + .2, lz - .1, lx + .1, hallTop - .8, lz + .1, P.beamDark);
-    G.fill(lx - .3, ly, lz - .3, lx + .3, ly + .2, lz + .3, P.shade);
+  for (let lx = r0 + 3.5; lx < b - 1; lx += 7.4) {
+    const ly = yD + 4.6, lz = -5.0;
+    R.fill(lx - .1, ly + .2, lz - .1, lx + .1, rH - .2, lz + .1, P.beamDark);
+    R.fill(lx - .3, ly, lz - .3, lx + .3, ly + .2, lz + .3, P.shade);
     boxQ(glow, lx - .2, ly - .46, lz - .2, lx + .2, ly - .02, lz + .2, [1, 1, 1]);
     lamps.push({ x: lx, y: ly, z: lz + 2.4 });
   }
   G.emit(near, { jitter: .12 });
+  R.emit(near, { jitter: .12 });
   return slab;
 }
 

@@ -9,7 +9,7 @@
 //  격노(체력 50%↓): 더 빠르고, 공격을 이어 씀(내려찍기 → 회전 베기 등), 가끔 시체 더미에서 인간돼지가 기어 나옴, 가면 틈새로 김
 //  졸개도 휘말림: 내려찍기·회전·찌르기·가위에 같은 편 졸개도 다침 (config.js BOSS_FF — 죽은 만큼 보충)
 // 수치는 config.js BUTCHER. 무기방: 0 키로 보스 순환(철거반장 → 사이보그 → 도살자), Y 키 = 도살자 바로 격노
-import { BUTCHER } from './config.js';
+import { BUTCHER, FACTORY_FINALE, LANE } from './config.js';
 import { mat4, rand } from './math.js';
 
 const B = BUTCHER;
@@ -126,11 +126,17 @@ function rageTick(e, dt) {
 }
 
 // 시체 더미(화면 양 끝)에서 인간돼지가 기어 나옴
+//  [finale] 육포 공장 시체 방: 잠긴 화면 양쪽 안쪽의 뒤 가장자리 시체 더미 앞(FACTORY_FINALE.rageZ)에서 튀어나옴 (방 밖·통로에서 오지 않게)
 function summon(e, n) {
-  const g = e.game;
+  const g = e.game, fin = g.stage.factory?.finale, L = g.lock;
   for (let i = 0; i < n; i++) {
-    const m = g.spawnEnemy(B.rage.minion, i % 2 ? -1 : 1);
+    const side = i % 2 ? -1 : 1, m = g.spawnEnemy(B.rage.minion, side);
     m.mad = true; m.cool = rand(.6, 1.2);
+    if (fin?.st.landed && L && L.cx > fin.room) {
+      const F = FACTORY_FINALE, x = Math.min(fin.b - 1, Math.max(fin.room + 1, L.cx + side * (g.viewHalf - rand(F.rageIn[0], F.rageIn[1]))));
+      m.x = x; m.z = Math.max(LANE.zMin + .05, F.rageZ); m.y = fin.floorY + .5; m.groundY = fin.floorY; m.vy = 4.2; m.facing = -side; m.fromPile = true;
+      g.debris.puff(m.x, fin.floorY + .6, m.z - .8, [0xbc937c, 0x7a1010, 0x9c8a74], 12, 2.2, .16, .7, .2);   // 시체 더미가 들썩이며 살점이 튐
+    }
     g.debris.puff(m.x, m.y + .3, m.z, [0x7a1010, 0x5a0c0c, 0x9c8a74], 10, 1.8, .14, .6, .4);
     g.bleed(m.x, m.y + .4, m.z, i % 2 ? 1 : -1, 10);
   }

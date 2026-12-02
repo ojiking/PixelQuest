@@ -40,7 +40,8 @@ const SEEDS = (process.argv.find(a => a.startsWith('seeds=')) ?? 'seeds=4,2,12')
     if (cg.some(c => c.n < 1 || c.model !== 'humanpig')) fails.push(`#${seed}: 우리 안에 갇힌 인간돼지가 없음`);
     // 매복 우리: 가까이 가면 터짐 (그 앞 구역을 끝낸 뒤 시험 — 다음 구역 트리거를 넘지 않게)
     const ambushTested = new Set();
-    const testAmbush = async upto => { for (const c of cg.filter(c => c.ambush && c.x < upto && !ambushTested.has(c.x))) {
+    const finA = await ev(() => window.__game.stage.factory.finale.a);
+    const testAmbush = async (upto, from = -1e9) => { for (const c of cg.filter(c => c.ambush && c.x < upto && c.x >= from && !ambushTested.has(c.x))) {
       ambushTested.add(c.x);
       const r = await ev(async cx => { const g = window.__game, p = g.player, c = g.stage.cages.find(q => q.x === cx);
         const before = c.gateT;
@@ -59,7 +60,7 @@ const SEEDS = (process.argv.find(a => a.startsWith('seeds=')) ?? 'seeds=4,2,12')
     for (let zi = 0; zi < st0.zones; zi++) {
       const zt = await ev(zi => { const z = window.__game.stage.zones[zi]; return { after: z.after, trigger: z.trigger }; }, zi);
       const boss = zt.after;
-      await testAmbush(boss ? 1e9 : zt.trigger - 1);
+      await testAmbush(boss ? finA : zt.trigger - 1);   // 피날레 통로의 매복 우리는 착지 뒤에
       if (boss) {
         // 피날레: 무너지는 바닥 위로 → 금 감 → 단계 낙하 → 착지
         const fall = await ev(async () => { const g = window.__game, p = g.player, fin = g.stage.factory.finale;
@@ -76,12 +77,13 @@ const SEEDS = (process.argv.find(a => a.startsWith('seeds=')) ?? 'seeds=4,2,12')
         if (!fall.landed || Math.abs(fall.py - (-36)) > .3 || !fall.alive || fall.fellOut) fails.push(`#${seed}: 시체 구덩이에 살아서 착지하지 못함`);
         if (fall.jolts < 3) fails.push(`#${seed}: 낙하 중 걸림(덜컹)이 3번 미만`);
         if (fall.botKo || Math.abs(fall.bot - (-36)) > 1) fails.push(`#${seed}: 펄리수가 같이 떨어지지 않음`);
-        if (!fall.lock) fails.push(`#${seed}: 착지 뒤 보스 구역이 시작되지 않음`);
+        if (fall.lock) fails.push(`#${seed}: 착지하자마자 보스 구역이 잠김 (갱도 바닥은 보스 방이 아님)`);
         if (!(fall.decor > 10)) fails.push(`#${seed}: 시체 장식이 없음`);
         await page.screenshot({ path: `${SP}/trial_${seed}_landed.png` });
+        await testAmbush(1e9, finA);   // 통로 매복 우리
       }
       const r = await ev(async zi => { const g = window.__game, p = g.player, z = g.stage.zones[zi];
-        if (!z.after) { p.x = z.trigger + .5; p.z = 0; p.y = g.floorAt(p.x, 0); p.groundY = p.y; p.vx = 0; }
+        p.x = z.trigger + .5; p.z = 0; p.y = g.floorAt(p.x, 0); p.groundY = p.y; p.vx = 0;   // 피날레도: 착지 뒤 시체 방 한가운데로 걸어와야 잠김
         const t0 = g.time; const types = new Set(), cageOut = []; let maxQ = 0;
         while (g.time - t0 < 90) { await new Promise(r => setTimeout(r, 80)); p.hp = p.maxHp; if (p.y < -50) break;
           for (const e of g.enemies) if (!e.dead) { types.add(e.type); if (e.fromCage && !e.logged) { e.logged = true; cageOut.push([+e.x.toFixed(1), +e.z.toFixed(1)]); } if (!e.isBoss || g.time - t0 > 1.5) { e.hp = 0; g.kill(e, { dir: 1, knock: 3 }); } }

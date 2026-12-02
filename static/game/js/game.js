@@ -683,7 +683,7 @@ export class Game {
     const zones = this.stage.zones;
     if (!this.lock) {
       const z = zones[this.zoneIdx];
-      if (z && (z.after ? this.stage.factory?.finale?.st.landed : this.player.x >= z.trigger)) {   // after 'landed': 시체 구덩이에 떨어진 직후
+      if (z && (!z.after || this.stage.factory?.finale?.st.landed) && this.player.x >= z.trigger) {   // [finale] after 'landed': 떨어진 뒤 걸어서 시체 방 한가운데(trigger)에 와야 잠김
         this.lock = { cx: z.cx ?? z.trigger + this.viewHalf * 0.35, zone: z, wave: -1, queue: [], spawnT: 0, nextT: 0.4 };
         if (z.boss) this.hooks.onBossZone?.(this.run.boss ?? 'boss');   // 보스 구역: 보스 곡으로 (main.js)
         this.queueTaunt('zone');   // 무리가 나타나면 가끔 하나가 비웃음

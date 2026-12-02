@@ -5,7 +5,7 @@
 // 레벨 조립이 주는 구간 목록 lay.vista = [{ a, b, theme, floorY, topY? }] 마다 테마 만들기 함수가 [a, b]를 채움 (없으면 DEFAULT_VISTA)
 //  테마: breeding(인간돼지 우리·무리·사육사·구정물 컨베이어·층층 우리) / conveyors(높이·깊이가 다른 컨베이어 여러 줄·사일로)
 //        slaughter(움직이는 도축 레일·도마 앞 칼질하는 일꾼·고기 분쇄기·통로·굴뚝 김) / lowerHall(앞 아래 홀: 분류 컨베이어·우리)
-//        bosshall(끝없이 늘어선 매달린 시체 줄·사슬·따뜻한 등) / corpsepit(갱도 벽·철골·배관·사슬·매달린 시체·층마다 등, 바닥 시체 산·불통)
+//        bosshall(끝없이 늘어선 매달린 시체 줄·사슬·따뜻한 등) / corpsepit(피날레: 갱도 벽·철골·사슬·매달린 시체·층마다 등·바닥 잔해 더미 → 통로 낮은 벽 → 시체 방 깊은 방·시체 산·매달린 시체 줄·불통)
 // 정적인 것은 (x, y) 칸별로 합친 메시 → 화면에 보이는 칸만 그림 / 움직이는 것(무리·레일·짐·칼질·김)은 모델을 여러 번 그리거나 인스턴스 큐브
 // 먼 곳의 빛은 실제 불빛(최대 8개) 대신 색에 미리 칠한 '빛 웅덩이' + 빛나는 전구. 수치는 config.js FACTORY_VISTA
 import { FACTORY_VISTA as V } from './config.js';
@@ -472,52 +472,102 @@ const THEMES = {
     for (let x = Math.ceil(a / 8) * 8 + 4; x < b; x += 8) for (const z of [-17.8, -29]) cx.box(x - .25, hy, z - .25, x + .25, ry + 6, z + .25, RUST_D);
   },
 
-  // ---- 시체 구덩이 갱도: 위층부터 바닥까지 갱도 벽(겹친 녹슨 판·철골·배관·사슬·매달린 시체·층마다 등) + 바닥 시체 산 + 불통 + 무너진 바닥
+  // ---- 피날레 [finale 2026-12-02]: 구간 하나를 셋으로 — 갱도(a ~ e.pass) · 통로(e.pass ~ e.room) · 시체 방(e.room ~ b). pass/room이 없으면 전부 갱도
   corpsepit(cx, a, b, fy, hy, e) {
-    const T = V.pit, top = (e.upperY ?? e.topY ?? 3) + 9, wz = T.wallZ;   // 위층 바닥 + 9 m까지 (factory.js 갱도 옆벽과 같은 높이)
-    for (let y = fy + 3; y < top - 2; y += T.lampEvery) for (let x = a + 2 + ((y * 7) % 5); x < b; x += 9) cx.lamp(x, y, wz + 1.6, 1.2, 5.5);
-    for (let x = a + 3; x < b; x += 10) cx.lamp(x, fy + 1, -8.6, 1.6, 6, false);    // 불통 불빛
-    // 뒷벽 (겹친 판: 층마다 조금씩 앞뒤로 어긋남) + 흘러내린 피
-    for (let y = fy - 1, k = 0; y < top; y += 4, k++) cx.wallZ(a, b, y, Math.min(top, y + 4), wz + (k % 2) * .35, plateCol(40 + k), 1.2);
-    for (let y = fy + 4; y < top; y += 4) cx.box(a, y - .12, wz, b, y + .12, wz + .6, RUST_D);   // 판 이음 띠
-    cx.wallX(a, wz, V.z0, fy - 1, top, 1, plateCol(50, .8)); cx.wallX(b, wz, V.z0, fy - 1, top, -1, plateCol(51, .8));   // 옆벽 (factory.js 갱도 벽 x와 맞춤)
-    // 앞쪽 철골 층 (갱도를 지나가는 느낌: 가로 들보·세로 기둥·배관)
-    for (let x = a; x <= b; x += 6) cx.box(x - .25, fy, T.girderZ - .25, x + .25, top, T.girderZ + .25, RUST_D);
-    for (let y = fy + 5; y < top; y += 5) { cx.box(a, y, T.girderZ - .3, b, y + .45, T.girderZ + .3, RUST); }
-    for (let x = a + 1.5; x < b; x += 7) cx.box(x - .2, fy, wz + .7, x + .2, top, wz + 1.1, (x | 0) % 2 ? STEEL_D : RUST_D);   // 세로 배관
-    // 사슬·갈고리 + 벽 갈고리에 매달린 시체 (높이마다)
-    for (let yb = fy + 2.5; yb < top - 3; yb += 8) for (let x = a + rr(0, 2); x < b; x += T.chainGap * rr(.7, 1.3)) {
-      const z = rr(-12.6, -8.4), y0 = rr(yb, yb + 6), len = rr(2, 7);
-      cx.fine(() => { for (let y = y0; y < y0 + len; y += .25) cx.box(x - .04, y, z - .04, x + .04, y + .18, z + .04, RUST_D, false); });
-      cx.box(x - .04, y0 - .3, z - .04, x + .2, y0, z + .04, STEEL_L, false);
-    }
-    for (let y = fy + 6; y < top - 2; y += rr(4, 7)) for (let x = a + rr(0, 3); x < b; x += rr(2.5, 5)) carcassStatic(cx, x, y, wz + 1.2, ri(0, 99), .08);
-    // 바닥: 시체 산 (뒷벽에 기대어 높게 쌓임)
-    cx.floor(a, b, wz, V.z0, fy - .02, bloodFloor((x, z) => mixC(MUD, BLOOD_D, vnoise(x * .4, z * .4, 61) * .6), 62, .5));
-    corpseMound(cx, a, b, fy, wz, V.z0, T.mound);
-    for (let x = a + 3; x < b; x += 10) { cx.box(x - .3, fy, -8.9, x + .3, fy + .8, -8.3, RUST); cx.anim.fires.push({ x, y: fy + .8, z: -8.6 }); }
-    // 갱도 중간 뒷벽의 부서진 통로 (떨어지며 지나가는 표지) — 9 m마다, 군데군데 끊김
-    for (let y = fy + 9, k = 0; y < top - 4; y += 9, k++) {
-      const x0 = a + rr(0, 3), x1 = Math.min(b, x0 + rr(5, 9));
-      cx.box(x0, y, wz + .3, x1, y + .14, wz + 1.7, STEEL_D, true, true);
-      cx.box(x0, y + 1, wz + 1.6, x1, y + 1.06, wz + 1.7, RUST);
-      for (let x = x0; x < x1; x += 1.1) cx.box(x - .03, y, wz + 1.6, x + .03, y + 1, wz + 1.7, RUST_D);
-      cx.box(x1 - .1, y - 2.4, wz + .9, x1 + .1, y, wz + 1.1, RUST_D);                         // 끊긴 끝에서 늘어진 버팀대
-    }
-    // 무너진 위층 바닥 끝 (뒷벽에 남은 찢어진 철판 + 늘어진 컨베이어)
-    const dy = e.upperY ?? e.topY ?? 3;
-    for (let x = a; x < b; x += .5) {
-      const n = vnoise(x * .35, 1, 71); if (n < .4) continue;
-      const z1 = -7.3 - (1 - n) * 3.5 - hash3(x * 2 | 0, 2, 7) * .6;
-      cx.box(x, dy - .4, wz + .2, x + .5, dy, z1, STEEL_D, true, true); cx.box(x, dy, wz + .2, x + .5, dy + .05, z1, RUST);
-    }
-    for (let x = a + 2; x < b - 3; x += 11) {
-      const s = .12, g = new VoxGrid(30, 36, 8);
-      for (let i = 0; i < 30; i++) { const y = Math.round(35 - i * 1.1 - i * i * .02); for (let k = 0; k < 8; k++) { g.set(i, y, k, k === 0 || k === 7 ? RUST : BELT); if (i % 4 === 0) g.set(i, y - 1, k, STEEL_L); } }
-      cx.grid(g, s, x, dy - 4.3, -10.4);
-    }
+    const sB = e.pass ?? b, rA = e.room ?? b;
+    pitShaft(cx, a, sB, fy, e);
+    if (rA > sB) pitPassage(cx, sB, rA, fy);
+    if (b > rA) corpseRoom(cx, rA, b, fy);
   },
 };
+
+// 갱도: 위층부터 바닥까지 갱도 벽(겹친 녹슨 판·철골·배관·사슬·매달린 시체·층마다 등) + 바닥엔 무너져 내린 잔해 더미(시체 몇 구 섞임) + 무너진 바닥 끝
+function pitShaft(cx, a, b, fy, e) {
+  const T = V.pit, top = (e.upperY ?? e.topY ?? 3) + 9, wz = T.wallZ;   // 위층 바닥 + 9 m까지 (factory.js 갱도 옆벽과 같은 높이)
+  for (let y = fy + 3; y < top - 2; y += T.lampEvery) for (let x = a + 2 + ((y * 7) % 5); x < b; x += 9) cx.lamp(x, y, wz + 1.6, 1.2, 5.5);
+  for (let x = a + 3; x < b; x += 10) cx.lamp(x, fy + 1, -8.6, 1.6, 6, false);    // 불통 불빛
+  // 뒷벽 (겹친 판: 층마다 조금씩 앞뒤로 어긋남) + 흘러내린 피
+  for (let y = fy - 1, k = 0; y < top; y += 4, k++) cx.wallZ(a, b, y, Math.min(top, y + 4), wz + (k % 2) * .35, plateCol(40 + k), 1.2);
+  for (let y = fy + 4; y < top; y += 4) cx.box(a, y - .12, wz, b, y + .12, wz + .6, RUST_D);   // 판 이음 띠
+  cx.wallX(a, wz, V.z0, fy - 1, top, 1, plateCol(50, .8)); cx.wallX(b, wz, V.z0, fy - 1, top, -1, plateCol(51, .8));   // 옆벽 (factory.js 갱도 벽 x와 맞춤)
+  // 앞쪽 철골 층 (갱도를 지나가는 느낌: 가로 들보·세로 기둥·배관)
+  for (let x = a; x <= b; x += 6) cx.box(x - .25, fy, T.girderZ - .25, x + .25, top, T.girderZ + .25, RUST_D);
+  for (let y = fy + 5; y < top; y += 5) { cx.box(a, y, T.girderZ - .3, b, y + .45, T.girderZ + .3, RUST); }
+  for (let x = a + 1.5; x < b; x += 7) cx.box(x - .2, fy, wz + .7, x + .2, top, wz + 1.1, (x | 0) % 2 ? STEEL_D : RUST_D);   // 세로 배관
+  // 사슬·갈고리 + 벽 갈고리에 매달린 시체 (높이마다)
+  for (let yb = fy + 2.5; yb < top - 3; yb += 8) for (let x = a + rr(0, 2); x < b; x += T.chainGap * rr(.7, 1.3)) {
+    const z = rr(-12.6, -8.4), y0 = rr(yb, yb + 6), len = rr(2, 7);
+    cx.fine(() => { for (let y = y0; y < y0 + len; y += .25) cx.box(x - .04, y, z - .04, x + .04, y + .18, z + .04, RUST_D, false); });
+    cx.box(x - .04, y0 - .3, z - .04, x + .2, y0, z + .04, STEEL_L, false);
+  }
+  for (let y = fy + 6; y < top - 2; y += rr(4, 7)) for (let x = a + rr(0, 3); x < b; x += rr(2.5, 5)) carcassStatic(cx, x, y, wz + 1.2, ri(0, 99), .08);
+  // 바닥: 무너져 내린 잔해 더미 (콘크리트 덩이·휜 철판·부러진 들보, 뒤로 갈수록 높게) + 깔린 시체 몇 구
+  cx.floor(a, b, wz, V.z0, fy - .02, bloodFloor((x, z) => mixC(CONC_D, MUD, vnoise(x * .4, z * .4, 63)), 64, .62));
+  for (let i = 0; i < (b - a) * 7; i++) {
+    const x = rr(a + .2, b - .4), z = rr(wz + .2, V.z0 - .3), t = (V.z0 - z) / (V.z0 - wz), h = rr(.25, .5 + t * 1.6), w = rr(.3, 1.1), d = rr(.3, 1);
+    const y0 = fy + Math.max(0, t * 2.4 - h * .6 + rr(-.3, .3));
+    const c = RND() < .5 ? shadeC(CONC, rr(.75, 1.05)) : RND() < .6 ? shadeC(RUST_D, rr(.8, 1.1)) : STEEL_D;
+    cx.box(x, y0, z, x + w, y0 + h, Math.min(V.z0 - .05, z + d), RND() < .12 ? mixC(c, BLOOD_D, .7) : c);
+  }
+  for (let i = 0; i < 4; i++) { const x = rr(a + 1, b - 2), z = rr(wz + 1, -9.5); cx.box(x, fy, z, x + rr(2, 4), fy + .25, z + .3, RUST); }   // 부러진 들보 (바닥에 누움)
+  cx.fine(() => { for (let i = 0; i < 3; i++) carcassStatic(cx, rr(a + 1, b - 1), fy + rr(.6, 1.2), rr(-12, -8.5), ri(0, 99), .08); });
+  for (let x = a + 3; x < b; x += 10) { cx.box(x - .3, fy, -8.9, x + .3, fy + .8, -8.3, RUST); cx.anim.fires.push({ x, y: fy + .8, z: -8.6 }); }   // 불통
+  // 갱도 중간 뒷벽의 부서진 통로 (떨어지며 지나가는 표지) — 9 m마다, 군데군데 끊김
+  for (let y = fy + 9, k = 0; y < top - 4; y += 9, k++) {
+    const x0 = a + rr(0, 3), x1 = Math.min(b, x0 + rr(5, 9));
+    cx.box(x0, y, wz + .3, x1, y + .14, wz + 1.7, STEEL_D, true, true);
+    cx.box(x0, y + 1, wz + 1.6, x1, y + 1.06, wz + 1.7, RUST);
+    for (let x = x0; x < x1; x += 1.1) cx.box(x - .03, y, wz + 1.6, x + .03, y + 1, wz + 1.7, RUST_D);
+    cx.box(x1 - .1, y - 2.4, wz + .9, x1 + .1, y, wz + 1.1, RUST_D);                         // 끊긴 끝에서 늘어진 버팀대
+  }
+  // 무너진 위층 바닥 끝 (뒷벽에 남은 찢어진 철판 + 늘어진 컨베이어)
+  const dy = e.upperY ?? e.topY ?? 3;
+  for (let x = a; x < b; x += .5) {
+    const n = vnoise(x * .35, 1, 71); if (n < .4) continue;
+    const z1 = -7.3 - (1 - n) * 3.5 - hash3(x * 2 | 0, 2, 7) * .6;
+    cx.box(x, dy - .4, wz + .2, x + .5, dy, z1, STEEL_D, true, true); cx.box(x, dy, wz + .2, x + .5, dy + .05, z1, RUST);
+  }
+  for (let x = a + 2; x < b - 3; x += 11) {
+    const s = .12, g = new VoxGrid(30, 36, 8);
+    for (let i = 0; i < 30; i++) { const y = Math.round(35 - i * 1.1 - i * i * .02); for (let k = 0; k < 8; k++) { g.set(i, y, k, k === 0 || k === 7 ? RUST : BELT); if (i % 4 === 0) g.set(i, y - 1, k, STEEL_L); } }
+    cx.grid(g, s, x, dy - 4.3, -10.4);
+  }
+  cx.fogCard(a, b, fy, fy + 6, -11, .1); cx.fogCard(a, b, fy, dy + 6, -13.4, .14);
+}
+
+// 통로: 길 바로 뒤를 막은 낮은 콘크리트 벽(얼룩·끌린 핏자국·금) + 철판 덧댐 + 갈고리 사슬 몇 줄 + 벽에 걸린 시체 하나 — 좁고 답답하게 (갱도·방과 달리 깊이가 없음)
+function pitPassage(cx, a, b, fy) {
+  const wz = V.z0 - .3, top = fy + 11;
+  cx.lamp((a + b) / 2 + 1, fy + 3.6, wz + 1.3, .8, 4.5, false);
+  cx.wallZ(a, b, fy - 1, top, wz, concCol(81, .8), 1);
+  for (let x = a + rr(.5, 2); x < b - 1; x += rr(2.5, 4)) { const w = rr(1, 2.2), y0 = fy + rr(1.2, 4); cx.box(x, y0, wz, Math.min(b, x + w), y0 + rr(.8, 1.8), wz + .08, RND() < .5 ? RUST_D : STEEL_D); }   // 덧댄 철판
+  for (let x = a + 1; x < b - .5; x += rr(.6, 1.4)) if (RND() < .45) { const h = rr(.6, 2.6); cx.box(x, fy, wz, x + rr(.08, .2), fy + h, wz + .05, BLOOD_D, false); }   // 벽 아래 튄·흘러내린 피
+  for (let x = a + 1.5; x < b - 1; x += rr(2.2, 3.4)) { const y0 = fy + rr(3.6, 5), len = rr(.8, 2.2); cx.fine(() => { for (let y = y0 - len; y < y0; y += .25) cx.box(x - .04, y, wz + .25 - .04, x + .04, y + .18, wz + .25 + .04, RUST_D, false); }); cx.box(x - .1, y0, wz, x + .1, y0 + .12, wz + .35, STEEL_D, false); }
+  carcassStatic(cx, a + (b - a) * .3, fy + 3.8, wz + .4, ri(0, 99), .08);
+  cx.box(a, top - .4, wz, b, top, wz + .6, RUST_D);
+}
+
+// 시체 방: 깊고 넓은 방(뒷벽 FACTORY_FINALE.roomBack — config FACTORY_VISTA.room) — 뒤로 갈수록 높아지는 거대한 시체 산, 매달린 시체 줄, 쇠기둥, 불통, 따뜻한 등
+function corpseRoom(cx, a, b, fy) {
+  const R = V.room, wz = R.backZ, top = fy + R.h;
+  for (const z of R.lampZ) for (let x = a + 3.5 + (z === R.lampZ[1] ? 3.7 : 0); x < b - 1; x += 7.4) cx.lamp(x, fy + R.lampY, z, 1.25, 7);
+  for (let x = a + 4; x < b - 2; x += 8.5) cx.lamp(x, fy + 1, -8.4, 1.6, 6, false);   // 불통 불빛
+  cx.floor(a, b, wz, V.z0, fy - .02, bloodFloor((x, z) => mixC(MUD, BLOOD_D, vnoise(x * .4, z * .4, 61) * .6), 62, .5));
+  for (let y = fy - 1, k = 0; y < top; y += 4, k++) cx.wallZ(a, b, y, Math.min(top, y + 4), wz, plateCol(70 + k, .85), 1.2);
+  for (let y = fy + 4; y < top; y += 4) cx.box(a, y - .12, wz, b, y + .12, wz + .5, RUST_D);
+  cx.wallX(a, wz, V.z0, fy - 1, top, 1, plateCol(77, .75)); cx.wallX(b, wz, V.z0, fy - 1, top, -1, plateCol(78, .75));   // 방 옆벽
+  columns(cx, a + 3.7, b - 1, wz + .6, fy, top, 7.4, fy + R.railY + 1.6);
+  columns(cx, a + 7.4, b - 1, R.colZ, fy, top, 7.4);
+  // 천장 레일에 매달린 시체 줄 (줄마다 높이·간격 조금씩)
+  for (const z of R.rows) {
+    const ry = fy + R.railY + rr(-.3, .3);
+    cx.box(a + .3, ry, z - .06, b - .3, ry + .16, z + .06, RUST_D);
+    for (let x = a + rr(.4, 1.2); x < b - .4; x += R.gap * rr(.8, 1.4)) if (RND() < .85) carcassStatic(cx, x, ry, z, ri(0, 99), .08);
+  }
+  corpseMound(cx, a, b, fy, wz, V.z0, R.mound);
+  for (let x = a + 4; x < b - 2; x += 8.5) { cx.box(x - .3, fy, -8.7, x + .3, fy + .8, -8.1, RUST); cx.anim.fires.push({ x, y: fy + .8, z: -8.4 }); }   // 불통 (시체 산 앞)
+  cx.fogCard(a, b, fy - .2, fy + 7, -12.5, .1); cx.fogCard(a, b, fy - .2, fy + 9, -16, .16);
+}
 
 // 시체 산: 몸통·팔다리·머리를 쌓아 올린 복셀 덩어리 (6m 조각마다)
 function corpseMound(cx, a, b, fy, wz, z0, H) {
@@ -569,7 +619,7 @@ export function buildFactoryVista(r, lay, elev) {
       cx.wallZ(a, b, hy, hy + 16, V.zFar, plateCol(90 + list.indexOf(e), .7), 2);   // 맨 뒤 벽
       for (const [z, al, h] of V.fogCards) cx.fogCard(a, b, hy - .2, hy + h, z, al);
     }
-    if (e.theme === 'corpsepit') { cx.fogCard(e.a, e.b, e.fy, e.fy + 6, -11, .1); cx.fogCard(e.a, e.b, e.fy, e.upperY + 6, -13.4, .14); }
+    // corpsepit 안개막은 테마 안에서 (갱도·시체 방 따로) [finale]
   }
   // 이웃 구간 홀 높이가 다르면 경계에 옆벽 (높은 쪽 홀의 낭떠러지 단면)
   for (let i = 0; i + 1 < back.length; i++) {
