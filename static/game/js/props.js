@@ -76,7 +76,7 @@ export class SpikeTrap {
       if (!this.on(a.x, a.z)) continue;
       this.hitSet.add(a);
       if (applyHit(game, a, { attacker: null, dmg: T.dmg, knock: 2, dir: sign(a.x - this.x) || 1, zone: 'low', knockdown: false, sever: 1.5, hitstop: .04, shake: .08, spike: this })) {
-        if (!a.dead && a.state === 'hurt') { a.vy = 4; a.y = 0.01; }
+        if (!a.dead && a.state === 'hurt') { a.vy = 4; a.liftOff(); }
       }
     }
   }
