@@ -361,7 +361,7 @@ function placeLabTags() {
     const sx = (cx / cw * 0.5 + 0.5) * W, sy = (1 - (cy / cw * 0.5 + 0.5)) * H;
     // 이름표는 뱀돌이 근처(LAB_TAG_NEAR m 안) 무기와 든 무기만 → 한 줄로 겹쳐 읽을 수 없던 문제. 이웃끼리는 위아래로 엇갈리게
     const held = game.player.weapon?.type === s.type, near = Math.abs(s.x - game.player.x) < LAB_TAG_NEAR;
-    el.style.display = (!near && !held) || sx < -60 || sx > W + 60 ? 'none' : '';
+    el.style.display = game.lab.floors || (!near && !held) || sx < -60 || sx > W + 60 ? 'none' : '';   // 육포 공장(층 시험장·시험 플레이)엔 진열대가 없으니 이름표도 숨김
     el.style.transform = `translate(${sx}px, ${sy - (+el.dataset.i % 2) * 16}px) translate(-50%, -100%)`;
     el.classList.toggle('held', held);
   }

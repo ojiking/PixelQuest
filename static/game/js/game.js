@@ -155,8 +155,9 @@ export class Game {
     this.lab.floors = !this.lab.floors; this.lab.trial = false; this.lab.attack = false;
     this.loadStage(0, this.lab.floors ? { factory: factoryFixedLayout() } : {});   // 층 시험장은 고정 배치(v2)
     Object.assign(this.bot, { hidden: true, x: -40, koT: 1e9 }); this.bot.setState('ko');
-    for (const s of this.lab.slots) s.item = null;   // 진열대 무기는 updateLab이 다시 채움
+    for (const s of this.lab.slots) s.item = null;   // 진열대 무기는 updateLab이 다시 채움 (평범한 마당에서만)
     this.player.x = 6; this.player.z = 0.6;
+    if (this.lab.floors) { this.player.weapon = null; this.items.push(new Item('weapon', FACTORY_TRIAL.start, 7.5, 0.6)); }   // 층 시험장: 진열대 대신 시작 무기 하나
     this.banner(this.lab.floors ? '층 시험장 — 경사 컨베이어로 2층, 꼬챙이 구덩이, 바닥 컨베이어' : '무기방 — 개발자 전용', 2);
   }
 
@@ -165,7 +166,7 @@ export class Game {
     p.hp = p.maxHp;                                            // 실험 중엔 죽지 않음
     if (L.infinite && p.weapon) p.weapon.dur = WEAPONS[p.weapon.type].dur;
     // 진열대: 집어 간 무기만 빼고, 사라진 자리는 다시 채움
-    for (const s of L.slots) {
+    for (const s of L.floors ? [] : L.slots) {   // 육포 공장(층 시험장·시험 플레이)은 실제 스테이지처럼 — 진열대 없음, 시작 무기 하나만 (2026-12-02 사용자)
       const held = p.weapon?.type === s.type;
       const flying = this.projectiles.some(pr => pr.kind === 'weapon' && pr.weaponType === s.type);
       if ((!s.item || s.item.remove) && !held && !flying) {
