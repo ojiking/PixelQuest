@@ -6,6 +6,7 @@ const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { tryHits } from './combat.js';
+import { butcherPose } from './boss_butcher.js';   // 강철 가면 도살자 공격 자세 (anim 'bt…')
 
 const M = mat4.create(), PM = mat4.create(), WM = mat4.create(), RM = mat4.create(), RP = mat4.create();
 // 부모가 자식보다 먼저 (위팔→아래팔, 허벅지→정강이)
@@ -15,7 +16,7 @@ export const CHILD = { armF: 'handF', armB: 'handB', legF: 'shinF', legB: 'shinB
 const TOP = ['head', 'torso', 'armF', 'armB', 'legF', 'legB'];
 const FLASH = [1, 1, 1, .75];
 const CHAR = [.08, .05, .03, .7];
-const HEAVY = new Set(['barrel', 'moto']); // 머리 위로 들어 던지는 물건
+const HEAVY = new Set(['barrel', 'moto', 'bt_corpse']); // 머리 위로 들어 던지는 물건 (bt_corpse: 도살자가 던지는 시체)
 const BURN = [1, .45, .08, .35];
 const WARN = [.55, 1, 1, .62];   // 공격 예고: 피(빨강)와 겹치지 않는 밝은 청록
 const GHOST = [.6, .9, 1, .7];   // 숄더 태클 잔상 색
@@ -191,7 +192,7 @@ export class Actor {
       if (!a.spawned) {
         a.spawned = true;
         if (this.carry?.kind === 'moto' && this.team === 'hero') g.stat('moto');
-        if (HEAVY.has(this.carry?.kind)) g.spawnProjectile({ kind: this.carry.kind, x: this.x + this.facing * 0.5, y: 1.7 * this.scale, z: this.z, dir: this.facing, team: this.team, dmg: 0, owner: this, blast: d.blast });
+        if (HEAVY.has(this.carry?.kind)) g.spawnProjectile({ kind: this.carry.kind, x: this.x + this.facing * 0.5, y: this.y + 1.7 * this.scale, z: this.z, dir: this.facing, team: this.team, dmg: 0, owner: this, blast: d.blast });
         this.carry = null;
       }
       return;
@@ -823,6 +824,8 @@ export class Actor {
         if (S) T.twist = 1.0;
         if (A) this.spin = ((a.t - d.startup) / d.active) * Math.PI * 2;
         break;
+      default:   // 강철 가면 도살자 전용 공격 자세 (btChop·btSpin·btLunge·btScissor·btHurl — boss_butcher.js)
+        if (d.anim?.startsWith('bt')) butcherPose(this, T, a, d, ph);
     }
   }
 
@@ -905,7 +908,7 @@ export class Actor {
     const a = this.attack;
     if (a && a.def.telegraph && this.attackPhase() === 'startup' && Math.floor(this.game.time * 14) % 2) return WARN;
     if (this.revving && Math.floor(this.game.time * 14) % 2) return WARN; // 폭주족 돌진 예고
-    return null;
+    return this.tintRage ?? null;   // 강철 가면 도살자 격노: 붉게 달아오름 (boss_butcher.js)
   }
 
   draw(r) {
@@ -961,7 +964,8 @@ export class Actor {
       }
       if (k === 'handF' && HEAVY.has(this.carry?.kind)) {
         mat4.copy(WM, root);
-        mat4.translate(WM, 0.05, this.model.height + 0.02, 0);
+        if (this.carry.kind === 'bt_corpse') { mat4.translate(WM, 1.05, this.model.height * .58, .1); mat4.rotateZ(WM, .35); }   // 도살자: 시체를 가슴 앞에 치켜듦 (머리 위는 화면 밖)
+        else mat4.translate(WM, 0.05, this.model.height + 0.02, 0);
         r.drawMesh(getModel(r, this.carry.kind).mesh, WM, tint);
       } else if (k === 'handF' && this.carry) {
         const c = this.carry;

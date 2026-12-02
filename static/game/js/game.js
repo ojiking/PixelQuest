@@ -4,6 +4,7 @@ import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGE
 import { BonusRoad } from './bonus.js';
 import { assembleFactory, factoryFixedLayout } from './factory.js';
 import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
+import { BUTCHER } from './config.js';   // 강철 가면 도살자 시체 던지기 (boss_butcher.js)
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
 import { Gibs, bleed } from './gibs.js';
@@ -1674,6 +1675,7 @@ export class Game {
     const c = a.carry;
     a.carry = null;
     if (!c) return;
+    if (c.kind === 'bt_corpse') { this.corpseSplat(a.x + a.facing * .6 * a.scale, a.y + 1, a.z, a.facing); return; }   // 도살자가 들던 시체: 떨어져 터짐
     if (c.kind === 'barrel' || c.kind === 'moto') {
       const s = this.stage.safeSpot(a.x + a.facing * 0.5, a.z);
       const b = new Prop(c.kind, s.x, s.z);
@@ -1723,23 +1725,28 @@ export class Game {
     this.projectiles.push({
       ...o, dmg,
       vx: o.dir * (o.kind === 'weapon' ? 11 : o.kind === 'barrel' || o.kind === 'moto' ? 9 : o.kind === 'shuriken' ? 13 : 7.5), vy: o.kind === 'brick' ? 2.5 : o.kind === 'barrel' || o.kind === 'moto' ? 1.5 : o.kind === 'shuriken' ? 0 : 1.2,
-      spin: 0, life: 2.5, dead: false,
+      spin: 0, life: 2.5, dead: false, fy0: this.floorAt(o.x, o.z),   // fy0: 던진 곳 바닥 높이 (층·시체 구덩이에서도 떨어져 사라지는 기준)
     });
+    if (o.kind === 'bt_corpse') { const C = BUTCHER.hurl.corpse, p = this.projectiles[this.projectiles.length - 1]; p.vx = o.dir * C.speed; p.vy = C.vy; p.dmg = C.dmg; }   // 도살자가 던진 시체
   }
 
   updateProjectiles(dt) {
     for (const pr of this.projectiles) {
       pr.life -= dt;
-      pr.vy -= (pr.kind === 'barrel' || pr.kind === 'moto' ? 14 : pr.kind === 'shuriken' ? 0 : 7) * dt;
+      pr.vy -= (pr.kind === 'barrel' || pr.kind === 'moto' ? 14 : pr.kind === 'shuriken' ? 0 : pr.kind === 'bt_corpse' ? BUTCHER.hurl.corpse.grav : 7) * dt;
       pr.x += pr.vx * dt; pr.y += pr.vy * dt;
       pr.spin += dt * (pr.kind === 'moto' ? 7 : 16);
       if (pr.life <= 0) { pr.dead = true; continue; }
       for (const a of this.actors) {
         if (a.team === pr.team || !a.alive || a.state === 'down') continue;
-        const big = pr.kind === 'barrel' ? 0.25 : pr.kind === 'moto' ? 0.45 : 0;
+        const big = pr.kind === 'barrel' ? 0.25 : pr.kind === 'moto' ? 0.45 : pr.kind === 'bt_corpse' ? 0.35 : 0;
         if (Math.abs(a.x - pr.x) > 0.3 + big + a.radius || Math.abs(a.z - pr.z) > 0.45 + big) continue;
         if (pr.y < a.y - 0.1 || pr.y > a.y + 1.9 * a.scale) continue;
         if (pr.kind === 'barrel' || pr.kind === 'moto') { this.projectileEnd(pr); break; }
+        if (pr.kind === 'bt_corpse') {   // 도살자가 던진 시체: 넘어뜨림 → 터지며 피·살점
+          applyHit(this, a, { attacker: pr.owner, dmg: pr.dmg * (pr.owner?.power ?? 1), knock: BUTCHER.hurl.corpse.knock, dir: sign(pr.vx), zone: 'high', knockdown: true, sever: .4, mode: 'crush', hitstop: .1, shake: .2 });
+          this.projectileEnd(pr); break;
+        }
         const isW = pr.kind === 'weapon';
         applyHit(this, a, {
           attacker: pr.owner, dmg: pr.dmg * (pr.owner?.power ?? 1), knock: isW ? 5 : pr.kind === 'shuriken' ? 1.2 : 2.5, dir: sign(pr.vx), zone: 'high', hitstun: pr.kind === 'shuriken' ? .18 : undefined,
@@ -1761,7 +1768,7 @@ export class Game {
         if (car && pr.y < 1.4) { if (pr.kind !== 'barrel' && pr.kind !== 'moto') this.hitCar(car, pr.dmg * 1.5, sign(pr.vx)); this.projectileEnd(pr); }
       }
       if (!pr.dead && pr.y <= this.floorAt(pr.x, pr.z)) this.projectileEnd(pr);
-      if (pr.y < -6) pr.dead = true;
+      if (pr.y < (pr.fy0 > -50 ? pr.fy0 : 0) - 6) pr.dead = true;
     }
     this.projectiles = this.projectiles.filter(p => !p.dead);
   }
@@ -1774,6 +1781,7 @@ export class Game {
       this.explode(pr.x, pr.z, TRAPS.barrel.radius * 1.1, TRAPS.barrel.dmg * 1.2 * (pr.owner === this.player ? this.stats.player.throwMul : 1), null, pr.team); // 던진 쪽 편은 피해 없음
       return;
     }
+    if (pr.kind === 'bt_corpse') { this.corpseSplat(pr.x, pr.y + .2, pr.z, sign(pr.vx)); return; }
     if (pr.kind === 'moto') {
       // 던진 오토바이: 충돌 즉시 대폭발 + 부품이 사방으로
       const T = TRAPS.moto;
@@ -1790,6 +1798,16 @@ export class Game {
       mat4.identity(M); mat4.translate(M, pr.x, Math.max(0.1, pr.y), pr.z);
       this.debris.burst(getModel(this.r, key).voxels, M, { frac: 0.9, size: 0.1, spread: 2 });
     }
+  }
+
+  // 도살자가 던진 시체가 부딪혀 터짐 (떨어뜨려도 같음): 살점 블록 + 피 + 바닥 핏자국
+  corpseSplat(x, y, z, dir) {
+    mat4.identity(M); mat4.translate(M, x, y, z);
+    this.debris.burst(getModel(this.r, 'bt_corpse').voxels, M, { frac: .6, size: .12, spread: 3.5, impulse: [dir * 1.5, 2, 0] });
+    this.bleed(x, y, z, dir, 40);
+    const fy = this.floorAt(x, z);
+    if (fy > -50) for (let i = 0; i < 6; i++) this.stains.add(x + rand(-.7, .7), fy, z + rand(-.5, .5), 1, 1, .5);
+    this.sfx?.('splat'); this.shake(.12);
   }
 
   bleed(x, y, z, dir, n) { bleed(this.debris, x, y, z, dir, this.stats?.player.fx?.has('gore2') ? n * 2 : n); }
@@ -2078,7 +2096,7 @@ export class Game {
       r.rim = 0;
       for (const pr of this.projectiles) {
         mat4.identity(M); mat4.translate(M, pr.x, pr.y, pr.z); mat4.rotateZ(M, -pr.spin * sign(pr.vx));
-        const key = pr.kind === 'weapon' ? WEAPON_MODEL[pr.weaponType] : pr.kind === 'barrel' || pr.kind === 'moto' ? pr.kind : pr.kind === 'shuriken' ? 'shuriken' : 'brick';
+        const key = pr.kind === 'weapon' ? WEAPON_MODEL[pr.weaponType] : pr.kind === 'barrel' || pr.kind === 'moto' || pr.kind === 'bt_corpse' ? pr.kind : pr.kind === 'shuriken' ? 'shuriken' : 'brick';
         r.drawMesh(getModel(r, key).mesh, M);
       }
       this.gibs.draw(r);

@@ -3,8 +3,8 @@
 // 실루엣 핵심: 둥글게 터질 듯한 비만 몸통 + 네모난 용접 강철 투구(창살 입) + 두 겹 리벳 어깨 갑옷
 //             + 양손에 키만큼 긴 녹슨 마체테 두 자루 (원화보다 두 배 이상 길게 — 사용자 요청)
 // 마체테는 손(handF/handB) 격자에 함께 들어 있어 팔과 같이 휘두름 (사이보그 쇠톱처럼 늘 들고 있음, 손이 잘리면 같이 떨어짐)
-import { VoxGrid, hash3 } from './voxel.js';
-import { shade, pick, grime, mul, recolor, Sub, ell, rbox, armShape, legShape, assemble } from './chars_hd.js';
+import { VoxGrid, hash3, meshGrid } from './voxel.js';
+import { shade, pick, grime, mul, recolor, Sub, ell, rbox, armShape, legShape, assemble, H } from './chars_hd.js';
 
 // ---------------------------------------------------------------- 색 (흙빛·녹·쇳빛, 선명한 건 피뿐)
 const SKIN = 0xcc8c76;                                     // 창백한 분홍 살 (털 없이 늘어진 살)
@@ -295,4 +295,16 @@ function butcher(r) {
   });
 }
 
-export const BUTCHER_BUILDERS = { butcher };
+// 도살자가 구덩이에서 집어 던지는 시체 (boss_butcher.js btHurl → 투사체 'bt_corpse'): 축 늘어진 창백한 몸 + 잘린 단면·피 (원점 = 몸 가운데)
+function corpse(r) {
+  const g = new VoxGrid(40, 20, 16), SK = [0xbc937c, 0xa8826a, 0x9c8a74];
+  const S = (x, y, z) => { const h = hash3(x, y * 3, z * 5); return h < .14 ? blood(x, y, z, 9) : h < .26 ? shade(SK[0], .8) : h < .3 ? 0x6a5a58 : SK[(x + z) % 3 === 0 ? 1 : 0]; };
+  ell(g, 19, 9, 8, 9.5, 5.6, 6, S);                                                   // 몸통
+  ell(g, 31.5, 10, 8, 4, 3.8, 3.8, S);                                              // 머리 (축 늘어짐)
+  for (const z of [5, 11]) { ell(g, 7, 7 + (z & 2), z, 7, 1.8, 1.8, S); ell(g, 1.5, 7 + (z & 2), z, 1.6, 1.6, 1.6, (x, y, zz) => hash3(x, y, zz) < .5 ? 0xe0d4bc : BL[0]); }   // 다리 (한쪽 끝은 잘린 뼈·단면)
+  ell(g, 22, 4, 13.5, 6, 1.6, 1.6, S); ell(g, 22, 13, 2.5, 5, 1.6, 1.6, S);         // 축 늘어진 팔
+  for (let x = 12; x < 27; x++) for (let z = 4; z < 13; z++) if (vnoise(x, z, 2.5, 77) > .62) for (let y = 12; y < 15; y++) if (g.get(x, y, z) >= 0 && g.get(x, y + 1, z) < 0) g.set(x, y, z, blood(x, y, z, 11));   // 등에 핏자국
+  return meshGrid(r, g, H, [20, 9, 8]);
+}
+
+export const BUTCHER_BUILDERS = { butcher, bt_corpse: corpse };

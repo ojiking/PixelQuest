@@ -4,6 +4,7 @@ import { Input } from './input.js';
 import { Texts } from './fx.js';
 import { Game } from './game.js';
 import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, BOSS_INTRO, BONUS_ROAD } from './config.js';
+import { BUTCHER } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT } from './level.js';
@@ -250,6 +251,7 @@ function renderLabUI() {
     <button class="btn small" data-lab="light">조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)</button>
     <button class="btn small" data-lab="hq">그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)</button>
     <button class="btn small" data-lab="boss">보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)</button>
+    <button class="btn small" data-lab="btrage">강철 가면 도살자 바로 격노 (Y)</button>
     <button class="btn small" data-lab="hitstop">히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)</button>
     <button class="btn small" data-lab="hitfeel">타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])</button>
     <button class="btn small" data-lab="aggro">적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)</button>
@@ -278,6 +280,11 @@ function labOption(k) {
   if (k === 'boss') {   // 보스 처치 연출(슬로우 모션·산산조각) 시험용: 철거반장 / 사이보그 폭주왕 번갈아
     const type = ['cyborg', 'butcher'].includes(L.nextBoss) ? L.nextBoss : 'boss', e = game.spawnEnemy(type, 1); setTimeout(() => showBossIntro(type), 0);   // 무기방에서도 등장 소개
     e.x = game.player.x + 4; e.z = game.player.z; L.nextBoss = { boss: 'cyborg', cyborg: 'butcher', butcher: 'boss' }[type];   // 철거반장 → 사이보그 → 강철 가면 도살자 순서
+  }
+  if (k === 'btrage') {   // 도살자 격노(체력 50%↓ 단계) 바로 시험: 살아 있는 도살자가 없으면 앞에 세움 (적 공격은 1번으로 켬)
+    let e = game.enemies.find(b => b.type === 'butcher' && !b.dead);
+    if (!e) { e = game.spawnEnemy('butcher', 1); e.x = game.player.x + 5; e.z = game.player.z; }
+    e.hp = Math.min(e.hp, Math.floor(e.maxHp * BUTCHER.rage.hp) - 1);
   }
   if (k === 'floors') game.labFloors();
   if (k === 'trial') { game.labTrial(); L.open = false; }   // 육포 공장 시험 플레이 (파트 무작위 조립 — 전투 구역 2~3개 + 바닥 붕괴·시체 구덩이 보스) — 옵션 창은 접어 화면을 가리지 않게 (` 키로 다시 펼침)   // 육포 공장 층 이동 기반 시험
@@ -679,6 +686,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Semicolon') labOption('scream');
   if (mode === 'run' && game.run?.lab && e.code === 'Period') labOption('aggro');
   if (mode === 'run' && game.run?.lab && e.code === 'KeyF') labOption('floors');
+  if (mode === 'run' && game.run?.lab && e.code === 'KeyY') labOption('btrage');   // 강철 가면 도살자 바로 격노
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
   if (mode === 'run' && game.run?.lab && e.code === 'Quote') labOption('taunt');
   if (mode === 'run' && game.run?.lab && e.code === 'Slash') labOption('rechits');

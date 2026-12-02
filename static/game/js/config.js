@@ -147,7 +147,7 @@ export const ENEMIES = {
   cyborg:  { name: '사이보그 폭주왕 쇠톱', model: 'cyborg', hp: 700, speed: 1.9, scale: 1.7, ai: 'cyborg', attacks: ['eSawRush', 'eSawSweep', 'eSlam', 'eCharge'], scrap: [45, 45], poise: 34, boss: true, bike: true, saw: true },
   boss:    { name: '철거반장 굴삭', model: 'boss',    hp: 520, speed: 1.6,  scale: 1.55, ai: 'boss',    attacks: ['eSlam', 'eCharge', 'eHurl'], scrap: [30, 30], poise: 30, boss: true },
   // 육포 공장 보스(모델 1단계, 챕터 진행에는 아직 안 넣음): 강철 가면 + 양손 거대 마체테(모델 손에 붙어 있음). 전용 AI는 나중에 — 지금은 철거반장 AI 재사용
-  butcher: { name: '강철 가면 도살자', model: 'butcher', hp: 800, speed: 1.5, scale: 1.7, ai: 'boss', attacks: ['eSlam', 'eCharge'], scrap: [45, 45], poise: 34, boss: true },
+  butcher: { name: '강철 가면 도살자', model: 'butcher', hp: 800, speed: 1.5, scale: 1.7, ai: 'butcher', attacks: ['btChop', 'btSpin', 'btLunge', 'btScissor', 'btHurl'], scrap: [45, 45], poise: 34, boss: true },   // 전용 AI: boss_butcher.js, 수치 BUTCHER
 };
 
 // 난이도 곡선: 런 진행도 t (0 = 첫 전투 구역, 1 = 보스 직전 구역)
@@ -226,6 +226,40 @@ export const AGGRO = {
 // 대상: 보스의 내려찍기(ATTACKS.eSlam.bossFF) · 철거반장이 던진 폭탄 드럼통 폭발. 보스 자신은 안 다침
 // replace: 이렇게 죽은 졸개 수만큼 같은 종류가 다시 나옴(전투 구역 안에서만) · delay: 첫 보충까지 기다림(초) · maxQueue: 보충 대기열 최대 수
 export const BOSS_FF = { replace: true, delay: 1.2, maxQueue: 6 };
+
+// ================= 강철 가면 도살자 전용 AI (boss_butcher.js, 2026-12-01 사용자: '육포 공장 적들의 공격 패턴에 개성이 없다') =================
+// 공격 판정 수치(range는 몸 크기 scale 1.7배가 곱해짐 — 칼이 키보다 길어 아주 멀리 닿음). 모든 공격은 긴 예고 + 응징 틈
+// btChop 머리 위 쌍칼 내려찍기(좁은 라인 — 위아래로 비킴) / btSpin 회전 베기(둘레 전체 — 물러남) / btLunge 끌며 찌르기(라인 돌진 — 위아래로 비킴)
+// btScissor 가위 자르기(가까운 앞, 낀 작은 졸개는 두 동강) / btHurl 시체 던지기(멀리 — 라인을 따라 날아옴)
+// bossFF: 같은 편 졸개도 휘말림 (BOSS_FF 보충 규칙 그대로)
+export const BUTCHER_ATTACKS = {
+  btChop:    { startup: 1.05, active: .10, recovery: 1.55, range: [.1, 3.0], depth: .45, dmg: 26, knock: 7,   zone: 'high', mode: 'cut', sever: 3,   anim: 'btChop',    knockdown: true, telegraph: true, bossFF: true, hitstop: .14, shake: .2, big: true },
+  btSpin:    { startup: .85,  active: 1.05, recovery: 1.1, range: [0, 2.6],  depth: 1.5, dmg: 16, knock: 8,   zone: 'mid',  mode: 'cut', sever: 2.4, anim: 'btSpin',    knockdown: true, telegraph: true, bossFF: true, hitstop: .1, shake: .2, aoe: true },
+  btLunge:   { startup: 1.1,  active: .42, recovery: 1.0,  range: [-.1, 2.9], depth: .45, dmg: 20, knock: 9,  zone: 'mid',  mode: 'cut', sever: 2.5, anim: 'btLunge',   knockdown: true, telegraph: true, bossFF: true, hitstop: .12, shake: .25, dash: 10 },
+  btScissor: { startup: .75,  active: .12, recovery: .85,  range: [.1, 2.2], depth: .6,  dmg: 22, knock: 5,   zone: 'all',  mode: 'cut', sever: 4,   anim: 'btScissor', knockdown: true, telegraph: true, bossFF: true, hitstop: .12, shake: .2, snip: true },
+  btHurl:    { startup: 1.25, active: .05, recovery: .8, anim: 'btHurl', projectile: 'barrel', telegraph: true, needArms: true },   // 'barrel' = 들고 있는 무거운 것(시체 bt_corpse)을 던지는 길 (actor.activeFrame)
+};
+Object.assign(ATTACKS, BUTCHER_ATTACKS);
+// keep: 유지하는 거리(m, ×scale — 내려찍기가 닿는 곳) · turn: 뒤돌기에 걸리는 시간(초, 격노 땐 절반 — 뒤를 잡을 틈) · chainGap: 이어 쓰는 공격 사이 틈(초)
+// pick: 공격 고르는 거리(m, ×scale) near 가위·회전 / mid 내려찍기 / far 찌르기·던지기 최대 / hurl 이보다 멀면 시체 던지기도 / spin 이 안에 둘 이상이면 회전
+// cool: 공격 뒤 다음 공격까지(초) — 격노 땐 rage.cool배
+// chop: shake 내리찍을 때 화면 흔들림 · stuck 칼이 박혀 있는 시간(초, 응징 틈) · stuckMul 그동안 받는 피해 배수 · bladeDown 박힌 칼 각(아래 0 ~ 앞 1.57) · windup 치켜든 칼 각(위 3.14 ~ 뒤 4.71)
+// spin: turns 회전 수 · dizzyMul 어지러울 때 받는 피해 배수 / lunge: creep 칼 끌며 다가오는 속도(m/s) · drag 끄는 칼 각 · overMul 쏠렸을 때 받는 피해 배수
+// scissor: snipMaxHp 이 체력 이하인 졸개는 가위에 두 동강 / hurl: pickAt 예고 중 시체를 집는 시점(비율) · corpse 날아오는 시체(피해·넉백)
+// rage: hp 이 비율 아래로 떨어지면 격노 · atkSpeed 공격 속도 · speed 걷는 속도 배수 · cool 쿨타임 배수 · chain 이어 쓸 확률
+//       first 격노 순간 기어 나오는 인간돼지 수 · summon/summonEvery 그 뒤 몇 초마다 몇 마리 · maxMinions 졸개가 이만큼 있으면 안 부름
+export const BUTCHER = {
+  keep: 2.0, turn: .45, chainGap: .2,
+  pick: { near: 1.45, mid: 2.6, far: 5.2, hurl: 3.4, spin: 1.9 },
+  cool: { btChop: [1.3, 2.0], btSpin: [1.4, 2.0], btLunge: [1.5, 2.2], btScissor: [1.0, 1.5], btHurl: [1.6, 2.3] },
+  chop: { shake: .5, stuck: 1.05, stuckMul: 1.35, bladeDown: 1.2, windup: 4.55, stuckText: '칼이 박혔다' },
+  spin: { turns: 1.75, dizzyMul: 1.2, dizzyText: '휘청' },
+  lunge: { creep: 1.1, drag: .95, overMul: 1.2 },
+  scissor: { snipMaxHp: 60, snipText: '싹둑' },
+  hurl: { pickAt: .45, corpse: { dmg: 14, knock: 6, speed: 8, vy: 2.2, grav: 9 } },
+  rage: { hp: .5, atkSpeed: 1.25, speed: 1.35, cool: .6, chain: .55, first: 2, summon: 2, summonEvery: 9, maxMinions: 3, minion: 'humanpig',
+          banner: '강철 가면 도살자 격노 — 시체 구덩이가 들끓는다', summonText: '시체 더미에서 기어 나옴' },
+};
 
 // ---------------- 육포 공장(챕터 3) 층 이동 기반 (factory.js, 구조물 모양 포함, 시험장 = 무기방 '층 시험장') ----------------
 // floorH: 한 층 높이(m) · rampBelt: 경사 컨베이어가 위로 실어 나르는 속도(m/s, 서 있기만 해도 올라감) · floorBelt: 바닥 컨베이어가 미는 속도

@@ -3,6 +3,7 @@ import { Actor } from './actor.js';
 import { ENEMIES, ATTACKS, LANE, WEAPONS, LIMB_WEAPONS, HEAD_PICKUP, LIFT } from './config.js';
 import { clamp, rand } from './math.js';
 import { weaponOk } from './game.js';
+import { butcherAI, butcherAttackTick, butcherAttackEnd, butcherSnip } from './boss_butcher.js';   // 강철 가면 도살자 전용 AI
 
 export class Enemy extends Actor {
   constructor(game, type, x, z, hpMul = 1) {
@@ -104,7 +105,8 @@ export class Enemy extends Actor {
     return true;
   }
 
-  onHitLanded(v, d) {
+  onHitLanded(v, d, hit) {
+    if (d.snip && this.def.ai === 'butcher') butcherSnip(this, v, hit);   // 도살자 가위: 낀 작은 졸개는 두 동강
     if (d.weapon && this.weapon) {
       this.weapon.dur -= 1;
       if (this.weapon.dur <= 0) this.game.breakWeapon(this);
@@ -155,7 +157,8 @@ export class Enemy extends Actor {
     }
     if (this.state === 'attack') {
       if ((this.attack.def.dash || this.attack.def.rush) && this.attackPhase() === 'startup') this.vx = 0;
-      if (this.attack.def.rush && this.attackPhase() === 'active' && Math.random() < .5) { g.debris.sparks(this.x + this.facing * 1.6 * this.scale, 1.1 * this.scale, this.z + .2, 0xffd27a, 2, 3); }
+      if (this.def.ai === 'butcher') butcherAttackTick(this, dt);   // 도살자: 칼 박힘·끌기 불꽃·시체 집기·이어 쓰기 (boss_butcher.js)
+      if (this.attack?.def.rush && this.attackPhase() === 'active' && Math.random() < .5) { g.debris.sparks(this.x + this.facing * 1.6 * this.scale, 1.1 * this.scale, this.z + .2, 0xffd27a, 2, 3); }
       this.updateAttack(dt);
       this.x = clamp(this.x, g.camX - g.viewHalf - 3, g.camX + g.viewHalf + 3);
       this.pose(dt); return;
@@ -415,8 +418,12 @@ export class Enemy extends Actor {
     }
   }
 
+  // 보스: 강철 가면 도살자 — 쌍칼 내려찍기·회전 베기·끌며 찌르기·가위 자르기·시체 던지기, 50%↓ 격노 (boss_butcher.js, 수치 config.js BUTCHER)
+  butcher(dt, t) { butcherAI(this, dt, t); }
+
   onAttackEnd(interrupted) {
     this.game.releaseToken(this);
+    if (this.def.ai === 'butcher') butcherAttackEnd(this, interrupted);
     // 닌자는 베고 나서 자주 뒤로 재주넘기
     if (!interrupted && this.type === 'ninja' && this.grounded && Math.random() < 0.55 && this.target) this.ninjaFlip(this.x < this.target.x ? -1 : 1);
   }
