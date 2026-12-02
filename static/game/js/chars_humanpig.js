@@ -93,6 +93,9 @@ function slice(g, y0, y1) {
 
 // =====================================================================================
 // 인간돼지. o.fat = 뚱뚱한 변종 (배가 바닥까지 처진 큰 체구 — 아직 적으로 쓰지 않음, 'humanpig_fat')
+// 다른 스테이지 변종용 선택 사항 (기본값이면 예전 모델과 똑같음 — 지옥 나이트클럽 애완 인간돼지 chars_nightclub.js 'bigpig'가 씀):
+//  o.ring === false → 쇠 코뚜레·사슬 없음 / o.tag === false → 놋쇠 귀표 없음 / o.loin === false → 삼베 허리두르개 없음
+//  o.headDeco(s, ctx) / o.torsoDeco(t, ctx) / o.armDeco(g, front, ctx) / o.legDeco(g, ctx) → 부위 격자에 장식을 덧칠
 // =====================================================================================
 export function buildHumanpig(r, o = {}) {
   const fat = o.fat ? 1 : 0, C = CRAWL;
@@ -138,6 +141,7 @@ export function buildHumanpig(r, o = {}) {
   s.fill(18, 3, 7, 19, 5, 10, SKIN); s.fill(19, 4, 8, 19, 5, 9, SKIN_L); s.set(19, 3, 7, 0x3a1a14); s.set(19, 3, 10, 0x3a1a14);
   // 쇠 코뚜레: 콧구멍 사이를 꿴 굵은 고리 (옆에서 보이도록 x-y 평면, 두께 2칸) — 입 앞에 늘어짐
   const RX = 21.6, RY = .6, RR = 3.7;
+  if (o.ring !== false) {
   for (let y = -3; y <= 5; y++) for (let x = 16; x <= 25; x++) {
     const d = Math.hypot(x + .5 - RX, y + .5 - RY);
     if (d >= RR - 1.1 && d <= RR + .35 && x >= 19 && y <= 4) for (let z = 8; z <= 9; z++) s.set(x, y, z, y > 2 ? IRON_L : (x + y) % 3 ? IRON : IRON_D);
@@ -145,14 +149,18 @@ export function buildHumanpig(r, o = {}) {
   // 코뚜레에 매달린 짧은 사슬 (아래로 늘어지다 살짝 뒤로 휨) — 고개를 들어도 실루엣 밑으로 삐져나옴
   chain(s, [[22, -4], [22, -6], [22, -8], [21, -10], [21, -12]], 8);
   s.set(21, -13, 8, IRON_D); s.set(21, -13, 9, IRON_D);
+  }
   // 귀: 크고 바깥으로 벌어진 귀 + 카메라 쪽(+z) 귀에 놋쇠 귀표 (번호 찍힘)
   for (const z of [1, 16]) { s.fill(10, 3, z, 13, 7, z, SKIN); s.fill(11, 4, z, 12, 6, z, SKIN_D); }
+  if (o.tag !== false) {
   s.fill(10, -1, 17, 13, 3, 17, BRASS); s.fill(10, -1, 18, 13, 3, 18, BRASS_D);
   for (const [x, y] of [[11, 2], [11, 0], [12, 1], [12, -1]]) s.set(x, y, 17, 0x3a2a14);   // 숫자 자국
   s.set(11, 4, 17, IRON_L); s.set(12, 4, 17, IRON_L);                                       // 귀를 뚫은 핀
+  }
   // 머리 흉터: 정수리를 가로지르는 꿰맨 자국 + 긁은 막대 표시
   for (let x = 8; x <= 16; x++) { const y = topY(s, x, 10, 9, 16); if (y >= 0) { s.set(x, y, 10, SCAR); if (x % 2) s.set(x, y, 11, 0xd8ccb8); } }
   for (const x of [10, 12, 14]) for (let z = 4; z <= 6; z++) { const y = topY(s, x, z, 9, 16); if (y >= 0) s.set(x, y, z, SCAR); }
+  o.headDeco?.(s, { chain, topY, SKIN, IRON, IRON_D, IRON_L, STUD });
   const head = { g: hg, origin: [9 + 5, 5 + 14, 8.5 + 6] };   // 뒤통수 가운데 높이(목 자리)가 관절 → 머리가 어깨 높이에서 앞으로 쑥 나옴
 
   // ================================================================ 몸통 (가로로 누운 모양, 앞 = +x)
@@ -205,7 +213,7 @@ export function buildHumanpig(r, o = {}) {
     chain(t, pts, zc);
   }
   // 삼베 허리두르개: 엉덩이를 두르는 띠 + 아래·뒤로 늘어진 너덜너덜한 자락 + 위로 삐친 올
-  {
+  if (o.loin !== false) {
     const burl = (x, y, z) => (x + y * 3 + z) % 4 === 0 ? BURLAP_D : pick(x, y, z, BURLAP, BURLAP_D, BURLAP_L, .25, .15);
     for (let x = -1; x <= 4; x++) {
       const p = prof(Math.max(0, x));
@@ -229,6 +237,7 @@ export function buildHumanpig(r, o = {}) {
       t.set(x, y, z, BURLAP_L); if (hash3(k, 4, 7) < .5) t.set(x - 1, y + 1, z, BURLAP);
     }
   }
+  o.torsoDeco?.(t, { L, Dz, BH, czT, cyT, prof, topY, sideZ, chain, SKIN, IRON, IRON_D, IRON_L, STUD });
   // 몸통 원점 = 엉덩이 관절 (뒤에서 2.5칸, 가운데보다 1칸 아래)
   const hipV = [2.5, cyT - 1, czT];
   const torsoO = [hipV[0] + PX, hipV[1] + PY, hipV[2] + PZ];
@@ -257,6 +266,7 @@ export function buildHumanpig(r, o = {}) {
     for (let z = 1; z <= AD - 2; z++) recolor(g, Math.round(acx + 2.5), 2, z, RAW);   // 까진 손등 마디
     // 붕대 끝자락 + 위팔 긁힌 자국
     g.set(Math.round(acx - 2), 3, front ? AD - 1 : 0, WRAP_D); g.set(Math.round(acx - 3), 2, front ? AD - 1 : 0, WRAP);
+    o.armDeco?.(g, front, { acx, AD, AH });
     return g;
   };
   const armGF = mkArm(true), armGB = mkArm(false);
@@ -288,6 +298,7 @@ export function buildHumanpig(r, o = {}) {
     }
     recolor(g, lcx + 2, 9, LD - 1, RAW); recolor(g, lcx + 2, 9, 0, RAW);   // 까진 무릎
     for (let i = 0; i < 3; i++) sideZ(g, lcx - 1 + i, 12 + i, 1, 0, LD - 1, SCAR);   // 허벅지 긁힌 자국 한 줄
+    o.legDeco?.(g, { lcx, LD, LHn });
     return g;
   };
   const legG = mkLeg();

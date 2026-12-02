@@ -8,6 +8,7 @@ import { HUMANPIG_BUILDERS } from './chars_humanpig.js';
 import { BUTCHER_BUILDERS } from './chars_butcher.js';
 import { H, desat, shade, pick, tone, grime, mul, recolor, Sub, ell, rbox, spike, line, stamp, faceBase, torsoShape, armShape, legShape, assemble } from './chars_hd.js';
 import { CANNIBAL_BUILDERS } from './chars_cannibals.js';   // 육포 공장 식인종 셋
+import { NIGHTCLUB_BUILDERS } from './chars_nightclub.js';   // 지옥 나이트클럽 여전사·폭탄수·애완 인간돼지·여왕·춤추는 손님
 
 // ---------------------------------------------------------------- 공통 색
 const SK = { tan: 0xcf9466, pale: 0xdca478, dark: 0xa86c44, olive: 0xbf8758, kid: 0xe8b48a, ruddy: 0xd39272 };
@@ -729,4 +730,5 @@ export const CHAR_BUILDERS = {
   bot: r => robot(r, 'bot'), bot_tank: r => robot(r, 'tank'), bot_atk: r => robot(r, 'atk'),
   ...CANNIBAL_BUILDERS,
   ...HUMANPIG_BUILDERS,   // 인간돼지 (네 발 뼈대, chars_humanpig.js)
+  ...NIGHTCLUB_BUILDERS,  // 지옥 나이트클럽 (chars_nightclub.js)
 };

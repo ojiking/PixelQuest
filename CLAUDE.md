@@ -42,6 +42,7 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 | `level.js` | 스테이지 생성: 지형 높이맵, 구간, 구역 웨이브(난이도 곡선), 도심 소품, 낭떠러지 경고 줄무늬 |
 | `models.js` | 모든 복셀 모델(인간형 빌더, 무기, 소품) |
 | `chars_hd.js` / `chars_enemies.js` | 고밀도(4.5cm) 캐릭터 공용 빌더 / 적·보스·볼트 모델 (`docs/art/ref/chars_*.webp`, `robots.webp` 기준) |
+| `chars_nightclub.js` | 지옥 나이트클럽 캐릭터 모델 (`docs/art/nightclub/`): 채찍 여전사 셋 `whip_mohawk`·`whip_bob`·`whip_dreads`(미친 얼굴, 채찍은 `NC_FLEX.nc_whip` — FLEX에 합칠 자리), 전류 폭탄수 `shocker` + 폭탄 `shock_bomb`, 애완 인간돼지 `bigpig`(입마개)·`bigpig_ring`(코뚜레 — `chars_humanpig.js` 네 발 뼈대에 장식 훅), 보스 여왕 `queen` + 철구 `queen_ball`·사슬 고리 `queen_chain_link`(그리기 `drawQueenFlail`, 쥔 점 `queenGrip`, 수치 `QUEEN_FLAIL`), 라텍스 춤 손님 `dancer_m`·`dancer_f`. 확인 `tools/tests/nightclub_lineup.js` |
 | `items_hd.js` | 무기·소품 고밀도 모델 (손잡이 원점·길이는 예전과 같음) |
 | `hero_model.js` | 뱀돌이 v2 고밀도 복셀 모델(복셀 4.5cm, 시트 `docs/art/hero_turnaround.webp` 기준). 예전 모델은 `player_v1` |
 | `gl.js` | WebGL2 렌더러: 그리기 명령을 모았다가 `end()`에서 해 그림자 맵 → 다중 표본 장면 → 후처리(윤곽선·빛 번짐·색 보정). 정점색 메시 + 인스턴스 큐브 + 3D 핏자국 맵. 그래픽카드 없는 환경은 자동으로 가벼운 경로(`renderer.software`) |
