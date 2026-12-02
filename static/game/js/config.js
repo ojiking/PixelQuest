@@ -1031,6 +1031,7 @@ export const BOSS_INTRO = {
   skipAfter: .6,       // 이 시간이 지나야 키로 건너뛸 수 있음 (공격하던 키가 바로 건너뛰지 않게)
   boss:   { img: 'img/boss/boss.png',   tag: '모든 걸 박살 내는 철거반의 우두머리' },
   cyborg: { img: 'img/boss/cyborg.png', tag: '피로 달리는 폭주족의 왕' },
+  butcher: { img: 'img/boss/butcher.png', tag: '시체 구덩이에서 인간 육포를 써는 도살장의 주인' },   // 2026-12-02 (원본 docs/art/boss/butcher_*_src.webp, 생성 generate_butcher.sh)
 };
 
 export const TRAPS = {

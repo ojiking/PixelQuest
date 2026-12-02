@@ -1,4 +1,4 @@
-// 보스 등장 소개 확인: 보스가 나타나면 게임이 멈추고 일러스트 + 큰 이름, 3.2초 뒤(또는 키) 이어서. 두 보스 모두. 스크린샷 out/boss_intro_*.png
+// 보스 등장 소개 확인: 보스가 나타나면 게임이 멈추고 일러스트 + 큰 이름, 3.2초 뒤(또는 키) 이어서. 세 보스 모두(철거반장·사이보그·도살자). 스크린샷 out/boss_intro_*.png
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game'), SP = path.join(__dirname, 'out');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp' };
@@ -10,7 +10,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.addInitScript(() => { try { localStorage.setItem('pq_lab_open', '0'); } catch {} });
   await page.goto('http://game.test/index.html'); await page.waitForTimeout(1200);
   await page.evaluate(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(1500);
-  for (const [i, name] of [[1, '철거반장'], [2, '사이보그']]) {
+  for (const [i, name] of [[1, '철거반장'], [2, '사이보그'], [3, '도살자']]) {
     await page.evaluate(() => { const g = window.__game; g.lab.count = 0; for (const e of g.enemies) { e.remove = true; e.dead = true; } });
     await page.keyboard.press('Digit0'); await page.waitForTimeout(1100);
     const s = await page.evaluate(() => ({ cls: document.getElementById('screen').className, name: document.querySelector('.bname')?.textContent, t: window.__game.time }));
