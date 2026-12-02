@@ -8,7 +8,7 @@ import { BUTCHER } from './config.js';   // 무기방 Y 키 = 도살자 바로 �
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT, stageCount } from './level.js';
-import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked } from './meta.js';
+import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked, needMet } from './meta.js';
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop } from './sfx.js';
@@ -147,10 +147,11 @@ $('stage').appendChild(hubUI);
 
 function upgradeCard(u) {
   const lv = level(meta, u.id), cost = upgradeCost(meta, u);
-  const can = cost != null && meta.scrap >= cost;
+  const locked = !needMet(meta, u);   // 아직 조건을 못 채운 해금 (예: 육포 공장 — 챕터 2 클리어)
+  const can = cost != null && meta.scrap >= cost && !locked;
   return `<div class="ucard ${cost == null ? 'max' : ''}">
     <div class="uname">${u.name} <span class="pips">${u.max > 5 ? `Lv ${lv}/${u.max}` : '■'.repeat(lv) + '□'.repeat(u.max - lv)}</span></div>
-    <div class="udesc">${u.desc}</div>
+    <div class="udesc">${u.desc}${locked ? `<br><span class="dim">${u.need.text}</span>` : ''}</div>
     <button class="btn small" data-buy="${u.id}" ${can ? '' : 'disabled'}>${cost == null ? (u.unlock ? '해금됨' : 'MAX') : `<i class="gc"></i>${cost}`}</button>
   </div>`;
 }
@@ -201,7 +202,7 @@ function showHub(msg = '') {
   const ch = game.run?.chapter || 1;
   hubUI.innerHTML = `
     <div class="hinfo"><b><i class="gc"></i>${Math.floor(meta.scrap)}</b> <span class="dim">· 출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span>
-      ${hubCont ? `<div class="hcont">CHAPTER ${ch} 클리어! 업그레이드 후 다음 챕터로</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
+      ${hubCont ? `<div class="hcont">CHAPTER ${ch} 클리어! 업그레이드 후 다음 챕터로</div>` : ''}${(meta.bestChapter || 0) >= 2 && !(meta.up.u_factory > 0) ? `<div class="hcont">🗺 새 지역 해금 가능: 육포 공장</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
     <button class="hbtn" data-open="hero" data-anchor="hero">💪 주인공 단련</button>
     <button class="hbtn" data-open="bot" data-anchor="bot">🔧 펄리수 업그레이드</button>
     <button class="hbtn" data-open="diff" data-anchor="wanted">☠ 난이도 선택${meta.heat ? ` (${meta.heat})` : ''}</button>
@@ -319,7 +320,7 @@ function labOption(k) {
   if (k === 'punchy') setSoundSet((soundSet() + 1) % 3);   // 타격음 3단 순환: 예전 → 강화 → 강화2 → 예전 (직접 싸우며 비교, 저장 안 함 — 나가면 본 게임 설정 = 강화2)
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
   if (k === 'exit') { leaveLab(); showTitle(); return; }
-  if (k === 'ch3') { leaveLab(); startRun(); game.run.chapter = 2; mode = 'run'; game.continueRun(computeStats(meta)); return; }   // 개발자: 챕터 1·2를 건너뛰고 본 게임 챕터 3(육포 공장)부터 (아지트에서 다음 챕터로 가는 것과 같은 continueRun)
+  if (k === 'ch3') { leaveLab(); startRun(); game.run.chapter = 2; mode = 'run'; game.continueRun(computeStats(meta), { factory: true }); return; }   // 해금 여부와 상관없이 육포 공장   // 개발자: 챕터 1·2를 건너뛰고 본 게임 챕터 3(육포 공장)부터 (아지트에서 다음 챕터로 가는 것과 같은 continueRun)
   if (k === 'bonus') { labUI.classList.add('hidden'); labTags.classList.add('hidden'); game.startBonus('lab'); return; }   // 보너스 스테이지 바로 시험 (끝나면 무기방으로)
   renderLabUI();
 }

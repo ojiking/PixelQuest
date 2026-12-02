@@ -40,16 +40,20 @@ export function toggleEquip(m, id) {
   saveMeta(m);
 }
 
+// 해금 조건 (예: 육포 공장은 챕터 2 클리어 뒤)
+export function needMet(meta, u) { return !u.need || (meta.bestChapter || 0) >= (u.need.bestChapter ?? 0); }
+
 export function heatMax(m) { return Math.min(HEAT.max, m.wins || 0); }
 
 // 해금된 콘텐츠 (무기 드롭·지역·최종 보스 후보)
 export function unlocked(meta) {
-  const u = { weapons: [...BASE_UNLOCKS.weapons], biomes: [...BASE_UNLOCKS.biomes], bosses: [...BASE_UNLOCKS.bosses] };
+  const u = { weapons: [...BASE_UNLOCKS.weapons], biomes: [...BASE_UNLOCKS.biomes], bosses: [...BASE_UNLOCKS.bosses], factory: false };
   for (const up of UPGRADES) {
     if (!up.unlock || !(meta.up[up.id] > 0)) continue;
     if (up.unlock.weapons) u.weapons.push(...up.unlock.weapons);
     if (up.unlock.biome) u.biomes.push(up.unlock.biome);
     if (up.unlock.boss) u.bosses.push(up.unlock.boss);
+    if (up.unlock.factory) u.factory = true;   // 챕터 3 = 육포 공장
   }
   return u;
 }
@@ -70,7 +74,7 @@ export function upgradeCost(meta, u) {
 export function buyUpgrade(meta, id) {
   const u = UPGRADES.find(x => x.id === id);
   const cost = upgradeCost(meta, u);
-  if (cost == null || meta.scrap < cost) return false;
+  if (cost == null || meta.scrap < cost || !needMet(meta, u)) return false;
   meta.scrap -= cost;
   meta.up[id] = level(meta, id) + 1;
   saveMeta(meta);

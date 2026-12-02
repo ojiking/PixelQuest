@@ -188,7 +188,7 @@ export class Game {
   stat(k, n = 1) { if (this.run?.stat) this.run.stat[k] = (this.run.stat[k] || 0) + n; }
 
   // 보스를 잡고 아지트에 다녀온 뒤: 같은 판을 이어서 다음 챕터 (특성·처치 기록 유지, 업그레이드 반영)
-  continueRun(stats) {
+  continueRun(stats, force = {}) {
     const prev = this.player, ratio = prev ? Math.max(0.2, prev.hp / prev.maxHp) : 1;
     this.stats = stats;
     const U = stats.unlocked;
@@ -198,7 +198,7 @@ export class Game {
     const r = this.run;
     const bosses = U.bosses.length > 1 ? U.bosses.filter(b => b !== r.boss) : U.bosses;
     Object.assign(r, { chapter: r.chapter + 1, stage: 0, scrap: 0, biomes: shuffle([...U.biomes]).slice(0, 2), boss: pick(bosses), rescueUsed: false, fallSaved: false });
-    r.factory = r.chapter === FACTORY_CHAPTER.chapter;   // 챕터 3: 육포 공장 (긴 스테이지 하나 + 강철 가면 도살자)
+    r.factory = r.chapter === FACTORY_CHAPTER.chapter && !!(U.factory || force.factory);   // 아지트 '지역 해금'에서 육포 공장을 샀을 때만 (무기방 챕터 3 버튼은 강제)   // 챕터 3: 육포 공장 (긴 스테이지 하나 + 강철 가면 도살자)
     if (r.factory) { r.biomes = ['factory']; r.boss = 'butcher'; }
     this.player = new Player(this, stats.player);
     this.bot = new Companion(this, stats.bot);

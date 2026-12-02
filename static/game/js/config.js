@@ -1174,6 +1174,8 @@ export const UPGRADES = [
   { id: 'u_guns',   group: '해금 · 무기고', name: '화기',       desc: '샷건·화염 스프레이가 나오기 시작',        max: 1, cost: [90],  unlock: { weapons: ['shotgun', 'flamer'] } },
   { id: 'u_desert', group: '해금 · 지역·적', name: '모래 공업지대', desc: '새 지역이 런에 나오기 시작',            max: 1, cost: [50],  unlock: { biome: 'desert' } },
   { id: 'u_snow',   group: '해금 · 지역·적', name: '얼어붙은 항구', desc: '새 지역이 런에 나오기 시작',            max: 1, cost: [70],  unlock: { biome: 'snow' } },
+  // 육포 공장(챕터 3): 보스 둘을 넘긴 뒤(챕터 2 클리어) 아지트 '지역 해금'에 나타남 → 사면 그다음 판부터 챕터 3이 육포 공장 (2026-12-02 사용자: 아지트에서 지역 해금이 떠야 함)
+  { id: 'u_factory', group: '해금 · 지역·적', name: '육포 공장', desc: '챕터 3이 육포 공장이 됨 — 강철 가면 도살자가 기다리는 인간 육포 공장', max: 1, cost: [80], unlock: { factory: true }, need: { bestChapter: 2, text: '🔒 챕터 2를 클리어하면 열림' } },
   { id: 'u_cyborg', group: '해금 · 지역·적', name: '현상수배: 사이보그 폭주왕', desc: '최종 보스 후보에 추가 (보상 골드가 더 많음)', max: 1, cost: [100], unlock: { boss: 'cyborg' } },
   { id: 'p_hp',    group: '골든 드래곤 · 기본', name: '체력 단련',       desc: '골든 드래곤 최대 체력 +15',       max: 6, cost: [15, 30, 50, 75, 105, 140, 180, 225, 275, 330, 390, 455, 525, 600, 680] },
   { id: 'p_pow',   group: '골든 드래곤 · 기본', name: '근력 단련',       desc: '골든 드래곤 공격력 +8%',          max: 6, cost: [20, 35, 55, 80, 110, 145, 185, 230, 280, 335, 395, 460, 530, 605, 685] },
