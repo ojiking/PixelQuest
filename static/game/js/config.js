@@ -301,8 +301,23 @@ export const FACTORY_TRIAL = {
 //  racks 육포 건조대 x · decor [[x, 종류, 'back'|'front']] (tools 도구 벽, brine 소금물 통, sacks 자루, crates 육포 상자, bones 뼈 울타리, skulls 해골 더미, chalk 칠판, arch 갈비뼈 아치)
 //  hooks 머리 위 갈고리 레일 · gallery 앞 난간(아래층 홀을 내려다보는 전망) · vista 먼 배경 주제(factory_vista.js)
 //  pitStart / pitEnd 구덩이가 파트 시작·끝에 붙음 (구덩이끼리 연달아 붙지 않게) · needPitBefore 앞 파트가 구덩이로 끝나야 함
+//  belts의 6번째 'rev' = 주기적으로 방향이 뒤집히는 컨베이어 (FACTORY.revBelt) · line { x0, x1, z } 길을 가로지르는 도축 레일(FACTORY_LINE)
+//  racks는 '후보 자리' — 무작위 조립에선 전투 파트 두 개에 하나꼴로만 건조대를 둠(FACTORY_ASSEMBLY.rackEvery), 고정 배치는 전부
 const W_1F = [['cannibal', 'cannibal', 'humanpig', 'humanpig'], ['handler', 'humanpig', 'humanpig', 'cannibal']];
 const W_2F = [['skinner', 'humanpig', 'humanpig', 'cannibal'], ['humanpig', 'humanpig', 'humanpig', 'skinner', 'cannibal']];
+// 무작위 조립의 난이도 단계 (2026-12-01 사용자: '스테이지가 너무 짧다' → 길이 2배, 전투 4~6개): 전투 파트 순서대로 1→4단계
+//  (파트 자체 waves 대신 씀 — 고정 배치는 파트 waves 그대로). 단계마다 변형 몇 개 중 하나. 탈출 우리가 웨이브마다 인간돼지를 빼 가므로 웨이브마다 인간돼지 2마리 이상
+//  1단계: 2웨이브·3마리 / 2단계: 2웨이브·4마리(조련사) / 3단계: 3웨이브·4마리(해체꾼·조련사) / 4단계: 3웨이브·5마리(조련사·해체꾼 많이)
+export const FACTORY_WAVES = [
+  [[['cannibal', 'humanpig', 'humanpig'], ['cannibal', 'humanpig', 'humanpig']],
+   [['humanpig', 'humanpig', 'cannibal'], ['cannibal', 'cannibal', 'humanpig', 'humanpig']]],
+  [W_1F,
+   [['cannibal', 'humanpig', 'humanpig', 'cannibal'], ['skinner', 'humanpig', 'humanpig', 'cannibal']]],
+  [[['cannibal', 'humanpig', 'humanpig', 'skinner'], ['handler', 'humanpig', 'humanpig', 'cannibal'], ['skinner', 'cannibal', 'humanpig', 'humanpig']],
+   [['handler', 'humanpig', 'humanpig', 'cannibal'], ['skinner', 'humanpig', 'humanpig', 'cannibal'], ['handler', 'skinner', 'humanpig', 'humanpig']]],
+  [[['skinner', 'humanpig', 'humanpig', 'cannibal', 'cannibal'], ['handler', 'humanpig', 'humanpig', 'humanpig', 'skinner'], ['handler', 'skinner', 'cannibal', 'humanpig', 'humanpig']],
+   [['handler', 'humanpig', 'humanpig', 'cannibal', 'skinner'], ['skinner', 'skinner', 'humanpig', 'humanpig', 'cannibal'], ['handler', 'handler', 'humanpig', 'humanpig', 'humanpig']]],
+];
 export const FACTORY_PARTS = {
   entrance:    { len: 12, y: 0, vista: 'breeding', decor: [[3, 'tools', 'back'], [8, 'crates', 'front'], [9.5, 'brine', 'back']] },
   pen1F:       { len: 18, y: 0, vista: 'breeding', zone: { cx: 8, waves: W_1F }, cages: [[2, 3, [1, 1]], [13, 3, [1, 0]]], racks: [4.5, 12], decor: [[7.5, 'skulls', 'back'], [16, 'sacks', 'front']] },
@@ -314,15 +329,26 @@ export const FACTORY_PARTS = {
   galleryAmb:  { len: 10, y: 3, vista: 'lowerHall', gallery: true, ambush: [[5, 3, 2]], racks: [8.5] },
   edgePit2F:   { len: 17, y: 3, vista: 'slaughter', zone: { cx: 7, waves: W_2F }, belts: [[6, 14, -3.2, -1.5, 1]], pits: [[14, 17]], pitEnd: true, cages: [[3, 3, [1, 2]]], racks: [10], decor: [[0.5, 'bones', 'back']] },
   twoPits2F:   { len: 22, y: 3, vista: 'slaughter', zone: { cx: 11, waves: W_2F }, pits: [[0, 2], [20, 22]], pitStart: true, pitEnd: true, cages: [[6, 3, [1, 1]], [16, 3, [0, 1]]], racks: [11], decor: [[11, 'brine', 'back']] },
-  cross2F:     { len: 18, y: 3, vista: 'conveyors', zone: { cx: 9, waves: W_2F }, belts: [[2, 16, -3.2, -1.5, 1], [2, 16, 2.7, 3.7, -1]], hooks: true, cages: [[9, 3, [1, 1]]], decor: [[1, 'sacks', 'front'], [16.5, 'skulls', 'back']] },
+  cross2F:     { len: 18, y: 3, vista: 'conveyors', zone: { cx: 9, waves: W_2F }, belts: [[2, 16, -3.2, -1.5, 1], [2, 16, 2.7, 3.7, -1]], hooks: true, cages: [[9, 3, [1, 1]]], racks: [17.2, .8], decor: [[1, 'sacks', 'front'], [16.5, 'skulls', 'back']] },
   beltCorridor:{ len: 13, y: null, vista: 'conveyors', belts: [[0, 13, -3.2, 3.7, -1]], needPitBefore: true, hooks: true, decor: [[6, 'skulls', 'back']] },
   ambushHall:  { len: 12, y: null, vista: 'breeding', ambush: [[3, 3, 2], [9, 2, 1]], hooks: true, decor: [[6, 'arch', 'back']] },
+  // 새 전투 파트 (2026-12-01 긴 스테이지용 — 같은 파트가 너무 자주 되풀이되지 않게)
+  // 우리 줄 광장: 뒤쪽에 우리 4개가 나란히 — 웨이브마다 차례로 문이 터짐(1·2번 → 3·4번 → 남은 놈 전부)
+  penRow1F:    { len: 24, y: 0, vista: 'breeding', zone: { cx: 12, waves: W_1F }, cages: [[6.5, 2, [1, 0, 1]], [10, 2, [1, 0, 1]], [14, 2, [0, 1, 1]], [17.5, 2, [0, 1, 1]]], racks: [21.5, 2.5], decor: [[1.5, 'bones', 'back'], [21.5, 'chalk', 'back'], [4, 'sacks', 'front']] },
+  // 역회전 컨베이어 라인: 길 전체가 컨베이어 — 몇 초마다 멈칫(경광등 깜빡) 뒤 방향이 뒤집힘 (FACTORY.revBelt). 아무 층
+  revBelt:     { len: 24, y: null, vista: 'conveyors', zone: { cx: 12, waves: W_1F }, belts: [[3, 20, -3.2, 3.7, 1, 'rev']], racks: [21.8, 1.5], decor: [[1, 'crates', 'front'], [22.5, 'sacks', 'back']] },
+  // 도축 라인: 뒤에서 나온 레일이 길을 가로질러 다시 뒤로 — 매달린 고깃덩이가 계속 흘러가며 부딪힌 사람을 밀쳐 넘어뜨림 (FACTORY_LINE). 아무 층
+  hookLine:    { len: 22, y: null, vista: 'slaughter', zone: { cx: 11, waves: W_1F }, line: { x0: 4, x1: 18, z: .4 }, racks: [20.5, 1.5], decor: [[1, 'tools', 'back'], [20.6, 'brine', 'back']] },
   // 마지막: 무너지는 바닥(slab) → 수십 m 수직 갱도를 덜컹대며 떨어짐 → 시체 구덩이 보스전 (FACTORY_FINALE)
   finale:      { len: 26, y: 3, vista: 'corpsepit', finale: true, zone: { cx: 10.5, boss: true, after: 'landed', waves: [['cannibal', 'skinner', 'humanpig'], ['butcher', 'humanpig', 'humanpig']] } },
 };
 // 조립 규칙 (assembleFactory): 입구로 시작, 피날레로 끝 · 보스 전 전투 파트 arenas개 · 층이 다르면 경사로 파트를 끼움 · 구덩이 파트끼리 연달아 금지
-//  · 전망(gallery) 파트 최소 1개 · 전체 길이 len 범위 · 맞지 않으면 다시 뽑음(tries), 끝내 안 되면 고정 배치
-export const FACTORY_ASSEMBLY = { arenas: [2, 3], len: [100, 132], tries: 60, p2F: .55, pCorridor: .6, pAmbush: .35, pGallery: .7 };
+//  · 경사로 바로 뒤 구덩이 금지 · 전망(gallery) 파트 최소 1개 · 전체 길이 len 범위 · 맞지 않으면 다시 뽑음(tries), 끝내 안 되면 고정 배치
+//  (2026-12-01 길이 2배) · 전투 사이엔 늘 쉬어 가는 파트(경사로·전망·매복 통로·컨베이어 통로) · 층 이동(경사로)이 피날레 앞 2층 포함 minMoves번 이상, 그중 내리막 1번 이상
+//  · 같은 전투 파트는 되도록 한 번만 (다 쓰면 최근 두 전투에 없던 것) · 웨이브는 전투 순서대로 난이도 단계(FACTORY_WAVES)
+// arenaW: 전투 수(arenas[0]부터) 뽑는 무게 · first2F: 첫 전투가 2층일 확률 · pSwitch: 다음 전투가 층을 바꿀 확률 · pExtra: 쉬어 가는 파트를 하나 더 붙일 확률
+// rackEvery: 전투 파트 몇 개마다 육포 건조대 하나 (2번째·4번째·6번째 전투) · maxAmbush: 매복 통로는 한 판에 이만큼까지
+export const FACTORY_ASSEMBLY = { arenas: [4, 6], arenaW: [.3, .4, .3], len: [220, 280], tries: 300, first2F: .3, pSwitch: .65, minMoves: 3, pCorridor: .6, pAmbush: .45, pGallery: .7, pExtra: .35, rackEvery: 2, maxAmbush: 2 };
 // 고정 배치 (테스트·층 시험장 F 키): 승인된 v2 순서
 export const FACTORY_FIXED = ['entrance', 'pen1F', 'rampUp', 'gallery', 'edgePit2F', 'beltCorridor', 'finale'];
 
@@ -336,10 +362,16 @@ export const FACTORY_FINALE = {
   riders: { at: 1, types: ['humanpig', 'humanpig'] }, camFollow: 14,
   mounds: [[15, -2, 2, .35], [19, 2, 2, .35], [22, -1, 1, .35]],   // [x(파트 안), z, 길이(m), 높이]
 };
+// 도축 라인(파트 hookLine의 line): 뒤(z back)에서 나온 레일이 x1에서 길로 들어와 x0까지 길을 가로지른 뒤 다시 뒤로 나감 — 매달린 고깃덩이가 speed로 흘러감
+// railH: 레일 높이(층 바닥 기준, 고깃덩이 아래 끝이 바닥 위 약 0.3 m) · gap: 고깃덩이 간격(m) · hitR: 부딪힘 반경(x·z, m) · hitTop: 이보다 높이 뜬 몸은 안 부딪힘
+// dmg: 주인공·펄리수 / 적 피해 · knock: 밀쳐 내는 세기 · cool: 같은 몸을 다시 칠 때까지(초) · swing: 평소 흔들림(라디안) · bump: 부딪힌 뒤 흔들림
+export const FACTORY_LINE = { back: -9.5, railH: 2.65, speed: 1.15, gap: 3.1, hitR: [.45, .42], hitTop: 1.1, dmg: [5, 9], knock: 5.5, cool: .9, swing: .06, bump: .35 };
 // 탈출 우리: 우리 하나 폭·깊이·높이(m), 뒤쪽 z(뒤 끝), 뛰쳐나와 떨어지는 z, 도약 시간(초), 매복 반경(m), 문이 열리는 정도(라디안)
 export const FACTORY_CAGE = { w: 2.6, d: 1.5, h: 1.7, zBack: -6.5, landZ: -2.6, leapT: .55, leapH: 1.1, ambushR: 3, gateOpen: -1.9, burstGap: .7 };
 export const FACTORY = {
   floorH: 3, rampBelt: 1.2, floorBelt: 1.8, spikeDepth: 2.6, camFollow: 3, impaleGold: 3,
+  // 역회전 컨베이어(파트 revBelt): v 속도(m/s) · run 한 방향으로 도는 시간(초) · warn 뒤집히기 전 경광등이 깜빡이는 시간 · slow 멈추는/다시 빨라지는 시간 · stop 멈춰 있는 시간
+  revBelt: { v: 2.0, run: 5.5, warn: 1.5, slow: .6, stop: .7, beacon: [1.0, .55, .12] },
   // 구조물 색 (factory.js 모양 — 흙빛·녹슨 쇠·때 낀 콘크리트, 선명한 색은 피와 작업등뿐). docs/art/meatfactory/s3v2_floors·s5v2_boss_arena 톤
   color: {
     concrete: 0x57504a, grime: 0x37302b, joint: 0x2a2421, gutter: 0x1c1816,          // 1층 바닥: 때 낀 콘크리트 · 얼룩 · 이음 · 피 배수로

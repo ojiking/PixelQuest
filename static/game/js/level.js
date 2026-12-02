@@ -8,7 +8,7 @@ import { buildCityBlocks, makeSigns, buildRoadMarks, buildPoles } from './city.j
 import { buildNYCBlocks, makeFacades, makeNYCSigns, buildNYCRoad, buildNYCDecor, buildFogCards } from './nyc.js';
 import { planBiome, buildBiome } from './biomes.js';
 import { buildObstacles } from './obstacles.js';
-import { makeElev, buildFactoryMesh } from './factory.js';
+import { makeElev, buildFactoryMesh, BeltReverser } from './factory.js';
 import { buildFactoryProps, jerkyRackSpots } from './factory_props.js';
 import { buildFactoryVista, disposeFactoryVista } from './factory_vista.js';   // [vista] 먼 풍경
 import { buildFactoryFloor, disposeFactoryFloor } from './factory_floor.js';   // [floor] 바닥 핏자국·웅덩이·조각·꼬챙이 머리
@@ -405,7 +405,9 @@ export class Stage {
     this.solid = new Map(); this.solids = [];
     const t0 = performance.now();
     const fm = buildFactoryMesh(game.r, lay, this.elev);
-    this.terrain = fm.mesh; this.beltMeshes = fm.belts;   // 흐르는 컨베이어 쇠 살 (game.render가 시간만큼 밀어 그림)
+    this.terrain = fm.mesh; this.beltMeshes = fm.belts.filter(b => !b.rev);   // 흐르는 컨베이어 쇠 살 (game.render가 시간만큼 밀어 그림)
+    const rev = fm.belts.filter(b => b.rev);
+    if (rev.length) this.traps.push(new BeltReverser(rev));   // 역회전 컨베이어 (속도를 바꾸고 쇠 살·경광등을 직접 그림)
     this.envNear = fm.near;                               // 뒤 벽·철골·컨베이어 틀·구덩이 벽 (x 청크, 화면 근처만 그림)
     this.glow = fm.glow; this.lamps = fm.lamps;           // 작업등 전구(빛나는 색) · 불빛 위치 (game.collectLights)
     this.slab = fm.slab;                                  // 피날레: 무너지는 바닥 (game.drawSlab이 지금 높이로 내려 그림)
@@ -413,6 +415,7 @@ export class Stage {
     this.cages = lay.cages.map(c => ({ ...c, left: c.n, open: 0, gateT: -1, fired: false, captives: null }));
     this.biome = { ...this.biome, ...FACTORY.env };       // 공장 안 조명·안개
     this.factoryProps = buildFactoryProps(game.r, lay, this.elev);   // 철망 울타리·갈고리 레일·뼈 장식 (factory_props.js, game.drawFactoryProps)
+    for (const hl of this.factoryProps.lines) this.traps.push(hl);   // 도축 라인: 흘러가는 고깃덩이가 부딪힌 사람을 밀침
     for (const [x, z] of jerkyRackSpots(lay)) this.props.push(new Prop('jerkyRack', x, z, this.floorBase(x)));   // 부술 수 있는 육포 건조대 → 인간 육포(회복)
     this.floorDecor = buildFactoryFloor(game.r, lay, this.elev, jerkyRackSpots(lay));   // [floor] (factory_floor.js, game.render가 그림 · 핏자국은 game.loadStage가 칠함)
     this.vista = buildFactoryVista(game.r, lay, this.elev);   // [vista] 길 뒤 낮은 홀·먼 시설·갱도 (factory_vista.js, game.render가 그림)

@@ -7,7 +7,8 @@
 //   남는 것: 바닥 판 끝, 2층 데크 밑 철골(허공으로 내려감), 경사로, 구덩이, 컨베이어, 드문드문 높은 철골 기둥, 줄에 매달린 작업등
 // 피날레: 바닥이 무너져(slab) 수직 갱도를 덜컹대며 수십 m 떨어짐 → 시체 구덩이 보스전 (연출은 game.updateCollapse, 수치 FACTORY_FINALE)
 // 장식 소품(철망·뼈·우리 등)은 factory_props.js 몫. 수치·색은 config.js FACTORY
-import { FACTORY, FACTORY_PARTS, FACTORY_ASSEMBLY, FACTORY_FIXED, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
+import { FACTORY, FACTORY_PARTS, FACTORY_ASSEMBLY, FACTORY_FIXED, FACTORY_FINALE, FACTORY_CAGE, FACTORY_WAVES, FACTORY_LINE, LANE } from './config.js';
+import { mat4 } from './math.js';
 import { FACES, MeshBuilder, hexToRgb, hash3, VoxGrid } from './voxel.js';
 import { Chunks, vnoise, mixC, shadeC } from './env.js';
 
@@ -16,42 +17,73 @@ import { Chunks, vnoise, mixC, shadeC } from './env.js';
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // 파트 순서 하나 뽑기 (규칙: FACTORY_ASSEMBLY 주석). 못 맞추면 null
+//  돌려줌: { seq, tiers } — tiers = 전투 파트마다 난이도 단계(0~3, FACTORY_WAVES)
+const AR1 = ['pen1F', 'belt1F', 'pit1F', 'penRow1F'], AR2 = ['edgePit2F', 'twoPits2F', 'cross2F'], ARANY = ['revBelt', 'hookLine'];   // 1층 / 2층 / 아무 층 전투 파트
 function pickSequence(R) {
   const P = FACTORY_PARTS, A = FACTORY_ASSEMBLY, pick = a => a[Math.floor(R() * a.length)];
-  const seq = ['entrance'];
-  let y = 0, view = false;
+  const seq = ['entrance'], arenas = [];
+  let y = 0, view = false, rested = true;
   const last = () => P[seq[seq.length - 1]];
-  const add = k => { seq.push(k); const p = P[k]; if (p.ramp) y = p.ramp[1]; else if (p.y != null) y = p.y; if (p.gallery) view = true; };
+  const add = k => { seq.push(k); const p = P[k]; if (p.ramp) y = p.ramp[1]; else if (p.y != null) y = p.y; if (p.gallery) view = true; if (!p.zone) rested = true; };
   const ok = k => { const p = P[k], q = last(); return !(q.pitEnd && p.pitStart) && !(p.needPitBefore && !q.pitEnd) && !(p.pitStart && q.ramp); };
-  const goTo = ty => { if (y === ty) return; add(ty > y ? 'rampUp' : 'rampDown'); if (ty > 0 && !view && R() < A.pGallery) add(pick(['gallery', 'galleryAmb'])); };
-  const n = A.arenas[0] + Math.floor(R() * (A.arenas[1] - A.arenas[0] + 1));
-  const ar1 = ['pen1F', 'belt1F', 'pit1F'], ar2 = ['edgePit2F', 'twoPits2F', 'cross2F'];
+  const goTo = ty => { if (y === ty) return false; add(ty > y ? 'rampUp' : 'rampDown'); if (ty > 0 && !view && R() < A.pGallery) add(pick(['gallery', 'galleryAmb'])); return true; };
+  // 쉬어 가는 파트 하나 (같은 층 전투 사이·전투 뒤): 구덩이 뒤면 컨베이어 통로, 2층이면 전망, 아니면 매복 통로 — 바로 앞과 같은 것은 피함
+  const rest = () => {
+    if (last().pitEnd && ok('beltCorridor') && R() < A.pCorridor) { add('beltCorridor'); return; }
+    const c = (y > 0 ? ['gallery', 'galleryAmb', 'ambushHall'] : ['ambushHall']).filter(k => ok(k) && seq[seq.length - 1] !== k && amb(k));
+    if (c.length) add(pick(c));
+  };
+  const amb = k => k !== 'ambushHall' || seq.filter(q => q === k).length < A.maxAmbush;   // 매복 통로는 한 판에 maxAmbush개까지
+  // 전투 수 (무게)
+  let n = A.arenas[0], u = R();
+  for (let i = 0; i < A.arenaW.length; i++) { if (u < A.arenaW[i]) { n = A.arenas[0] + i; break; } u -= A.arenaW[i]; n = A.arenas[0] + i; }
+  // 층 계획: 전투마다 1층/2층 — 피날레(2층)까지 경사로 minMoves번 이상, 내리막 1번 이상
+  const fl = [];
+  let f = R() < A.first2F ? 3 : 0;
+  for (let i = 0; i < n; i++) { if (i) f = R() < A.pSwitch ? 3 - f : f; fl.push(f); }
+  let mv = 0, dn = 0, pf = 0;
+  for (const q of [...fl, 3]) { if (q !== pf) { mv++; if (q < pf) dn++; } pf = q; }
+  if (mv < A.minMoves || dn < 1) return null;
   for (let i = 0; i < n; i++) {
-    const up = R() < (i === 0 ? A.p2F * .6 : A.p2F);
-    goTo(up ? 3 : 0);
-    const c = (up ? ar2 : ar1).filter(k => ok(k) && !seq.includes(k));
+    if (!goTo(fl[i]) && !rested) { rest(); if (!rested) return null; }   // 층이 같으면 쉬어 가는 파트를 끼움 (못 끼우면 다시 뽑음)
+    if (i && R() < A.pExtra) rest();                      // 가끔 하나 더 (전망·매복)
+    const pool = [...(fl[i] ? AR2 : AR1), ...ARANY].filter(ok);
+    let c = pool.filter(k => !arenas.includes(k));
+    if (!c.length) c = pool.filter(k => !arenas.slice(-2).includes(k));
     if (!c.length) return null;
-    add(pick(c));
+    const k = pick(c);
+    add(k); arenas.push(k); rested = false;
     if (last().pitEnd && R() < A.pCorridor) add('beltCorridor');
-    else if (R() < A.pAmbush && ok('ambushHall') && !seq.includes('ambushHall')) add('ambushHall');
+    else if (R() < A.pAmbush && ok('ambushHall') && amb('ambushHall')) add('ambushHall');
   }
-  goTo(3);
+  if (!goTo(3) && !rested) { rest(); if (!rested) return null; }
   if (!view) add(pick(['gallery', 'galleryAmb']));
   if (!ok('finale')) return null;
   add('finale');
-  return seq;
+  // 난이도 단계: 전투 순서대로 0 → 3 (전투가 많으면 같은 단계가 두 번)
+  const tiers = arenas.map((_, i) => Math.min(FACTORY_WAVES.length - 1, Math.floor(i * FACTORY_WAVES.length / n)));
+  return { seq, tiers };
 }
 
 // 시드로 무작위 조립 (길이 범위를 못 맞추면 다시 뽑고, 끝내 안 되면 고정 배치)
+//  웨이브 = 전투 순서대로 난이도 단계(FACTORY_WAVES)에서 변형 하나, 육포 건조대 = 전투 rackEvery개마다 하나
 export function assembleFactory(seed = (Math.random() * 1e9) | 0) {
   const R = rng(seed), A = FACTORY_ASSEMBLY;
   for (let t = 0; t < A.tries; t++) {
-    const seq = pickSequence(R);
-    if (!seq) continue;
-    const len = seq.reduce((s, k) => s + FACTORY_PARTS[k].len, 0);
-    if (len >= A.len[0] && len <= A.len[1]) return buildLayout(seq, seed);
+    const pk = pickSequence(R);
+    if (!pk) continue;
+    const len = pk.seq.reduce((s, k) => s + FACTORY_PARTS[k].len, 0);
+    if (len < A.len[0] || len > A.len[1]) continue;
+    const waves = pk.tiers.map(ti => { const v = FACTORY_WAVES[ti]; return v[Math.floor(R() * v.length)]; });
+    const lay = buildLayout(pk.seq, seed, { waves, tiers: pk.tiers, rackEvery: A.rackEvery });
+    lay.tries = t + 1;
+    return lay;
   }
   return buildLayout(FACTORY_FIXED, seed);
+}
+// 육포 건조대를 둘 수 있는 자리인가 (구덩이 2 m 안·길 앞쪽까지 덮는 컨베이어 위는 안 됨) — factory_props.jerkyRackSpots와 같은 규칙
+export function rackOk(lay, x) {
+  return !lay.pits.some(p => x > p.a - 2 && x < p.b + 2) && !lay.belts.some(b => x > b.a - 1 && x < b.b + 1 && b.z1 + 1 > LANE.zMax - 1.4);
 }
 // 승인된 v2 배치 (테스트·층 시험장)
 export function factoryFixedLayout() { return buildLayout(FACTORY_FIXED, 0); }
@@ -62,9 +94,13 @@ export const factoryTestLayout = factoryFixedLayout;
 //  floors 평평한 층 / ramps 경사 컨베이어 / pits 꼬챙이 구덩이 / belts 바닥 컨베이어 / zones 전투 구역 / cages 탈출·매복 우리
 //  racks 육포 건조대 / decor 장식 / hooks 갈고리 레일 구간 / galleries 전망 난간 구간 / vista 먼 배경 구간 [{a, b, theme, floorY}]
 //  finale 무너지는 바닥 + 시체 구덩이 (st: 지금 바닥 높이·착지 여부 — makeElev가 읽음)
-export function buildLayout(seq, seed = 0) {
+//  lines 도축 레일 [{x0, x1, z, y}]
+//  opt (무작위 조립): waves 전투마다 웨이브(파트 waves 대신) · tiers 난이도 단계(기록용) · rackEvery 건조대를 둘 전투 간격 (없으면 파트 racks 전부)
+export function buildLayout(seq, seed = 0, opt = {}) {
   const P = FACTORY_PARTS, H = FACTORY.floorH, F = FACTORY_FINALE;
-  const lay = { seed, seq: [...seq], parts: [], floors: [], ramps: [], pits: [], belts: [], zones: [], cages: [], racks: [], decor: [], hooks: [], galleries: [], vista: [], finale: null };
+  const lay = { seed, seq: [...seq], parts: [], floors: [], ramps: [], pits: [], belts: [], zones: [], cages: [], racks: [], decor: [], hooks: [], galleries: [], lines: [], vista: [], finale: null };
+  const rackWant = [];   // 무작위 조립: 건조대를 둘 전투 파트의 후보 자리 (모든 파트를 놓은 뒤 고름 — 다음 파트의 구덩이도 봐야 하므로)
+  let ai = 0;            // 몇 번째 전투 파트인가 (보스 제외)
   let x = 0, y = 0;
   for (const key of seq) {
     const p = P[key], a = x, b = x + p.len;
@@ -82,15 +118,22 @@ export function buildLayout(seq, seed = 0) {
       }
     }
     for (const [pa, pb] of p.pits ?? []) lay.pits.push({ a: a + pa, b: a + pb });
-    for (const [ba, bb, z0, z1, d] of p.belts ?? []) lay.belts.push({ a: a + ba, b: a + bb, z0, z1, v: d * FACTORY.floorBelt });
-    let zi = -1;
+    for (const [ba, bb, z0, z1, d, kind] of p.belts ?? []) {
+      const rev = kind === 'rev', v = d * (rev ? FACTORY.revBelt.v : FACTORY.floorBelt);
+      lay.belts.push({ a: a + ba, b: a + bb, z0, z1, v, v0: v, rev });   // rev: 방향이 주기적으로 뒤집힘 (BeltReverser가 v를 바꿈)
+    }
+    if (p.line) lay.lines.push({ x0: a + p.line.x0, x1: a + p.line.x1, z: p.line.z, y: fy });
+    let zi = -1, arena = -1;
     if (p.zone) {
       zi = lay.zones.length;
-      lay.zones.push({ trigger: a + p.zone.cx - 2.45, cx: a + p.zone.cx, boss: !!p.zone.boss, after: p.zone.after ?? null, waves: p.zone.waves.map(w => [...w]), part: key });
+      if (!p.zone.boss) arena = ai++;
+      const waves = opt.waves && arena >= 0 ? opt.waves[arena] : p.zone.waves;
+      lay.zones.push({ trigger: a + p.zone.cx - 2.45, cx: a + p.zone.cx, boss: !!p.zone.boss, after: p.zone.after ?? null, waves: waves.map(w => [...w]), part: key, tier: opt.tiers && arena >= 0 ? opt.tiers[arena] : null });
     }
     for (const [cx, n, rel] of p.cages ?? []) lay.cages.push({ x: a + cx, y: fy, n, release: [...rel], zone: zi, ambush: 0 });
     for (const [cx, n, k] of p.ambush ?? []) lay.cages.push({ x: a + cx, y: fy, n, release: [], zone: -1, ambush: k });
-    for (const rx of p.racks ?? []) lay.racks.push({ x: a + rx, y: fy });
+    if (!opt.rackEvery) for (const rx of p.racks ?? []) lay.racks.push({ x: a + rx, y: fy });
+    else if (arena >= 0 && arena % opt.rackEvery === opt.rackEvery - 1) rackWant.push({ i: lay.parts.length, xs: (p.racks ?? []).map(rx => a + rx), y: fy });
     for (const [dx, kind, side] of p.decor ?? []) lay.decor.push({ x: a + dx, y: fy, kind, side });
     if (p.hooks) lay.hooks.push({ a, b, y: fy });
     if (p.gallery) lay.galleries.push({ a, b, y: fy });
@@ -99,6 +142,15 @@ export function buildLayout(seq, seed = 0) {
     x = b; y = fy;
   }
   lay.L = x;
+  // 건조대 고르기: 그 전투 파트의 후보 중 둘 수 있는 첫 자리 → 없으면 바로 뒤 쉬어 가는 파트들(전망 등)의 후보 → 그래도 없으면 전투 중심 앞쪽
+  for (const w of rackWant) {
+    let spot = w.xs.find(x => rackOk(lay, x)), y = w.y;
+    for (let j = w.i + 1; spot == null && j < lay.parts.length && !P[lay.parts[j].key].zone; j++) {
+      const q = lay.parts[j]; spot = (P[q.key].racks ?? []).map(rx => q.a + rx).find(x => rackOk(lay, x)); y = q.y;
+    }
+    if (spot == null) { const z = lay.zones.find(z => z.part === lay.parts[w.i].key && z.cx >= lay.parts[w.i].a && z.cx < lay.parts[w.i].b); if (z && rackOk(lay, z.cx + 3)) { spot = z.cx + 3; y = w.y; } }
+    if (spot != null) lay.racks.push({ x: spot, y });
+  }
   return lay;
 }
 
@@ -186,7 +238,8 @@ export function buildFactoryMesh(r, lay, elev) {
   const zF = x => rampAt(x) || base(x) > .01 ? DF : Z1F;    // 그 자리 바닥 앞 끝 z (1층 = 7, 경사로 밑·2층 = 6)
   const near = new Chunks(8);
   const steelC = (base, x, y, z) => mixC(base, P.frameRust, clamp01(vnoise(x * 1.5, y * 1.5 + z, 13) * 1.4 - .55));
-  const cageGap = x => lay.cages.some(c => Math.abs(c.x - x) < FACTORY_CAGE.w / 2 + .15);   // 우리 자리 (뒤 난간을 비움)
+  const cageGap = x => lay.cages.some(c => Math.abs(c.x - x) < FACTORY_CAGE.w / 2 + .15)    // 우리 자리 (뒤 난간을 비움)
+    || (lay.lines ?? []).some(l => Math.abs(l.x0 - x) < .8 || Math.abs(l.x1 - x) < .8);      // 도축 라인이 뒤로 빠져나가는 자리 (매달린 고깃덩이가 지나감)
 
   // ---- 1) 바닥: 1층 = 때 낀 콘크리트 판 + 피 배수로·배수구 / 2층 = 리벳 박은 녹슨 철판 ----
   const grates = [];
@@ -297,7 +350,17 @@ export function buildFactoryMesh(r, lay, elev) {
       const c = RGB((Math.round(x * 2) & 1) ? P.slatHi : P.slat);
       boxQ(lb, x, y + .03, z0 + .02, x + .34, y + .075, z1 - .02, RGB(P.slat, .7), c);
     }
-    belts.push({ mesh: lb.build(r), v: bt.v, slope: 0 });
+    if (!bt.rev) { belts.push({ mesh: lb.build(r), v: bt.v, slope: 0 }); continue; }
+    // 역회전 컨베이어: 쇠 살은 BeltReverser가 지금 위치(ph)로 밀어 그림 + 양 끝 경광등 기둥(앞·뒤) — 등 머리는 따로(깜빡임)
+    const bc = new MeshBuilder();
+    for (const bx of [bt.a - .55, bt.b + .25]) for (const bz of [z0 - .75, z1 + .3]) {
+      boxQ(mb, bx, y, bz, bx + .3, y + .08, bz + .3, RGB(P.frame, .8));                                  // 받침
+      boxQ(mb, bx + .1, y + .08, bz + .1, bx + .2, y + 1.15, bz + .2, RGB(P.haz, .85));                   // 기둥 (경고 노랑)
+      boxQ(mb, bx + .02, y + 1.15, bz + .02, bx + .28, y + 1.2, bz + .28, RGB(P.shade));                  // 등 받침
+      boxQ(bc, bx + .05, y + 1.2, bz + .05, bx + .25, y + 1.45, bz + .25, [1, 1, 1]);                     // 등 머리 (깜빡임)
+      boxQ(mb, bx + .03, y + 1.45, bz + .03, bx + .27, y + 1.5, bz + .27, RGB(P.shade));                  // 갓
+    }
+    belts.push({ mesh: lb.build(r), v: bt.v, slope: 0, rev: bt, beacon: bc.build(r) });
   }
 
   // ---- 4) 꼬챙이 구덩이: 피 고인 바닥 + 녹슬고 끝이 피에 젖은 꼬챙이 숲 + 가장자리 경고 줄무늬 ----
@@ -583,4 +646,43 @@ function buildFinale(r, lay, fin, mb, near, glow, lamps, floorCol, steelC) {
   }
   G.emit(near, { jitter: .12 });
   return slab;
+}
+
+// ---------------- 역회전 컨베이어 (파트 revBelt) ----------------
+// 한 방향으로 run초 → 경광등 깜빡(warn초 전부터) → slow초 동안 멈춤 → stop초 정지 → slow초 동안 반대로 빨라짐 → 반대 방향 run초 …
+// 컨베이어 속도(lay.belts의 v)를 바꾸면 level.beltAt이 그대로 읽어 위에 선 모두(주인공·적·조각)를 밂. 함정처럼 stage.traps에 들어가 매 프레임 update·draw
+const M4 = mat4.create(), I4 = mat4.create();
+export class BeltReverser {
+  // list: buildFactoryMesh가 돌려준 belts 중 rev 있는 것 ({ mesh 쇠 살, beacon 경광등 머리, rev = lay.belts 항목 })
+  constructor(list) { this.list = list.map((e, i) => ({ mesh: e.mesh, beacon: e.beacon, bt: e.rev, t: i * 1.7, dir: 1, ph: 0, flash: 0 })); this.x = 0; this.z = 0; }
+  update(dt, game) {
+    const C = FACTORY.revBelt, cyc = C.run + C.slow * 2 + C.stop;
+    for (const e of this.list) {
+      const t0 = e.t;
+      e.t += dt;
+      if (e.t >= cyc) { e.t -= cyc; e.dir = -e.dir; }
+      const t = e.t;
+      const k = t < C.run ? 1 : t < C.run + C.slow ? 1 - (t - C.run) / C.slow : t < C.run + C.slow + C.stop ? 0 : -(t - C.run - C.slow - C.stop) / C.slow;
+      e.bt.v = e.bt.v0 * e.dir * k;
+      e.ph += e.bt.v * dt;
+      const warn = t >= C.run - C.warn && t < cyc - C.slow;
+      e.flash = warn ? (Math.sin(game.time * 15) > 0 ? 1 : .3) : 0;
+      // 경고 시작: 쇳소리 + 작은 정보 글씨 (화면 근처일 때만)
+      if (t0 < C.run - C.warn && t >= C.run - C.warn && game.camX > e.bt.a - 8 && game.camX < e.bt.b + 8) {
+        const p = game.player;
+        game.sfx?.('clang');
+        game.texts.add(Math.max(e.bt.a + 1, Math.min(e.bt.b - 1, p.x)), (game.stage.floorBase?.(p.x) ?? 0) + 2.6, 1, '컨베이어 역회전', 'back');
+      }
+    }
+  }
+  draw(r, game) {
+    const C = FACTORY.revBelt;
+    for (const e of this.list) {
+      if (e.bt.b < game.camX - game.viewHalf - 6 || e.bt.a > game.camX + game.viewHalf + 6) continue;
+      mat4.identity(M4); mat4.translate(M4, ((e.ph % 1) + 1) % 1, 0, 0);
+      r.drawMesh(e.mesh, M4, null, 0);
+      const f = e.flash;
+      r.drawMesh(e.beacon, I4, f ? [C.beacon[0] * f, C.beacon[1] * f, C.beacon[2] * f, 1] : [.3, .15, .06, 1], 0);
+    }
+  }
 }

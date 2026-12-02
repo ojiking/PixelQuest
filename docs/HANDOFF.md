@@ -150,6 +150,7 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
 ## 9-3. 육포 공장(챕터 3) 진행 상황 (2026-12-01)
 - 무기방 G = 시험 플레이(파트 무작위 조립, 배너·콘솔·`window.__factorySeed`에 시드, 죽으면 같은 시드로 재시작) · F = 고정 배치 층 시험장.
 - 레이아웃 v2: 뒤 벽 없이 낮은 난간 → 그 너머 원경(`factory_vista.js`, 테마 breeding·slaughter·conveyors·lowerHall·corpsepit, 수치 `FACTORY_VISTA`). 파트 데이터 `FACTORY_PARTS`/`FACTORY_ASSEMBLY`, 조립 `assembleFactory(seed)`, 고정 배치 `factoryFixedLayout()`.
+- **긴 스테이지 (2026-12-02, 사용자 '너무 짧다')**: 무작위 조립(G) 220~280 m·전투 4~6개 + 보스, 전투 사이 쉬어 가는 파트, 경사로 3번 이상·내리막 1번 이상(1F↔2F 오르내림), 난이도 단계 `FACTORY_WAVES`(뒤로 갈수록 3웨이브·조련사·해체꾼), 건조대는 전투 두 개에 하나. 새 전투 파트: 우리 줄 광장 `penRow1F`(우리 4개가 차례로 터짐) · 역회전 컨베이어 `revBelt`(`factory.js` `BeltReverser`, 길 전체 벨트가 경광등 뒤 방향 반대로) · 도축 라인 `hookLine`(`factory_props.js` `HookLine`, 길을 가로질러 흘러가는 고깃덩이가 밀쳐 넘어뜨림) — 둘 다 `stage.traps`에 들어가 돌아감. 규칙 검사 `tools/tests/factory_assembly.js`(node만, 시드 2000개), 새 파트 `factory_newparts.js`. 고정 배치(F)는 v2 그대로.
 - 탈출 우리(`FACTORY_CAGE`): 웨이브 때 인간돼지가 우리 문을 부수고 나옴 + 다가가면 터지는 매복 우리.
 - 마지막: 바닥 붕괴(`FACTORY_FINALE`, `game.updateCollapse`) → -5·-14·-24에서 걸리며 덜컹 → y -36 시체 구덩이 착지 → 강철 가면 도살자 보스전.
 - 알려진 한계: 고정 카메라라 2층 앞쪽 아래 홀(z>6)은 화면 밖, 먼 곳(z<-30)은 안개에 묻힘. 착지 직후 주인공이 잠긴 화면 왼쪽 끝 근처.

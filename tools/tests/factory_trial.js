@@ -26,14 +26,14 @@ const SEEDS = (process.argv.find(a => a.startsWith('seeds=')) ?? 'seeds=4,2,12')
       for (let x = -3; x < (f.finale ? f.finale.a : f.L) - .3; x += .25) if (Math.abs(el(x + .25) - el(x)) > .2) bad.push('층 끊김 x=' + x);
       for (const z of f.zones) {
         if (f.pits.some(p => p.b > z.cx - 5 && p.a < z.cx + 5)) bad.push('구역 중심 근처 구덩이 ' + z.cx);
-        if (f.belts.some(b => z.cx >= b.a && z.cx < b.b && 0.5 >= b.z0 && 0.5 < b.z1 + 1)) bad.push('구역 중심 길 가운데가 컨베이어 ' + z.cx);
+        if (f.belts.some(b => !b.rev && z.cx >= b.a && z.cx < b.b && 0.5 >= b.z0 && 0.5 < b.z1 + 1)) bad.push('구역 중심 길 가운데가 컨베이어 ' + z.cx);   // 역회전 컨베이어 파트는 길 전체가 컨베이어(일부러)
       }
       if (f.seq[f.seq.length - 1] !== 'finale' || f.seq[0] !== 'entrance') bad.push('입구·피날레 순서');
       if (!f.seq.some(k => k.startsWith('gallery'))) bad.push('전망 파트 없음');
       if (f.vista.length !== f.seq.length || f.vista.some(v => !v.theme)) bad.push('vista 구간');
       return { seed: window.__factorySeed, seq: f.seq.join(','), L: f.L, trial: g.lab.trial, zones: g.stage.zones.length, cages: g.stage.cages.length, bad }; });
     console.log(`\n=== 배치 #${seed}:`, JSON.stringify(st0));
-    if (!st0.trial || st0.zones < 3 || st0.seed !== seed) fails.push(`#${seed}: 시험 플레이가 시작되지 않음`);
+    if (!st0.trial || st0.zones < 5 || st0.seed !== seed) fails.push(`#${seed}: 시험 플레이가 시작되지 않음`);
     st0.bad.forEach(b => fails.push(`#${seed}: ${b}`));
     // 우리 안 갇힌 인간돼지 (그리는 데 쓰는 진짜 모델)
     const cg = await ev(async () => { const g = window.__game, t0 = g.time; while (g.time - t0 < .3) await new Promise(r => setTimeout(r, 50)); return g.stage.cages.map(c => ({ x: c.x, n: c.captives?.length ?? 0, model: c.captives?.[0]?.modelKey, zone: c.zone, ambush: c.ambush })); });

@@ -7,7 +7,9 @@
 //  ⑥ 시체 구덩이(피날레): 가장자리 시체 더미, 바닥 시체 더미 턱(FACTORY_FINALE.mounds), 흩어진 팔다리·뼈·핏물, 천장에서 늘어진 고깃덩이
 // 장식은 모두 걸어다니는 길(LANE) 밖(뒤쪽 띠 z -5.9 ~ -3.6, 앞쪽 끝 z 5.15 ~)에만 둠. 수치는 config.js FACTORY_PROPS
 // 정적인 것은 x 구간별로 합친 메시(청크)로 → 그리는 횟수가 적음. 흔들리는 것만 따로 그림
-import { FACTORY_PROPS, FACTORY_CAGE, FACTORY_FINALE, LANE } from './config.js';
+import { FACTORY_PROPS, FACTORY_CAGE, FACTORY_FINALE, FACTORY_LINE, LANE } from './config.js';
+import { applyHit } from './combat.js';
+import { rackOk } from './factory.js';
 import { VoxGrid, meshGrid, hash3, FACES } from './voxel.js';
 import { Chunks, box, line, shadeC, mixC, vnoise, rgb } from './env.js';
 import { H } from './chars_hd.js';
@@ -301,6 +303,15 @@ function railBeam(len) {
   for (let x = 0; x < n; x++) if (hv(x, 5, 1) < .06) for (let y = 0; y > -1; y--) g.set(x, 0, 3, BLOOD_D);
   return g;
 }
+// z 방향으로 뻗은 I빔 (도축 라인이 뒤에서 길로 들어오는 토막)
+function railBeamZ(len) {
+  const s = .06, n = Math.round(len / s), g = new VoxGrid(7, 8, n), c = rustSteel(len * 5);
+  box(g, 0, 7, 0, 6, 7, n - 1, c); box(g, 0, 0, 0, 6, 0, n - 1, c); box(g, 3, 1, 0, 3, 6, n - 1, c);
+  for (let z = 2; z < n; z += 6) for (const x of [0, 6]) { g.set(x, 7, z, STEEL_L); g.set(x, 0, z, STEEL_L); }
+  return g;
+}
+// 레일을 높은 트러스에 매다는 쇠막대 (위로 길게)
+function hangerRod(h) { const n = Math.round(h / .06), g = new VoxGrid(2, n, 2), c = rustSteel(h * 3); box(g, 0, 0, 0, 1, n - 1, 1, c); return g; }
 function railColumn(h, arm) {
   const s = .06, m = Math.round(h / s), a = Math.round(arm / s), g = new VoxGrid(6, m + 1, a + 4), c = rustSteel(h * 7);
   box(g, 1, 0, 0, 4, m, 3, c);                                  // 기둥 (z 0~3 = 뒤쪽)
@@ -460,7 +471,8 @@ export function buildFactoryProps(r, lay, elev) {
   const pits = lay.pits;
   const inPit = (a, b) => pits.some(p => b > p.a - .2 && a < p.b + .2);
   const onRamp = (a, b) => lay.ramps.some(q => b > q.a - .2 && a < q.b + .2);
-  const nearCage = (a, b) => lay.cages.some(c => b > c.x - C.w / 2 - .3 && a < c.x + C.w / 2 + .3);
+  const nearCage = (a, b) => lay.cages.some(c => b > c.x - C.w / 2 - .3 && a < c.x + C.w / 2 + .3)
+    || (lay.lines ?? []).some(l => [l.x0, l.x1].some(x => b > x - .9 && a < x + .9));   // 도축 라인이 뒤로 빠지는 자리도 비움
   const endX = fin ? fin.a : lay.L;
   // ① 뒤 난간 위 짧은 철망 토막 (띄엄띄엄 — 벽처럼 잇지 않음)
   for (let x = 3; x < endX - P.fenceLen; x += P.fenceEvery) {
@@ -487,6 +499,20 @@ export function buildFactoryProps(r, lay, elev) {
       const kind = (Math.abs(x - (a + len * .62)) < P.hookGap / 2) ? 'fp_cage' : kinds[hi++ % kinds.length];
       swing.push({ model: kind, x: x + hash3(Math.round(x * 3), 1, 1) * .4, y: yR, z: P.railZ, ph: hash3(Math.round(x * 5), 2, 2) * 6.28, amp: P.swayAmp * (kind === 'fp_cage' ? 1.6 : .6 + hash3(Math.round(x), 3, 3)), w: P.swaySpeed * (.8 + hash3(Math.round(x), 4, 4) * .5) });
     }
+  }
+  // ③-2 도축 라인 (hookLine 파트): 뒤 → x1에서 길로 → x0까지 길을 가로지름 → 뒤로. 레일·매단 막대는 정적, 고깃덩이는 swing(HookLine이 매 프레임 자리를 옮김)
+  const lines = [];
+  for (const l of lay.lines ?? []) {
+    const F = FACTORY_LINE, yR = l.y + F.railH, zb = F.back, w = 3.5 * s6;
+    ch.add(railBeamZ(l.z - zb + w * 2), s6, l.x0 - w, yR, zb - w);
+    ch.add(railBeamZ(l.z - zb + w * 2), s6, l.x1 - w, yR, zb - w);
+    for (let x = l.x0; x < l.x1 - .01; x += 8) ch.add(railBeam(Math.min(8, l.x1 - x)), s6, x, yR, l.z - w);
+    const rods = [[l.x0, l.z], [l.x1, l.z], [l.x0, -5], [l.x1, -5]];
+    for (let x = l.x0 + 3.5; x < l.x1 - 2; x += 3.5) rods.push([x, l.z]);
+    for (const [x, z] of rods) ch.add(hangerRod(11.2 - yR), s6, x - s6, yR + 8 * s6, z - s6);   // 높은 트러스(11 m)까지
+    const len = (l.z - zb) * 2 + (l.x1 - l.x0), n = Math.max(1, Math.round(len / F.gap)), hooks = [];
+    for (let i = 0; i < n; i++) { const h = { model: i % 4 === 3 ? 'fp_sack' : 'fp_carcass', x: l.x1, y: yR, z: zb, ph: i * 1.9, amp: F.swing, w: P.swaySpeed * 1.3, bump: 0 }; swing.push(h); hooks.push(h); }
+    lines.push(new HookLine(l, hooks, len));
   }
   // ④ 장식 묶음 (파트의 decor 자리)
   const bz = (d, s) => P.backBandZ - d * s;                         // 뒤쪽 띠 앞 끝에서 깊이 d칸 들어간 z
@@ -527,10 +553,45 @@ export function buildFactoryProps(r, lay, elev) {
       swing.push({ model: hash3(x | 0, 8, 8) < .6 ? 'fp_carcass' : 'fp_hook', x, y: yR, z, ph: x, amp: P.swayAmp * 1.3, w: P.swaySpeed });
     }
   }
-  return { chunks: ch.build(r), swing, faces: ch.faces, pitDecor };
+  return { chunks: ch.build(r), swing, faces: ch.faces, pitDecor, lines };
+}
+
+// ================================================================ 도축 라인 (파트 hookLine): 매달린 고깃덩이가 레일을 따라 흘러가며 부딪힌 사람을 밀쳐 넘어뜨림
+// 함정처럼 stage.traps에 들어가 매 프레임 update (그리기는 swing 목록 — game.drawFactoryProps). 수치 FACTORY_LINE
+export class HookLine {
+  constructor(l, hooks, len) { this.l = l; this.hooks = hooks; this.len = len; this.s = 0; this.cool = new Map(); this.x = (l.x0 + l.x1) / 2; this.z = l.z; }
+  // 레일 위 거리 s → 자리: 들어오는 토막(x1, 뒤 → 길) · 가로 토막(x1 → x0, 왼쪽으로) · 나가는 토막(x0, 길 → 뒤)
+  at(s) {
+    const l = this.l, zb = FACTORY_LINE.back, d = l.z - zb, w = l.x1 - l.x0;
+    if (s < d) return { x: l.x1, z: zb + s, seg: 0 };
+    if (s < d + w) return { x: l.x1 - (s - d), z: l.z, seg: 1 };
+    return { x: l.x0, z: l.z - (s - d - w), seg: 2 };
+  }
+  update(dt, game) {
+    const F = FACTORY_LINE, l = this.l, gap = this.len / this.hooks.length;
+    this.s = (this.s + F.speed * dt) % this.len;
+    for (const [a, t] of this.cool) { if (t - dt <= 0) this.cool.delete(a); else this.cool.set(a, t - dt); }
+    this.hooks.forEach((h, i) => {
+      const p = this.at((this.s + i * gap) % this.len);
+      h.x = p.x; h.z = p.z;
+      h.bump = Math.max(0, h.bump - dt * .5); h.amp = F.swing + h.bump;
+      if (p.z < LANE.zMin - .5 || Math.abs(p.x - game.camX) > game.viewHalf + 3) return;   // 길 밖·화면 밖
+      for (const a of game.actors) {
+        if (a.dead || a.remove || a.hidden || this.cool.has(a) || a.y - l.y > F.hitTop || a.y < l.y - 1) continue;
+        if (Math.abs(a.x - p.x) > F.hitR[0] || Math.abs(a.z - p.z) > F.hitR[1]) continue;
+        const dir = p.seg === 1 ? -1 : (Math.sign(a.x - p.x) || 1);   // 가로 토막: 흘러가는 쪽(왼쪽)으로 밀침
+        this.cool.set(a, F.cool);
+        if (applyHit(game, a, { attacker: null, dmg: a.team === 'hero' ? F.dmg[0] : F.dmg[1], knock: F.knock, dir, zone: 'mid', knockdown: true, launch: 3.2, sever: .4, hitstop: .03, shake: .12 })) {
+          h.bump = F.bump;
+          game.debris.puff(a.x, a.y + 1.1, a.z, [0x6a0c12, 0x8a1418], 6, 1.6, .1, .4, -0.3);   // 고깃덩이에서 튀는 핏방울
+        }
+      }
+    });
+  }
+  draw() {}
 }
 
 // 부술 수 있는 육포 건조대 자리 (길 앞 가장자리, 파트의 racks). [x, z, 바닥 높이]
 export function jerkyRackSpots(lay) {
-  return lay.racks.filter(rk => !lay.pits.some(p => rk.x > p.a - 2 && rk.x < p.b + 2) && !lay.belts.some(b => rk.x > b.a - 1 && rk.x < b.b + 1 && b.z1 + 1 > LANE.zMax - 1.4)).map(rk => [rk.x, LANE.zMax - .7]);
+  return lay.racks.filter(rk => rackOk(lay, rk.x)).map(rk => [rk.x, LANE.zMax - .7]);
 }
