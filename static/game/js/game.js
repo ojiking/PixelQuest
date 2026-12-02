@@ -15,6 +15,7 @@ import { Enemy } from './enemy.js';
 import { Stage, STAGE_COUNT, PIT, SEG_HINTS } from './level.js';
 import { chunkVisible } from './env.js';
 import { drawFactoryVista } from './factory_vista.js';   // [vista] 육포 공장 먼 풍경
+import { drawFactoryFloor } from './factory_floor.js';   // [floor] 육포 공장 바닥 장식
 import { Item, Prop } from './props.js';
 const CAR_FLASH = [1, 1, 1, .6], CAR_WARN = [1, .5, .1, .5], CAR_ALARM = [1, .85, .3, .18];
 import { applyHit } from './combat.js';
@@ -239,7 +240,9 @@ export class Game {
     this.run.stage = i;
     this.stage = new Stage(this, i, this.run.biomes[i], opts);
     this.camY = undefined;
-    this.stains.init(this.stage.L);   // 스테이지 크기에 맞는 새 핏자국 맵
+    const fd = this.stage.floorDecor;   // [floor] 육포 공장: 층을 다 담는 높은 맵 + 미리 칠한 바닥 핏자국
+    this.stains.init(this.stage.L, 0, fd?.stainH, fd?.stainY0);   // 스테이지 크기에 맞는 새 핏자국 맵
+    if (fd) this.stains.setBase(fd.paint);   // [floor]
     this.props = this.stage.props; this.traps = this.stage.traps; this.items = this.stage.items;
     this.projectiles = []; this.foeShots = []; this.enemies = []; this.tokens.clear();
     this.debris.clear(); this.gibs.clear(); this.texts.clear();
@@ -2085,6 +2088,7 @@ export class Game {
     }
     if (this.stage.glow) r.drawMesh(this.stage.glow, IDENT, FACTORY.lamp.glow, 0);   // 육포 공장 작업등 전구 (빛을 받지 않고 빛남)
     this.drawFactoryProps(r);
+    drawFactoryFloor(r, this);   // [floor]
     this.drawSlab(r);
     drawFactoryVista(r, this);   // [vista]
     this.drawBiome(r);

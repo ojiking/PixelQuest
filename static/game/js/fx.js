@@ -156,12 +156,13 @@ export class Debris {
 export class Stains {
   constructor(r) { this.r = r; this.n = 0; this.data = null; }
   // win: 창 너비(m). 0이면 스테이지 전체를 덮음. 긴 코스(보너스 스테이지)는 창만 만들고 follow()로 카메라를 따라 앞으로 밂
-  init(L, win = 0) {
+  // h: 높이 범위(m), y0: 맨 아래 높이 — 육포 공장은 1층·경사로·2층이 한 맵에 들어가게 더 높게 (FACTORY_FLOOR.stain)
+  init(L, win = 0, h = 3.5, y0 = -0.5) {
     this.res = 10;
     this.win = win;
-    this.o = [-1, -0.5, -6];                       // 월드 원점
-    this.floorY = undefined;
-    this.W = Math.ceil((win || L + 2) * this.res); this.H = Math.ceil(3.5 * this.res); this.D = Math.ceil(14 * this.res);
+    this.o = [-1, y0, -6];                         // 월드 원점
+    this.floorY = undefined; this.base = null;
+    this.W = Math.ceil((win || L + 2) * this.res); this.H = Math.ceil(h * this.res); this.D = Math.ceil(14 * this.res);
     this.data = new Uint8Array(this.W * this.H * this.D);
     this.dirty = null; this.n = 0;
     this.r.setStainVolume(this.data, this.W, this.H, this.D, this.o, this.res);
@@ -182,12 +183,19 @@ export class Stains {
     this.dirty = [0, W - 1, 0, this.H - 1, 0, this.D - 1];
   }
   // 층이 바뀌면(육포 공장) 핏자국 맵 높이 범위를 그 층으로 옮김 (예전 층 핏자국은 지움 — 화면 밖)
+  //  새 층이 지금 범위 안(바닥 아래 0.3 m · 위 1 m 여유)이면 옮기지 않음 → 1층·경사로·2층을 오가도 핏자국이 그대로 남음
+  //  내려갈 때는 바닥이 범위 위쪽에 오게(계속 떨어져도 덜 옮김), 올라갈 때는 아래쪽에 오게. 옮긴 뒤엔 미리 칠한 핏자국(base)을 다시 칠함
   setFloor(y) {
     if (!this.data || this.floorY === y) return;
-    const first = this.floorY === undefined; this.floorY = y;
-    if (first && y === 0) return;
-    this.o[1] = y - 0.5; this.r.setStainOrigin(this.o); this.clear();
+    const prev = this.floorY; this.floorY = y;
+    const top = this.o[1] + this.H / this.res;
+    if (y - 0.3 >= this.o[1] && y + 1 <= top) return;
+    this.o[1] = prev !== undefined && y < prev ? y + 1.5 - this.H / this.res : y - 0.5;
+    this.r.setStainOrigin(this.o); this.clear();
+    this.base?.(this);
   }
+  // 미리 칠해 두는 핏자국 (육포 공장 바닥 — factory_floor.js). fn(stains)가 지금 높이 범위 안의 칸을 칠함
+  setBase(fn) { this.base = fn ?? null; this.base?.(this); }
   clear() { if (this.data) { this.data.fill(0); this.dirty = [0, this.W - 1, 0, this.H - 1, 0, this.D - 1]; } this.n = 0; }
   cell(x, y, z) { return [Math.floor((x - this.o[0]) * this.res), Math.floor((y - this.o[1]) * this.res), Math.floor((z - this.o[2]) * this.res)]; }
   put(ix, iy, iz, v) {
