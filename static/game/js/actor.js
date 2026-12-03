@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB } from './config.js';
 const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -981,7 +981,7 @@ export class Actor {
   }
 
   tint() {
-    if (this.flash > 0) return FLASH;
+    if (this.flash > 0) return this.game.stage?.nightclub ? NIGHTCLUB.clublight.actor.flash : FLASH;   // [ncread] 나이트클럽: 반만 하얗게 (자세가 보이게)
     if (this.charred) return CHAR;
     if (this.dead && this.settleT > 0) {
       const k = settleK(this.settleT);

@@ -161,7 +161,7 @@ const lancet = (w, s, t, y) => {
 //  performers(매달린 우리 속 공연자), pets(사육장 우리 속 애완 인간돼지), organ(앱스 오르간 중심)
 export function buildNightclubMesh(r, lay, elev) {
   const t0 = performance.now(), LITE = !!r?.software;   // [clublight] 가벼운 경로: 바깥 풍경의 꺼진 창은 생략 (정점 수 절약)
-  const S = new Chunks(8), G = new Chunks(8), TL = [new Chunks(10), new Chunks(10), new Chunks(10)], OUT = new Chunks(30), FIRE = new Chunks(30);   // OUT·FIRE: 바깥 풍경 (빛나는 정점색, 분위기와 무관)
+  const S = new Chunks(8), PF = new Chunks(8), G = new Chunks(8), TL = [new Chunks(10), new Chunks(10), new Chunks(10)], OUT = new Chunks(30), FIRE = new Chunks(30);   // OUT·FIRE: 바깥 풍경 (빛나는 정점색, 분위기와 무관)
   const floor = new MeshBuilder();
   // [clublight] 바닥 메시의 정점색2 = 고품질 바닥 재질 셰이더 정보 [재질 번호/10, 젖음 덧붙임, 밝기] (gl.js clubFloor). 재질 없는 면(단면·문턱·쇠창살)은 0
   //  [clublight-lite] 가벼운 화면: 재질 있는 면의 정점색 = 느린 노이즈(결·젖은 얼룩·묵은 피·흙)를 구운 색 배율, 정점색2.g에 젖음을 더함 (gl.js clubFloorLite)
@@ -376,10 +376,11 @@ export function buildNightclubMesh(r, lay, elev) {
     box(GM(x - .1, x + .1, PT.backZ), x - .17, 2.3, PT.backZ + .151, x - .06, 2.38, PT.backZ + .16, GL('red', .9));
     box(GM(x - .1, x + .1, PT.backZ), x + .06, 2.3, PT.backZ + .151, x + .17, 2.38, PT.backZ + .16, GL('red', .9));
     // 머리 위 아치 띠 (길을 가로지름) + 뒤쪽 어깨 (비스듬한 받침)
-    for (let z = PT.backZ; z < PT.frontZ; z += .6) box(sm, x - .45, PT.rib[0], z, x + .45, PT.rib[1], Math.min(PT.frontZ, z + .58), tone(C.stone, x, 9, z));
+    const pf = off(PF.mb(x - hw, x + hw, PT.frontZ), Yp);   // [ncread] 길 앞쪽을 가리는 부분(아치 띠 앞쪽 + 앞 기둥)은 따로 — 캐릭터가 뒤에 있으면 흐려짐 (nightclub_lights.js drawPortalFront)
+    for (let z = PT.backZ; z < PT.frontZ; z += .6) box(z + .3 > PT.fadeZ ? pf : sm, x - .45, PT.rib[0], z, x + .45, PT.rib[1], Math.min(PT.frontZ, z + .58), tone(C.stone, x, 9, z));
     for (let i = 0; i < 6; i++) box(sm, x - .45, PT.rib[0] - .3 - i * .3, PT.backZ, x + .45, PT.rib[0] - i * .3, PT.backZ + 1.1 - i * .18, tone(C.stoneHi, x, i, 3));
     // 앞 기둥 (화면 맨 아래 앞을 지나감 — 얇게)
-    for (let y = 0; y < PT.h; y += .5) box(sm, x - .4, y, PT.frontZ, x + .4, y + .48, PT.frontZ + .7, tone(C.stoneDark, x, y, 2, .25));
+    for (let y = 0; y < PT.h; y += .5) box(pf, x - .4, y, PT.frontZ, x + .4, y + .48, PT.frontZ + .7, tone(C.stoneDark, x, y, 2, .25));   // [ncread] 흐려지는 쪽
     // 문턱 띠 (돌)
     for (let z = PT.backZ; z < FZ; z += .5) topQ(floor, x - .5, z, x + .5, z + .5, yAt(x, z) + .005, tone(C.stoneHi, x, 1, z, .25));
   }
@@ -1102,7 +1103,7 @@ export function buildNightclubMesh(r, lay, elev) {
   }
   // ---- 메시로 ----
   const res = {
-    terrain: Object.assign(floor.build(r), { clubFloor: true }), chunks: S.build(r), glow: G.build(r), tiles: TL.map(t => t.build(r)), outside: OUT.build(r), fireMesh: FIRE.build(r),
+    terrain: Object.assign(floor.build(r), { clubFloor: true }), chunks: S.build(r), portalFront: PF.build(r), glow: G.build(r), tiles: TL.map(t => t.build(r)), outside: OUT.build(r), fireMesh: FIRE.build(r),
     ...out, buildMs: Math.round(performance.now() - t0), faces: floor.n / 4,
   };
   return res;

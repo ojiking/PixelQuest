@@ -91,7 +91,8 @@ function spr(out, view, x, y, z, rad) {
   out[12] = x; out[13] = y; out[14] = z; out[15] = 1;
   return out;
 }
-const BEAM = [1, 0, .2, 1], LASER = [3, 0, 0, 0], GLOWB = [4, 0, .6, 0], SMOKE = [5, 0, 1.5, 0], POOL = [7, 0, 0, 0];   // POOL: [clublight-lite] 바닥 빛 웅덩이 (흰 심 없음)   // gl.js uBeam [모드, 바닥 높이, 끝 밝기/흰 심/아래 불빛, 안개 결]
+const BEAM = [1, 0, .2, 1], LASER = [3, 0, 0, 0], GLOWB = [4, 0, .6, 0], SMOKE = [5, 0, 1.5, 0], POOL = [7, 0, 0, 0], HALOB = [4, 0, 0, 0];   // HALOB: [ncread] 흰 심 없는 넓은 빛무리
+   // POOL: [clublight-lite] 바닥 빛 웅덩이 (흰 심 없음)   // gl.js uBeam [모드, 바닥 높이, 끝 밝기/흰 심/아래 불빛, 안개 결]
 export { bill, spr, BEAM_K0 };
 
 // p에서 방향 d로 len만큼 뻗는 모양 행렬 (모양의 -y 축 = d), 굵기 rad
@@ -235,6 +236,13 @@ export class ClubLights {
     for (const l of this.lamps) if (Math.abs(l.x - cx) < (game.viewHalf ?? 9)) out.push({ x: l.x, y: l.y, z: l.z, r: 4, k: .9 * this.k.party + .3, c: col('amber') });
   }
 
+  // [ncread] 캐릭터마다 셰이더 조명 값 [채움, 키 라이트, 적 윤곽, 받은 빛 배율] — 주인공 편 · 살아 있는 적 · 시체 · 관객(어둡게, 배경처럼)
+  actorLight(a, r) {
+    if (SOFT(r)) return null;
+    const A = r.software ? (this.actL ??= { ...N.clublight.actor, ...N.clublight.lite.actor }) : N.clublight.actor;
+    return a.neutral ? A.crowd : a.team === 'hero' ? A.hero : a.dead ? A.corpse : A.foe;
+  }
+
   // [clublight] 고품질 셰이더용 조명 목록 (game.render → renderer.begin env.club): 스포트라이트(무빙 라이트) · 젖은 바닥에 비칠 밝은 것 · 윤곽 빛 색
   shaderEnv(game, eye) {
     this.eye = eye;
@@ -243,6 +251,14 @@ export class ClubLights {
     const LT = CL.lite, lite = e.lite = !!game.r.software;   // [clublight-lite] 가벼운 화면: 스포트라이트·반사 수를 줄이고 셰이더 안에서 색 보정
     if (lite) e.grade ??= { ...RENDER.grade, ...CL.post.grade, ...LT.grade };
     e.k = lite ? LT.pointK : CL.pointK;
+    // [ncread] 캐릭터 조명 색 · 배경 채움 빛 · 색 안개 (가벼운 화면은 lite 값으로 덮어씀)
+    e.act = lite ? { ...CL.actor, ...LT.actor } : CL.actor;
+    const HZ = lite ? { ...CL.haze, ...LT.haze } : CL.haze, K0 = this.k;
+    e.haze = HZ; e.fill = e.fill ?? [0, 0, 0];
+    const fl = lite ? LT.fill : CL.fill;
+    for (let i = 0; i < 3; i++) e.fill[i] = fl.party[i] * K0.party + fl.alarm[i] * K0.alarm + fl.boss[i] * K0.boss;
+    e.floorY = game.camY ?? 0;
+    const BG = CL.beam; e.beamW = [((lite ? LT.wide : null) ?? BG.wide ?? 1) ** 2, BG.skirt ?? 0];
     this.post = CL.post;
     e.spots.length = 0; e.refl.length = 0;
     const list = this.cur.filter(s => Math.abs(s.tx - cx) < (game.viewHalf ?? 9) + 4).sort((p, q) => Math.abs(p.tx - cx) - Math.abs(q.tx - cx)).slice(0, 8), SN = lite ? LT.spots : 8;
@@ -277,6 +293,14 @@ export class ClubLights {
     const neon = (MD.party.neon * K.party + MD.alarm.neon * K.alarm + MD.boss.neon * K.boss) * (1 + this.strobe) * (this.frenzy > .3 ? .85 + Math.random() * .3 * this.frenzy : 1);
     const ng = GLOW(neon, [1, 1 - K.alarm * .55, 1 - K.alarm * .55]);
     for (const c of this.mesh.chunks) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, null, 0, 1, null, false);
+    // [ncread] 방 사이 아치의 앞 가림막 (앞 기둥 + 아치 띠 앞쪽): 캐릭터가 가까우면 흐려짐 → 흐린 것은 캐릭터 다음(drawPost)에 반투명으로
+    const PT = N.portal, fdt = Math.min(.1, game.frameDt || 1 / 60);
+    for (const c of this.mesh.portalFront ?? []) {
+      if (!chunkVisible(c, cx)) continue;
+      const near = game.actors.some(a => !a.remove && !a.hidden && !a.neutral && a.x > c.x0 - PT.fadeR && a.x < c.x1 + PT.fadeR);
+      c.fa = Math.max(PT.fadeA, Math.min(1, (c.fa ?? 1) + (near ? -1 : 1) * fdt * 4));
+      if (c.fa >= 1) r.drawMesh(c.mesh, IDM, null, 0, 1, null, false);
+    }
     for (const c of this.mesh.glow) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, ng, 0);
     // 바깥 풍경 (계단탑 깨진 창 너머 달밤의 폐허 뉴욕): 분위기와 무관한 차가운 색 그대로 + 불길 깜빡임
     for (const c of this.mesh.outside) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, OUT_T, 0);
@@ -383,6 +407,7 @@ export class ClubLights {
 
   // 캐릭터 다음에 그림: 반투명 빛줄기 · 레이저 · 불꽃 · 오르간 빛살 · 안개막
   drawPost(r, game) {
+    for (const c of this.mesh.portalFront ?? []) if (c.fa < 1 && chunkVisible(c, game.camX)) r.drawMesh(c.mesh, IDM, null, 0, c.fa, null, false);   // [ncread] 흐려진 앞 가림막
     if (!SOFT(r)) return this.drawPostHQ(r, game);   // [clublight] 고품질: 더하기 혼합 빛 도형
     const sh = shapes(r), cx = game.camX, K = this.k, lite = r.software, S = N.spot, L = N.lite;
     // 오르간 빛살 (보스)
@@ -479,10 +504,11 @@ export class ClubLights {
     }
     // 무빙 라이트: 빛줄기 판 + 렌즈 빛망울 + 빛 속 먼지
     for (const s of this.cur) {
-      const ia = Math.min(1.3, s.int), rad = B.rad * (1 + K.alarm * .25);
+      const ia = Math.min(1.3, s.int), rad = B.rad * ((lite ? LT.wide : null) ?? B.wide ?? 1) * (1 + K.alarm * .25);   // [ncread] 판을 넓혀 안개에 흩어진 번짐 (심 폭은 셰이더가 그대로 유지)
       bill(M, s.x, s.y, s.z, s.tx, s.ty, s.tz, rad, eye);
-      r.beam = [1, s.ty, B.tail, B.haze]; r.drawMesh(sh.beam, M, [s.c[0], s.c[1], s.c[2], 1], 0, B.a * ia * (1 - K.boss * .72));   // 보스 방은 오르간 역광이 주인공 — 무빙 라이트 빛줄기는 옅게
+      r.beam = [1, s.ty, B.tail, B.haze]; r.drawMesh(sh.beam, M, [s.c[0], s.c[1], s.c[2], 1], 0, B.a * ia * (1 - K.boss * .72) * (lite ? LT.beamA ?? 1 : 1));   // [ncread] 가벼운 화면: 넓힌 빛줄기가 겹쳐 하얗게 뭉치지 않게   // 보스 방은 오르간 역광이 주인공 — 무빙 라이트 빛줄기는 옅게
       spr(M, view, s.x, s.y - .05, s.z + .12, B.lens); r.beam = GLOWB; r.drawMesh(sh.sprite, M, [s.c[0], s.c[1], s.c[2], 1], 0, B.lensA * ia);
+      const hr = lite ? LT.halo ?? B.halo : B.halo; if (hr) { spr(M, view, s.x, s.y - .1, s.z + .15, hr); r.beam = HALOB; r.drawMesh(sh.sprite, M, [s.c[0], s.c[1], s.c[2], 1], 0, (lite ? LT.haloA ?? B.haloA : B.haloA) * ia); }   // [ncread] 기구 둘레 넓은 안개 빛무리 (가벼운 화면엔 빛 번짐이 없어 이것이 대신)
       const dx = s.tx - s.x, dy = s.ty - s.y, dz = s.tz - s.z;
       for (let k = 0; k < B.motes && n < 5800; k++) {   // 먼지: 빛줄기 안에서만 천천히 떠다님 (빛을 받은 것만 보이게)
         const h = (k * 0.618 + s.ph) % 1, t = .15 + ((h + this.t * .015 * (1 + k % 3)) % 1) * .8, sp = t * rad * .7;

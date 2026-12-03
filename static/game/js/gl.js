@@ -11,28 +11,74 @@ import { RENDER } from './config.js';
 const IS_MOBILE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 const SH_K = IS_MOBILE ? 1 : 2;   // 그림자 가장자리 부드럽게 하는 표본 범위 (PC 5×5, 휴대폰 3×3)
 
+// 메시·인스턴스 픽셀 셰이더가 함께 쓰는 값 + [ncread] 색 안개 함수
+const SHARED = `
+uniform highp vec3 uCam;
+uniform highp vec4 uPL[8];             // 불빛: xyz 위치, w 반경
+uniform highp vec4 uPLC[8];            // 불빛 색(세기 포함)
+uniform highp int uPLN;
+uniform highp float uDeepY;            // 기준 바닥 높이 (육포 공장 시체 구덩이처럼 아주 깊은 층: 그 층 기준으로 먼지 안개·낭떠러지 어둠을 셈)
+// [clublight] 나이트클럽 전용 조명 (uClub.x = 1 고품질 · 2 가벼운 화면, 나이트클럽 스테이지만)
+uniform highp vec4 uClub;              // x 켜짐, y 점광원 세기 배율, z 정반사(젖은 윤기) 세기, w 시간(초)
+uniform highp vec4 uSpP[8];            // 스포트라이트: 렌즈 위치 xyz, w 도달 거리(m)
+uniform highp vec4 uSpD[8];            //   방향 xyz(단위), w 바깥 cos (여기서 빛이 0)
+uniform highp vec4 uSpC[8];            //   색(세기 포함) rgb, w 안쪽 cos (여기부터 최대)
+uniform highp int uSpN;
+// [ncread] 나이트클럽 캐릭터 읽힘 + 자욱한 색 안개 (uClub.x > 0.5일 때만 — 고품질·가벼운 화면 둘 다)
+uniform highp vec4 uAct;                     // 그리기마다: x 캐릭터 채움 빛, y 카메라 쪽 키 라이트, z 적 윤곽(붉은 자홍), w 받은 빛 배율(관객은 어둡게) — 0이면 배경
+uniform highp vec4 uCF;                      // 안개: x 공기 안개 밀도(1/m), y 바닥 안개 세기, z 빛 산란 세기, w 흐름 빠르기
+uniform highp vec4 uCF2;                     //   x 안개 시작 거리(m), y 바닥 안개 높이(m), z 최대 안개, w 캐릭터에 끼는 안개 배율
+uniform highp vec4 uCF3;                     //   x 지금 층 바닥 높이, y 산란에서 뺄 앞쪽 불빛 수(주인공 빛), z 캐릭터가 받는 빛 상한 (핀 조명 속에서 하얗게 날아가지 않게), w 산란에 쓰는 불빛 수 상한
+// 빛이 안개에 퍼짐: 표면 점과 시선 위 한 점(카메라→표면 60%)에서 가까운 불빛·스포트라이트 축의 색을 모음
+vec3 clubScatter(vec3 world) {
+  vec3 acc = vec3(0.0), s1 = mix(uCam, world, 0.6);
+  for (int i = 0; i < 8; i++) {
+    if (i >= uPLN || float(i) >= uCF3.y + uCF3.w) break;
+    if (float(i) < uCF3.y) continue;
+    vec3 a = uPL[i].xyz - world, b = uPL[i].xyz - s1;
+    float r2 = uPL[i].w * uPL[i].w;
+    acc += uPLC[i].rgb * (exp(-dot(a, a) / r2 * 2.5) * 0.5 + exp(-dot(b, b) / r2 * 3.0));
+  }
+  for (int i = 0; i < 8; i++) {
+    if (i >= uSpN) break;
+    vec3 P = uSpP[i].xyz, D = uSpD[i].xyz; float R = uSpP[i].w;
+    float t = clamp(dot(s1 - P, D), 0.0, R); vec3 q = s1 - P - D * t; float w = 0.4 + t * 0.45;
+    acc += uSpC[i].rgb * exp(-dot(q, q) / (w * w)) * (1.0 - t / R) * 0.25;
+  }
+  return acc;
+}
+// [ncread] 색 안개: rgb = 더할 산란 빛, a = 안개 양 (거리만큼 짙어지고 바닥에 고이며 천천히 흐름, 캐릭터 앞은 옅게, 허공 아래는 없음)
+//  가벼운 화면(uClub.x = 2)은 값싸게: 흐름(사인) 없이 직선 거리 안개, 산란은 끔(대신 빛 웅덩이 판·빛무리) — 정점에서 계산하는 쪽은 정점이 많아 더 느렸음
+highp vec4 clubFog(highp vec3 world) {
+  if (uCF.x <= 0.0) return vec4(0.0);
+  float dist = length(world - uCam);
+  float deep = clamp((world.y - uDeepY + 5.5) / 5.0, 0.0, 1.0);
+  float ak = uAct.x + uAct.y > 0.0 ? uCF2.w : 1.0;
+  float lo = 1.0 - clamp((world.y - uCF3.x) / uCF2.y, 0.0, 1.0);
+  if (uClub.x > 1.5) {
+    float fl = clamp((dist - uCF2.x) * uCF.x * 0.8, 0.0, 1.0);
+    return vec4(0.0, 0.0, 0.0, min(fl + uCF.y * lo * lo, uCF2.z) * ak * deep);
+  }
+  float fd = 1.0 - exp(-max(dist - uCF2.x, 0.0) * uCF.x);
+  float tw = uClub.w * uCF.w;
+  float drift = 0.7 + 0.3 * sin(world.x * 0.45 + tw + sin(world.z * 0.6 - tw * 0.7) * 1.5) * sin(world.z * 0.9 - tw * 0.6 + world.y * 0.8);
+  float fc = min((fd + uCF.y * lo * lo) * drift, uCF2.z) * ak * deep;
+  vec3 sc = uCF.z > 0.0 ? clubScatter(world) * uCF.z * (0.35 + fd + lo * 0.4) * drift * ak * deep : vec3(0.0);
+  return vec4(sc, fc);
+}`;
+
 const LIGHTING = `
 uniform vec3 uLight;
 uniform vec3 uFogColor;
 uniform vec2 uFog;
-uniform vec3 uCam;
 uniform float uLightMode;              // 0 = 예전 조명, 1 = 새 조명
 uniform vec3 uSky, uGround, uSun;      // 하늘·땅 환경광, 해
-uniform vec4 uPL[8];                   // 불빛: xyz 위치, w 반경
-uniform vec4 uPLC[8];                  // 불빛 색(세기 포함)
-uniform int uPLN;
 uniform float uRim;                    // 가장자리 빛 (캐릭터만)
 uniform vec2 uHFog;                    // 바닥 먼지 안개: x 세기, y 높이(m)
-uniform float uDeepY;                  // 기준 바닥 높이 (육포 공장 시체 구덩이처럼 아주 깊은 층: 그 층 기준으로 먼지 안개·낭떠러지 어둠을 셈)
 uniform highp sampler2DShadow uShadowMap;
 uniform mat4 uLVP;                     // 해 시점 투영 (그림자 맵)
 uniform vec3 uShadow;                  // x = 켜짐, y = 그림자 진하기(0~1), z = 그림자 맵 한 칸 크기(uv)
 // [clublight] 나이트클럽 전용 조명 (uClub.x = 1일 때만 — 고품질 경로·나이트클럽 스테이지. 다른 스테이지·가벼운 화면은 예전 그대로)
-uniform vec4 uClub;                    // x 켜짐, y 점광원 세기 배율, z 정반사(젖은 윤기) 세기, w 시간(초)
-uniform vec4 uSpP[8];                  // 스포트라이트: 렌즈 위치 xyz, w 도달 거리(m)
-uniform vec4 uSpD[8];                  //   방향 xyz(단위), w 바깥 cos (여기서 빛이 0)
-uniform vec4 uSpC[8];                  //   색(세기 포함) rgb, w 안쪽 cos (여기부터 최대)
-uniform int uSpN;
 uniform vec3 uRimC;                    // 윤곽 빛 색 (기본 따뜻한 흰색, 나이트클럽은 근처 조명 색)
 float gGloss = 0.0;                    // [clublight] 이번 픽셀 표면 윤기 0~1 (나이트클럽 바닥 셰이더가 정함 — 그 밖엔 0)
 vec3 gSpec = vec3(0.0);                // [clublight] 정반사 빛 합 (표면 색과 곱하지 않고 더함)
@@ -40,6 +86,11 @@ vec3 gSpec = vec3(0.0);                // [clublight] 정반사 빛 합 (표면 
 uniform vec4 uLGrade;                  // x 대비, y 채도, z 비네트 세기, w 밝기 배율
 uniform vec4 uLVig;                    // 비네트: xy 중심(화면 픽셀), z 밝게 남는 반경(픽셀), w 완전히 어두워지는 반경(픽셀)
 uniform vec3 uLLift;                   // 그늘 색
+// [ncread] 나이트클럽 캐릭터 읽힘 + 자욱한 색 안개 (uClub.x > 0.5일 때만 — 고품질·가벼운 화면 둘 다)
+// [ncread]
+uniform vec3 uActAmb, uActKey, uActRim; // 캐릭터 채움 빛 색 · 키 라이트 색 · 적 윤곽 색
+uniform vec3 uCAmb;                    // 배경 채움 빛 (차가운 보라 회색 — 어두운 곳에서도 돌·아치가 읽히게)
+vec4 gFog = vec4(0.0);                 // [ncread] 이번 점의 색 안개 (rgb 산란 빛, a 안개 양) — 고품질은 픽셀마다, 가벼운 화면은 정점에서 계산해 넘겨받음
 vec3 liteGrade(vec3 c) {
   if (uClub.x < 1.5) return c;
   c *= uLGrade.w;
@@ -101,12 +152,21 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
       lit += uSpC[i].rgb * att * (max(dot(n, L), 0.0) * 0.75 + 0.25);
       if (gGloss > 0.0) gSpec += uSpC[i].rgb * att * pow(max(dot(n, normalize(L + vv)), 0.0), 30.0 + 90.0 * gGloss) * gGloss * uClub.z * 0.45;
     }
+    bool act = uAct.x + uAct.y > 0.0;
+    if (uClub.x > 0.5) {                                                   // [ncread]
+      lit += uCAmb;                                                        // 배경도 아주 까맣지 않게
+      if (act) {                                                           // 캐릭터: 받은 빛 × 배율 + 채움 빛 + 카메라 쪽 위에서 비추는 키 라이트 (조명 원뿔 밖에서도 읽힘)
+        vec3 kd = normalize(vv + vec3(-0.3, 0.6, 0.0));
+        lit = min(lit * uAct.w, vec3(uCF3.z)) + uActAmb * uAct.x + uActKey * uAct.y * (max(dot(n, kd), 0.0) * 0.7 + 0.3);
+      }
+    }
     col *= lit;
     col += gSpec;
     if (uRim > 0.0) {                                                      // 윤곽 빛
       float r = 1.0 - max(dot(n, vv), 0.0);
       col += uRim * r * r * r * uRimC;
     }
+    if (uAct.z > 0.0 && uClub.x > 0.5) { float r = 1.0 - max(dot(n, vv), 0.0); col += uAct.z * r * r * r * uActRim; }   // [ncread] 적만: 붉은 자홍 윤곽
     if (uClub.x > 0.5 && uClub.x < 1.5) col = 1.0 - exp(-col * 1.3);   // ([clublight-lite] 가벼운 화면은 톤 매핑 대신 liteGrade)                       // [clublight] 밝은 곳을 부드럽게 눌러 (하얗게 뭉개지지 않게) 조명 색이 살아남게
   }
   float dist = length(world - uCam);
@@ -119,6 +179,7 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
   float deep = clamp((world.y - uDeepY + 5.5) / 5.0, 0.0, 1.0);
   col *= mix(0.04, 1.0, deep);
   f *= deep;
+  if (uClub.x > 0.5) col = mix(col, uFogColor, gFog.a) + gFog.rgb;   // [ncread] 자욱한 색 안개 (clubFog)
   return mix(col, uFogColor, f);
 }`;
 
@@ -161,7 +222,9 @@ uniform float uFloorMat;   // [clublight] 나이트클럽 바닥 재질 셰이�
 uniform vec4 uRS[16];  // [clublight] 젖은 바닥에 비칠 밝은 것: 위치 xyz, w 옆 폭(m, 네온 줄은 길이의 반)
 uniform vec4 uRSC[16]; //   색(세기 포함)
 uniform int uRSN;
+uniform vec2 uBeamW;   // [ncread] 빛줄기 판 옆 번짐: x 판을 넓힌 배율²(심 폭은 그대로), y 넓게 깔리는 옅은 치마 세기 (안개에 흩어진 빛)
 out vec4 outColor;
+${SHARED}
 ${LIGHTING}
 float hash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
@@ -274,7 +337,8 @@ void main() {
     vec3 c = uTint.rgb; float a = uAlpha, m = uBeam.x;
     if (m < 1.5) {                        // 빛줄기: 가운데가 진하고 옆으로 부드럽게, 렌즈 쪽이 가장 밝고 끝으로 옅게, 안개 결, 바닥 닿는 곳은 녹아 사라짐
       float u = vColor.x, t = vColor.y;
-      float lat = exp(-u * u * 2.4) * 0.7 + exp(-u * u * 12.0) * 0.45;
+      float bw = max(uBeamW.x, 1.0);
+      float lat = exp(-u * u * 2.4 * bw) * 0.7 + exp(-u * u * 12.0 * bw) * 0.45 + uBeamW.y * (1.0 - u * u);   // [ncread] 안개에 흩어진 넓은 번짐
       float lg = mix(1.0, uBeam.z, t) + exp(-t * 22.0) * 1.6;
       float fl = smoothstep(0.0, 0.9, vWorld.y - uBeam.y);
       float hz = uClub.x > 1.5 ? 0.45 + 1.1 * vn2(vWorld.xy * vec2(0.8, 0.45) + vWorld.z * 0.7 + uClub.w * vec2(0.17, 0.05)) : 0.45 + 1.1 * vn3(vWorld * vec3(0.8, 0.45, 0.8) + uClub.w * vec3(0.17, 0.05, 0.11));   // [clublight-lite] 2D 노이즈로 (절반 값)
@@ -307,6 +371,7 @@ void main() {
   }
   vec3 n = normalize(vNormal);
   vec3 col = vColor;
+  gFog = uClub.x > 0.5 ? clubFog(vWorld) : vec4(0.0);   // [ncread]
   float cWet = 0.0, cJoint = 0.0;                    // [clublight] 나이트클럽 바닥 젖음·줄눈
   bool cFloor = uFloorMat > 0.5 && uClub.x > 0.5 && vColor2.r > 0.05 && n.y > 0.5;
   if (cFloor) {
@@ -420,8 +485,10 @@ in vec3 vColor; in vec3 vNormal; in vec3 vWorld;
 uniform float uAlpha;
 uniform float uFlat;
 out vec4 outColor;
+${SHARED}
 ${LIGHTING}
 void main() {
+  gFog = uClub.x > 0.5 ? clubFog(vWorld) : vec4(0.0);   // [ncread]
   vec3 col = uFlat > 0.5 ? vColor : shade(vColor, normalize(vNormal), vWorld);
   outColor = vec4(liteGrade(col), uAlpha);   // [clublight-lite]
 }`;
@@ -785,7 +852,7 @@ export class Renderer {
     if (!this.recording) return;
     let mm = Float32Array.from(model);
     if (this.mirror) mm = mul(new Float32Array(16), MIRROR_Y, mm);   // 반사: 바닥(y=0)을 기준으로 위아래 뒤집음
-    this.cmds.push({ k: 0, mesh, model: mm, tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim, pass: this.pass || null, blend: this.blend, beam: this.beam ? Float32Array.from(this.beam) : null });   // [clublight] blend·beam
+    this.cmds.push({ k: 0, mesh, model: mm, tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim, act: this.act || null, pass: this.pass || null, blend: this.blend, beam: this.beam ? Float32Array.from(this.beam) : null });   // [clublight] blend·beam
   }
 
   // data: [x,y,z,size,r,g,b] * count
@@ -845,6 +912,16 @@ export class Renderer {
       gl.uniform3fv(u.uLLift, G.lift);
     }
     gl.uniform3fv(u.uRimC, cl?.rimC ?? [1, .94, .84]);
+    if (u.uBeamW) gl.uniform2f(u.uBeamW, cl?.beamW?.[0] ?? 1, cl?.beamW?.[1] ?? 0);   // [ncread]
+    if (u.uCF) {   // [ncread] 캐릭터 조명 색 · 배경 채움 빛 · 색 안개 (없으면 0 → 꺼짐)
+      const A = cl?.act;
+      gl.uniform3fv(u.uActAmb, A?.amb ?? [0, 0, 0]); gl.uniform3fv(u.uActKey, A?.key ?? [0, 0, 0]); gl.uniform3fv(u.uActRim, A?.rim ?? [0, 0, 0]);
+      gl.uniform3fv(u.uCAmb, cl?.fill ?? [0, 0, 0]);
+      const F = cl?.haze;
+      gl.uniform4f(u.uCF, F ? F.density : 0, F?.ground ?? 0, F?.scatter ?? 0, F?.drift ?? 0);
+      gl.uniform4f(u.uCF2, F?.near ?? 0, F?.groundH ?? 1, F?.max ?? 0, F?.onActor ?? 1);
+      gl.uniform4f(u.uCF3, cl?.floorY ?? 0, (env.lights?.[0]?.hero && this.lightMode) ? 1 : 0, A?.cap ?? 9, F?.lights ?? 8);
+    }
     const sp = cl?.spots ?? [], sn = Math.min(8, sp.length), [P, D, Cc] = this.spBuf;
     for (let i = 0; i < sn; i++) { const q = sp[i]; P.set([q.p[0], q.p[1], q.p[2], q.range], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.cosO], i * 4); Cc.set([q.c[0], q.c[1], q.c[2], q.cosI], i * 4); }
     gl.uniform1i(u.uSpN, sn);
@@ -966,6 +1043,7 @@ export class Renderer {
     gl.uniformMatrix4fv(pr.u.uModel, false, c.model);
     gl.uniform4fv(pr.u.uTint, c.tint);
     if (pr.u.uRim) gl.uniform1f(pr.u.uRim, this.lightMode ? c.rim : 0);
+    if (pr.u.uAct) gl.uniform4fv(pr.u.uAct, c.act ?? NO_TINT);   // [ncread] 캐릭터 조명 (나이트클럽에서만 값이 있음)
     gl.uniform1f(pr.u.uTex, c.tex);
     gl.uniform1f(pr.u.uAlpha, c.alpha);
     gl.uniform4fv(pr.u.uSplat, c.splat);

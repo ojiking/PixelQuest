@@ -2191,7 +2191,9 @@ export class Game {
     r.rim = LIGHT.rim;                                    // 캐릭터만 윤곽 빛
     const hfo = this.applyHitShake(true);                 // 맞은 캐릭터 떨림: 그리는 동안만 위치를 옮김 (그림자도 같이), 그린 뒤 되돌림
     try {
-      for (const a of this.actors) a.draw(r);
+      const ncl = this.stage.nightclub;                   // [ncread] 나이트클럽: 캐릭터마다 조명(주인공 편·적·시체·관객)
+      for (const a of this.actors) { if (ncl) r.act = ncl.actorLight(a, r); a.draw(r); }
+      r.act = null;
       this.drawCages(r);                                  // 탈출 우리 문 + 갇힌 인간돼지
       r.rim = 0;
       for (const pr of this.projectiles) {
@@ -2230,7 +2232,7 @@ export class Game {
       r.drawInstances(sb, n, 0.16, true);   // 실제 해 그림자가 생겨 발밑 그림자는 옅은 접지 그림자로만
       this.drawHeroRing(r);
       this.drawRageEyes(r);
-    } finally { if (hfo) this.applyHitShake(false); }
+    } finally { r.act = null; if (hfo) this.applyHitShake(false); }
   }
   // 떨림 오프셋 적용(on) / 되돌림(off). 적용한 캐릭터가 있으면 true
   applyHitShake(on) {
@@ -2282,7 +2284,7 @@ export class Game {
     this.stage.nightclub?.pushLights(out, this);                   // [nightclub] 무빙 라이트 빛 웅덩이·오르간 역광
     const p = this.player, H = LIGHT.hero;                         // 주인공 주변 빛은 항상 포함
     const hk = H.k * (this.stage.biome.heroLight ?? 1);             // 바닥이 밝은 바이옴(모래·눈)은 약하게 → 발밑이 하얗게 날아가지 않게
-    if (p && !p.hidden && hk > 0) return [{ x: p.x, y: p.y + H.up, z: p.z + H.front, r: H.r, k: hk, c: H.c }, ...out.slice(0, 7)];
+    if (p && !p.hidden && hk > 0) return [{ x: p.x, y: p.y + H.up, z: p.z + H.front, r: H.r, k: hk, c: H.c, hero: true }, ...out.slice(0, 7)];   // [ncread] hero: 나이트클럽 안개 산란에서 뺌
     return out.slice(0, 8);
   }
 
