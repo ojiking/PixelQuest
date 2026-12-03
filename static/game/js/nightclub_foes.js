@@ -16,6 +16,7 @@ import { applyHit, tryHits } from './combat.js';
 import { getModel } from './models.js';
 import { FOE_AI } from './factory_foes.js';
 import { spawnElectricZone } from './nightclub_lights.js';
+import { fvoiceTick } from './scream.js';   // [fvoice] 여성 기합·비웃음
 import { acroOn, acroTick, acroBusy, acroOffense, acroRetreat, acroStrafe, setAcroHooks } from './nightclub_acro.js';   // [acro] 채찍 여전사 체술 (재주넘기·순간 돌진·공중 채찍)
 
 const M = mat4.create();
@@ -658,6 +659,7 @@ export function updateNcFoes(g, dt) {
       }
     }
     if (e.ropeHide && !(e.state === 'attack' && e.attack?.def.nc === 'wrap')) e.ropeHide = false;
+    if (e.def.female) fvoiceTick(e);   // [fvoice] 공격 시작 기합 · 재주넘기 '흡!'/회피 비웃음 · 맞힌 뒤 비웃음 (config.js FVOICE.cues)
     if (isWhip(e)) {
       acroTick(g, e, dt);   // [acro] 재주넘기·순간 돌진·회피·잔상
       if (e.state === 'attack' && e.attack?.def.flex && !e.attack.tellFx && e.parts.handF.alive) {   // [acro] 채찍 예고: 손에 작은 불꽃 (빨라진 예고를 눈으로 읽게)

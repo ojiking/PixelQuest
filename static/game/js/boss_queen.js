@@ -18,7 +18,8 @@ import { spawnElectricZone } from './nightclub_lights.js';
 import { spawnMeat } from './factory_traps.js';
 import { getModel } from './models.js';
 import { mat4 } from './math.js';
-import { laugh, preloadLaugh } from './scream.js';   // [queen] 여왕 웃음
+import { laugh, preloadLaugh, fvoice } from './scream.js';   // [queen] 여왕 웃음 · [fvoice] 여왕 포효·기합
+import { FVOICE } from './config.js';   // [fvoice]
 
 const Q = QUEEN;
 const RAGE_TINT = [.35, .72, 1, .2], ZAP_TINT = [.6, .9, 1, .38];
@@ -61,6 +62,7 @@ export function queenAI(e, dt, t) {
   if (e.qStillT > Q.punish.still && e.cool > 0) { e.cool = 0; e.qStillT = 0; }
   if (!e.qRage && e.hp < e.maxHp * Q.rage.hp) enrage(e);
   if (e.qRage) rageTick(e, dt);
+  dueLaugh(e);   // [fvoice] 격노 포효 뒤 웃음
   if ((g.player?.shockT ?? 0) > .5 && !g.player.dead && Math.hypot(g.player.x - e.x, g.player.z - e.z) < Q.laugh.shockR) queenLaugh(e);   // [queen] 주인공이 감전되면 웃음
   const side = e.x < t.x ? -1 : 1, dx = Math.abs(t.x - e.x), dz = Math.abs(t.z - e.z);
   const want = t.x > e.x ? 1 : -1;
@@ -120,6 +122,7 @@ export function queenStart(e, key, chained = false) {   // (테스트·무기방
   e.qChainNext = e.qRage && !chained && Math.random() < Q.rage.chain ? Q.rage.next[key] ?? null : null;
   if (key === 'qnButt' && e.qRage && !chained) e.qChainNext = 'qnButt';
   g.sfx?.(key === 'qnSwat' ? 'swing' : 'clang', .7);
+  if (key !== 'qnButt') fvoice('qAtk', e);   // [fvoice] 철구 공격 시작 기합 (확률)
 }
 
 // [queen] 여왕 웃음: 목소리(scream.js laugh — 전용 녹음) + 머리 위 작은 글씨. force = 간격 무시(격노)
@@ -130,6 +133,7 @@ function queenLaugh(e, force = false) {
   laugh(e, true, { file: L.file, rate: L.rate, vol: L.vol });
   g.texts.add(e.x, e.y + 3.6 * e.scale, e.z, L.text, 'laugh');
 }
+function dueLaugh(e) { if (e.qLaughDue != null && (e.game.time ?? 0) >= e.qLaughDue) { e.qLaughDue = null; queenLaugh(e, true); } }   // [fvoice]
 function enrage(e) {
   const g = e.game;
   e.qRage = true; e.phase2 = true;
@@ -137,7 +141,7 @@ function enrage(e) {
   e.tintRage = RAGE_TINT;
   g.banner(Q.rage.banner, 2.2);
   g.shake(.45); g.sfx?.('slam');
-  queenLaugh(e, true);   // [queen] 격노: 비웃음
+  e.qLaughDue = (g.time ?? 0) + (fvoice('qRoar', e) ? FVOICE.roarLaugh : 0);   // [fvoice] 격노: 포효 → 잠깐 뒤 비웃음 (여성 목소리를 끄면 바로 웃음)
   const bx = e.x - e.facing * .5 * e.scale, by = e.y + 2.1 * e.scale;   // 등 배터리
   for (let i = 0; i < 30; i++) g.debris.sparks(bx + rand(-.3, .3), by + rand(-.3, .4), e.z + rand(-.2, .2), Q.ball.arcs[i % 3], 2, 5);
   summon(e, Q.rage.first);
@@ -194,6 +198,7 @@ export function queenAttackTick(e, dt) {
   const a = e.attack, g = e.game;
   if (!a || !a.key.startsWith('qn')) return;
   if (!e.qRage && e.hp < e.maxHp * Q.rage.hp && e.qInit) enrage(e);   // 긴 공격(철구 돌리기 등) 도중에도 바로 격노
+  dueLaugh(e);   // [fvoice]
   const d = a.def, s = d.startup, end = s + d.active, ph = e.attackPhase(), sc = k(e);
   e.dmgTakenMul = 1;
   // 슈퍼아머: 예고는 armor.windup만큼 맞기 전엔 안 끊기고, 휘두르는 순간은 안 끊김 (응징 틈은 아래 공격별)
@@ -314,7 +319,7 @@ function buttTick(e, a, d, dt, tg) {
   const g = e.game, B = Q.butt, s = d.startup, end = s + d.active, ph = e.attackPhase(), sc = k(e);
   if (a.t < B.crouch) { moveBall(e, restBall(e), dt, 6); a.qMark = buttMark(e, tg); return; }
   if (ph !== 'recovery') {
-    if (!a.qJump) { a.qJump = { y0: e.y }; g.sfx?.('jump'); g.debris.puff(e.x, e.y + .1, e.z, [0x4a4650, 0x6a6672], 16, 3, .18, .5, .3); g.shake(.15); }
+    if (!a.qJump) { a.qJump = { y0: e.y }; g.sfx?.('jump'); fvoice('qJump', e); g.debris.puff(e.x, e.y + .1, e.z, [0x4a4650, 0x6a6672], 16, 3, .18, .5, .3); g.shake(.15); }   // [fvoice] 도약 기합
     const J = a.qJump, u = (a.t - B.crouch) / (s - B.crouch);
     if (ph === 'startup' && u < B.lockAt) a.qMark = buttMark(e, tg);
     const m = a.qMark ?? [e.x, J.y0, e.z];

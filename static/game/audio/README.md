@@ -43,3 +43,15 @@
 
 - 묶음·순서는 `js/config.js` `WHIP_SFX.sets`, 재생 `js/sfx.js` `whip()`. 무기방 소리 탭 Shift+/로 고르고 Shift+'로 들어 봄. 본 게임 기본은 사용자 승인 전까지 예전 합성음.
 - 0.45~0.6초로 자르고 끝 페이드, 최대 -1dB('딱')·-3dB('휙'), 96kbps 모노.
+
+## 여성 목소리 (`sfx/voice_f/`, `sfx/voice_queen/`, 2026-12-03 '[fvoice]', 기본 켬)
+| 파일 | 쓰는 곳 |
+|---|---|
+| `sfx/voice_f/kiai_1~8.mp3` · `hup_1·2.mp3` | 여성 적 공격 시작 기합 · 재주넘기 '흡!' |
+| `sfx/voice_f/taunt_1~6.mp3` | 회피·채찍 맞힌 뒤 짧은 비웃음 (긴 '오호호호호!!'는 `laugh/`) |
+| `sfx/voice_f/hurt_1~8.mp3` | 맞음 '윽!' (여자 관객도 작게) |
+| `sfx/voice_f/shriek_1~3` · `death_1~3` · `death_long_1·2` · `fall_1·2` · `burn_1.mp3` | 팔다리 잘림·머리 날아감 / 단말마 / 추락 / 불 패닉 |
+| `sfx/voice_queen/roar_1·2` · `grunt_1~5` · `death_1.mp3` | 여왕 격노 포효 / 도약·철구 기합·맞음 / 최후 비명 |
+
+- 힉스필드 Seed Audio 1.5로 만들어 잘라(80Hz 아래 깎음) -16 LUFS로 맞춤, 96kbps 모노. 프롬프트는 `docs/SOUND_AND_ART.md`.
+- 묶음은 `js/config.js` `FVOICE.pools`, 재생 `js/scream.js`(`scream`·`fvoice`). 변형을 더 넣으려면 파일을 넣고 묶음에 이름을 추가. 무기방 소리 탭 Shift+, = 켬/끔, Shift+. = 들어 보기.

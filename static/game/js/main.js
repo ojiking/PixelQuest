@@ -15,7 +15,7 @@ import { setupTouch, IS_MOBILE } from './touch.js';
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop, whip, whipOn, whipMode, setWhipMode, whipLabel, restoreWhip, labWhip, whipTest } from './sfx.js';   // [whipsfx] 채찍 소리
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 import { playIntro } from './intro.js';
-import { scream, screamOn, setScreamOn, restoreScream, laugh, laughModes, getLaughMode, setLaughMode, laughLabel, getLaughRate, cycleLaughRate } from './scream.js';   // [ncfoes] 웃음 목소리
+import { scream, screamOn, setScreamOn, restoreScream, laugh, laughModes, getLaughMode, setLaughMode, laughLabel, getLaughRate, cycleLaughRate, fvoice, fvoiceOn, setFvoiceOn, restoreFvoice, fvoiceAudition } from './scream.js';   // [ncfoes] 웃음 목소리 · [fvoice] 여성 목소리
 
 const $ = id => document.getElementById(id);
 import { PART_NAME as CARRY_NAME } from './game.js';
@@ -78,6 +78,7 @@ game.whip = (kind, opt) => whip(kind, opt);   // [whipsfx] 채찍 '휙'·'딱' (
 game.whipOn = () => whipOn();   // [whipsfx]
 game.whipLead = WHIP_SFX.lead; game.whipQueen = { rate: WHIP_SFX.queenRate, vol: WHIP_SFX.queenVol, swingOnly: true };   // [whipsfx] 여왕 철구 '휙'
 game.laugh = (a) => laugh(a);   // [ncfoes] 채찍 여전사 '오호호호호!!' (config.js NIGHTCLUB_FOES.laugh, 무기방 Shift+;)
+game.fvoice = (cue, a) => fvoice(cue, a);   // [fvoice] 여성 외침 (config.js FVOICE.cues, 무기방 Shift+,)
 game.scream = (kind, a) => scream(kind, a);   // 비명 장치 (config.js SCREAM, 무기방 ; 키)   // 녹음·생성 효과음 묶음 (config.js SFX_SAMPLES, 무기방 '효과음' 옵션으로 켬)
 window.__game = game; // 디버그용
 
@@ -268,7 +269,8 @@ function renderLabUI() {
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
     ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('laugh', `여전사 웃음: <b>${laughLabel()}</b> (Shift+;)`), B('laughRate', `웃음 속도: <b>${getLaughRate()}배</b>`),   // [ncfoes] B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
       B('rechits', `타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)`), B('punchy', `타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)`),
-      B('whip', `채찍 소리: <b>${whipLabel()}</b> (Shift+/)`), B('whipTest', `채찍 소리 들어 보기 (Shift+')`)]],   // [whipsfx]
+      B('whip', `채찍 소리: <b>${whipLabel()}</b> (Shift+/)`), B('whipTest', `채찍 소리 들어 보기 (Shift+')`),   // [whipsfx]
+      B('fvoice', `여성 목소리: <b>${fvoiceOn() ? '켬' : '끔'}</b> (Shift+,)`), B('fvoiceTest', '여성 목소리 들어 보기 (Shift+.)')]],   // [fvoice]
   ];
   if (L.tab == null) { try { L.tab = +(localStorage.getItem('pq_lab_tab') ?? 0) || 0; } catch { L.tab = 0; } }
   L.tab = Math.max(0, Math.min(tabs.length - 1, L.tab | 0));
@@ -340,6 +342,8 @@ function labOption(k) {
   if (k === 'rage') { const p = game.player; if (!p.berserk) { p.rageCd = 0; p.enterBerserk(); } }   // 바로 광폭 (대기 시간 무시)
   if (k === 'whip') { const M = WHIP_SFX.modes; setWhipMode(M[(M.indexOf(whipMode()) + 1) % M.length], true); whipTest(); }   // [whipsfx] 채찍 소리 순환: 예전 → 후보 1~5 → 합성 채찍 (고르면 바로 한 번 들려줌, 저장 → 본 게임에도)
   if (k === 'whipTest') whipTest();   // [whipsfx] 휘두름 + '딱' 한 번
+  if (k === 'fvoice') { setFvoiceOn(!fvoiceOn(), true); if (fvoiceOn()) fvoice('kiai', null, true); }   // [fvoice] 여성 목소리 켬/끔 (저장 → 본 게임에도, 켜면 기합 한 번)
+  if (k === 'fvoiceTest') fvoiceAudition();   // [fvoice] 종류별로 하나씩 차례로
   if (k === 'punchy') setSoundSet((soundSet() + 1) % 3);   // 타격음 3단 순환: 예전 → 강화 → 강화2 → 예전 (직접 싸우며 비교, 저장 안 함 — 나가면 본 게임 설정 = 강화2)
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
   if (k === 'exit') { leaveLab(); showTitle(); return; }
@@ -372,6 +376,7 @@ function leaveLab() {
   game.aggro = game.savedAggro();
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
   restoreScream();
+  restoreFvoice();   // [fvoice]
   restoreRecHits();
   restoreWhip();   // [whipsfx] 채찍 소리도 본 게임 설정(저장된 값, 없으면 예전)으로
   restoreKiai();   // 기합도 본 게임 설정(저장된 목소리, 없으면 Barrett)으로   // 타격음 녹음도 본 게임 설정(저장된 값, 기본 = 켬)으로   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 켬)으로
@@ -718,7 +723,9 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Backslash') labOption('fire');
   if (mode === 'run' && game.run?.lab && e.code === 'Semicolon' && !e.shiftKey) labOption('scream');
   if (mode === 'run' && game.run?.lab && e.code === 'Semicolon' && e.shiftKey) labOption('laugh');   // [ncfoes] 여전사 웃음 목소리 고르기
-  if (mode === 'run' && game.run?.lab && e.code === 'Period') labOption('aggro');
+  if (mode === 'run' && game.run?.lab && e.code === 'Period' && !e.shiftKey) labOption('aggro');
+  if (mode === 'run' && game.run?.lab && e.code === 'Period' && e.shiftKey) labOption('fvoiceTest');   // [fvoice] 여성 목소리 들어 보기
+  if (mode === 'run' && game.run?.lab && e.code === 'Comma' && e.shiftKey) labOption('fvoice');   // [fvoice] 여성 목소리 켬/끔
   if (mode === 'run' && game.run?.lab && e.code === 'KeyF') labOption('floors');
   if (mode === 'run' && game.run?.lab && e.code === 'KeyY') labOption('btrage');   // 강철 가면 도살자 바로 격노
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyQ') labOption('queen');   // [queen] 지옥 나이트클럽 여왕 소환
@@ -734,7 +741,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Slash' && !e.shiftKey) labOption('rechits');
   if (mode === 'run' && game.run?.lab && e.code === 'Slash' && e.shiftKey) labOption('whip');   // [whipsfx] 채찍 소리 고르기
   if (mode === 'run' && game.run?.lab && e.code === 'Backquote') labOption('toggle');
-  if (mode === 'run' && game.run?.lab && e.code === 'Comma') labOption('kiai');   // 옵션 창 접기/펼치기
+  if (mode === 'run' && game.run?.lab && e.code === 'Comma' && !e.shiftKey) labOption('kiai');   // 옵션 창 접기/펼치기
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption('bonus');
   if (mode === 'run' && game.run?.lab && !game.bonus && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) labOption(e.code === 'Digit0' ? 'boss' : ['attack', 'count', 'infinite', 'rage', 'puddle', 'model', 'light', 'hq', 'crt'][+e.code.slice(5) - 1]);
 });

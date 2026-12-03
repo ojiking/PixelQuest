@@ -166,6 +166,7 @@ export function applyHit(game, v, h) {
     else if (h.mode !== 'shoot' && h.mode !== 'blast' && ((hs === 'hitLight' && game.recHit?.('punchLight', vm)) || (hs === 'hitHeavy' && game.recHit?.('punchHeavy', vm)) || (hs === 'hitBlunt' && game.recHit?.('blunt', vm)) || (hs === 'hitBlade' && h.mode === 'cut' && game.recHit?.('blade', vm)))) { /* 샷건 산탄은 제외(발사음이 소리를 맡음) — 맨손 가벼운·묵직한 타격, 둔기, 칼날(전기톱 제외): 녹음 (시험 중, 무기방 / 키) */ }
     else if (!(hs && game.sample?.(hs, false, vm))) game.sfx?.(h.mode === 'cut' || h.mode === 'saw' ? 'cut' : h.mode === 'crush' ? 'crush' : v.team === 'hero' ? ((dmg >= 15 || h.knockdown) ? 'heavy' : 'hurt') : (h.weaponHit && h.mode !== 'shoot') ? 'blunt' : (dmg >= 15 || h.knockdown) ? 'heavy' : 'hit', vm, false, { fin: h.finisher, kd: h.knockdown });   // 마지막 인자: 강화2 타격음의 강약 (마무리·넘어뜨림 = 크고 두껍게)
     if (v.team === 'enemy' && v.hp > 0 && !game.scream?.('pain', v)) game.sample?.(v.type === 'brute' || v.isBoss ? 'bruteGroan' : 'enemyHurt');   // 살아 있는 적: 비명 장치 '억!'(확률) — 꺼져 있으면 예전 생성 효과음(그것도 기본은 꺼짐)
+    if (v.neutral && v.sex === 'f' && v.hp > 0) game.scream?.('pain', v);   // [fvoice] 여자 관객도 맞으면 '윽!' (작게 — config.js FVOICE.dancerVol)
   }
   game.debris.sparks(v.x - h.dir * 0.1, v.y + 1.1 * v.scale, v.z + 0.3, back ? 0xffb03a : 0xfff3a0, back ? 14 : 8);
   // 날붙이/톱으로 벨 때마다 붉은 블록이 튐

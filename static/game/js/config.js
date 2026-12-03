@@ -979,6 +979,61 @@ export const SCREAM = {
   taunt:   { pool: 'laugh',  len: [1.2, 2.2], rate: 1, vol: .85 },              // 도발 웃음 (적 종류별 목소리 높이도 따름: 덩치는 더 굵게, 꼬마는 깔깔)
 };
 
+// [fvoice] 여성 목소리 (2026-12-03 기획 "여전사들의 목소리, 웃음소리, 함성소리 등이 부족 — 알아서 만들어 넣어라. 비명소리도 여성전용이 없다")
+// 여성 적(ENEMIES의 female: true — 나이트클럽 여전사·폭탄수·층 주인 여섯 중 돼지 빼고·여왕)과 여자 관객(Dancer sex 'f')은 비명 장치의 모든 상황에서 아래 여성 녹음을 씀.
+// 남자 적은 예전 그대로. 녹음은 힉스필드 Seed Audio 1.5로 만들어 잘라 -16 LUFS로 맞춤(audio/sfx/voice_f/, voice_queen/ — 프롬프트는 docs/SOUND_AND_ART.md)
+// 기획자가 직접 요청해 기본 = 켬 (무기방 소리 탭 Shift+, 로 끄고 켬, 저장 pq_fvoice. Shift+. = 종류별로 하나씩 들어 보기)
+const VF = n => `voice_f/${n}.mp3`, VQ = n => `voice_queen/${n}.mp3`, NUM = (f, n) => Array.from({ length: n }, (_, i) => f(i + 1));
+export const FVOICE = {
+  pools: {
+    kiai:   NUM(i => VF('kiai_' + i), 8),        // 기합 '하!'·'햐!'·'야!'·'하이!' (0.3~0.8초)
+    hup:    [VF('hup_1'), VF('hup_2')],          // 재주넘기 '흡!' (0.3초)
+    taunt:  NUM(i => VF('taunt_' + i), 6),       // 비웃음 '흥!'·'하하!'·킥킥·'히히히'·'아하하'·짧은 '오호호' (0.3~1.4초)
+    hurt:   NUM(i => VF('hurt_' + i), 8),        // 맞음 '윽!'·'악!' (0.35~0.6초)
+    shriek: NUM(i => VF('shriek_' + i), 3),      // 찢어지는 비명 (팔다리 잘림·머리 날아감, 0.6~1.5초)
+    death:  [VF('death_1'), VF('death_2'), VF('death_3'), VF('death_long_1'), VF('death_long_2')],   // 단말마 짧은 것 셋(0.5~0.9초) + 긴 것 둘(1.8·2.3초)
+    fall:   [VF('fall_1'), VF('fall_2')],        // 낭떠러지 '꺄아아아' (1.1·1.7초)
+    burn:   [VF('burn_1'), VF('shriek_1'), VF('death_long_1')],   // 불붙어 패닉 (떨림을 얹음)
+    qRoar:  [VQ('roar_1'), VQ('roar_2')],        // 여왕 포효 (격노, 1.1·1.5초)
+    qGrunt: NUM(i => VQ('grunt_' + i), 5),       // 여왕 기합·신음 (엉덩이 찍기 도약·철구 공격·맞음, 0.3~0.8초)
+    qDeath: [VQ('death_1')],                     // 여왕 최후 비명 (2.4초)
+  },
+  // 적 종류별 목소리 높이 (재생 속도 배율 — 여성 녹음 기준이라 남자 비명용 SCREAM.voice와 따로). 같은 적은 태어날 때 ±vary 고정 차이
+  voice: { nc_mohawk: 1.08, nc_bob: 1.0, nc_dreads: .92, nc_shocker: 1.12, nc_gate: .86, nc_tamer: .9, nc_topmodel: 1.03, nc_twin: 1.06, nc_captain: 1.04, queen: .9, dancer: 1.02 },
+  vary: .03,           // 적마다 고정된 목소리 차이 ±3%
+  jitter: .025,        // 매번 흔드는 높이 ±2.5% (남자 비명 .06보다 작게 — 사람 목소리가 덜 기계 같게)
+  dancerVol: .55,      // 여자 관객 비명 크기 배율 (적보다 작게)
+  // 비명 장치 상황별 덮어쓰기 (여성이면 SCREAM[kind] 위에 덮음). len: null = 녹음 끝까지
+  scream: {
+    pain:    { pool: 'hurt',   chance: .45, len: null, rate: 1, vol: .62 },
+    death:   { pool: 'death',  chance: .95, len: null, rate: 1, vol: .9 },
+    sever:   { pool: 'shriek', len: null, rate: 1.02, vol: 1 },
+    headOff: { pool: 'shriek', cut: [.12, .2], rate: 1.04 },
+    burn:    { pool: 'burn',   len: [.9, 1.4], rate: 1, depth: .04 },
+    fall:    { pool: 'fall',   drop: .35, rate: 1 },
+    boss:    { pool: 'death',  len: null, rate: .9 },
+    taunt:   { pool: 'taunt',  len: null, rate: 1, vol: .8 },
+    roar:    { pool: 'kiai',   len: null, rate: .92, vol: .9 },     // 조련 대장이 돼지를 풀며 외침
+  },
+  // 종류별 덮어쓰기 (여왕: 굵은 신음·전용 최후 비명)
+  byType: { queen: { pain: { pool: 'qGrunt', chance: .35, vol: .7 }, boss: { pool: 'qDeath', rate: 1, vol: 1.15 }, roar: { pool: 'qRoar', rate: 1 } } },
+  // 비명이 아닌 외침 (scream.js fvoice): pool · chance 확률 · gap 같은 적이 같은 외침을 다시 하기까지(초) · vol · urgent = 동시 수·간격 제한 없이 앞 외침을 끊고 냄
+  cues: {
+    kiai:   { pool: 'kiai',   chance: .42, gap: 1.8, vol: .6 },    // 공격 시작 (채찍 예고·발차기·폭탄 던지기)
+    frenzy: { urgent: true, pool: 'kiai',   chance: 1,   gap: .8,  vol: .7 },    // 감전 응징 광란 시작
+    hup:    { pool: 'hup',    chance: .35, gap: 1.6, vol: .55 },   // 공격하며 재주넘기·머리 위 넘기
+    evade:  { pool: 'taunt',  chance: .55, gap: 2.5, vol: .6 },    // 회피 재주넘기 → '흥!'·킥킥
+    landed: { pool: 'taunt',  chance: .45, gap: 2.5, vol: .62 },   // 채찍을 맞힌 뒤 (긴 '오호호호호!!'가 막 나왔으면 건너뜀)
+    qRoar:  { urgent: true, pool: 'qRoar',  chance: 1,   gap: 2,   vol: 1.05 },  // 여왕 격노 포효 (끝나면 웃음)
+    qJump:  { urgent: true, pool: 'qGrunt', chance: 1,   gap: .6,  vol: .95 },   // 여왕 엉덩이 찍기 도약
+    qAtk:   { pool: 'qGrunt', chance: .5,  gap: 1.5, vol: .85 },   // 여왕 철구 공격 시작
+  },
+  max: 4,              // 비명 + 외침이 동시에 나는 수 (넘으면 외침은 버림 — 여럿이 몰려도 시끄럽지 않게)
+  globalGap: .22,      // 외침과 외침 사이 최소 간격(초, 모든 적 합쳐)
+  laughSkip: 1.8,      // 긴 웃음 '오호호호호!!'를 낸 지 이만큼(초) 안이면 비웃음 외침은 건너뜀
+  roarLaugh: 1.25,     // 여왕 격노: 포효가 시작되고 이만큼(초) 뒤에 웃음
+};
+
 // 갱스터 도발: 주인공을 넘어뜨리거나·쓰러뜨리거나·펄리수가 다운되거나·새 무리가 나타나면 근처 적 하나가 멈춰 서서 고개를 젖히고 비웃음
 // 도발하는 동안은 공격하지 않음 → 응징할 틈. 소리는 비명 장치의 taunt (비명이 꺼져 있으면 자세만)
 export const TAUNT = {
@@ -1612,7 +1667,7 @@ export const NIGHTCLUB_TRIAL = { start: 'bat', boss: 'queen' };   // 시험 플�
 // ================= [queen] 지옥 나이트클럽 여왕 (boss_queen.js, 2026-12-03 기획: '전류가 흐르는 쇠사슬 철구 → 감전 경직 / 점프해서 엉덩이로 깔아뭉개기') =================
 // 거대한 근육질 여자(엉덩이가 유독 큼) + 긴 쇠사슬 끝의 가시 철구(등 배터리 전기가 흐름). 모든 공격은 예고(청록 깜빡 + 바닥 표시)와 응징 틈이 있음
 // 모델 키 'queen'(chars_nightclub.js, 키 3.06 m × scale) — 도살자(2.52 m × 1.7 ≈ 4.3 m)와 비슷한 크기가 되게 1.45
-ENEMIES.queen = { name: '지옥 나이트클럽 여왕', model: 'queen', hp: 950, speed: 2.0, scale: 1.45, ai: 'queen', attacks: ['qnSwing', 'qnSlam', 'qnSpin', 'qnButt', 'qnGrab', 'qnSwat'], scrap: [50, 50], poise: 34, boss: true };
+ENEMIES.queen = { name: '지옥 나이트클럽 여왕', female: true, model: 'queen', hp: 950, speed: 2.0, scale: 1.45, ai: 'queen', attacks: ['qnSwing', 'qnSlam', 'qnSpin', 'qnButt', 'qnGrab', 'qnSwat'], scrap: [50, 50], poise: 34, boss: true };
 // 공격 시간(초). 판정은 모두 boss_queen.js가 철구·엉덩이 위치로 직접 함(custom) — range/depth는 쓰지 않음
 //  qnSwing 철구 휘두르기(앞쪽 넓은 부채꼴 — 물러나거나 등 뒤로) / qnSlam 머리 위 내려찍기(표시된 자리 + 전기 바닥, 철구가 박혀 응징 틈)
 //  qnSpin 철구 돌리기(몸 둘레 고리 — 고리 안쪽 가까이는 안전, 걸어오며 몇 초) / qnButt 엉덩이 찍기(높이 뛰어 주인공을 따라오다 쿵 — 아래 몸은 납작, 충격파, 앉아서 응징 틈)
@@ -1750,22 +1805,22 @@ Object.assign(ATTACKS, {
 // 적 종류 (ai: nightclub_foes.js — ncwhip 채찍 여전사 / ncbomber 전류 폭탄수 / ncpig 애완 인간돼지)
 //  nc: 행동 종류(NIGHTCLUB_FOES.whip·bomber 등의 키) · ncWhip: 손에 든 채찍(FLEX) · ncWhip2: 왼손 채찍(쌍채찍) · master: 층 주인(머리 위 작은 이름표)
 Object.assign(ENEMIES, {
-  nc_mohawk:  { name: '모히칸 여전사', model: 'whip_mohawk', hp: 24, speed: 4.0, scale: 1,    ai: 'ncwhip', nc: 'mohawk', ncWhip: 'nc_whip', attacks: ['ePunch', 'ncQuick', 'ncLash', 'ncPunish', 'ncPigCrack'], scrap: [2, 3] },
-  nc_bob:     { name: '단발 여전사',   model: 'whip_bob',    hp: 30, speed: 3.6, scale: 1,    ai: 'ncwhip', nc: 'bob',    ncWhip: 'nc_whip', attacks: ['ePunch', 'ncCrack', 'ncLash', 'ncPunish', 'ncPigCrack'], scrap: [2, 3] },
-  nc_dreads:  { name: '레게 여전사',   model: 'whip_dreads', hp: 46, speed: 3.0, scale: 1.04, ai: 'ncwhip', nc: 'dreads', ncWhip: 'nc_whip', attacks: ['ePunch', 'ncHeavy', 'ncWrap', 'ncPunish', 'ncPigCrack'], scrap: [2, 4], poise: 8 },
-  nc_shocker: { name: '전류 폭탄수',   model: 'shocker',     hp: 25, speed: 3.4, scale: 1,    ai: 'ncbomber', nc: 'bomber', attacks: ['ePunch', 'ncBomb'], scrap: [2, 3] },
+  nc_mohawk:  { name: '모히칸 여전사', female: true, model: 'whip_mohawk', hp: 24, speed: 4.0, scale: 1,    ai: 'ncwhip', nc: 'mohawk', ncWhip: 'nc_whip', attacks: ['ePunch', 'ncQuick', 'ncLash', 'ncPunish', 'ncPigCrack'], scrap: [2, 3] },
+  nc_bob:     { name: '단발 여전사',   female: true, model: 'whip_bob',    hp: 30, speed: 3.6, scale: 1,    ai: 'ncwhip', nc: 'bob',    ncWhip: 'nc_whip', attacks: ['ePunch', 'ncCrack', 'ncLash', 'ncPunish', 'ncPigCrack'], scrap: [2, 3] },
+  nc_dreads:  { name: '레게 여전사',   female: true, model: 'whip_dreads', hp: 46, speed: 3.0, scale: 1.04, ai: 'ncwhip', nc: 'dreads', ncWhip: 'nc_whip', attacks: ['ePunch', 'ncHeavy', 'ncWrap', 'ncPunish', 'ncPigCrack'], scrap: [2, 4], poise: 8 },
+  nc_shocker: { name: '전류 폭탄수',   female: true, model: 'shocker',     hp: 25, speed: 3.4, scale: 1,    ai: 'ncbomber', nc: 'bomber', attacks: ['ePunch', 'ncBomb'], scrap: [2, 3] },
   nc_pig:     { name: '애완 인간돼지', model: 'bigpig',      hp: 46, speed: 2.4, scale: 1.12, ai: 'ncpig', nc: 'pig', attacks: ['ncChomp', 'ncRam'], scrap: [1, 2], poise: 6 },
   nc_pigring: { name: '코뚜레 인간돼지', model: 'bigpig_ring', hp: 46, speed: 2.5, scale: 1.12, ai: 'ncpig', nc: 'pig', attacks: ['ncChomp', 'ncRam'], scrap: [1, 2], poise: 6 },
   // 층 주인 (NIGHTCLUB_WAVES.masters) — 같은 모델을 키우고 장비·행동을 더함
-  nc_gate:     { name: '문지기 여전사',      model: 'whip_dreads', hp: 160, speed: 2.6, scale: 1.35, ai: 'ncwhip',   nc: 'gate',     ncWhip: 'nc_chainwhip', attacks: ['ePunch', 'ncHeavy', 'ncLash', 'ncGrab', 'ncPunish'], scrap: [6, 8], poise: 18, master: true },
-  nc_tamer:    { name: '레게머리 조련 대장', model: 'whip_dreads', hp: 135, speed: 2.7, scale: 1.2,  ai: 'ncwhip',   nc: 'tamer',    ncWhip: 'nc_whip', attacks: ['ePunch', 'ncHeavy', 'ncRelease', 'ncPigCrack', 'ncPunish'], scrap: [6, 8], poise: 14, master: true },
-  nc_topmodel: { name: "흰 단발 '톱모델'",   model: 'whip_bob',    hp: 125, speed: 2.9, scale: 1.15, ai: 'ncwhip',   nc: 'topmodel', ncWhip: 'nc_whip_long', attacks: ['ePunch', 'ncCrackLong', 'ncLash', 'ncPunish'], scrap: [6, 8], poise: 12, master: true },
+  nc_gate:     { name: '문지기 여전사',      female: true, model: 'whip_dreads', hp: 160, speed: 2.6, scale: 1.35, ai: 'ncwhip',   nc: 'gate',     ncWhip: 'nc_chainwhip', attacks: ['ePunch', 'ncHeavy', 'ncLash', 'ncGrab', 'ncPunish'], scrap: [6, 8], poise: 18, master: true },
+  nc_tamer:    { name: '레게머리 조련 대장', female: true, model: 'whip_dreads', hp: 135, speed: 2.7, scale: 1.2,  ai: 'ncwhip',   nc: 'tamer',    ncWhip: 'nc_whip', attacks: ['ePunch', 'ncHeavy', 'ncRelease', 'ncPigCrack', 'ncPunish'], scrap: [6, 8], poise: 14, master: true },
+  nc_topmodel: { name: "흰 단발 '톱모델'",   female: true, model: 'whip_bob',    hp: 125, speed: 2.9, scale: 1.15, ai: 'ncwhip',   nc: 'topmodel', ncWhip: 'nc_whip_long', attacks: ['ePunch', 'ncCrackLong', 'ncLash', 'ncPunish'], scrap: [6, 8], poise: 12, master: true },
   nc_champ:    { name: '챔피언 애완돼지',    model: 'bigpig_ring', hp: 260, speed: 2.3, scale: 1.6,  ai: 'ncpig',    nc: 'champ', attacks: ['ncChomp', 'ncPin', 'ncRam'], scrap: [6, 8], poise: 28, master: true },
-  nc_twin:     { name: '모히칸 쌍채찍',      model: 'whip_mohawk', hp: 115, speed: 4.1, scale: 1.1,  ai: 'ncwhip',   nc: 'twin',     ncWhip: 'nc_whip', ncWhip2: 'nc_whip', attacks: ['ePunch', 'ncTwin', 'ncQuick', 'ncPunish'], scrap: [6, 8], poise: 10, master: true },
-  nc_captain:  { name: '폭탄수 대장',        model: 'shocker',     hp: 125, speed: 3.0, scale: 1.25, ai: 'ncbomber', nc: 'captain', attacks: ['ePunch', 'ncBomb', 'ncVolley'], scrap: [6, 8], poise: 14, master: true },
+  nc_twin:     { name: '모히칸 쌍채찍',      female: true, model: 'whip_mohawk', hp: 115, speed: 4.1, scale: 1.1,  ai: 'ncwhip',   nc: 'twin',     ncWhip: 'nc_whip', ncWhip2: 'nc_whip', attacks: ['ePunch', 'ncTwin', 'ncQuick', 'ncPunish'], scrap: [6, 8], poise: 10, master: true },
+  nc_captain:  { name: '폭탄수 대장',        female: true, model: 'shocker',     hp: 125, speed: 3.0, scale: 1.25, ai: 'ncbomber', nc: 'captain', attacks: ['ePunch', 'ncBomb', 'ncVolley'], scrap: [6, 8], poise: 14, master: true },
 });
 // 비명 목소리 (재생 속도 배율 — 여자는 높게, 덩치·돼지는 낮게)
-Object.assign(SCREAM.voice, { nc_mohawk: 1.34, nc_bob: 1.26, nc_dreads: 1.16, nc_shocker: 1.4, nc_pig: 1.12, nc_pigring: 1.08, nc_gate: 1.0, nc_tamer: 1.08, nc_topmodel: 1.22, nc_champ: .82, nc_twin: 1.3, nc_captain: 1.18 });
+Object.assign(SCREAM.voice, { nc_mohawk: 1.34, nc_bob: 1.26, nc_dreads: 1.16, nc_shocker: 1.4, nc_pig: 1.12, nc_pigring: 1.08, nc_gate: 1.0, nc_tamer: 1.08, nc_topmodel: 1.22, nc_champ: .82, nc_twin: 1.3, nc_captain: 1.18 });   // (여성 목소리를 끄면 쓰는 남자 비명 높이 — 켜져 있으면 female: true 적은 FVOICE.voice)   // [fvoice] female: true = 여성 목소리(config FVOICE)
 // 행동 수치 (초·m·배율)
 export const NIGHTCLUB_FOES = {
   // 채찍 여전사 — 종류별: keep 선호 거리 [가까운, 먼](m, 배율 곱함) · back 이보다 가까우면 물러남 · atk [공격, 확률] 목록(앞에서부터 확률로 고르고 마지막은 반드시) · cool 다음 공격까지(초)
