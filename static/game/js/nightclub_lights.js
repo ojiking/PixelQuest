@@ -170,7 +170,7 @@ export class ClubLights {
     this.strobe = 0;
     if (this.frenzy > S.from) { this.strobeT -= dt; if (this.strobeT <= 0) { this.strobeT = 1 / S.rate * (.6 + Math.random() * .8); this.strobe = S.k * N.clublight.tame.strobe * (this.frenzy - S.from) / (1 - S.from) + .15; } }
     // 환경광 (분위기 섞기 + 경보 점멸 + 섬광)
-    const K = this.k, MD = N.mood, flash = K.alarm * (Math.sin(this.t * MD.alarm.flash * Math.PI * 2) > 0 ? 1 : .55);
+    const K = this.k, MD = N.mood, flash = K.alarm * (Math.sin(this.t * MD.alarm.flash * Math.PI * 2) > 0 ? 1 : MD.alarm.flashDim ?? .55);   // [fightlit] 점멸해도 덜 어두워지게
     const hq = !SOFT(game.r), CL = N.clublight;   // [clublight] 고품질: 환경광을 확 낮춤 (조명 기구가 빛의 대부분)
     for (const key of ['sky', 'ground', 'sun']) for (let i = 0; i < 3; i++) {
       const amb = MD.party.amb[i] * K.party + MD.alarm.amb[i] * (K.alarm ? flash / Math.max(.01, K.alarm) * K.alarm : 0) + MD.boss.amb[i] * K.boss;
@@ -545,7 +545,7 @@ export class ClubLights {
     // [keylight] 가운데 주 조명: 안개 속 넓고 부드러운 빛기둥 + 기구 빛무리 (보스 분위기엔 오르간 역광이 주인공이라 옅게)
     const ky = this.key;
     if (ky && ky.k > .05) {
-      const KY = CL.key, kc = this.keyCol(), kz = KY.z + KY.toCam * .5, top = ky.y + KY.y + KY.rig.dy - .2, ka = ky.k * (1 - K.alarm * .4) * (1 - K.boss * .6), KC = lite && 'cone' in LT.key ? LT.key.cone : KY.cone;
+      const KY = CL.key, kc = this.keyCol(), kz = KY.z + KY.toCam * .5, top = ky.y + KY.y + KY.rig.dy - .2, ka = ky.k * (1 - K.boss * .6), KC = lite && 'cone' in LT.key ? LT.key.cone : KY.cone;
       if (KC) { bill(M, ky.x, top, kz, ky.x, ky.y, KY.z, KC.rad, eye); r.beam = [1, ky.y, KC.tail, .9]; r.drawMesh(sh.beam, M, [kc[0], kc[1], kc[2], 1], 0, KC.a * ka); }   // 가벼운 화면은 빛기둥 판 없음 (화소 비용)
       spr(M, view, ky.x, top, kz + .2, KY.halo.r); r.beam = HALOB; r.drawMesh(sh.sprite, M, [kc[0], kc[1], kc[2], 1], 0, KY.halo.a * ka);
     }
@@ -664,7 +664,7 @@ export class ElectricField {
         put(x, y, z, .07, CY, k);
       }
       // 지지직 번개: 바닥 위를 지그재그로 (감전 중엔 많고 밝게, 예고 땐 드문드문)
-      const arcs = warn ? 2 : NT.zone.arcs;
+      const arcs = warn ? 2 : Math.round(NT.zone.arcs * (zn.w ? 1 : Math.max(1, zn.r / 1.6)));   // 넓은 전기 바닥은 번개도 많이 (덩그러니 비어 보이지 않게)
       for (let j = 0; j < arcs; j++) {
         if (warn && Math.random() < .5) continue;
         let px = zn.x + (Math.random() - .5) * (zn.w || zn.r * 1.6), pz = zn.z + (Math.random() - .5) * (zn.d || zn.r * 1.4), py = y;

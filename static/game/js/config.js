@@ -1519,8 +1519,8 @@ export const NIGHTCLUB = {
          light: { sky: [.34, .3, .42], ground: [.14, .11, .17], sun: [.26, .22, .3] }, particles: null, blood: { k: 1.1, floor: 1.2 } },
   // 분위기별 환경광 배율·네온 밝기 (party 평소 / alarm 구역 잠김 / boss 오르간 흰 역광) · fade: 바뀌는 빠르기
   mood: {
-    party: { amb: [1, 1, 1], neon: 1, fade: 1.6 },
-    alarm: { amb: [1.15, .55, .6], neon: .5, fade: 2.5, spin: 2.6, flash: 2.2 },   // spin: 경광등 회전(rad/s), flash: 붉은 점멸(번/초)
+    party: { amb: [.8, .78, .86], neon: 1, fade: 1.6 },   // [fightlit] 평소엔 조금 어둡게 분위기 (예전 [1, 1, 1])
+    alarm: { amb: [1.35, 1.12, 1.12], neon: .5, fade: 2.5, spin: 2.6, flash: 2.2, flashDim: .88 },   // [fightlit] 2026-12-03 사용자 '싸울 때 어두워져 안 보임 → 싸울 때 밝게': 전투 구역은 더 밝게(예전 [1.15, .55, .6] — 붉게 어두워졌음), 붉은 기운은 살짝만 · flashDim: 점멸할 때 어두워지는 정도(예전 .55)   // spin: 경광등 회전(rad/s), flash: 붉은 점멸(번/초)
     boss: { amb: [1.2, 1.2, 1.3], neon: .35, fade: 1.2 },
   },
   // 무빙 라이트: 머리 높이(층 기준), 빛줄기 바닥 반지름(안/밖), 불투명도, 흔들림 폭(x·z m), 속도, 빛 웅덩이 반지름·불투명도, 점광원 반경·세기·최대 수
@@ -1570,11 +1570,11 @@ export const NIGHTCLUB = {
     //  rooms: 방 종류별 세기 배율 (계단탑은 0 — 좁은 계단은 철문·달빛 조명)
     //  rig: 보이는 기구 (트러스 고리 반지름·높이 오프셋·렌즈 수, skip = 기구를 안 그리는 방 — 앱스는 오르간을 가리지 않게) · cone: 안개 속 부드러운 빛기둥 (판 반폭(m)·밝기·끝 밝기) · halo: 기구 빛무리 반지름·밝기
     key: { y: 6.2, toCam: 2.6, z: .3, rx: 6.0, rz: 4.6, wrap: .38, actor: 1.67, hostile: .4, follow: 2.5, speed: 1.6, bossZ: -3.2,
-      c: { party: [1, .9, .78], alarm: [1, .45, .4], boss: [.9, .94, 1] }, k: { party: 1.5, alarm: .85, boss: .6 },
+      c: { party: [1, .9, .78], alarm: [1, .84, .76], boss: [.9, .94, 1] }, k: { party: 1.0, alarm: 1.9, boss: .6 },   // [fightlit] 평소 1.0(예전 1.5) · 싸울 때 1.9(예전 .85 붉게 어둡게) — 싸울 때 무대 가운데가 환해짐
       rooms: { narthex: .7, nave: 1, bar: .95, runway: 1, kennel: .95, crypt: .9, cloister: .9, vip: .95, apse: 1, stair: 0 },
       rig: { r: 1.5, dy: -1.25, lamps: 8, skip: ['apse'] }, cone: { rad: 4.2, a: .16, tail: .9 }, halo: { r: 2.0, a: .1 } },
     // [ncread] 배경 채움 빛 (2026-12-03 기획 "배경 라이팅도 조금 수정 · 지나치게 어둡게만 하지 말고"): 분위기별 차가운 보라 회색 — 어두운 곳에서도 돌·아치·트러스가 읽히게
-    fill: { party: [.3, .26, .4], alarm: [.36, .16, .2], boss: [.3, .29, .34] },
+    fill: { party: [.27, .23, .36], alarm: [.42, .32, .36], boss: [.3, .29, .34] },   // [fightlit] 싸울 때 배경 채움 빛도 밝게 (예전 party [.3, .26, .4] · alarm [.36, .16, .2])
     // [ncread] 자욱한 색 안개 ("포그가 자욱한 환경 · 빛이 몽환적으로 퍼지게"): 거리만큼 짙어지는 공기 안개 + 바닥에 고인 안개 + 가까운 조명 색 산란, 천천히 흐름
     //  density: 공기 안개 밀도(1/m) · near: 시작 거리(m, 카메라~길 ≈ 12) · ground·groundH: 바닥 안개 세기·높이 · max: 최대 · scatter: 조명 색 산란 세기 · drift: 흐름 빠르기 · onActor: 캐릭터에 끼는 배율(옅게)
     haze: { density: .035, near: 9, ground: .3, groundH: 1.3, max: .75, scatter: .3, drift: .3, onActor: .3 },
@@ -1589,8 +1589,8 @@ export const NIGHTCLUB = {
     //  가벼운 화면의 색 안개는 값싸게(gl.js clubFog: 직선 거리 안개 + 바닥 안개, 흐름·조명 색 산란 없음 — 산란은 픽셀마다 +17%라 뺌, 대신 빛 웅덩이 판·빛무리가 색을 퍼뜨림)
     lite: { on: true, spots: 0, refl: 0, streaks: 10, grade: { k: 1.0 }, amb: 1.35, pointK: 2.0,
       beamA: .85, wide: 1.2, halo: .8, haloA: .3, actor: { amb: [.24, .21, .29], key: [.36, .33, .3], cap: 1.0, hero: [.5, .32, 0, .7], foe: [.6, .38, .3, .7], corpse: [.45, .25, 0, .55], crowd: [.18, .08, 0, .4] },   // [keylight] 채움·키 라이트를 줄임 (예전 hero [1, 1, 0, .62] · foe [.95, .95, .45, .55])
-      key: { k: { party: 1.35, alarm: .8, boss: .6 }, cone: null },   // [keylight] 가운데 주 조명 덮어쓰기 (톤 매핑이 없어 조금 낮게 · 큰 빛기둥 판은 화소 비용이 커서 뺌, 빛무리만)
-      haze: {}, fill: { party: [.26, .22, .34], alarm: [.3, .14, .17], boss: [.26, .25, .3] },
+      key: { k: { party: .95, alarm: 1.75, boss: .6 }, cone: null },   // [fightlit] 가벼운 화면도 평소 어둡게·싸울 때 밝게 (예전 party 1.35 · alarm .8)   // [keylight] 가운데 주 조명 덮어쓰기 (톤 매핑이 없어 조금 낮게 · 큰 빛기둥 판은 화소 비용이 커서 뺌, 빛무리만)
+      haze: {}, fill: { party: [.23, .2, .3], alarm: [.36, .27, .3], boss: [.26, .25, .3] },   // [fightlit]
       pool: 2.2, poolA: .75, poolLights: 4, poolLightR: 3.2, poolLightK: 1.1, poolLightY: 1.2,
       streak: { len: 2.6, back: .25, w: .14, a: .55 }, laserW: 1.5, laserCore: 26,
       floor: { grain: .35, wet: .85, dried: [1.12, .8, .8], dirt: [1.05, .8, .55], straw: [1.25, 1.05, .6], strawP: .965 },   // 바닥 정점색에 굽는 것: 결 세기·젖은 얼룩 세기·묵은 피 색 배율·사육장 흙·지푸라기 색 배율
@@ -1892,9 +1892,9 @@ export const NIGHTCLUB_FOES = {
   //  bomb: speed 날아가는 속도(m/s, 시간 = 거리/speed를 t 범위로 자름) · arc 포물선 높이 [기본 m, 거리 1 m당 +] · zone 전기 바닥(반지름 r m · 깜빡이는 예고 warn초 · 지속 dur초 · 경직 stun초)
   //  volley(대장): 재사용 · 개수 · 간격(초) · 겨누는 자리 [x, z] 오프셋
   bomber:  { keep: [5.0, 6.8], back: 3.4, range: 9, cd: [2.4, 3.4], lead: .35, spread: .5, first: [.8, 1.6],
-             bomb: { speed: 8, t: [.55, 1.0], arc: [1.3, .12] }, zone: { r: 1.35, warn: .55, dur: 2.4, stun: 1.1 } },
+             bomb: { speed: 8, t: [.55, 1.0], arc: [1.3, .12] }, zone: { r: 2.7, warn: .55, dur: 2.4, stun: 1.1 } },   // r 1.35 → 2.7 (2026-12-03 사용자: 너무 좁아 피하기 쉬움 → 두 배)
   captain: { keep: [5.5, 7.2], back: 3.6, range: 10, cd: [2.0, 2.8], lead: .35, spread: .4, first: [.6, 1.2], volley: { cd: [6, 8], n: 4, gap: .16, off: [[0, 0], [1.9, .3], [-1.9, -.3], [0, 1.6]] },
-             bomb: { speed: 8, t: [.55, 1.0], arc: [1.5, .12] }, zone: { r: 2.0, warn: .55, dur: 3.0, stun: 1.2 } },
+             bomb: { speed: 8, t: [.55, 1.0], arc: [1.5, .12] }, zone: { r: 3.4, warn: .55, dur: 3.0, stun: 1.2 } },   // r 2.0 → 3.4 (일반 폭탄수 두 배에 맞춰 대장도 키움 — 연발 4개라 두 배면 길을 다 막음)
   // 애완 인간돼지 — sight 알아채는 거리 · bite 물기 거리 · cool 물기 간격 · charge 돌진(거리 min~max · 라인 차 dz · 재사용 cd · 첫 대기) · rage 광분(시간·속도 배율·돌진 재사용 배율)
   //  tokens: 동시에 돌진·물기 하는 돼지 수 · backTo: 돌진 준비가 되면 이 거리(m)까지 물러나 라인을 맞춤
   pig:   { sight: 11, bite: 1.5, cool: [1.0, 1.6], charge: { min: 2.8, max: 8.5, dz: .55, cd: [3.5, 5.5], first: [1.5, 3] }, rage: { time: 4, speed: 1.7, cd: .35 }, tokens: 2, backTo: 4.6 },
