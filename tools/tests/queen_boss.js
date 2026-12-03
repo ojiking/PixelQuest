@@ -226,7 +226,7 @@ const PRE = process.env.HQ ? 'queen_hq_' : 'queen_';
       q.interrupt(); q.setState('idle');
       q.hp = 5; applyHit(g, q, { attacker: p, dmg: 50, knock: 3, dir: 1, zone: 'mid', sever: 0, hitstop: 0, shake: 0 });
       const relic = (g.stage.qnRelics || []).length; const t0 = performance.now(), gt0 = g.time; let cleared = false;
-      while (performance.now() - t0 < 150000 && g.time - gt0 < 15) {   // 게임 시간 기준 (고품질은 아주 느림) await new Promise(r => setTimeout(r, 100)); if (g.lab.trialEndT >= 0 || !g.lab.trial) { cleared = true; break; } }
+      while (performance.now() - t0 < 150000 && g.time - gt0 < 15) {   /* 게임 시간 기준 (고품질은 아주 느림) */ await new Promise(r => setTimeout(r, 100)); if (g.lab.trialEndT >= 0 || !g.lab.trial) { cleared = true; break; } }
       return { dead: q.dead, screamed, relic, cleared }; });
     await page.screenshot({ path: `${SP}/${PRE}apse_death.png` });
     console.log('앱스 처치:', JSON.stringify(end));
