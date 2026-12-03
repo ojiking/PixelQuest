@@ -123,7 +123,8 @@ const MAT = (m, wet = 0, k = 1) => [m / 10, wet, k];
 // [clublight-lite] 가벼운 화면 바닥 정점색 배율 (gl.js clubFloorLite가 판 모양에 곱함): 결 · 젖은 얼룩(정점색2.g) · 묵은 핏자국 · 사육장 흙·지푸라기. 수치 config.js NIGHTCLUB.clublight.lite.floor
 function liteFloorTint(x, z, mat) {
   const F = N.clublight.lite.floor, tile = mat >= 2 && mat <= 4;
-  let k = 1 - F.grain / 2 + (vnoise(x * 1.3, z * 1.3, 5) * .6 + hash3(Math.floor(x * 4), 3, Math.floor(z * 4)) * .4) * F.grain;
+  const g = F.grainSlab != null && !tile ? F.grainSlab : F.grain;   // [torch] 돌 판: 0.25 m 칸 얼룩 없이 부드러운 결만 (판 격자와 싸우지 않게)
+  let k = 1 - g / 2 + (tile ? vnoise(x * 1.3, z * 1.3, 5) * .6 + hash3(Math.floor(x * 4), 3, Math.floor(z * 4)) * .4 : vnoise(x * .9, z * .9, 5)) * g;
   const wn = vnoise(x * .32, z * .45, 9), wet = (wn < .48 ? 0 : wn > .74 ? 1 : (wn - .48) / .26) * F.wet;
   let c = [k, k, k];
   if (!tile && vnoise(x * .5, z * .5, 21) > .84) c = c.map((v, i) => v * F.dried[i]);                       // 묵은 핏자국
@@ -168,7 +169,7 @@ export function buildNightclubMesh(r, lay, elev) {
   { const q = floor.quad.bind(floor); floor.quad = (f, x, y, z, sx, sy, sz, rgb, rgb2 = NOMAT, ...rest) => {
     if (LITE && rgb2[0] > 0 && rgb2[0] < .65) { const t = liteFloorTint(x + sx / 2, z + sz / 2, Math.round(rgb2[0] * 10)); rgb = t.c; rgb2 = [rgb2[0], Math.min(1, rgb2[1] + t.wet), rgb2[2]]; }
     return q(f, x, y, z, sx, sy, sz, rgb, rgb2, ...rest); }; }
-  const out = { fixtures: [], crowd: [], edge: [], performers: [], pets: [], organ: null, grates: [], chains: [], gates: [], fires: [], views: [], refl: [], piers: [], crowdHoles: [] };   // [cathedral] piers: 아케이드 기둥 업라이트 자리 · crowdHoles: 먼 군중이 서지 않는 자리(기둥·신자석) / refl: [clublight] 젖은 바닥에 비칠 고정된 밝은 것 {x,y,z,w,c,mood}
+  const out = { fixtures: [], crowd: [], edge: [], performers: [], pets: [], organ: null, grates: [], chains: [], gates: [], fires: [], views: [], refl: [], piers: [], crowdHoles: [], torches: [] };   // [torch] torches: 벽 횃불 불꽃 자리 {x, y, z, ph} (nightclub_lights.js가 불꽃·불빛)   // [cathedral] piers: 아케이드 기둥 업라이트 자리 · crowdHoles: 먼 군중이 서지 않는 자리(기둥·신자석) / refl: [clublight] 젖은 바닥에 비칠 고정된 밝은 것 {x,y,z,w,c,mood}
   const R = rng((lay.seed ^ 0x5eed) >>> 0);
   const PZ0 = -4.7, PZ1 = 5.2;                         // 런웨이 무대 z 범위 (걷는 길보다 조금 넓게)
   const FZ = 7.2;                                      // 바닥 앞 끝 (화면 아래 밖)
@@ -182,18 +183,20 @@ export function buildNightclubMesh(r, lay, elev) {
   let curY = 0;
   const RF = (x, y, z, w, c, k = 1, mood = false) => out.refl.push({ x, y, z, w, c: [c[0] * k, c[1] * k, c[2] * k], mood });
   // ---- 1) 바닥 ----
+  // [torch] 돌 판 정점색 (조명 없는 예전 그림용 — 고품질·가벼운 화면 셰이더 gl.js clubSlab와 같은 격자: NIGHTCLUB.tile 정사각 판 곧은 줄)
+  const TLc = N.tile;
   const flagCol = (x, z, y, dark = 0) => {
-    const row = Math.floor((z + 20) / .82), off = hash3(row, 7, 3) * 1.3, sx = x + off, len = 1.05 + hash3(row, Math.floor(sx / 1.3), 5) * .5;
-    const col = Math.floor(sx / len), fz = ((z + 20) / .82) - row, fx = (sx / len) - col;
-    const seam = fz < .06 || fz > .95 || fx < .04 || fx > .97;
-    if (seam) return RGB(C.seam);
-    const h = hash3(row, col, 11), n = vnoise(x * .6, z * .6, 3);
-    let c = mixC(C.flagDark, C.flagHi, clamp01(h * .7 + n * .4 - .1));
+    const S = TLc.size, row = Math.floor(z / S), sx = x + row * TLc.bond * S, col = Math.floor(sx / S), fz = z / S - row, fx = sx / S - col;
+    const jw = TLc.joint / S * 1.5;
+    if (fz < jw || fz > 1 - jw || fx < jw || fx > 1 - jw) return RGB(C.seam);
+    const h = hash3(row, col, 11), h2 = hash3(col + 17, row - 5, 13);
+    let c = mixC(C.flagDark, C.flagHi, clamp01(.5 + (h - .5) * TLc.vary));
+    if (h2 > 1 - TLc.hiP) c = shadeC(c, TLc.hiK); else if (h2 < TLc.loP) c = shadeC(c, TLc.loK);
     if (dark) c = shadeC(c, 1 - dark);
     const wet = vnoise(x * .35, z * .45, 9);                                 // 젖은 얼룩 (더 어둡고 매끈)
-    if (wet > .62) c = shadeC(c, .78);
+    if (wet > .62) c = shadeC(c, .82);
     if (vnoise(x * .5, z * .5, 21) > .82) c = mixC(c, C.dried, .55);        // 묵은 핏자국
-    return RGB(c, .94 + hh(x, y, z) * .12);
+    return RGB(c, .96 + hh(x, y, z) * .08);
   };
   const marbleCol = (x, z, y) => {
     const tx = Math.floor(x / 1.2), tz = Math.floor((z + 20) / 1.2), fx = x / 1.2 - tx, fz = (z + 20) / 1.2 - tz;
@@ -860,6 +863,20 @@ export function buildNightclubMesh(r, lay, elev) {
     }
     for (const k of [.25, .55]) for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2, rr = w * .22; box(s, x + Math.cos(t) * rr - .06, y + h * k + Math.sin(t) * rr - .06, z + .2, x + Math.cos(t) * rr + .06, y + h * k + Math.sin(t) * rr + .06, z + .26, RGB(C.chrome, .6)); }
   }
+  // [torch] 벽 횃불 (config.js NIGHTCLUB.torch): 벽에 박은 쇠 판 + 앞·위로 비스듬히 뻗은 쇠 팔 + 받침 막대 + 쇠 바구니(가시 테·속 숯)
+  //  x = 가운데, y = 바구니 윗면 높이(방 기준), z = 벽 앞면 z → 불꽃 자리를 out.torches에 (불꽃·불빛·불티는 nightclub_lights.js)
+  function torch(s, x, y, z) {
+    const T = N.torch, iron = RGB(C.iron, 1.45), dark = RGB(C.iron, 1.15), cz = z + T.out;
+    box(s, x - .075, y - .62, z, x + .075, y - .18, z + .04, dark);                                  // 벽 판
+    for (const yy of [y - .58, y - .26]) box(s, x - .095, yy, z, x + .095, yy + .05, z + .06, iron);  // 판 띠 (못 박은 쇠띠)
+    for (let i = 0; i < 4; i++) { const t = i / 3; box(s, x - .028, y - .48 + t * .26, z + .04 + t * (T.out - .08), x + .028, y - .41 + t * .26, z + .1 + t * (T.out - .08), iron); }   // 팔
+    box(s, x - .03, y - .22, cz - .03, x + .03, y - .07, cz + .03, iron);                             // 받침 막대
+    box(s, x - .1, y - .09, cz - .1, x + .1, y - .03, cz + .1, iron);                                 // 바구니 바닥
+    box(s, x - .115, y - .04, cz - .115, x + .115, y, cz + .115, dark);                              // 바구니 테
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(s, x + dx * .1 - .015, y, cz + dz * .1 - .015, x + dx * .1 + .015, y + .09, cz + dz * .1 + .015, iron);   // 가시
+    out.torches.push({ x, y: curY + y, z: cz, ph: hash3(Math.round(x * 7), Math.round(y * 5), 41) * 6.28 });
+    RF(x, curY + y + .2, cz, .2, T.c, T.refl);   // 젖은 바닥에 비친 불빛 (고품질)
+  }
   // 고딕 탁자 + 촛불
   function candles(s, g, x, z, y, n = 3) { for (let i = 0; i < n; i++) { const cx = x + (i - (n - 1) / 2) * .13, h = .12 + hash3(Math.round(x * 9), i, 4) * .2; box(s, cx - .035, y, z - .035, cx + .035, y + h, z + .035, RGB(C.bone, 1.15)); box(g, cx - .025, y + h, z - .025, cx + .025, y + h + .07, z + .025, GL('amber', 1.2)); } }
 
@@ -956,6 +973,8 @@ export function buildNightclubMesh(r, lay, elev) {
       out.piers.push({ x, y: curY + yb, z: zf + .3, col: cname, h: (capY - yb + 1.6) * CA.wash, room: p.room });
       out.crowdHoles.push({ x0: x - hw - .45, x1: x + hw + .45, z0: zb0 - .45, z1: zf + .5 });
       if (!A.low && !A.slim && i % CA.banner.every === 1) banner(sP, gP, x, zf + .16, yb);   // 걸개 (몇 기둥 걸러)
+      { const T = N.torch, ev = A.slim ? T.slimEvery : T.pierEvery;   // [torch] 기둥 앞면 횃불 (걸개 아래 — 걸개 밑단보다 낮게)
+        if (i % ev === 0) torch(sP, x, A.low ? Math.min(T.yLow, A.caps[i] - .4) : Math.min(T.y, A.caps[i] - .45, CA.banner.y[0] - .6), A.slim ? A.z + .12 : zf + .14); }
     });
   }
   // 걸개: 짙은 벨벳 천 + 뼈빛 염소 해골(뿔·눈구멍) + 아래 제비꼬리 + 위 쇠 막대 · 눈은 붉게 빛남
@@ -1119,6 +1138,7 @@ export function buildNightclubMesh(r, lay, elev) {
         const cy = ys(x + 1.1) + 3.4;
         for (let i = 0; i < 4; i++) { box(g, x + .9 + i * .06, cy + i * .06, zb + .02, x + 1.0 + i * .06, cy + i * .06 + .06, zb + .05, GL('red', .9)); box(g, x + .9 + i * .06, cy + .42 - i * .06, zb + .02, x + 1.0 + i * .06, cy + .48 - i * .06, zb + .05, GL('red', .9)); }
       }
+      if (!p.view) for (const ox of N.torch.stair) torch(k.sm(a + ox - .3, a + ox + .3), a + ox, ys(a + ox) + N.torch.stairY, zb);   // [torch] 석상 사이 벽 횃불 (풍경 계단은 벽이 무너진 창이라 뺌)
       if (!p.view) stairwell(p, k);   // [stairs] (예전 벽 옆 쇠 난간은 좁은 계단의 난간으로 — stairFlight)
     },
     // 신랑: 유리 댄스 플로어(바닥에서) + 미러볼(조명) + 매달린 우리 속 공연자 + 샹들리에 두 개

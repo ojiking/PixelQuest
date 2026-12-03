@@ -127,6 +127,7 @@ export class ClubLights {
     this.lasers = this.fx.filter(f => f.kind === 'laser');
     this.balls = this.fx.filter(f => f.kind === 'ball');
     this.lamps = this.fx.filter(f => f.kind === 'lamp');
+    this.torches = mesh.torches ?? []; this.embers = [];   // [torch] 벽 횃불 불꽃 자리 · 날리는 불티
     this.mood = 'party'; this.forced = null; this.k = { party: 1, alarm: 0, boss: 0 };   // 분위기 섞임 정도 (부드럽게 바뀜)
     this.frenzy = 0; this.kills0 = game.run?.kills ?? 0; this.strobe = 0; this.strobeT = 0;
     this.t = 0; this.beat = 0;
@@ -230,6 +231,7 @@ export class ClubLights {
       if (this.focus) { const w = col('white'), f = Math.min(1, this.focusT); s.c = [s.c[0] + (w[0] - s.c[0]) * f * .6, s.c[1] + (w[1] - s.c[1]) * f * .6, s.c[2] + (w[2] - s.c[2]) * f * .6]; }
       this.cur.push(s);
     }
+    this.updateTorches(dt, game);   // [torch]
     this.updateKey(dt, game);   // [keylight]
     this.crowd?.update(dt, game);
   }
@@ -249,6 +251,18 @@ export class ClubLights {
   // [keylight] 지금 분위기의 주 조명 색 (세기 없이, 기구 렌즈·빛기둥용)
   keyCol() { const C = N.clublight.key.c, K = this.k, o = this.keyC ??= [0, 0, 0]; for (let i = 0; i < 3; i++) o[i] = C.party[i] * K.party + C.alarm[i] * K.alarm + C.boss[i] * K.boss; return o; }
 
+  // [torch] 벽 횃불: 화면 근처 횃불만 불티를 날림 (위로 떠오르며 흔들리다 사라짐) · 일렁임 값(fl)은 불꽃·불빛이 같이 씀
+  torchFlick(q) { const t = this.t * N.torch.flick + q.ph; return .5 + .28 * Math.sin(t) + .14 * Math.sin(t * 2.37 + 1.3) + .08 * Math.sin(t * 5.1 + q.ph * 3); }
+  updateTorches(dt, game) {
+    const T = N.torch, cx = game.camX, vh = (game.viewHalf ?? 9) + 2, E = this.embers;
+    for (const q of this.torches) {
+      if (Math.abs(q.x - cx) > vh) continue;
+      if (Math.random() < dt * T.sparks) E.push({ x: q.x + (Math.random() - .5) * .12, y: q.y + .25, z: q.z + (Math.random() - .5) * .12, vx: (Math.random() - .5) * .3, vy: .6 + Math.random() * .7, vz: (Math.random() - .5) * .3, t: T.sparkLife * (.5 + Math.random() * .5), ph: Math.random() * 6.28 });
+    }
+    for (let i = E.length - 1; i >= 0; i--) { const e = E[i]; e.t -= dt; if (e.t <= 0) { E.splice(i, 1); continue; } e.x += (e.vx + Math.sin(this.t * 6 + e.ph) * .25) * dt; e.y += e.vy * dt; e.z += e.vz * dt; e.vy *= 1 - dt * .8; }
+  }
+  // [torch] 횃불 불빛 세기 (분위기 섞기 × 일렁임)
+  torchK(q) { const M = N.torch.mood, K = this.k; return N.torch.light[1] * (M.party * K.party + M.alarm * K.alarm + M.boss * K.boss) * (.78 + .44 * this.torchFlick(q)); }
   // 점광원 (game.collectLights가 부름): 화면 안 빛 웅덩이 중 카메라 가까운 것부터 maxLights개 + 보스 역광 + 바 펜던트 등
   pushLights(out, game) {
     const S = N.spot, cx = game.camX;
@@ -259,6 +273,9 @@ export class ClubLights {
     for (const v of this.mesh.views) if (cx > v.a - 9 && cx < v.b + 9) { const O = N.outside.light, py = game.player?.y ?? v.y; out.push({ x: Math.max(v.a + 1, Math.min(v.b - 1, game.player?.x ?? cx)) - 1.5, y: py + 3.5, z: -6.2, r: O.r, k: O.k, c: O.c }); }   // 깨진 창으로 드는 달빛 (주인공 윤곽에 차가운 빛)
     for (const g of this.gates) if (g.cueT > 0 || (g.open > .5 && Math.abs(g.x - cx) < 14)) out.push({ x: g.x + 1.6, y: g.y + 2.2, z: N.stairs.z0 - .5, r: 6, k: 1.4, c: [1, .9, .7] });   // 열린 계단 입구를 비춤 ([stairs] 좁은 계단 뒤 난간 쪽 — 주인공이 하얗게 날아가지 않게)
     for (const l of this.lamps) if (Math.abs(l.x - cx) < (game.viewHalf ?? 9)) out.push({ x: l.x, y: l.y, z: l.z, r: 4, k: .9 * this.k.party + .3, c: col('amber') });
+    { const T = N.torch, L = T.light, n = game.r.software ? T.liteLights : T.lights, vh = (game.viewHalf ?? 9) + 1;   // [torch] 벽 횃불 따뜻한 불빛 (화면 가까운 것부터 n개 — 벽·바닥에 주황 빛 웅덩이, 일렁임)
+      const ts = this.torches.filter(q => Math.abs(q.x - cx) < vh).sort((p, q) => Math.abs(p.x - cx) - Math.abs(q.x - cx));
+      for (let i = 0; i < Math.min(n, ts.length); i++) { const q = ts[i]; out.push({ x: q.x, y: q.y + L[3], z: q.z + L[2], r: L[0], k: this.torchK(q), c: T.c }); } }
   }
 
   // [ncread] 캐릭터마다 셰이더 조명 값 [채움, 키 라이트, 적 윤곽, 받은 빛 배율] — 주인공 편 · 살아 있는 적 · 시체 · 관객(어둡게, 배경처럼)
@@ -417,7 +434,39 @@ export class ClubLights {
       r.drawMesh(sh.cone, M, [wc[0], wc[1], wc[2], 1], 0, a);
       if (!lite || L0.reflections) { aim(M, w.x, w.y + .012, w.z + .3, 0, 0, 1, W.refl, .22); M[0] *= .03; M[1] *= .03; M[2] *= .03; r.drawMesh(sh.rod, M, [wc[0], wc[1], wc[2], 1], 0, W.reflA * pul); }
     }
+    this.drawTorches(r, game);   // [torch]
     this.crowd?.draw(r, game);
+  }
+
+  // [torch] 벽 횃불 불꽃: 바구니 위로 쌓은 큐브(아래 흰 노란 심 → 주황 → 붉은 끝, 크기·높이·흔들림이 일렁임) + 둘레 빛망울 + 불티 — 모두 더하기 혼합(빛나는 색, 빛 번짐)
+  drawTorches(r, game) {
+    const T = N.torch, F = T.flame, cx = game.camX, vh = (game.viewHalf ?? 9) + 1.5, ib = this.inst, CC = T.color, lite = r.software;
+    let m = 0;
+    const put = (x, y, z, sz, c, k = 1) => { const o = m * 7; ib[o] = x; ib[o + 1] = y; ib[o + 2] = z; ib[o + 3] = sz; ib[o + 4] = c[0] * k; ib[o + 5] = c[1] * k; ib[o + 6] = c[2] * k; m++; };
+    const cAt = t => { const u = t * (CC.length - 1), i = Math.min(CC.length - 2, Math.floor(u)), f = u - i, a = CC[i], b = CC[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; };
+    const vis = [];
+    for (const q of this.torches) {
+      if (Math.abs(q.x - cx) > vh) continue;
+      vis.push(q);
+      const fl = this.torchFlick(q), H = F[1] * (.75 + .5 * fl), tt = this.t * T.flick + q.ph;
+      for (let i = 0; i < F[2]; i++) {
+        const t = i / (F[2] - 1), sw = t * t * .05;
+        const x = q.x + Math.sin(tt * .8 + i * .9) * sw, z = q.z + Math.cos(tt * .6 + i * 1.3) * sw * .6, y = q.y + .04 + t * H;
+        const sz = F[0] * (1 - t * .72) * (.85 + .3 * Math.sin(tt * 1.7 + i * 2.1) * .5 + .15 * fl);
+        put(x, y, z, sz, cAt(t), .5);
+        if (i < 2) put(x, y + .03, z + .02, sz * .45, CC[0], .5);   // 노란 심
+      }
+      if (m > 900) break;
+    }
+    for (const e of this.embers) { if (m > 990) break; const a = Math.min(1, e.t / (N.torch.sparkLife * .5)); put(e.x, e.y, e.z, .028, CC[1], a); }
+    if (m) { r.blend = 'add'; r.drawInstances(ib, m, 1, true); r.blend = null; }
+    // 둘레 빛망울 (안개에 번진 불빛)
+    const HL = lite ? T.haloLite : T.halo, vw = game.view;
+    if (vw && HL[1] > 0 && vis.length) {
+      const sh = shapes(r); r.blend = 'add'; r.beam = HALOB;
+      for (const q of vis) { const fl = this.torchFlick(q); spr(M, vw, q.x, q.y + .2, q.z + .05, HL[0] * (.9 + .2 * fl)); r.drawMesh(sh.sprite, M, [T.c[0], T.c[1], T.c[2], 1], 0, HL[1] * (.75 + .5 * fl)); }
+      r.blend = null; r.beam = null;
+    }
   }
 
   // [clublight-lite] 가벼운 화면: 바닥 빛 웅덩이 = 가운데가 뜨겁고 가장자리로 부드럽게 사라지는 더하기 판 (스티커 원판 대신) + 젖은 바닥에 비친 빛 줄무늬 판

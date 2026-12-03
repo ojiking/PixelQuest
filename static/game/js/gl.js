@@ -5,7 +5,8 @@
 //   3) 원래 해상도(×기기 픽셀 비율)·다중 표본(MSAA)으로 장면을 그린 뒤
 //   4) 후처리: 윤곽선(깊이 경계) · 빛 번짐(불·동전·눈빛) · 색 보정 · 가장자리 어둡게
 import { FACES } from './voxel.js';
-import { RENDER } from './config.js';
+import { RENDER, NIGHTCLUB } from './config.js';
+const TL = NIGHTCLUB.tile, gf = v => (+v).toFixed(4), gv = a => `vec3(${a.map(gf).join(', ')})`;   // [torch] 바닥 돌 판 수치 → 셰이더 상수
 
 // 휴대폰·태블릿: 그림자 맵·해상도를 조금 낮춘 설정 사용
 const IS_MOBILE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
@@ -252,9 +253,44 @@ float vn2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
 float vn3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
              mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+// [torch] 반듯한 돌 판 (재질 1 판석 · 5 사육장 · 6 납골당 — config.js NIGHTCLUB.tile, 기획 2026-12-03 "타일도 이런식으로 정리"):
+//  정사각 판의 곧은 줄 · 판마다 밝기 차이(가끔 눈에 띄게 밝거나 어두운 판) · 깎인 모서리(법선 기울기) · 아주 드문 금 · 무채색 회색
+//  hq: 결 노이즈·모서리 닳음·젖은 얼룩·사육장 흙 (가벼운 화면은 값싼 해시만 — 결·얼룩·흙은 정점색에 구움)
+const float TS = ${gf(TL.size)}, TBOND = ${gf(TL.bond)}, TJ = ${gf(TL.joint)}, TBEV = ${gf(TL.bevel)}, TVARY = ${gf(TL.vary)};
+const float THIP = ${gf(TL.hiP)}, THIK = ${gf(TL.hiK)}, TLOP = ${gf(TL.loP)}, TLOK = ${gf(TL.loK)}, TGRAIN = ${gf(TL.grain)}, TCHIP = ${gf(TL.chip)}, TCRACK = ${gf(TL.crackP)}, TWET = ${gf(TL.wet)};
+const vec3 TDARK = ${gv(TL.dark)}, TLIGHT = ${gv(TL.light)};
+vec3 clubSlab(vec2 p, float mat, float wetBias, bool hq, inout vec3 n, out float wet, out float joint) {
+  float r = floor(p.y / TS), fy = p.y / TS - r;
+  float x = p.x + r * TBOND * TS;
+  float c = floor(x / TS), fx = x / TS - c;
+  float ex = min(fx, 1.0 - fx) * TS, ez = min(fy, 1.0 - fy) * TS;
+  float e = min(ex, ez) + (hq ? (vn2(p * 9.0) - 0.5) * TCHIP * 2.0 : 0.0);
+  float jw = hq ? TJ : TJ * 1.4;                                         // 가벼운 화면은 화소가 거칠어 줄눈을 조금 굵게
+  joint = 1.0 - smoothstep(jw * 0.5, jw, e);
+  float bev = 1.0 - smoothstep(jw, jw + TBEV, e);
+  vec2 g = ex < ez ? vec2(fx < 0.5 ? 1.0 : -1.0, 0.0) : vec2(0.0, fy < 0.5 ? 1.0 : -1.0);   // 모서리에서 판 가운데 쪽으로 기울어짐
+  n = normalize(n + vec3(g.x, 0.0, g.y) * bev * 0.6);
+  float id = h2(vec2(c, r)), id2 = h2(vec2(c + 17.0, r - 5.0));
+  vec3 col = mix(TDARK, TLIGHT, 0.5 + (id - 0.5) * TVARY);
+  if (id2 > 1.0 - THIP) col *= THIK; else if (id2 < TLOP) col *= TLOK;   // 눈에 띄게 밝은 판 · 어두운 판
+  if (hq) col *= 1.0 - TGRAIN * 0.5 + TGRAIN * (vn2(p * 5.0) * 0.6 + vn2(p * 17.0) * 0.4);
+  if (h2(vec2(c - 3.0, r + 9.0)) < TCRACK) {                             // 금 (아주 드물게: 판 안 비스듬한 흔들린 선)
+    float a = id * 40.0, ck = abs(dot(vec2(fx, fy) * TS - TS * 0.5, vec2(cos(a), sin(a))) + 0.03 * sin((fx + fy) * 23.0 + id * 7.0));
+    col *= 1.0 - 0.45 * (1.0 - smoothstep(0.004, 0.018, ck));
+  }
+  if (hq && mat > 4.5 && mat < 5.5) { col = mix(col, vec3(0.2, 0.15, 0.1), 0.4 * vn2(p * 1.3)); if (hash(vec3(floor(p * 18.0), 3.0)) > 0.985 && vn2(p * 0.7) > 0.5) col = vec3(0.3, 0.24, 0.12); }   // 사육장: 흙·짚
+  if (mat > 5.5) col *= 0.8;                                             // 납골당: 어둡게
+  col *= 1.0 - bev * 0.35;
+  col = mix(col, vec3(0.012, 0.012, 0.014), joint);
+  float base = mat > 4.5 && mat < 5.5 ? 0.0 : TWET;
+  wet = clamp(base + (hq ? smoothstep(0.48, 0.74, vn2(p * vec2(0.32, 0.45) + 11.0)) * 0.85 : 0.0) + wetBias, 0.0, 1.0);
+  col *= 1.0 - wet * 0.3;                                                // 젖은 돌은 더 어둡고 매끈
+  return col;
+}
 // [clublight] 나이트클럽 바닥: 월드 좌표에서 돌 판 무늬를 계산 (판마다 색·밝기 차이, 깎인 모서리(법선 기울기), 금, 젖은 얼룩)
 //  mat: 1 낡은 판석 · 2 윤나는 검은 대리석(바) · 3 검게 옻칠한 무대 판(런웨이) · 4 어두운 유리 판 · 5 지저분한 판석(사육장) · 6 오래된 판석(납골당)
 vec3 clubFloor(vec2 p, float mat, float wetBias, inout vec3 n, out float wet, out float joint) {
+  if (mat < 1.5 || mat > 4.5) return clubSlab(p, mat, wetBias, true, n, wet, joint);   // [torch] 돌 판은 반듯한 격자
   bool tile = mat > 1.5 && mat < 4.5;                                      // 반듯한 판 (대리석·무대·유리)
   float rowH = tile ? 1.2 : 0.86;
   float r = floor(p.y / rowH), fy = p.y / rowH - r;
@@ -282,15 +318,8 @@ vec3 clubFloor(vec2 p, float mat, float wetBias, inout vec3 n, out float wet, ou
   } else if (mat > 2.5 && mat < 3.5) {    // 검게 옻칠한 무대 판 + 리벳
     col = vec3(0.075, 0.07, 0.085) * (0.9 + id * 0.2);
     col += step(ex, 0.07) * step(ez, 0.07) * 0.1;
-  } else if (mat > 3.5 && mat < 4.5) {    // 어두운 유리 판
+  } else {                                // 어두운 유리 판 (돌 판 재질은 위 clubSlab)
     col = vec3(0.045, 0.045, 0.065) * (0.9 + grain * 0.2);
-  } else {                                // 판석 (숯빛 ~ 짙은 자줏빛 회색)
-    col = mix(vec3(0.26, 0.235, 0.27), vec3(0.34, 0.29, 0.34), id) * (0.62 + id * 0.55);
-    col *= 0.8 + grain * 0.35;
-    float ck = abs(vn2(p * 2.6 + id * 17.0 + (vn2(p * 13.0) - 0.5) * 0.5) - 0.5);   // 금 (잘게 흔들린 선, 판 일부에만)
-    if (id > 0.55) col *= 1.0 - 0.55 * (1.0 - smoothstep(0.003, 0.022, ck)) * step(0.45, vn2(p * 1.4 + id * 5.0));
-    if (mat > 4.5 && mat < 5.5) { col = mix(col, vec3(0.2, 0.15, 0.1), 0.4 * vn2(p * 1.3)); if (hash(vec3(floor(p * 18.0), 3.0)) > 0.985 && vn2(p * 0.7) > 0.5) col = vec3(0.3, 0.24, 0.12); }   // 사육장: 흙·짚
-    if (mat > 5.5) col *= 0.8;
   }
   col *= 1.0 - bev * 0.4;
   col = mix(col, vec3(0.012, 0.01, 0.014), joint);
@@ -303,6 +332,7 @@ vec3 clubFloor(vec2 p, float mat, float wetBias, inout vec3 n, out float wet, ou
 // [clublight-lite] 가벼운 화면용 바닥: 판 모양(줄·엇갈림·두 조각·줄눈·깎인 모서리·금)만 값싼 해시로, 느린 노이즈(결·얼룩)는 정점색에 미리 구움
 //  (nightclub.js가 가벼운 경로에서 정점색 = 결·젖은 얼룩·묵은 피·흙 색 배율, 정점색2.g = 젖음)
 vec3 clubFloorLite(vec2 p, float mat, float wetBias, inout vec3 n, out float wet, out float joint) {
+  if (mat < 1.5 || mat > 4.5) return clubSlab(p, mat, wetBias, false, n, wet, joint);   // [torch]
   bool tile = mat > 1.5 && mat < 4.5;
   float rowH = tile ? 1.2 : 0.86;
   float r = floor(p.y / rowH), fy = p.y / rowH - r;
@@ -329,15 +359,8 @@ vec3 clubFloorLite(vec2 p, float mat, float wetBias, inout vec3 n, out float wet
   } else if (mat > 2.5 && mat < 3.5) {    // 검게 옻칠한 무대 판 + 리벳
     col = vec3(0.11, 0.1, 0.12) * (0.9 + id * 0.2);                      // (고품질보다 조금 밝게 — 정반사·반사가 없는 만큼)
     col += step(ex, 0.08) * step(ez, 0.08) * 0.12;
-  } else if (mat > 3.5 && mat < 4.5) {    // 어두운 유리 판
+  } else {                                // 어두운 유리 판 (돌 판 재질은 위 clubSlab)
     col = vec3(0.045, 0.045, 0.065);
-  } else {                                // 판석 + 금 (판 일부에 비스듬한 흔들린 선)
-    col = mix(vec3(0.26, 0.235, 0.27), vec3(0.34, 0.29, 0.34), id) * (0.62 + id * 0.55);
-    if (id > 0.6) {
-      float a = id * 40.0, ck = abs(dot(vec2(fx * pl, fy * rowH) - vec2(pl, rowH) * 0.5, vec2(cos(a), sin(a))) + 0.03 * sin((fx + fy) * 23.0 + id * 7.0));
-      col *= 1.0 - 0.5 * (1.0 - smoothstep(0.006, 0.022, ck));
-    }
-    if (mat > 5.5) col *= 0.8;
   }
   col *= 1.0 - bev * 0.4;
   col = mix(col, vec3(0.012, 0.01, 0.014), joint);

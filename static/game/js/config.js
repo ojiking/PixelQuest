@@ -1436,6 +1436,26 @@ export const DEV_CHAPTERS = {
 // 사용자 방침 (2026-12-02): 함정·장치보다 넓은 공간이 중요 · 광기(춤추는 관객이 휘말려 죽어도 계속 춤) · 손님은 검은 라텍스 전신 슈트(남·녀 두 종류)
 // 수치 사용처: nightclub.js(조립·구조물), nightclub_lights.js(조명·분위기·전기 바닥), nightclub_crowd.js(관객)
 export const NIGHTCLUB = {
+  // [torch] 반듯한 돌 판 바닥 (기획 2026-12-03 "타일도 이런식으로 정리를 좀 해줘", 원화 docs/art/nightclub/ref_torch_tiles.webp):
+  //  예전 판석(줄마다 길이가 다르고 반쯤 두 조각·금)을 정사각 회색 돌 판의 곧은 줄로 — 재질 1 판석 · 5 사육장(흙) · 6 납골당(어둡게) 모두 같은 격자
+  //  (gl.js clubFloor·clubFloorLite가 판 모양을 그리고, nightclub.js flagCol(조명 없는 예전 그림용 정점색)도 같은 격자)
+  //  size: 판 한 변(m) · bond: 줄마다 엇갈리는 비율(0 = 바둑판, .5 = 반 판씩) · joint: 줄눈 폭(m) · bevel: 깎인 모서리 폭(m, 법선이 기울어 빛을 받음)
+  //  dark·light: 판 색 범위(어두운 판 ~ 밝은 판, 무채색 회색) · vary: 판마다 밝기 흔들림 · hiP·hiK: 눈에 띄게 밝은 판 비율·배율 · loP·loK: 어두운 판 비율·배율
+  //  grain: 판 안 결 세기 · chip: 모서리 닳음(m) · crackP: 금 간 판 비율(아주 드물게) · wet: 기본 젖음(작을수록 마른 돌)
+  tile: { size: .96, bond: 0, joint: .022, bevel: .06, dark: [.22, .215, .205], light: [.47, .455, .43], vary: .8, hiP: .14, hiK: 1.3, loP: .14, loK: .68,
+    grain: .18, chip: .012, crackP: .06, wet: .08 },
+  // [torch] 벽 횃불 (기획 2026-12-03 "벽에 횃불도 달고"): 아케이드 기둥 앞면·계단탑 석상 사이 벽에 쇠 까치발 + 쇠 바구니 + 일렁이는 불꽃(더하기 혼합 큐브, nightclub_lights.js) + 따뜻한 점광원
+  //  y: 바구니 윗면 높이(방 바닥 기준 m) · yLow: 낮은 아치 방(사육장) 높이 · out: 벽에서 바구니까지(m) · pierEvery: 몇 기둥마다(1 = 모두) · slimEvery: 회랑 가는 기둥은 몇 개마다
+  //  stair: 계단탑(풍경 없는 벽) 석상 사이 자리 [x(계단 시작에서 m)] · stairY: 그 자리 계단 높이 위(m)
+  //  flame: 불꽃 큐브 [크기(m), 높이(m), 층 수] · flick: 일렁임 빠르기 · color: 아래(심)→위 색 (HDR — 빛 번짐) · sparks: 초당 불티 수(횃불마다) · sparkLife: 불티 수명(초)
+  //  halo: 불꽃 둘레 빛망울 [반지름(m), 밝기] (가벼운 화면 haloLite)
+  //  light: 점광원 [반경(m), 세기, 벽에서 앞으로(m), 바구니 위(m)] · c: 빛 색 · mood: 분위기별 세기 배율 (싸울 때 조금 밝게) · lights/liteLights: 화면 가까운 것부터 점광원 수 (8개 한도 나눠 씀)
+  //  refl: 젖은 바닥에 비친 줄 세기 (고품질)
+  torch: { y: 2.05, yLow: 1.45, out: .3, pierEvery: 1, slimEvery: 2, stair: [5.0, 9.35], stairY: 2.7,
+    flame: [.24, .68, 7], flick: 9, color: [[1.7, 1.15, .45], [1.6, .62, .14], [1.2, .32, .06], [.7, .13, .03]], sparks: 4, sparkLife: 1.0,
+    halo: [.85, .26], haloLite: [.7, .3],
+    light: [4.6, .85, 1.0, .25], c: [1, .46, .14], mood: { party: 1, alarm: 1.15, boss: .85 }, lights: 4, liteLights: 2,
+    refl: .45 },
   // [carpet] 붉은 벨벳 카페트 (기획 2026-12-03 "이런 스테이지에서는 바닥에 빨간 카페트라도 깔아줘") — 바닥 메시(terrain)에 같이 들어감 (그리기 호출·충돌·높이 그대로)
   //  lift: 바닥 위로 올린 두께(m, 핏자국 맵 한 칸 0.1 m 안이라 바닥 핏자국이 그대로 묻음) · inset: 방 끝(아치 문턱)에서 떨어지는 거리
   //  brassW: 놋쇠 테두리 줄 폭 · bw: 가장자리 무늬 띠 전체 폭(바깥 놋쇠 줄 + 짙은 띠 + 안쪽 놋쇠 줄) · hole: 쇠창살 둘레로 오려 낸 여유(m)
@@ -1560,7 +1580,7 @@ export const NIGHTCLUB = {
   color: {
     stone: 0x36323b, stoneHi: 0x45404c, stoneDark: 0x221f26, mortar: 0x0f0e12,
     steel: 0x1f1e23, rust: 0x4a3127, iron: 0x2a2629,
-    flag: 0x2a282e, flagHi: 0x35333a, flagDark: 0x1b1a1f, seam: 0x0b0a0d,
+    flag: 0x2a282e, flagHi: 0x3c3c3f, flagDark: 0x1e1e21, seam: 0x0b0a0d,   // [torch] 판 색 무채색 회색 쪽으로 (예전 flagHi 0x35333a · flagDark 0x1b1a1f)
     marble: 0x141318, vein: 0x4d4955, glassBase: 0x0d0c12, glassFrame: 0x2a2830,
     grate: 0x232025, grateHole: 0x070608,
     velvet: 0x4c0c16, velvetDark: 0x2a060c, wood: 0x2a1b16, brass: 0x6b5a3a, bone: 0x7e7466, skull: 0x9a8e7c,
@@ -1648,7 +1668,7 @@ export const NIGHTCLUB = {
       haze: {}, fill: { party: [.23, .2, .3], alarm: [.36, .27, .3], boss: [.26, .25, .3] },   // [fightlit]
       pool: 2.2, poolA: .75, poolLights: 4, poolLightR: 3.2, poolLightK: 1.1, poolLightY: 1.2,
       streak: { len: 2.6, back: .25, w: .14, a: .55 }, laserW: 1.5, laserCore: 26,
-      floor: { grain: .35, wet: .85, dried: [1.12, .8, .8], dirt: [1.05, .8, .55], straw: [1.25, 1.05, .6], strawP: .965 },   // 바닥 정점색에 굽는 것: 결 세기·젖은 얼룩 세기·묵은 피 색 배율·사육장 흙·지푸라기 색 배율
+      floor: { grain: .35, grainSlab: .22, wet: .85, dried: [1.12, .8, .8], dirt: [1.05, .8, .55], straw: [1.25, 1.05, .6], strawP: .965 },   // 바닥 정점색에 굽는 것: 결 세기(grainSlab: [torch] 돌 판 — 부드러운 결만)·젖은 얼룩 세기·묵은 피 색 배율·사육장 흙·지푸라기 색 배율
     },
   },
 };
