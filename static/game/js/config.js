@@ -550,6 +550,24 @@ export const FACTORY_FLOOR = {
   lite: { fine: false, puddles: true, heads: true },   // 가벼운 화면(그래픽카드 없음): 잔 부스러기·피 웅덩이·머리를 그릴지
 };
 
+// [indoorvis] 육포 공장 분위기 (factory_atmos.js, 2026-12-03 기획 "각 지역의 컨셉에 충실할수 있으면서 비쥬얼을 개선") — 원화 s2v2_processing 오른쪽의 '불타는 훈연로'와 김·연기
+//  판정 없는 장식. 뒤쪽 띠(z -6.55 ~ -4.6)에 훈연로, 뒤 난간 앞에 김 배관, 바닥 배수구에서 피어오르는 더운 김. 연기·김 색은 빛을 받지 않는 색(flat)
+export const FACTORY_ATMOS = {   // [indoorvis]
+  // 훈연로: every = 대략 간격(m) · w/h/d = 몸통 폭·높이·깊이(m) · chimney = 굴뚝 꼭대기 높이(층 바닥 기준 — 연기가 화면 안에서 피어오르게 낮게) · z = 뒤 끝 z
+  //   glow = 속 불빛 색(아래 · 위) · flick = 일렁임 세기 · pool = 바닥 빛 웅덩이 [반폭 x, 앞으로 뻗는 길이 z(m), 불투명도] · fuel = 문 옆 땔감(잘린 팔다리) 더미
+  smoker: { every: 30, first: 7, w: 2.4, h: 2.64, d: 1.2, chimney: 3.7, z: -6.55, vox: .08, glow: [[1.0, .62, .22], [.62, .16, .06]], flick: .16,
+            pool: [2.1, 3.4, .42], fuel: true },
+  smoke: { n: 16, leak: 9, rise: 3.6, speed: .085, size: [.4, 1.5], drift: 1.2, a: .3, col: [.27, .24, .22] },   // 굴뚝 연기: 큐브 수·문 위 틈에서 새는 연기 수·오르는 높이(m)·빠르기(주기/초)·크기·옆으로 흐름(m)·불투명도·색 (그을음)
+  embers: { n: 10, col: [1, .5, .15] },                                                               // 문 앞·굴뚝 불티 (더하기 혼합)
+  // 김 배관: 뒤 난간 앞 세로 관 + 밸브, 정해진 박자로 '푸쉭' 김을 뿜음 (every = 간격(m), burst = [쉼, 뿜는 시간](초))
+  vent: { every: 17, first: 12, z: -6.15, h: 1.9, burst: [2.6, 1.6], n: 16, rise: 3.0, size: [.3, 1.25], a: .3, col: [.5, .48, .45] },
+  // 바닥 배수구 김 (더운 핏물에서 피어오름, 낮고 옅게 — 싸우는 캐릭터를 가리지 않게)
+  drain: { n: 5, rise: 1.3, size: [.2, .65], a: .13, col: [.42, .38, .35] },
+  // 바닥 손상 (factory.js floorCol·금): 판마다 밝기 차이 · 기름 얼룩 문턱 · 금 간 판 비율
+  floor: { slabTone: .2, oil: .66, oilCol: 0x2a2420, crack: .24, crackCol: 0x221c19 },
+  lite: { smoke: true, vents: true, drain: false, embers: false, pool: true },   // 가벼운 화면(그래픽카드 없음)에서 그릴지
+};
+
 // 맨홀 방패병 (2026-12-01 사용자: '대쉬 공격 외에는 방법이 거의 없다')
 // 원인: 정면 공격을 막을 때마다 주인공이 2.5 m/s로 밀려나 콤보 마지막 킥(가드 브레이크)까지 못 감 + 막자마자 0.25초 만에 반격
 // guard: 막을 수 있는 피해 총량(넘으면 가드 브레이크, 잽 6·크로스 8 → 잽·크로스·잽·크로스 4대) · regen: 이 시간(초) 동안 안 맞으면 다시 꽉 참
@@ -1704,7 +1722,7 @@ export const NIGHTCLUB = {
     key: { y: 6.2, toCam: 2.6, z: .3, rx: 6.0, rz: 4.6, wrap: .38, actor: 1.67, hostile: .4, follow: 2.5, speed: 1.6, bossZ: -3.2,
       c: { party: [1, .9, .78], alarm: [1, .84, .76], boss: [.9, .94, 1] }, k: { party: 1.0, alarm: 1.9, boss: .6 },   // [fightlit] 평소 1.0(예전 1.5) · 싸울 때 1.9(예전 .85 붉게 어둡게) — 싸울 때 무대 가운데가 환해짐
       rooms: { narthex: .7, nave: 1, bar: .95, runway: 1, kennel: .95, crypt: .9, cloister: .9, vip: .95, apse: 1, stair: 0 },
-      rig: { r: 1.5, dy: -1.25, lamps: 8, skip: ['apse', 'narthex', 'stair'] }, cone: { rad: 4.2, a: .16, tail: .9 }, halo: { r: 2.0, a: .1 } },
+      rig: { r: 1.5, dy: -1.25, lamps: 8, skip: ['apse', 'narthex', 'stair'], crown: { iron: [.075, .065, .07], iron2: [.11, .09, .085], wax: [.62, .56, .46], flame: 1.3 } }, cone: { rad: 4.2, a: .16, tail: .9 }, halo: { r: 2.0, a: .1 } },   // [indoorvis] rig.crown: 쇠 촛대 왕관 샹들리에 색(연철 둘·초)·촛불 밝기
     // [ncread] 배경 채움 빛 (2026-12-03 기획 "배경 라이팅도 조금 수정 · 지나치게 어둡게만 하지 말고"): 분위기별 차가운 보라 회색 — 어두운 곳에서도 돌·아치·트러스가 읽히게
     fill: { party: [.27, .23, .36], alarm: [.42, .32, .36], boss: [.3, .29, .34] },   // [fightlit] 싸울 때 배경 채움 빛도 밝게 (예전 party [.3, .26, .4] · alarm [.36, .16, .2])
     // [ncread] 자욱한 색 안개 ("포그가 자욱한 환경 · 빛이 몽환적으로 퍼지게"): 거리만큼 짙어지는 공기 안개 + 바닥에 고인 안개 + 가까운 조명 색 산란, 천천히 흐름

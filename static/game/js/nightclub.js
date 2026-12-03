@@ -471,6 +471,13 @@ export function buildNightclubMesh(r, lay, elev) {
     box(sm, x - .13, y + .7, z - .13, x + .13, y + .82, z + .13, RGB(C.stoneHi, .9));
     box(sm, x - .05, y + .82, z - .05, x + .05, y + 1.0, z + .05, RGB(C.iron, 1.3));
     if (hash3(Math.round(x * 3), 5, 9) < .3) box(G.mb(x, x + .1, z), x - .07, y + .5, z + .2, x + .07, y + .6, z + .23, GL('red', .9));
+    // [indoorvis] 기둥 머리 촛불 무더기 + 기둥을 타고 흘러내린 촛농 (원화 v5_ingame 앞 난간) — 두 기둥에 하나꼴
+    if (CA.railCandles !== false && hash3(Math.round(x * 3), 7, 13) < .55) {
+      const gm = G.mb(x, x + .1, z), n = 2 + (hash3(Math.round(x * 3), 8, 1) < .5 ? 1 : 0);
+      candles(sm, gm, x - .02, z + .15, y + .7, n);
+      for (let k = 0; k < 3; k++) { const wx = x - .16 + k * .13, len = .08 + hash3(Math.round(x * 5), k, 6) * .22; box(sm, wx - .02, y + .7 - len, z + .2, wx + .02, y + .7, z + .225, RGB(C.bone, .95)); }
+      box(sm, x - .2, y + .7, z + .02, x + .2, y + .72, z + .24, RGB(C.bone, .9));   // 굳은 촛농 바닥
+    }
     // [cathedral] 기둥 사이 낮은 돌 난간벽: 뾰족 구멍 줄(속은 붉은 빛) — 원화 s1 앞 난간
     { const PP = CA.parapet, nx = x + 2.6;
       if (PP.on && !lay.portals.some(px => Math.abs(px - nx) < 1.4) && !lay.stairs.some(st => nx > st.a - .4 && nx < st.b + .2) && yAt(nx, z) === y) {

@@ -70,11 +70,23 @@ function shapes(r) {
   const sprite = new MeshBuilder();
   { const b = 0; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { sprite.pos.push(u, v, 0); sprite.nrm.push(0, 0, 1); sprite.col.push(u, v, 0); sprite.col2.push(u, v, 0); sprite.strip.push(0); } sprite.idx.push(b, b + 1, b + 2, b, b + 2, b + 3); sprite.n = 4; }
   // [keylight] 가운데 주 조명 기구: 이중 트러스 고리 + 매단 쇠줄 (어두운 쇠) / 고리 밑 렌즈 (빛나는 정점색) — 미터 단위 그대로 (복셀이 납작해지지 않게)
-  const RG = N.clublight.key.rig, rig = new MeshBuilder(), rigL = new MeshBuilder(), cube = (mb, x, y, z, w, h, d, c) => { for (const f of FACES) mb.quad(f, x - w / 2, y - h / 2, z - d / 2, w, h, d, c); };
-  for (let i = 0, nn = 36; i < nn; i++) { const a = i / nn * Math.PI * 2, x = Math.cos(a) * RG.r, z = Math.sin(a) * RG.r * .8; cube(rig, x, 0, z, .16, .07, .16, [.2, .19, .21]); cube(rig, x, .26, z, .16, .07, .16, [.2, .19, .21]); if (i % 3 === 0) cube(rig, x, .13, z, .05, .26, .05, [.16, .15, .17]); }
-  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4; for (let y = .3; y < 3.2; y += .18) cube(rig, Math.cos(a) * RG.r * (1 - y * .12), y, Math.sin(a) * RG.r * .8 * (1 - y * .12), .04, .1, .04, [.13, .12, .14]); }
-  for (let i = 0; i < RG.lamps; i++) { const a = (i + .5) / RG.lamps * Math.PI * 2, x = Math.cos(a) * RG.r, z = Math.sin(a) * RG.r * .8; cube(rig, x, -.1, z, .2, .14, .2, [.12, .11, .12]); cube(rigL, x, -.19, z, .14, .04, .14, [1, 1, 1]); }
-  s = { rig: rig.build(r), rigL: rigL.build(r), cone: cone.build(r), disc: disc.build(r), disc2: disc2.build(r), rod: rod.build(r), fan: fan.build(r), card: card.build(r), ball: ball.build(r),
+  // [indoorvis] 2026-12-03 기획 '비주얼 개선': 회색 도넛처럼 떠 보이던 트러스 고리 → 고딕 쇠 촛대 왕관 샹들리에 (원화 v5_ingame 촛불 샹들리에).
+  //  검은 연철 고리 두 겹 + 위로 솟은 가시 왕관 + 고리 위 촛불(불꽃은 rigC — 분위기와 무관한 촛불빛) + 아래로 늘어진 가시 + 굵은 사슬 넷. 렌즈(rigL)는 고리 밑에 그대로(주 조명의 근원)
+  const RG = N.clublight.key.rig, CH = RG.crown ?? {}, rig = new MeshBuilder(), rigL = new MeshBuilder(), rigC = new MeshBuilder(), cube = (mb, x, y, z, w, h, d, c) => { for (const f of FACES) mb.quad(f, x - w / 2, y - h / 2, z - d / 2, w, h, d, c); };
+  const IRN = CH.iron ?? [.075, .065, .07], IRN2 = CH.iron2 ?? [.11, .09, .085], WAX = CH.wax ?? [.62, .56, .46];
+  for (let i = 0, nn = 40; i < nn; i++) {
+    const a = i / nn * Math.PI * 2, x = Math.cos(a) * RG.r, z = Math.sin(a) * RG.r * .8;
+    cube(rig, x, 0, z, .17, .09, .17, IRN); cube(rig, x, .3, z, .15, .07, .15, IRN2);                                           // 아래·위 고리
+    if (i % 2 === 0) cube(rig, x, .15, z, .04, .24, .04, IRN);                                                                     // 고리 사이 살
+    if (i % 4 === 0) { cube(rig, x, .42, z, .07, .16, .07, IRN); cube(rig, x, .58, z, .04, .16, .04, IRN2); cube(rig, x, .7, z, .02, .1, .02, IRN2); }   // 가시 왕관
+    if (i % 4 === 2) { const h = .14 + (i % 8 === 2 ? .08 : 0); cube(rig, x, .34 + .02, z, .1, .03, .1, IRN2); cube(rig, x, .38 + h / 2, z, .065, h, .065, WAX); cube(rig, x + .035, .38 + h * .3, z, .02, h * .6, .02, WAX);   // 초 + 촛농
+      cube(rigC, x, .38 + h + .05, z, .045, .09, .045, [1, .9, .55]); cube(rigC, x, .38 + h + .12, z, .025, .06, .025, [1, .55, .2]); }   // 불꽃 (심 → 끝)
+    if (i % 5 === 0) { cube(rig, x, -.12, z, .05, .14, .05, IRN); cube(rig, x, -.24, z, .025, .12, .025, IRN2); }                  // 아래로 늘어진 가시
+  }
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4; for (let y = .34; y < 3.2; y += .16) { const k = 1 - y * .12, o = (Math.round(y / .16) & 1) ? .06 : .035; cube(rig, Math.cos(a) * RG.r * k, y, Math.sin(a) * RG.r * .8 * k, o, .12, .095 - o + .035, IRN); } }   // 굵은 사슬 (고리가 엇갈림)
+  for (let k = 0; k < 4; k++) cube(rig, 0, 3.15 - k * .06, 0, .22 - k * .04, .06, .22 - k * .04, IRN2);                                // 사슬이 모이는 꼭지
+  for (let i = 0; i < RG.lamps; i++) { const a = (i + .5) / RG.lamps * Math.PI * 2, x = Math.cos(a) * RG.r * .82, z = Math.sin(a) * RG.r * .8 * .82; cube(rig, x, -.08, z, .17, .12, .17, IRN); cube(rigL, x, -.16, z, .12, .04, .12, [1, 1, 1]); }   // 렌즈 (고리 안쪽 밑)
+  s = { rig: rig.build(r), rigL: rigL.build(r), rigC: rigC.build(r), cone: cone.build(r), disc: disc.build(r), disc2: disc2.build(r), rod: rod.build(r), fan: fan.build(r), card: card.build(r), ball: ball.build(r),
         beam: strip(BEAM_K0).build(r), strip: strip(1).build(r), sprite: sprite.build(r) };
   SHAPES.set(r, s);
   return s;
@@ -361,6 +373,7 @@ export class ClubLights {
       const KY = N.clublight.key, kc = this.keyCol(), kz = KY.z + KY.toCam * .5;
       mat4.identity(M); mat4.translate(M, ky.x, ky.y + KY.y + KY.rig.dy, kz); r.drawMesh(sh.rig, M, null, 0);
       r.drawMesh(sh.rigL, M, GLOW(1.1 * ky.k, kc), 0);
+      r.drawMesh(sh.rigC, M, GLOW((KY.rig.crown?.flame ?? 1.3) * (.9 + Math.sin(this.t * 11) * .06 + Math.sin(this.t * 17.3) * .04)), 0);   // [indoorvis] 촛불 (분위기와 무관)
     }
     // 바깥 풍경 (계단탑 깨진 창 너머 달밤의 폐허 뉴욕): 분위기와 무관한 차가운 색 그대로 + 불길 깜빡임
     for (const c of this.mesh.outside) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, OUT_T, 0);

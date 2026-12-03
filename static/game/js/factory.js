@@ -8,6 +8,7 @@
 // 피날레: 바닥이 무너져(slab) 수직 갱도를 덜컹대며 수십 m 떨어짐 → 갱도 바닥 착지 → 찢어진 벽 구멍으로 통로(꼬챙이 구덩이·매복 우리) → 부서진 문 너머 시체 방 한가운데에서 보스전
 //  (연출은 game.updateCollapse, 수치 FACTORY_FINALE — [finale] 2026-12-02 '보스전이 낙하 구역과 시체 방에 걸쳐 애매함' → 셋으로 나눔)
 // 장식 소품(철망·뼈·우리 등)은 factory_props.js 몫. 수치·색은 config.js FACTORY
+import { FACTORY_ATMOS } from './config.js';   // [indoorvis] 바닥 손상 수치
 import { FACTORY, FACTORY_PARTS, FACTORY_ASSEMBLY, FACTORY_FIXED, FACTORY_FINALE, FACTORY_CAGE, FACTORY_WAVES, FACTORY_LINE, LANE } from './config.js';
 import { mat4 } from './math.js';
 import { FACES, MeshBuilder, hexToRgb, hash3, VoxGrid } from './voxel.js';
@@ -264,6 +265,12 @@ export function buildFactoryMesh(r, lay, elev) {
       if (((Math.floor(x * 4) + Math.floor(z * 4)) & 1)) c = shadeC(c, .93);               // 미끄럼 방지 무늬
     } else {
       c = mixC(P.concrete, P.grime, clamp01(n * 1.2 - .25 + n2 * .25));
+      // [indoorvis] 판마다 밝기 차이(욕실 타일처럼 똑같아 보이지 않게) + 판 모서리 닳음 + 검은 기름 얼룩 (원화 s3v2 바닥: 금 간 낡은 콘크리트)
+      const FW = FACTORY_ATMOS.floor, sx = Math.floor(x / 1.5), sz = Math.floor((z + 6) / 1.5), lx = x - sx * 1.5, lz = z + 6 - sz * 1.5;
+      c = shadeC(c, 1 - FW.slabTone / 2 + hash3(sx, 17, sz) * FW.slabTone);
+      if (Math.min(lx, lz, 1.5 - lx, 1.5 - lz) < .26 && hash3(Math.floor(x * 4), 23, Math.floor(z * 4)) < .45) c = shadeC(c, .86);
+      const oil = vnoise(x * .45 + 40, z * .6, 77);
+      if (oil > FW.oil) c = mixC(c, FW.oilCol, clamp01((oil - FW.oil) * 5));
     }
     if (z < -5.6) c = mixC(c, P.grime, clamp01((-5.6 - z) * .6));                          // 판 뒤 끝은 때가 쌓여 어두움
     if (z >= -4.15 && z < -3.75) c = (Math.floor(x * 4) & 1) ? P.gutter : shadeC(P.frame, .8);   // 피 배수로 (쇠창살 덮개)
@@ -299,6 +306,25 @@ export function buildFactoryMesh(r, lay, elev) {
         const rx = x + dx, rz = z + dz;
         if (rx >= fb || rz >= zEnd || pitAt(rx) || beltIn(rx, rz)) continue;
         boxQ(mb, rx - .035, f.y, rz - .035, rx + .035, f.y + .025, rz + .035, RGB(P.rivet, .9 + hh(rx, 1, rz) * .2));
+      }
+    }
+  }
+  // [indoorvis] 금 간 콘크리트 판 (1층만): 판 모서리에서 시작해 구불구불 안으로 들어가는 가는 금 + 가지 하나
+  { const FW = FACTORY_ATMOS.floor, crackC = RGB(FW.crackCol);
+    for (const f of slabs) {
+      if (f.y > .01 || f.under) continue;
+      const fa = f.a === lay.floors[0].a ? X0 : f.a, fb = Math.min(XE, f.b);
+      for (let x = Math.ceil(fa / 1.5) * 1.5; x < fb - 1.5; x += 1.5) for (let z = -6; z < Z1F - 1.5; z += 1.5) {
+        const h = hash3(Math.round(x / 1.5), 61, Math.round(z / 1.5)); if (h > FW.crack) continue;
+        let px = x + .2 + hash3(Math.round(x), 3, Math.round(z)) * 1.1, pz = z + (h < FW.crack / 2 ? .05 : 1.45), a = (h < FW.crack / 2 ? 1 : -1) * Math.PI / 2 + (hash3(Math.round(x), 5, Math.round(z)) - .5);
+        const walk = (px, pz, a, steps, seed) => { for (let i = 0; i < steps; i++) {
+          if (pitAt(px) || beltIn(px, pz) || nearGrate(px, pz) < .6 || px < fa || px > fb || pz < Z0 + .1 || pz > Z1F - .1) return;
+          topQ(mb, px - .035, pz - .035, px + .035, pz + .035, f.y + .005, crackC);
+          a += (hash3(i, seed, 7) - .5) * .9; px += Math.cos(a) * .07; pz += Math.sin(a) * .07;
+        } };
+        const seed = Math.round(x * 7 + z * 13), steps = 12 + Math.floor(hash3(seed, 1, 1) * 10);
+        walk(px, pz, a, steps, seed);
+        walk(px + Math.cos(a) * .5, pz + Math.sin(a) * .5, a + .9, 6, seed + 1);
       }
     }
   }

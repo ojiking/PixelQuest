@@ -15,6 +15,7 @@ import { puddleBlob } from './puddles.js';
 import { rng } from './factory.js';
 import { mat4 } from './math.js';
 import { getModel } from './models.js';
+import { atmosSpots, buildFactoryAtmos, drawFactoryAtmos, disposeFactoryAtmos } from './factory_atmos.js';   // [indoorvis] 훈연로·김 배관·배수구 김
 
 // ---------------------------------------------------------------- 색 (흙빛·녹·누런 뼈, 선명한 건 피뿐)
 const BONE = 0xbfae8c, BONE_D = 0x92815f, BONE_L = 0xd4c6a4, MARROW = 0x7a3a2a;
@@ -313,9 +314,10 @@ export function buildFactoryFloor(r, lay, elev, racks = []) {
   }
   const grateHit = (x, z, m = 0) => grates.some(g => Math.abs(x - g.x) < .6 + m && Math.abs(z - g.z) < .45 + m);
   const viewMin = FACTORY_PROPS.viewMinX;
+  const atm = atmosSpots(lay, elev, viewMin);   // [indoorvis] 훈연로·김 배관 자리 (조각·머리·사슬을 두지 않음)
   // 조각을 놓아도 되는 자리 (반지름 m)
   const free = (x, z, m = .2) => x > viewMin && x < XE - .8 && !onSlab(x, .3 + m) && z > -6.15 + m && z < zFront(x) - .25 - m && !inPit(x, .35 + m) && !beltHit(x, z, .25 + m)
-    && !onRamp(x, .3 + m) && !cageHit(x, z, .2 + m) && !rackHit(x, z, m) && !moundHit(x, z, .2 + m) && !grateHit(x, z, m);
+    && !onRamp(x, .3 + m) && !cageHit(x, z, .2 + m) && !rackHit(x, z, m) && !moundHit(x, z, .2 + m) && !grateHit(x, z, m) && !atm.blocked(x, z, m);   // [indoorvis]
   // 핏자국을 칠해도 되는 칸 (컨베이어·구덩이·무너지는 판은 빼고, 경사로는 칠함)
   const stainOK = (x, z) => x > -1 && x < XE && z >= SZ0 && z < zFront(x) - .02 && z > Z0 + .05 && !(pitAt(x) && z >= PZ0) && !beltIn(x, z) && !onSlab(x);
 
@@ -424,7 +426,7 @@ export function buildFactoryFloor(r, lay, elev, racks = []) {
   // 뒤 난간에서 늘어뜨린 사슬 (우리·구덩이·경사로·장식 묶음 자리는 피함)
   for (let i = 0; i < Math.round(floorLen / 10 * F.railChains); i++) {
     const x = rr(viewMin + 1, endX - 1);
-    if (inPit(x, .6) || onRamp(x, .6) || cageHit(x, -6, .4) || decorHit(x, -6, -.4) || onSlab(x, .5)) continue;
+    if (inPit(x, .6) || onRamp(x, .6) || cageHit(x, -6, .4) || decorHit(x, -6, -.4) || onSlab(x, .5) || atm.blocked(x, -6, .3)) continue;   // [indoorvis]
     const it = railChain(R, F.footRate);
     main.add(it.g, it.s, x - it.g.w * it.s / 2, floorY(x), RAIL_Z + .1, { jitter: .08 }); items.push([+x.toFixed(2), -6, floorY(x), .12]);
     counts.railChains++;
@@ -445,7 +447,7 @@ export function buildFactoryFloor(r, lay, elev, racks = []) {
 
   // ---------------------------------------------------------------- ④ 꼬챙이에 꽂은 인간돼지 머리
   const HD = F.heads, heads = [], usedX = [];
-  const headSpot = (x, z, m = .5) => !inPit(x, .8) && !onRamp(x, .3) && !onSlab(x, .4) && !beltHit(x, z, .4) && !cageHit(x, z, .4) && !rackHit(x, z, .3) && !decorHit(x, z, -.3) && !grateHit(x, z) && !moundHit(x, z, .4) && x > viewMin + .5 && x < XE - .6 && !usedX.some(u => Math.abs(u[0] - x) < m && Math.abs(u[1] - z) < 1);
+  const headSpot = (x, z, m = .5) => !inPit(x, .8) && !onRamp(x, .3) && !onSlab(x, .4) && !beltHit(x, z, .4) && !cageHit(x, z, .4) && !rackHit(x, z, .3) && !decorHit(x, z, -.3) && !grateHit(x, z) && !moundHit(x, z, .4) && !atm.blocked(x, z, .3) && x > viewMin + .5 && x < XE - .6 && !usedX.some(u => Math.abs(u[0] - x) < m && Math.abs(u[1] - z) < 1);
   // 꼬챙이 하나 (n = 머리 수, rail = 뒤 난간에 고정): 꼬챙이는 합친 메시, 머리는 그릴 목록
   const pike = (x, z, h, n, rail = false) => {
     const y = floorY(x), seed = ri(0, 999), it = stake(h, seed, rail);
@@ -519,7 +521,8 @@ export function buildFactoryFloor(r, lay, elev, racks = []) {
   const slabChunks = fin ? slabCh.build(r) : [];
   for (const c of slabChunks) c.mesh.noShadow = true;
   const faces = main.faces + fine.faces + slabCh.faces;
-  return { chunks, puddles, slabChunks, heads, items, paint, stainH: F.stain.h, stainY0: F.stain.y0, stainCells: E.length / 5, pudCells, faces, counts, grates: grates.length };
+  const atmos = buildFactoryAtmos(r, lay, elev, atm);   // [indoorvis]
+  return { atmos, chunks, puddles, slabChunks, heads, items, paint, stainH: F.stain.h, stainY0: F.stain.y0, stainCells: E.length / 5, pudCells, faces, counts, grates: grates.length };
 }
 
 // ================================================================ 그리기 (game.render — 소품 다음)
@@ -528,6 +531,7 @@ export function drawFactoryFloor(r, game) {
   const ff = game.stage?.floorDecor;
   if (!ff || game.stage.floorDecorOff) return;
   const cx = game.camX, cy = game.camY ?? 0, lite = r.software, L = FACTORY_FLOOR.lite, IDM = mat4.identity(M);
+  drawFactoryAtmos(r, game);   // [indoorvis]
   for (const c of ff.chunks) {
     if (lite && c.fine && !L.fine) continue;
     if (Math.abs(c.y - cy) > 9 || !chunkVisible(c, cx)) continue;
@@ -557,4 +561,5 @@ export function drawFactoryFloor(r, game) {
 export function disposeFactoryFloor(r, ff) {
   if (!ff) return;
   for (const c of [...ff.chunks, ...ff.puddles, ...ff.slabChunks]) r.deleteMesh(c.mesh);
+  disposeFactoryAtmos(r, ff.atmos);   // [indoorvis]
 }

@@ -8,6 +8,7 @@
 //        bosshall(끝없이 늘어선 매달린 시체 줄·사슬·따뜻한 등) / corpsepit(피날레: 갱도 벽·철골·사슬·매달린 시체·층마다 등·바닥 잔해 더미 → 통로 낮은 벽 → 시체 방 깊은 방·시체 산·매달린 시체 줄·불통)
 // 정적인 것은 (x, y) 칸별로 합친 메시 → 화면에 보이는 칸만 그림 / 움직이는 것(무리·레일·짐·칼질·김)은 모델을 여러 번 그리거나 인스턴스 큐브
 // 먼 곳의 빛은 실제 불빛(최대 8개) 대신 색에 미리 칠한 '빛 웅덩이' + 빛나는 전구. 수치는 config.js FACTORY_VISTA
+import { drawFactoryAtmosFx } from './factory_atmos.js';   // [indoorvis]
 import { FACTORY_VISTA as V } from './config.js';
 import { VoxGrid, MeshBuilder, FACES, hash3 } from './voxel.js';
 import { emitGrid, shadeC, mixC, vnoise, rgb } from './env.js';
@@ -761,6 +762,7 @@ export function drawFactoryVista(r, game) {
     }
   }
   if (fn) r.drawInstances(fb, fn, 1, true);
+  drawFactoryAtmosFx(r, game);   // [indoorvis] 훈연로 연기·김 배관·배수구 김·불티 (반투명 — 먼 풍경을 다 그린 뒤에)
   if (lite && !V.lite.fog) return;
   // 굴뚝 김 (반투명 큐브가 떠오르며 퍼짐)
   let sn = 0; const sb = v.steamBuf;
