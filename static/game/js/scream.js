@@ -3,7 +3,7 @@
 //   pain(맞음: 앞부분만 짧게) · death(단말마) · sever(팔다리 잘림: 높게) · headOff(머리 날아감: 뚝 끊기고 꾸르륵)
 //   burn(불붙어 패닉: 떨리는 비명 반복) · fall(낭떠러지: 음이 떨어지며 멀어짐) · boss(보스 최후: 아주 낮고 길게)
 // 소리는 sfx.js의 같은 출력(M 키 음소거 따라감)으로 냄
-import { SCREAM } from './config.js';
+import { SCREAM, NIGHTCLUB_FOES } from './config.js';   // [ncfoes] 웃음 목소리 수치
 import { audioOut } from './sfx.js';
 
 // 2026-12-01 사용자 승인: 기본 = 켬. 저장 키를 pq_scream2로 바꿔 시험 때 '끔'으로 저장된 값은 무시 (무기방 ; 키로 끄면 저장)
@@ -99,4 +99,75 @@ function gurgle(o, t0, dur, vol) {
     s.start(t, Math.random() * Math.max(0, noise.duration - d - .01)); s.stop(t + d + .02);
     t += d * rnd(.6, 1.4);
   }
+}
+
+// ================================================================ [ncfoes] 웃음 목소리 '오호호호호!!' (채찍 여전사 — 사용자 2026-12-03)
+// 재료: NIGHTCLUB_FOES.laugh.files (audio/sfx/laugh/ 후보 녹음 — 있는 것만) → 없으면 도발 웃음 녹음(SCREAM.pools.laugh)을 높여서 → 그것도 없으면 합성 '호호호'
+// 고르기(무기방 소리 탭 Shift+;, 저장 pq_laugh2): 기본 = 후보 1번(laugh.pick, 2026-12-03 사용자 승인) · '1'~'6' = 그 후보만 · 'auto' = 무작위 · 'off' = 끔
+// 속도(무기방 버튼, 저장 pq_laugh_rate): 기본 laugh.rate 1.3배. 적마다 고정된 목소리 차이 ±laugh.vary
+// 비명 장치(; 키)를 꺼도 웃음은 따로 (웃음만 끄려면 'off')
+const LKEY = 'pq_laugh2', RKEY = 'pq_laugh_rate';
+let laughMode = (() => { try { return localStorage.getItem(LKEY) || String(NIGHTCLUB_FOES.laugh.pick); } catch { return String(NIGHTCLUB_FOES.laugh.pick); } })();
+let laughRate = (() => { try { return +localStorage.getItem(RKEY) || NIGHTCLUB_FOES.laugh.rate; } catch { return NIGHTCLUB_FOES.laugh.rate; } })();
+export function getLaughRate() { return laughRate; }
+export function cycleLaughRate() { const R = NIGHTCLUB_FOES.laugh.rates, i = R.indexOf(laughRate); laughRate = R[(i + 1) % R.length]; try { localStorage.setItem(RKEY, String(laughRate)); } catch { /* 저장 불가 */ } return laughRate; }
+const lbufs = {};   // 파일 → AudioBuffer · 'loading' · 'missing'
+let laughLive = [], laughAt = -9;
+export function laughModes() { return [...NIGHTCLUB_FOES.laugh.files.map((_, i) => String(i + 1)), 'auto', 'off']; }
+export function getLaughMode() { return laughMode; }
+export function setLaughMode(m, save = false) { laughMode = m; if (save) try { localStorage.setItem(LKEY, m); } catch { /* 저장 불가 */ } loadLaughs(); }
+export function laughLabel() { return laughMode === 'auto' ? '후보 무작위' : laughMode === 'off' ? '끔' : `후보 ${laughMode}번`; }
+export function loadLaughs() {
+  const o = audioOut(); if (!o) return;
+  for (const f of [...NIGHTCLUB_FOES.laugh.files, ...(SCREAM.pools.laugh ?? [])]) {
+    if (lbufs[f]) continue;
+    lbufs[f] = 'loading';
+    fetch('audio/sfx/' + f).then(r => { if (!r.ok) throw new Error('없음'); return r.arrayBuffer(); }).then(a => o.ctx.decodeAudioData(a)).then(b => { lbufs[f] = b; }).catch(() => { lbufs[f] = 'missing'; });
+  }
+}
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (laughMode !== 'off') loadLaughs(); }, { passive: true });
+const ready = f => lbufs[f] && typeof lbufs[f] === 'object';
+// 웃음 한 번 (a: 웃는 적, 없으면 무기방 시험). 냈으면 길이(초), 못 냈으면 0
+export function laugh(a, force = false) {
+  const L = NIGHTCLUB_FOES.laugh;
+  if (laughMode === 'off' && !force) return 0;
+  const o = audioOut(); if (!o) return 0;
+  const { ctx } = o, now = ctx.currentTime;
+  laughLive = laughLive.filter(v => v > now);
+  if (!force) {
+    if (now - laughAt < L.globalGap || laughLive.length >= L.max) return 0;
+    if (a && a.laughAt != null && now - a.laughAt < L.gap) return 0;
+  }
+  loadLaughs();
+  const voice = a ? (a.laughVoice ??= rnd(1 - L.vary, 1 + L.vary)) : 1;   // 적마다 고정된 작은 목소리 차이
+  let f = null, rate = laughRate * voice;
+  if (/^\d+$/.test(laughMode)) f = L.files[+laughMode - 1];
+  else { const have = L.files.filter(ready); if (have.length) f = have[Math.floor(Math.random() * have.length)]; }
+  if (f && !ready(f)) f = null;
+  if (!f) { const t = (SCREAM.pools.laugh ?? []).filter(ready); if (t.length) { f = t[Math.floor(Math.random() * t.length)]; rate *= L.taunt; } }
+  let len;
+  if (f) {
+    const b = lbufs[f], src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = b; src.playbackRate.value = rate; g.gain.value = L.vol;
+    len = b.duration / rate;
+    src.connect(g); g.connect(o.dest); src.start(now); src.stop(now + len + .05);
+  } else len = synthLaugh(o, now, rate, L);   // 녹음이 하나도 없음: 합성 '호호호'
+  laughLive.push(now + len); laughAt = now;
+  if (a) a.laughAt = now;
+  window.__laughLog?.push({ f: f ?? 'synth', rate: +rate.toFixed(3), len: +len.toFixed(2) });   // 테스트용 기록 (tools/tests/nightclub_foes.js)
+  return len;
+}
+// 합성 '호호호': 톱니파 성대음을 'ㅗ' 모음 두 공명(약 520·900Hz)에 통과, 짧은 숨 덩어리를 음이 조금씩 내려가며 여러 번
+function synthLaugh(o, t0, voice, L) {
+  const { ctx } = o, S = L.synth;
+  for (let i = 0; i < S.pulses; i++) {
+    const t = t0 + i * S.gap, f0 = S.f0 * voice * Math.pow(S.fall, i) * rnd(.97, 1.03);
+    const osc = ctx.createOscillator(), g = ctx.createGain(), f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), mix = ctx.createGain();
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(f0 * 1.08, t); osc.frequency.exponentialRampToValueAtTime(f0, t + S.dur);
+    f1.type = 'bandpass'; f1.frequency.value = 520; f1.Q.value = 5; f2.type = 'bandpass'; f2.frequency.value = 900; f2.Q.value = 6;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(L.vol * .9, t + .015); g.gain.exponentialRampToValueAtTime(.0005, t + S.dur);
+    osc.connect(f1); osc.connect(f2); f1.connect(mix); f2.connect(mix); mix.gain.value = 1.6; mix.connect(g); g.connect(o.dest);
+    osc.start(t); osc.stop(t + S.dur + .02);
+  }
+  return S.pulses * S.gap + S.dur;
 }

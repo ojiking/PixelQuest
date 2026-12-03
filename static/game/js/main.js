@@ -15,7 +15,7 @@ import { setupTouch, IS_MOBILE } from './touch.js';
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop } from './sfx.js';
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 import { playIntro } from './intro.js';
-import { scream, screamOn, setScreamOn, restoreScream } from './scream.js';
+import { scream, screamOn, setScreamOn, restoreScream, laugh, laughModes, getLaughMode, setLaughMode, laughLabel, getLaughRate, cycleLaughRate } from './scream.js';   // [ncfoes] 웃음 목소리
 
 const $ = id => document.getElementById(id);
 import { PART_NAME as CARRY_NAME } from './game.js';
@@ -74,6 +74,7 @@ game.sample = playSample;
 game.fileSfx = (name, k) => fileSfx(name, k);
 game.recHit = (name, k) => recHit(name, k);
 game.kiai = (kind, k) => kiai(kind, k);   // 주인공 기합 (config.js KIAI, 무기방 , 키)   // 타격음 녹음 (시험 중, 무기방 / 키)   // 파일 효과음 (config.js FILE_SFX, 예: 폭발)
+game.laugh = (a) => laugh(a);   // [ncfoes] 채찍 여전사 '오호호호호!!' (config.js NIGHTCLUB_FOES.laugh, 무기방 Shift+;)
 game.scream = (kind, a) => scream(kind, a);   // 비명 장치 (config.js SCREAM, 무기방 ; 키)   // 녹음·생성 효과음 묶음 (config.js SFX_SAMPLES, 무기방 '효과음' 옵션으로 켬)
 window.__game = game; // 디버그용
 
@@ -262,7 +263,7 @@ function renderLabUI() {
     ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('queen', '지옥 나이트클럽 여왕 소환 (Q)'), B('qnrage', '여왕 바로 격노 (R)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
-    ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
+    ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('laugh', `여전사 웃음: <b>${laughLabel()}</b> (Shift+;)`), B('laughRate', `웃음 속도: <b>${getLaughRate()}배</b>`),   // [ncfoes] B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
       B('rechits', `타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)`), B('punchy', `타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)`)]],
   ];
   if (L.tab == null) { try { L.tab = +(localStorage.getItem('pq_lab_tab') ?? 0) || 0; } catch { L.tab = 0; } }
@@ -328,7 +329,9 @@ function labOption(k) {
   if (k === 'kiai') { const list = [null, ...KIAI.voices], i = list.indexOf(kiaiVoice()); setKiaiVoice(list[(i + 1) % list.length], true); }   // 기합 목소리: 끔 → Knox → Barrett → Grady → Desmond (저장 → 본 게임에도 적용)
   if (k === 'rechits') setRecHits(!recHitsOn(), true);   // 타격음 녹음 켬/끔 (고른 값은 저장 → 본 게임에도 적용)
   if (k === 'taunt') { if (!game.enemies.some(e => !e.dead)) { const e = game.spawnEnemy('grunt', 1); e.x = game.player.x + 3; e.z = game.player.z; } game.tauntNear(null, true); }   // 가장 가까운 적이 바로 비웃음 (없으면 깡패를 세움)
-  if (k === 'scream') setScreamOn(!screamOn(), true);   // 비명 장치 켬/끔 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 켬)
+  if (k === 'scream') setScreamOn(!screamOn(), true);
+  if (k === 'laughRate') { cycleLaughRate(); laugh(null, true); }   // [ncfoes] 웃음 재생 속도 1.0 → 1.15 → 1.3(기본) → 1.45 (저장)
+  if (k === 'laugh') { const M = laughModes(); setLaughMode(M[(M.indexOf(getLaughMode()) + 1) % M.length], true); laugh(null, true); }   // [ncfoes] 웃음 목소리 순환: 후보 1~6 → 무작위 → 끔 (고르면 바로 한 번 들려줌, 저장 → 본 게임에도)   // 비명 장치 켬/끔 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 켬)
   if (k === 'rage') { const p = game.player; if (!p.berserk) { p.rageCd = 0; p.enterBerserk(); } }   // 바로 광폭 (대기 시간 무시)
   if (k === 'punchy') setSoundSet((soundSet() + 1) % 3);   // 타격음 3단 순환: 예전 → 강화 → 강화2 → 예전 (직접 싸우며 비교, 저장 안 함 — 나가면 본 게임 설정 = 강화2)
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
@@ -704,7 +707,8 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'BracketLeft') labOption('punchy');
   if (mode === 'run' && game.run?.lab && e.code === 'BracketRight') labOption('hitfeel');
   if (mode === 'run' && game.run?.lab && e.code === 'Backslash') labOption('fire');
-  if (mode === 'run' && game.run?.lab && e.code === 'Semicolon') labOption('scream');
+  if (mode === 'run' && game.run?.lab && e.code === 'Semicolon' && !e.shiftKey) labOption('scream');
+  if (mode === 'run' && game.run?.lab && e.code === 'Semicolon' && e.shiftKey) labOption('laugh');   // [ncfoes] 여전사 웃음 목소리 고르기
   if (mode === 'run' && game.run?.lab && e.code === 'Period') labOption('aggro');
   if (mode === 'run' && game.run?.lab && e.code === 'KeyF') labOption('floors');
   if (mode === 'run' && game.run?.lab && e.code === 'KeyY') labOption('btrage');   // 강철 가면 도살자 바로 격노

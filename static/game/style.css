@@ -61,6 +61,7 @@ html.mobile #carhp { font-size: 30px; }
 .bar.rage.on .fill.r { animation: ragepulse .35s infinite alternate; }
 @keyframes ragepulse { from { filter: brightness(1); } to { filter: brightness(1.6); } }
 .ftag { position: absolute; left: 0; top: 0; pointer-events: none; color: #e9d9c2; font-size: 11px; font-weight: 700; letter-spacing: 1px; white-space: nowrap; padding: 1px 5px; background: rgba(0,0,0,.5); border-left: 2px solid #c81e24; text-shadow: 1px 1px 0 #000; }   /* [ncfoes] 층 주인 이름표 (작은 정보 글씨) */
+.ftext.laugh { color: #ffb8e8; font-size: 13px; font-style: italic; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000; }   /* [ncfoes] 여전사 웃음 오호호호호!! (작은 정보 글씨) */
 .ftext.rage { color: #fff; font-size: 13px; letter-spacing: 2px; text-shadow: 1px 1px 0 #000, 0 0 6px rgba(255,255,255,.9); }
 /* 광폭 중 화면 가장자리 붉은 기운 */
 #rage-vig { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(170,0,15,.8) 100%); }

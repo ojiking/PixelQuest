@@ -58,9 +58,9 @@ export const NC_AI = {
       const tied = (this.ncLeash ?? []).filter(o => live(o) && o.leash === this);
       if (tied.length && this.leashCd <= 0 && this.cool <= 0 && dx < Lh.range && this.onScreen(.5)) { this.doAttack('ncRelease'); this.leashCd = rand(...Lh.cd); this.cool = rand(...W.cool) * .6; return; }
     }
-    // 감전 응징: 주인공이 감전되어 굳어 있으면 근처 여전사가 달려와 마구 내려침 (공격 차례 무시)
-    if (t === p && (p.ncStunT ?? 0) > 0 && !p.dead && !['down', 'getup', 'ko'].includes(p.state) && Math.hypot(dx, dz) < F.punish.radius && (this.ncPunishing || punishers(g) < F.punish.max)) {
-      if (!this.ncPunishing) { this.ncPunishing = true; log(g, 'punishGo'); }
+    // 감전 응징: 주인공이 감전되어 굳어 있으면 근처 여전사가 달려와 마구 내려침 (공격 차례 무시, 치고 빠지기도 끊고)
+    if (t === p && (p.ncStunT ?? 0) > 0 && !p.dead && !(this.ncPunishCd > g.time) && !['down', 'getup', 'ko'].includes(p.state) && Math.hypot(dx, dz) < F.punish.radius && (this.ncPunishing || punishers(g) < F.punish.max)) {
+      if (!this.ncPunishing) { this.ncPunishing = true; this.ncHR = null; log(g, 'punishGo'); }
       if (dx < F.punish.reach * s + .3 && dz < .45) {
         this.doAttack(k === 'twin' ? 'ncTwin' : 'ncPunish'); this.cool = rand(...W.cool); this.ncPunishing = false; log(g, 'punish'); return;
       }
@@ -68,6 +68,8 @@ export const NC_AI = {
       return;
     }
     this.ncPunishing = false;
+    // 치고 빠지기: 공격 직후 뒤로 깡충 → 채찍 거리 → 옆걸음 → 다시 들어옴 (그동안은 공격 안 함)
+    if (this.ncHR && hitRun(this, dt, t, W)) return;
     // 애완돼지 채찍질: 가까운 (광분 안 한) 돼지를 내려쳐 주인공에게 돌진시킴
     if (this.pigCd <= 0 && this.cool <= 0 && k !== 'topmodel' && k !== 'gate' && Math.hypot(dx, dz) < F.pigCrack.sight) {
       const C = F.pigCrack;
@@ -103,8 +105,9 @@ export const NC_AI = {
       let key;
       if (this.comboLeft > 0) { key = this.comboKey; this.comboLeft--; }
       else if (W.wrapP && this.wrapCd <= 0 && dx > 2.0 * s && Math.random() < W.wrapP) { key = 'ncWrap'; this.wrapCd = rand(...F.wrap.cd); }
-      else { key = pickAtk(W.atk); if (W.combo && key !== 'ncTwin') { this.comboLeft = W.combo - 1; this.comboKey = key; } }
+      else { key = pickAtk(W.atk); if (W.combo && key !== 'ncTwin') { this.comboLeft = W.combo - 1; this.comboKey = key; if (Math.random() < F.laugh.combo) ncLaugh(this); } }
       this.doAttack(key);
+      if (!(this.comboLeft > 0) && !F.whip.hitRun.skip.includes(k)) this.ncHR = 'go';   // 마지막 한 대 뒤 치고 빠지기
       this.cool = this.comboLeft > 0 ? .06 : rand(...W.cool);
       log(g, key);
       return;
@@ -180,6 +183,70 @@ export const NC_AI = {
   },
 };
 
+// 치고 빠지기 (NIGHTCLUB_FOES.whip.hitRun). true = 이번 프레임 움직임을 했음
+function hitRun(e, dt, t, W) {
+  const H = F.whip.hitRun, g = e.game, s = e.scale, side = e.x < t.x ? -1 : 1;
+  if (e.ncHR === 'go') {   // 시작: 뒤로 깡충 (주인공 반대쪽)
+    e.ncHR = { ph: 'back', t: rand(...H.back.t), dir: side };
+    e.vx = side * e.def.speed * H.back.speed; e.vz = 0;
+    if (e.grounded) { e.vy = H.back.hop; e.grounded = false; }
+    g.debris.puff(e.x, e.y + .05, e.z, [0xbdb6a6, 0x9c958a], 5, 1.4, .1, .35, -0.1);
+    log(g, 'retreat');
+    return true;
+  }
+  const R = e.ncHR; R.t -= dt;
+  e.face(t);
+  if (R.ph === 'back') {
+    const far = (W.keep[1] + H.back.far) * s;
+    if (e.grounded) e.moveToward(e.inScreen(t.x + R.dir * (far + .5), .8), e.z, e.def.speed * H.back.speed);
+    if (R.t <= 0 || Math.abs(t.x - e.x) >= far) {   // 채찍 거리 → 옆걸음 (깊이 쪽 넓은 쪽으로, 주인공 라인에서 비켜남)
+      const up = (LANE.zMax - e.z) > (e.z - LANE.zMin) ? 1 : -1;
+      R.ph = 'strafe'; R.t = rand(...H.strafe.t); R.tz = clamp(t.z + up * H.strafe.dz * (Math.random() < .75 ? 1 : -1), LANE.zMin + .2, LANE.zMax - .2); R.x = e.x;
+      log(g, 'strafe');
+    }
+    return true;
+  }
+  if (R.ph === 'strafe') {
+    e.moveToward(e.inScreen(R.x, .8), R.tz, e.def.speed * H.strafe.speed);
+    if (R.t <= 0 || Math.abs(e.z - R.tz) < .12) { e.ncHR = null; e.cool = Math.min(e.cool, .15); }   // 다시 들어옴
+    return true;
+  }
+  e.ncHR = null; return false;
+}
+// 웃음 '오호호호호!!': 머리 위 작은 분홍 글씨 + 목소리 (scream.js laugh — 꺼져 있으면 글씨만)
+function ncLaugh(e) {
+  const g = e.game, L = F.laugh;
+  if (e.ncLaughT != null && g.time - e.ncLaughT < L.textGap) return;
+  e.ncLaughT = g.time;
+  g.texts.add(e.x, e.y + 2.15 * e.scale, e.z, L.text, 'laugh');
+  g.laugh?.(e);
+  log(g, 'laugh');
+}
+// 감전 응징 광란 (ATTACKS.ncPunish): 두 팔로 미친 듯 연타 — 채찍 '딱'은 tick마다, 피해는 hitEvery마다(작게),
+// 주인공이 감전 경직인 동안 계속(최대 NIGHTCLUB_FOES.punish.maxT), 끝에 한 대 크게 넘어뜨림
+function frenzyActive(e, a, dt) {
+  const g = e.game, d = a.def, p = g.player, end = d.startup + d.active, el = a.t - d.startup;
+  if (!a.frenzy) { a.frenzy = true; a.dmgT = 0; ncLaugh(e); log(g, 'frenzy'); }
+  a.tickT = (a.tickT ?? 0) - dt;
+  if (a.tickT <= 0) {   // 딱! (양손 번갈아 — 채찍 끝 + 반대쪽 허공에도 불꽃)
+    a.tickT = d.tick;
+    const tp = whipTip(e); crack(g, tp[0], tp[1] + (Math.random() - .5) * .6, tp[2], 5);
+    log(g, 'frenzyCrack');
+  }
+  const stunned = (p.ncStunT ?? 0) > 0 || (p.shockT ?? 0) > 0;
+  const done = el >= F.punish.maxT - .02 || (el > .45 && !stunned);
+  a.dmgT -= dt;
+  if (a.dmgT <= 0 || done) {
+    a.dmgT = d.hitEvery; a.hit.clear();
+    const had = a.hit.has(p);
+    tryHits(g, e, done ? { def: { ...d, knockdown: true, knock: 4.5, dmg: d.dmg * 2.2, launch: 3.5 }, hit: a.hit } : a);
+    if (!had && a.hit.has(p)) log(g, 'flurryHit');
+  }
+  if (done) { a.t = end; e.ncPunishCd = g.time + F.punish.cd; return true; }
+  a.t = Math.min(a.t, end - .1);
+  return true;
+}
+
 // 처음 한 번: 손에 채찍 (constructor에서 이미 들었으면 그대로), 조련 대장은 묶인 돼지를 데려옴
 function initWhip(e) {
   e.ncInit = true;
@@ -250,6 +317,7 @@ function ncActive(e, a, dt) {
       return true;
     }
     case 'flurry': {   // 응징·쌍채찍 연타: tick마다 판정을 새로, 마지막 한 번은 넘어뜨림
+      if (d.hitEvery) return frenzyActive(e, a, dt);   // 감전 응징 광란 (ncPunish)
       a.tickT = (a.tickT ?? 0) - dt;
       if (a.tickT > 0) return true;
       a.tickT = d.tick; a.hit.clear(); a.n = (a.n || 0) + 1;
@@ -661,8 +729,8 @@ export function ncPose(a, T, at, d, ph) {
       if (!A) { T.armF = .7; T.handF = .3; T.grip = -1.3; T.armB = .5; T.handB = .7; T.torso = -.1; a.poseRate = 12; break; }
       const k = (at.t - d.startup) / (d.tick || .2), n = Math.floor(k), w = k - n, dn = n % 2 === 0, run = Math.sin(t * 26);
       T.armF = dn ? 2.8 - w * 2.0 : .8 + w * 2.0; T.handF = .15; T.grip = -1.2;
-      if (d.anim === 'nctwin') { T.armB = dn ? .8 + w * 2.0 : 2.8 - w * 2.0; T.handB = .15; } else { T.armB = .5; T.handB = 1.1; }
-      T.torso = -.28; T.head = .15 + Math.sin(t * 31) * .1; T.twist = (dn ? .3 : -.3) * (1 - w);
+      T.armB = dn ? .8 + w * 2.0 : 2.8 - w * 2.0; T.handB = .15;   // 두 팔 번갈아 (응징 광란은 빈 손도 같이 휘두름)
+      T.torso = -.28 + Math.sin(t * 19) * .08; T.head = .15 + Math.sin(t * 31) * (d.hitEvery ? .22 : .1); T.twist = (dn ? .3 : -.3) * (1 - w);   // 광란: 고개를 젖히며 깔깔
       T.legF = .5 + run * .2; T.legB = -.4 - run * .2; T.shinF = -.3; T.shinB = -.4; a.poseRate = 60; break;
     }
     case 'ncwrap':   // 감아 당기기: 예고 = 머리 위로 빙빙 / 던짐 = 팔을 곧게 / 끝 = 뒤로 젖혀 당김

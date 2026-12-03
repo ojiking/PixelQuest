@@ -13,6 +13,7 @@
 - 주인공 목소리: 힉스필드 **ElevenLabs v4 'Barrett'** (4종 중 사용자 선택). 쿵푸식 '얍! 얍! 얍!' 느낌.
   - **'Aaaa-tchah(아아차~)'는 별로** → 뺌. 비슷한 늘어지는 외침 피할 것.
   - 대쉬 공격(숄더 태클) 기술명 = **"Gold Rush!!!"** (원어민 발음). 뜻: 골든 드래곤 + 골드(돈) + 돌진(rush) + 역사 속 골드러시.
+- **채찍 여전사 웃음 '오호호호호!!'** (2026-12-03 사용자 요청 "채찍을 마구 휘두를 땐 오호호호호!! 하고 웃어대야"): 후보 녹음 6개(`laugh/laugh_1~6.mp3`) 중 **사용자 승인: 1번을 빠르게 — `laugh_1` 1.3배가 기본**("1번을 좀 빠르게 하면 될거 같아", 2026-12-03). 적마다 고정된 작은 목소리 차이 ±0.06. 수치 `config.js` `NIGHTCLUB_FOES.laugh`(pick·rate·vary), 재생 `scream.js` `laugh()`.
 - 생성 효과음(힉스필드 Mirelo, 2026-11-30)은 **반려**(싱크 어긋남·잡음·기합이 비명 같음). 지금은 꺼짐.
 - 사용자는 **블루투스 이어폰** 사용(0.15~0.25초 지연). 타이밍 판단은 폰 스피커·유선 기준. 당분간 '소리 느낌(질감·무게)' 위주.
 - **Claude는 소리를 들을 수 없음** → 숫자로 측정(크기·소리 시작·대역별 비중·잡음)하고, 새 소리는 무기방에서 사용자가 듣고 승인한 뒤에 본 게임 기본값으로.
@@ -43,7 +44,8 @@
 | `blast/barrel_1·2` | `explode_barrel_kling` | 시작에 맞춰, **1.2배** | 모든 폭발 · `explode` |
 | `scream/short_1` | `scream_short_user.wav` | 크기 키움 | 비명 장치 · `SCREAM.pools` |
 | `scream/long_1~3` | `scream_long3_kling` | 3개로 자름 | 비명 장치 |
-| `taunt/laugh_1~3` | `taunt_laugh_kling` | 3개로 자름 | 갱스터 도발 · `TAUNT` |
+| `taunt/laugh_1~3` | `taunt_laugh_kling` | 3개로 자름 | 갱스터 도발 · `TAUNT` (여전사 웃음 녹음이 없을 때 1.55배로 높여 대신 씀) |
+| `laugh/laugh_1~6.mp3` | (생성 후보, 2026-12-03) | -16 LUFS로 맞춤, 1.5~2.6초 | 채찍 여전사 웃음 '오호호호호!!' · `NIGHTCLUB_FOES.laugh` — **기본 1번 × 1.3배**(사용자 승인), 나머지는 무기방에서 비교용 |
 | `kiai/<목소리>_*` | `kiai_elevenlabs/*` | 소리 시작 4ms 앞, 최대 -3dB | 주인공 기합 · `KIAI` |
 
 음악(모두 사용자 Suno, 끝의 페이드만 잘라 반복, 크기(LUFS)를 재서 `vol` 맞춤): title · intro(원곡 앞 30초, 전체는 `music_intro_full_suno.mp3`) · city · plains · desert · snow · boss_demolition · boss_cyborg · clear · bonus · hideout · factory(육포 공장 'Jerky Line', 132 BPM 70마디) · boss_butcher(도살자 'Steel Mask Butcher', 145 BPM 91마디) — 원본 `docs/audio_src/music_factory_suno.mp3`·`music_boss_butcher_suno.mp3`, 프롬프트 `SUNO_meatfactory.md` · stage1(예전 곡, fallback). 연결 `config.js` `MUSIC`.
@@ -96,6 +98,8 @@
 | / | **타격음 녹음** 켬/끔 | `pq_rechits2` |
 | , | **주인공 기합 목소리** 끔/Knox/Barrett/Grady/Desmond | `pq_kiai2` |
 | ; | 비명 장치 켬/끔 | `pq_scream2` |
+| Shift+; | 여전사 웃음 목소리 순환: 후보 1~6번 → 무작위 → 끔 (고르면 바로 한 번 들려줌). 기본 = 1번 | `pq_laugh2` |
+| (소리 탭 버튼) | 여전사 웃음 속도 순환: 1.0 → 1.15 → 1.3(기본) → 1.45배 | `pq_laugh_rate` |
 | . | 적 조정(깡패 공격성·방패병 가드 한도) 새 방식/예전 | `pq_aggro` |
 | G | 육포 공장 시험 플레이(구역 3개 + 보스 도살자, 쓰러지면 다시) | |
 | O | **지옥 나이트클럽 시험 플레이**('사망유희'식 탑: 1층부터 층마다 러시 → 계단 철문이 열리면 한 층씩 올라감 → 꼭대기 오르간 제단 보스, 시드는 배너·`window.__clubSeed`, 쓰러지면 같은 배치로 다시, 다 깨면 무기방으로). '나이트클럽' 탭: 조명 분위기 순환(자동/파티/경보/보스) · 전기 바닥 시험(주인공 앞). 아직 전용 음악 없음(무음 — 곡이 생기면 `MUSIC`에 연결) | |

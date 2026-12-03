@@ -25,3 +25,11 @@
 
 - 힉스필드 Mirelo(효과음 생성)로 만듦. 넣을 때 앞 무음을 자르고 최대 음량을 -1.5dB로 맞춤(ffmpeg, 96kbps 모노). 타격음은 연타 때 뭉개지지 않게 꼬리를 짧게(주먹 0.7초, 휘두름 0.45초, 나머지 약 1.1초).
 - 같은 묶음에 변형을 더 넣으려면 파일을 추가하고 `SFX_SAMPLES.sets.<묶음>.files`에 이름을 넣으면 무작위로 골라 재생.
+
+## 채찍 여전사 웃음 (`sfx/laugh/`, 2026-12-03)
+| 파일 | 쓰는 곳 |
+|---|---|
+| `sfx/laugh/laugh_1.mp3` | 기본 웃음 '오호호호호!!' (사용자 승인: 1.3배 빠르게) — `js/scream.js` `laugh()`, 수치 `config.js` `NIGHTCLUB_FOES.laugh` |
+| `sfx/laugh/laugh_2~6.mp3` | 비교용 후보 (무기방 소리 탭 Shift+;로 들어 봄) |
+
+- 후보를 더 넣으려면 `laugh_7.mp3`처럼 넣고 `NIGHTCLUB_FOES.laugh.files`에 이름을 추가. 없는 파일은 건너뜀(하나도 없으면 `taunt/laugh_*`를 높여서, 그것도 없으면 합성 '호호호').
