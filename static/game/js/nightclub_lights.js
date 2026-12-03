@@ -146,6 +146,7 @@ export class ClubLights {
       if (p.room === 'stair') continue;
       for (let x = p.a + 1.8; x < p.b - 1; x += W.every, i++) this.washes.push({ x, y: p.y + yb, z: p.def.backZ + .4, col: pal[i % pal.length], ph: (i * .37) % 1, room: p.room });
     }
+    for (const q of mesh.piers ?? []) this.washes.push({ x: q.x, y: q.y, z: q.z, col: q.col, ph: (q.x * .13) % 1, room: q.room, h: q.h, pier: true });   // [cathedral] 아케이드 기둥 업라이트 (기둥 앞을 타고 오르는 빛줄기)
   }
   // 분위기 직접 정하기 ('party'|'alarm'|'boss', null = 자동 — 구역 잠김을 따름)
   setMood(m) { this.forced = m || null; if (m) this.mood = m; }
@@ -408,11 +409,11 @@ export class ClubLights {
       w.cc = [wc[0] * pul, wc[1] * pul, wc[2] * pul];   // [clublight] 바닥 반사(shaderEnv)용 지금 색
       if (!lite) {   // [clublight] 고품질: 벽을 타고 오르는 부드러운 빛줄기 판 (더하기 혼합)
         const CW = N.clublight.wash, ey = this.eye ?? [cx, 9, 15.5];
-        bill(M, w.x, w.y + .05, w.z + .25, w.x, w.y + CW.h, w.z + .25, W.w * 1.1, ey);
+        bill(M, w.x, w.y + .05, w.z + .25, w.x, w.y + (w.h ?? CW.h), w.z + .25, W.w * (w.pier ? 1.4 : 1.1), ey);
         r.blend = 'add'; r.beam = [1, w.y - 2, .05, .6]; r.drawMesh(sh.beam, M, [wc[0], wc[1], wc[2], 1], 0, CW.a * pul * (1 + this.strobe)); r.blend = null; r.beam = null;
         continue;
       }
-      aim(M, w.x, w.y + .02, w.z, 0, 1, 0, W.h, W.w); M[8] *= .06; M[9] *= .06; M[10] *= .06;
+      aim(M, w.x, w.y + .02, w.z, 0, 1, 0, w.h ?? W.h, W.w); M[8] *= .06; M[9] *= .06; M[10] *= .06;
       r.drawMesh(sh.cone, M, [wc[0], wc[1], wc[2], 1], 0, a);
       if (!lite || L0.reflections) { aim(M, w.x, w.y + .012, w.z + .3, 0, 0, 1, W.refl, .22); M[0] *= .03; M[1] *= .03; M[2] *= .03; r.drawMesh(sh.rod, M, [wc[0], wc[1], wc[2], 1], 0, W.reflA * pul); }
     }

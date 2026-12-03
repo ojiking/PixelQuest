@@ -109,9 +109,14 @@ export class ClubCrowd {
     const R = rng((seed ^ 0xc40d) >>> 0), lite = game.r.software;
     // 먼 군중 실루엣
     this.far = [];
+    const holes = mesh.crowdHoles ?? [];
     for (const a of mesh.crowd) {
       const n = Math.max(0, Math.round(a.n * (lite ? N.lite.crowdMul * 1.6 : 1)));
-      for (let i = 0; i < n; i++) this.far.push({ x: a.x0 + R() * (a.x1 - a.x0), z: a.z0 + R() * (a.z1 - a.z0), y: a.y, ph: R(), move: Math.floor(R() * MOVES), s: .88 + R() * .2, f: R() < .45, room: a.room });
+      for (let i = 0; i < n; i++) {
+        const d = { x: a.x0 + R() * (a.x1 - a.x0), z: a.z0 + R() * (a.z1 - a.z0), y: a.y, ph: R(), move: Math.floor(R() * MOVES), s: .88 + R() * .2, f: R() < .45, room: a.room };
+        if (holes.some(h => d.x > h.x0 && d.x < h.x1 && d.z > h.z0 && d.z < h.z1)) continue;   // [cathedral] 아케이드 기둥·신자석 자리엔 서지 않음
+        this.far.push(d);
+      }
     }
     this.far.sort((p, q) => p.z - q.z);
     // 길 가장자리 손님 무리 (가까이 가면 세움)

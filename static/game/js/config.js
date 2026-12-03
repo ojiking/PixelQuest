@@ -1495,6 +1495,41 @@ export const NIGHTCLUB = {
   cryptY: -1.0,         // 납골당 라운지 바닥 높이(m, 계단으로 내려감)
   camFollow: 3,         // 카메라가 층 높이를 따라가는 빠르기
   frontZ: 6.1,          // 앞쪽 가시 난간 z (화면 맨 아래 장식)
+  // [cathedral] '고딕 성당을 개조한 클럽'으로 읽히게 (기획 2026-12-03 "고딕성당을 나이트로 꾸몄다는 느낌은 잘 나지 않는다") — 모두 판정 없는 장식
+  //  고정 카메라는 뒤 벽을 화면 위쪽 띠로만 보므로, 걷는 길 바로 뒤(z -5.3 — 걷는 뒤 끝 -4.4보다 뒤)에 기둥 + 뾰족 아치 아케이드를 세워 화면 위 40%를 성당 건축으로 채움 (먼 군중은 아치 사이로)
+  //  arc: 아케이드 — z 기둥 가운데 z · every 기둥 간격(m) · x0 첫 기둥(방 시작에서 m) · xs 기둥 자리 직접(방 기준 m) — 칸이 maxSpan보다 넓으면 아치 없이 트임(신랑 장미창·나르텍스 정문 앞) · w·d 기둥 폭·깊이 · apex 아치 꼭대기(안쪽) 높이 — 머리 위 트러스(화면에서 z -5.3의 높이 약 4.6 m를 가림) 아래로
+  //   top 벽이 올라가는 높이(화면 위 밖) · low true = 납골당식 낮고 두꺼운 아치(사육장)
+  //   slim = 가는 쌍기둥 회랑(거울 회랑) · skip [x0, x1] 기둥을 안 세우는 구간(방 기준 m) · 양끝은 방 사이 아치 통로 벽까지 반 아치
+  //  glow: 기둥 앞 모서리 업라이트 빛줄(아래가 밝고 위로 사라짐) 세기 · soffit 아치 안쪽 테 빛 세기 · wash 기둥 업라이트 빛줄기 높이 배율
+  //  win: 뒤 벽 뾰족 창 — w 폭 · sill 창턱 · k 유리 밝기 [최소, 최대] · topPad 화면 위 끝에서 내린 거리 · top 꼭대기 높이 직접 · alt 칸 하나 걸러(회랑 = 거울과 번갈아) / rose: 장미창 [반지름, 가운데 높이] · roseK 유리 밝기
+  //  rooms[방]: arc(없으면 아케이드 없음) · rose: 장미창 x(방 기준 m, 여러 개 가능) · win: 그 방 창 덮어쓰기(pal 유리 색) · washPal: 기둥 업라이트 색   (신랑 뒤 벽은 NIGHTCLUB_ROOMS.nave.backZ -13 → -9.6으로 당김 — 그림 전용, 먼 군중 자리만 바뀜)
+  cathedral: {
+    glow: .3, soffit: .2, wash: 1.25, maxSpan: 5.2,
+    up: { k: .75, h: 3.4 },   // 기둥·아치 테 돌 색에 구운 업라이트 (방 조명 색 × k, 바닥에서 h m 위로 사라짐 — 어두운 환경광에서도 성당 실루엣이 읽히게)
+    stone: [0x48424f, 0x6a6374, 0x302b33, 0x463f48],   // 아케이드 돌 [몸, 밝은 테], 납골당 아치 [몸, 테]
+    win: { w: 1.75, sill: 1.5, k: [.38, .72], topPad: .3 },
+    rose: [1.3, 3.25], roseK: .62,
+    // 거대한 석상 (기획 2026-12-03 '계단 배경이 재미없다 → 보스·여전사의 거대한 석상'): 여왕 숭배 신전
+    //  stone: 돌 색 · up: 발치 업라이트 색(돌에 구움) · upK: 구운 세기 · eyeK: 눈·투구 창 빛 세기
+    //  stair: 계단탑 석상 [x(계단 시작에서 m), 키 m, 종류('queen' 또는 'whip' = 계단마다 모히칸·단발·레게 순환), 바라보는 쪽, 발 높이(그 자리 계단 높이 기준 — 음수 = 우물 속 받침에 서서 머리가 화면 위 끝 아래로 옴)]
+    statue: { stone: 0x4a4450, up: 'red', upK: .5, eyeK: 1.3,
+      stair: [[2.9, 4.3, 'whip', 1, -.5], [7.2, 5.4, 'queen', 1, -1.7], [11.4, 4.3, 'whip', -1, -.5]] },
+    banner: { every: 2, y: [2.75, 4.3], w: .74 },   // 기둥 앞 걸개: 몇 기둥마다 · 높이 범위 · 폭
+    portal: { orders: 4, hw: 2.15, step: .26, spring: 1.6, apex: 3.9, door: 2.0 },   // 나르텍스 정문: 아치 테 겹 수 · 바깥 반폭 · 겹마다 좁아지는 폭 · 어깨·꼭대기 높이 · 철문 높이 (트러스에 가리지 않게 4 m 아래)
+    parapet: { h: .5, open: .16, k: .5 },
+    pews: { x0: 1.6, gap: 1.15, z: [-9.4, -6.9] },   // 런웨이 옆 신자석: 첫 의자(방 기준 m) · 간격 · z 범위
+    pulpit: { x: 5.0, z: -6.4, h: 1.25 },             // 신랑 설교단(고고 단): x(방 기준 m) · z · 잔 바닥 높이   // 앞 가시 난간 아래 돌 난간벽: 높이 · 뾰족 구멍 폭 · 구멍 속 붉은 빛
+    rooms: {
+      narthex:  { arc: { z: -5.3, xs: [-12.5, -8, -3.5, 1.0, 7.0], w: .9, d: .6, apex: 4.55 } },
+      nave:     { arc: { z: -5.3, xs: [4.2, 12.4, 16.6, 20.8], w: 1.0, d: .62, apex: 4.55 }, rose: [8.3] },   // 왼쪽 트인 칸 = 장미창 (가운데는 주 조명 고리·미러볼이 가림)
+      bar:      { arc: { z: -5.3, every: 4.8, x0: 2, w: .8, d: .56, apex: 4.55 } },
+      runway:   { arc: { z: -5.3, every: 4.5, x0: 3.0, w: .9, d: .6, apex: 4.55 } },
+      kennel:   { arc: { z: -5.3, every: 3.0, x0: 1.35, w: .62, d: .62, apex: 3.15, low: true, top: 6.2 } },
+      cloister: { arc: { z: -5.45, every: 2.6, x0: 1.3, w: .5, d: .5, apex: 4.5, slim: true }, win: { sill: 1.0, top: 4.0, w: 1.3, pal: ['ice'], k: [.5, .85], alt: true }, washPal: ['ice', 'violet'] },
+      vip:      { arc: { z: -5.3, every: 5.0, x0: .5, w: .95, d: .6, apex: 4.55 } },
+      apse:     { arc: { z: -5.3, xs: [5.2, 26.8], w: 1.1, d: .7, apex: 4.55 } },   // 오르간 양옆 끝 기둥만 (가운데는 트임) — 장미창은 오르간 가운데 아치 속(NIGHTCLUB.organ.rose, 유리가 빛남; 뒤 벽 장미창은 트러스·관 스피커에 가려 뺌)
+    },
+  },
   portal: { w: 1.3, backZ: -5.1, frontZ: 6.3, h: 6.8, rib: [5.3, 6.8], fadeZ: .5, fadeA: .18, fadeR: 3.2 },   // 방 사이 아치 통로: 기둥 폭, 뒤 기둥 앞면 z, 앞 기둥 z, 높이, 머리 위 아치 띠 높이(아래·위)
   //  [ncread] fadeZ: 아치 띠 중 이 z보다 앞쪽 + 앞 기둥은 '앞 가림막' — 캐릭터가 fadeR m 안에 있으면 불투명도 fadeA까지 흐려짐 (화면 앞을 가리던 검은 기둥)
   truss: { y: 5.05, z: -2.9 },   // 머리 위 조명 트러스 높이·z (무빙 라이트가 매달림)
@@ -1511,7 +1546,7 @@ export const NIGHTCLUB = {
   organ: {
     z: -10, w: 5.45, base: 1.1,
     towers: [[0, 1.3, 9, 2.7, .38, .23, 0, 0], [2.6, .82, 6, 2.38, .28, .21, .08, 1], [4.4, .62, 5, 2.06, .22, .19, .16, 1]],
-    arch: [1.42, 2.35, 3.2], rose: [2.84, .16], gables: [[2.6, .9, 2.45, 2.82], [4.4, .72, 2.12, 2.4]],
+    arch: [1.42, 2.35, 3.2], rose: [2.86, .3], gables: [[2.6, .9, 2.45, 2.82], [4.4, .72, 2.12, 2.4]],
     spires: [[1.55, .16, 2.35, 3.15], [3.58, .15, 2.18, 2.85], [5.25, .22, 1.95, 2.75]],
     ray: { y: 1.9, n: 15, len: 8, w0: .06, dw: .075 },
     glow: { back: { party: .03, alarm: .02, boss: 1 }, up: { party: 1, alarm: .75, boss: .1 }, lite: { back: 1.15, up: 1.1 } },
@@ -1588,11 +1623,11 @@ export const NIGHTCLUB = {
     //  hostile: 적 윤곽 중 붉은 자홍 비율 (나머지는 근처 조명 색 — 스티커처럼 보이지 않게) · follow: (안 씀 — [keyfix] 기구는 방 구역 가운데에 고정) · speed: 따라가는 빠르기
     //  c·k: 분위기별 색·세기 (파티 = 따뜻한 흰색, 경보 = 어둡고 붉게, 보스 = 차가운 흰 역광 — boss는 기구가 오르간 쪽(bossZ)으로 물러나 뒤에서 비춤)
     //  rooms: 방 종류별 세기 배율 (계단탑은 0 — 좁은 계단은 철문·달빛 조명)
-    //  rig: 보이는 기구 (트러스 고리 반지름·높이 오프셋·렌즈 수, skip = 기구를 안 그리는 방 — 앱스는 오르간을 가리지 않게) · cone: 안개 속 부드러운 빛기둥 (판 반폭(m)·밝기·끝 밝기) · halo: 기구 빛무리 반지름·밝기
+    //  rig: 보이는 기구 (트러스 고리 반지름·높이 오프셋·렌즈 수, skip = 기구를 안 그리는 방 — 앱스는 오르간, 계단탑은 석상을 가리지 않게) · cone: 안개 속 부드러운 빛기둥 (판 반폭(m)·밝기·끝 밝기) · halo: 기구 빛무리 반지름·밝기
     key: { y: 6.2, toCam: 2.6, z: .3, rx: 6.0, rz: 4.6, wrap: .38, actor: 1.67, hostile: .4, follow: 2.5, speed: 1.6, bossZ: -3.2,
       c: { party: [1, .9, .78], alarm: [1, .84, .76], boss: [.9, .94, 1] }, k: { party: 1.0, alarm: 1.9, boss: .6 },   // [fightlit] 평소 1.0(예전 1.5) · 싸울 때 1.9(예전 .85 붉게 어둡게) — 싸울 때 무대 가운데가 환해짐
       rooms: { narthex: .7, nave: 1, bar: .95, runway: 1, kennel: .95, crypt: .9, cloister: .9, vip: .95, apse: 1, stair: 0 },
-      rig: { r: 1.5, dy: -1.25, lamps: 8, skip: ['apse'] }, cone: { rad: 4.2, a: .16, tail: .9 }, halo: { r: 2.0, a: .1 } },
+      rig: { r: 1.5, dy: -1.25, lamps: 8, skip: ['apse', 'narthex', 'stair'] }, cone: { rad: 4.2, a: .16, tail: .9 }, halo: { r: 2.0, a: .1 } },
     // [ncread] 배경 채움 빛 (2026-12-03 기획 "배경 라이팅도 조금 수정 · 지나치게 어둡게만 하지 말고"): 분위기별 차가운 보라 회색 — 어두운 곳에서도 돌·아치·트러스가 읽히게
     fill: { party: [.27, .23, .36], alarm: [.42, .32, .36], boss: [.3, .29, .34] },   // [fightlit] 싸울 때 배경 채움 빛도 밝게 (예전 party [.3, .26, .4] · alarm [.36, .16, .2])
     // [ncread] 자욱한 색 안개 ("포그가 자욱한 환경 · 빛이 몽환적으로 퍼지게"): 거리만큼 짙어지는 공기 안개 + 바닥에 고인 안개 + 가까운 조명 색 산란, 천천히 흐름
@@ -1622,7 +1657,7 @@ export const NIGHTCLUB = {
 //  (crypt 납골당 라운지는 탑 구조(2026-12-02)에서 빠짐 — 코드·모양은 남겨 둠)
 export const NIGHTCLUB_ROOMS = {
   narthex:  { name: '나르텍스 (입구)',          backZ: -8.5,  pal: ['red', 'amber'],               spots: 1, lasers: 0, floor: 'flag',   crowd: .5,  edge: 0 },
-  nave:     { name: '1층 신랑 (댄스 플로어)',   backZ: -13,   pal: ['magenta', 'cyan', 'violet'],  spots: 5, lasers: 3, floor: 'glass',  crowd: 2.6, edge: 3, mirrorBall: true },
+  nave:     { name: '1층 신랑 (댄스 플로어)',   backZ: -9.6,  pal: ['magenta', 'cyan', 'violet'],  spots: 5, lasers: 3, floor: 'glass',  crowd: 2.6, edge: 3, mirrorBall: true },
   bar:      { name: '측면 예배당 (긴 바)',      backZ: -8.2,  pal: ['magenta', 'violet', 'cyan'],  spots: 3, lasers: 2, floor: 'marble', crowd: .5,  edge: 2 },
   runway:   { name: '중앙 통로 (런웨이)',       backZ: -11.5, pal: ['magenta', 'cyan', 'white'],   spots: 6, lasers: 2, floor: 'flag',   crowd: 2.0, edge: 2 },
   kennel:   { name: '애완 예배당 (사육장)',     backZ: -9,    pal: ['red', 'amber', 'magenta'],    spots: 3, lasers: 0, floor: 'flag',   crowd: .8,  edge: 2 },
