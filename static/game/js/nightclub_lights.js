@@ -636,7 +636,7 @@ export class ElectricField {
       if (zn.t < zn.warn) continue;
       for (const a of game.actors) {
         if (a.dead || a.remove || a.hidden || a.state === 'ko' || (zn.spare && a.team === zn.spare) || a === zn.owner
-          || a.ncPunishing || a.attack?.key === 'ncPunish' || a.attack?.key === 'ncTwin') continue;   // [bombr] 감전된 주인공을 응징하러 뛰어든 여전사는 감전 안 됨 (범위가 넓어져 응징이 막히지 않게)
+          || (zn.owner?.def?.ai === 'ncbomber' && a.def?.ai === 'ncwhip')) continue;   // [bombr] 폭탄수의 전기 바닥은 채찍 여전사를 감전시키지 않음 (폭탄으로 묶고 채찍으로 응징하는 짝 — 범위가 두 배라 근처 여전사가 같이 감전돼 응징이 막혔음)
         if (!inElectric(zn, a.x, a.z) || a.y - (a.floor ?? zn.y) > Z.hitY) continue;
         const last = zn.hitT.get(a); if (last != null && zn.t - last < zn.tick) continue;
         zn.hitT.set(a, zn.t);
