@@ -110,16 +110,16 @@ export function fileSfx(name, volMul = 1) {
 
 // ---------------- [whipsfx] 채찍 소리 (config.js WHIP_SFX, 무기방 소리 탭에서 고름) ----------------
 // 모드: 'old' = 예전 합성 'swing'(부른 쪽이 그대로 냄) / 's1'~ = 파일 후보 / 'synth' = 새 합성 채찍
-// 고른 값은 저장(pq_whip) → 본 게임에도. 저장값이 없으면 본 게임 = 예전, 무기방 = WHIP_SFX.labDefault (저장 안 함)
+// 고른 값은 저장(pq_whip) → 본 게임에도. 저장값이 없으면 본 게임 = WHIP_SFX.gameDefault(후보1), 무기방 = WHIP_SFX.labDefault (저장 안 함)
 const WHIP_KEY = 'pq_whip';
 const savedWhip = () => { try { const v = localStorage.getItem(WHIP_KEY); return WHIP_SFX.modes.includes(v) ? v : null; } catch { return null; } };
-let whipM = savedWhip() ?? 'old';
+let whipM = savedWhip() ?? WHIP_SFX.gameDefault;
 const whipVoices = [];   // 지금 나는 채찍 소리 { g: 음량 노드, end: 끝나는 시각 }
 let comboWait = [];      // 'combo' 후보: 휘두름 때 이미 '딱'까지 튼 것 — 곧 올 '딱' 호출은 건너뜀 (끝나는 시각 목록)
 export function whipMode() { return whipM; }
 export function whipLabel(m = whipM) { return WHIP_SFX.sets[m]?.name ?? WHIP_SFX.names[m] ?? m; }
 export function setWhipMode(m, save = false) { whipM = WHIP_SFX.modes.includes(m) ? m : 'old'; if (save) try { localStorage.setItem(WHIP_KEY, whipM); } catch { /* 저장 불가 */ } }
-export function restoreWhip() { whipM = savedWhip() ?? 'old'; }
+export function restoreWhip() { whipM = savedWhip() ?? WHIP_SFX.gameDefault; }
 export function labWhip() { whipM = savedWhip() ?? WHIP_SFX.labDefault; }   // 무기방 들어갈 때: 저장값, 없으면 시험 후보
 export function whipOn() { return whipM !== 'old'; }
 function peakOf(b) { const x = b.getChannelData(0); let pk = 0, at = 0; for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > pk) { pk = v; at = i; } } return at / b.sampleRate; }

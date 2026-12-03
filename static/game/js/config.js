@@ -1035,7 +1035,7 @@ FILE_SFX.kiai_barrett_dash = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_das
 
 // [whipsfx] 채찍 소리 후보 (2026-12-03 사용자 '채찍 휘두르는 소리가 너무 심심해') — js/sfx.js whip(), 파일 audio/sfx/whip/
 // 채찍 여전사·층 주인(쌍채찍 포함)의 휘두름 '휙'(예고 끝 직전) + '딱'(채찍 끝이 뻗는 순간, 맞든 안 맞든), 여왕 철구 휘두르기의 '휙'.
-// 무기방 소리 탭에서 고름: 예전(합성 'swing') → 후보 1~5 → 합성 채찍. 고른 값은 저장(pq_whip) → 본 게임에도. 저장값이 없으면 본 게임 = 예전, 무기방 = labDefault
+// 무기방 소리 탭에서 고름: 예전(합성 'swing') → 후보 1~5 → 합성 채찍. 고른 값은 저장(pq_whip) → 본 게임에도. 저장값이 없으면 본 게임 = gameDefault(후보1), 무기방 = labDefault
 // 후보: swing = 휘두름 파일, crack = '딱' 파일, combo = '휘익-딱'이 한 파일에 든 것(가장 큰 곳 = '딱'을 타격 순간에 맞춰 틂)
 // 만든 곳: 힉스필드 Seed Audio 1.0(seed_audio) · Mirelo(mirelo_text_to_audio). seed_audio_1_5는 말소리 없는 효과음 요청이 전부 실패해서 못 씀
 export const WHIP_SFX = {
@@ -1048,6 +1048,7 @@ export const WHIP_SFX = {
   },
   modes: ['old', 's1', 's2', 's3', 's4', 's5', 'synth'],   // 무기방 순환 순서 (old = 예전 합성 'swing', synth = 새 합성 채찍)
   names: { old: '예전', synth: '합성 채찍' },
+  gameDefault: 's1', // 본 게임 기본 채찍 소리 (2026-12-03 사용자가 후보1 휙+딱으로 확정)
   labDefault: 's1',    // 무기방에서 저장값이 없을 때 먼저 들려줄 후보 (파형이 가장 깨끗하고 '딱'이 날카로움)
   lead: .16,           // 휘두름 '휙'의 가장 큰 곳을 예고 끝(타격 순간)보다 이만큼(초) 앞에서 시작해 '딱'에 이어지게
   pitch: .08,          // 재생 속도(음 높이)를 매번 ±8% 흔듦

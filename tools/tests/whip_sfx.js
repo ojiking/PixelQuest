@@ -1,5 +1,5 @@
 // [whipsfx] 채찍 소리 후보 확인: 실제 웹 주소 구조(/PixelQuest/static/game/)로 열어 audio/sfx/whip/ 파일이 404 없이 불러와지고,
-// 본 게임 기본 = 예전, 무기방 = 시험 후보(WHIP_SFX.labDefault), Shift+/ 순환·저장, Shift+' 들어 보기, 채찍 여전사 공격마다 '휙'·'딱'이 나는지
+// 본 게임 기본 = 후보1, 무기방 = 시험 후보(WHIP_SFX.labDefault), Shift+/ 순환·저장, Shift+' 들어 보기, 채찍 여전사 공격마다 '휙'·'딱'이 나는지
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const REPO = path.resolve(__dirname, '../..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
@@ -16,7 +16,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.addInitScript(() => { try { localStorage.removeItem('pq_whip'); } catch {} });
   await page.goto('http://game.test/PixelQuest/static/game/?dev=1'); await page.waitForTimeout(1200);
   const ev = f => page.evaluate(f);
-  if (await ev(async () => (await import('./js/sfx.js')).whipMode()) !== 'old') fails.push('본 게임 기본이 예전이 아님');
+  if (await ev(async () => (await import('./js/sfx.js')).whipMode()) !== 's1') fails.push('본 게임 기본이 후보1이 아님');
   await page.mouse.click(640, 200); await page.waitForTimeout(1500);   // 첫 입력 → 파일 효과음 불러오기
   const files = await ev(async () => (await import('./js/config.js')).FILE_SFX.whipFiles.files);
   console.log('whip files requested:', JSON.stringify(whipReq));

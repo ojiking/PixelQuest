@@ -15,7 +15,7 @@
   - 대쉬 공격(숄더 태클) 기술명 = **"Gold Rush!!!"** (원어민 발음). 뜻: 골든 드래곤 + 골드(돈) + 돌진(rush) + 역사 속 골드러시.
 - **채찍 여전사 웃음 '오호호호호!!'** (2026-12-03 사용자 요청 "채찍을 마구 휘두를 땐 오호호호호!! 하고 웃어대야"): 후보 녹음 6개(`laugh/laugh_1~6.mp3`) 중 **사용자 승인: 1번을 빠르게 — `laugh_1` 1.3배가 기본**("1번을 좀 빠르게 하면 될거 같아", 2026-12-03). 적마다 고정된 작은 목소리 차이 ±0.06. 수치 `config.js` `NIGHTCLUB_FOES.laugh`(pick·rate·vary), 재생 `scream.js` `laugh()`.
 - **여왕(보스) 웃음** (2026-12-03): Seed Audio 1.0 후보 4번이 보스용으로 좋지만 잡음이 많다는 사용자 의견 → 잡음 제거·재생성(1.0)도 잡음 남음 → **Seed Audio 1.5**로 새로 만든 3개 중 **1번 승인**("첫번째것이 좋다") = `laugh/queen_laugh.mp3`. 격노·엉덩이 찍기 뒤 주저앉을 때·주인공이 감전됐을 때 웃음 + 작은 글씨 '오호호호!!'. 수치 `config.js` `QUEEN.laugh`, 코드 `boss_queen.js` `queenLaugh`. 교훈: 웃음·목소리는 Seed Audio 1.0보다 **1.5가 훨씬 깨끗함**(음절 사이 잡음 약 -45 dB vs -12 dB).
-- **채찍 소리 후보** (2026-12-03 사용자 "채찍 휘두르는 소리가 너무 심심해"): 휘두름 '휙'(예고 끝 0.16초 앞) + '딱'(채찍 끝이 뻗는 순간, 맞든 안 맞든). 힉스필드 **Seed Audio 1.0** 후보 5개 + 합성 채찍(`sfx.js` `whipSynth`). **아직 승인 전 → 본 게임 기본 = 예전**(합성 'swing'), 무기방만 후보1로 시작. 사용자가 고르면 `WHIP_SFX.modes`의 저장값이 본 게임에도 적용됨(승인되면 `sfx.js` `restoreWhip`의 기본 'old'를 그 후보로). 교훈: **Seed Audio 1.5는 말소리 없는 효과음 요청이 전부 실패**(작업 'failed') → 효과음은 1.0 또는 Mirelo. Mirelo '딱'은 1초 내내 쏴아 하는 잡음이라 버림, 휘두름 하나만 후보5로.
+- **채찍 소리 후보** (2026-12-03 사용자 "채찍 휘두르는 소리가 너무 심심해"): 휘두름 '휙'(예고 끝 0.16초 앞) + '딱'(채찍 끝이 뻗는 순간, 맞든 안 맞든). 힉스필드 **Seed Audio 1.0** 후보 5개 + 합성 채찍(`sfx.js` `whipSynth`). **사용자 승인: 후보1(휙+딱)이 본 게임 기본**("1번 채찍 소리로 정해줘", 2026-12-03 — `WHIP_SFX.gameDefault`). 무기방에서 다른 후보를 고르면 저장값이 우선. 교훈: **Seed Audio 1.5는 말소리 없는 효과음 요청이 전부 실패**(작업 'failed') → 효과음은 1.0 또는 Mirelo. Mirelo '딱'은 1초 내내 쏴아 하는 잡음이라 버림, 휘두름 하나만 후보5로.
 - 생성 효과음(힉스필드 Mirelo, 2026-11-30)은 **반려**(싱크 어긋남·잡음·기합이 비명 같음). 지금은 꺼짐.
 - 사용자는 **블루투스 이어폰** 사용(0.15~0.25초 지연). 타이밍 판단은 폰 스피커·유선 기준. 당분간 '소리 느낌(질감·무게)' 위주.
 - **Claude는 소리를 들을 수 없음** → 숫자로 측정(크기·소리 시작·대역별 비중·잡음)하고, 새 소리는 무기방에서 사용자가 듣고 승인한 뒤에 본 게임 기본값으로.
@@ -49,10 +49,10 @@
 | `taunt/laugh_1~3` | `taunt_laugh_kling` | 3개로 자름 | 갱스터 도발 · `TAUNT` (여전사 웃음 녹음이 없을 때 1.55배로 높여 대신 씀) |
 | `laugh/queen_laugh.mp3` | (Seed Audio 1.5 생성, 2026-12-03) | -16 LUFS로 맞춤, 약 2.2초 | 여왕 보스 웃음 · `QUEEN.laugh` (사용자 승인) |
 | `laugh/laugh_1~6.mp3` | (생성 후보, 2026-12-03) | -16 LUFS로 맞춤, 1.5~2.6초 | 채찍 여전사 웃음 '오호호호호!!' · `NIGHTCLUB_FOES.laugh` — **기본 1번 × 1.3배**(사용자 승인), 나머지는 무기방에서 비교용 |
-| `whip/swing_1.mp3` | Seed Audio 1.0: "Single isolated sound effect: one fast whoosh of a leather bullwhip swung through the air, sharp airy swish, under half a second. Dry foley, no crack, no music, no voice, no background noise, no room tone, silence after." | 0.10초부터 0.5초, 끝 0.1초 페이드, 최대 -3dB (바닥 잡음 -56dB) | 채찍 후보1·(휘두름) · `WHIP_SFX.sets.s1` (시험 중) |
+| `whip/swing_1.mp3` | Seed Audio 1.0: "Single isolated sound effect: one fast whoosh of a leather bullwhip swung through the air, sharp airy swish, under half a second. Dry foley, no crack, no music, no voice, no background noise, no room tone, silence after." | 0.10초부터 0.5초, 끝 0.1초 페이드, 최대 -3dB (바닥 잡음 -56dB) | 채찍 후보1·(휘두름) · `WHIP_SFX.sets.s1` (**본 게임 기본**) |
 | `whip/swing_2.mp3` | Seed Audio 1.0: "…a thin leather whip whipping through the air, a fast high whistling swish, very short. Dry foley, no crack, no music, no voice, no background noise, no room tone, silence after." | 0.38초부터 0.5초, 최대 -3dB(+8.7dB 키움) | 후보4 휘두름 · `s4` (시험 중) |
 | `whip/swing_3.mp3` | Mirelo(1초): "…one fast whoosh of a long leather bullwhip swung through the air, a sharp airy swish. Dry close studio recording, no crack, no music, no voice, no background noise, no room tone, silence after." | 0.22초부터 0.45초, 최대 -3dB (바닥 잡음 -45dB) | 후보5 휘두름(굵음) · `s5` (시험 중) |
-| `whip/crack_1.mp3` | Seed Audio 1.0: "Single isolated sound effect: a bullwhip crack. One instant, very loud, sharp, high-pitched snap like a cap gun, lasting a tenth of a second, then silence. Dry, close mic, no reverb, no music, no voice, no background noise, no room tone." | 소리 시작 5ms 앞부터 0.5초, 끝 0.18초 페이드, 최대 -1dB — 3ms 안에 -95→-10dB로 터짐 | 후보1·4·5의 '딱' (시험 중) |
+| `whip/crack_1.mp3` | Seed Audio 1.0: "Single isolated sound effect: a bullwhip crack. One instant, very loud, sharp, high-pitched snap like a cap gun, lasting a tenth of a second, then silence. Dry, close mic, no reverb, no music, no voice, no background noise, no room tone." | 소리 시작 5ms 앞부터 0.5초, 끝 0.18초 페이드, 최대 -1dB — 3ms 안에 -95→-10dB로 터짐 | 후보1·4·5의 '딱' (**본 게임 기본**) |
 | `whip/crack_2.mp3` | Seed Audio 1.0: "…a lion tamer cracks a long leather bullwhip once. A single hard crack with a clicky bright attack and a very short tail. Dry close studio foley, no music, no voice, no crowd, no background noise, no room tone." (짧은 휘익 + 딱이 함께 나옴) | 0.14초부터 0.45초('딱' = 0.16초 지점), 최대 -1dB | 후보2 '휘익딱' 한 파일 · `s2` (시험 중) |
 | `whip/crack_3.mp3` | Seed Audio 1.0: "…a fast leather whip whoosh that ends in one loud, crisp, cracking snap. Short, punchy, dry foley, no echo, no music, no voice, no background noise, no room tone, silence after." | 0.36초부터 0.55초('딱' = 0.23초 지점), 최대 -1dB | 후보3 긴 '휘익딱' · `s3` (시험 중) |
 | `kiai/<목소리>_*` | `kiai_elevenlabs/*` | 소리 시작 4ms 앞, 최대 -3dB | 주인공 기합 · `KIAI` |
@@ -108,7 +108,7 @@
 | , | **주인공 기합 목소리** 끔/Knox/Barrett/Grady/Desmond | `pq_kiai2` |
 | ; | 비명 장치 켬/끔 | `pq_scream2` |
 | Shift+; | 여전사 웃음 목소리 순환: 후보 1~6번 → 무작위 → 끔 (고르면 바로 한 번 들려줌). 기본 = 1번 | `pq_laugh2` |
-| Shift+/ | **채찍 소리 순환** ('[whipsfx]', 소리 탭 '채찍 소리' 버튼): 예전 → 후보1 휙+딱 → 후보2 휘익딱(한 번에) → 후보3 긴 휘익딱 → 후보4 짧은 휙+딱 → 후보5 굵은 휙+딱 → 합성 채찍 (고르면 바로 한 번 들려줌). 무기방 시작 = 저장값, 없으면 후보1. 본 게임 기본 = 예전(승인 전) | `pq_whip` |
+| Shift+/ | **채찍 소리 순환** ('[whipsfx]', 소리 탭 '채찍 소리' 버튼): 예전 → 후보1 휙+딱 → 후보2 휘익딱(한 번에) → 후보3 긴 휘익딱 → 후보4 짧은 휙+딱 → 후보5 굵은 휙+딱 → 합성 채찍 (고르면 바로 한 번 들려줌). 무기방 시작 = 저장값, 없으면 후보1. 본 게임 기본 = 후보1(승인) | `pq_whip` |
 | Shift+' | **채찍 소리 들어 보기** (소리 탭 버튼): 휘두름 + 0.16초 뒤 '딱' 한 번 | |
 | (소리 탭 버튼) | 여전사 웃음 속도 순환: 1.0 → 1.15 → 1.3(기본) → 1.45배 | `pq_laugh_rate` |
 | . | 적 조정(깡패 공격성·방패병 가드 한도) 새 방식/예전 | `pq_aggro` |
