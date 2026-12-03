@@ -1664,7 +1664,7 @@ export const QUEEN = {
 GORE_BONUS.pancake = { label: '납작', v: 3 };   // [queen] 여왕 엉덩이에 깔려 납작해진 적·관객 — 작은 노란 골드 글씨
 MUSIC.boss.queen = 'boss_queen';   // [queen] 여왕 전용 곡 (2026-12-03 사용자 Suno)
 SCREAM.voice.queen = .8;             // [queen] 비명 목소리 높낮이 (여자지만 거구 — 조금 낮게)
-BOSS_INTRO.queen = { img: null, tag: '성당 꼭대기 오르간 제단의 주인 — 전기 철구와 거대한 엉덩이' };   // [queen] 일러스트가 생기기 전: 그림 없이 이름만 (main.js showBossIntro)
+BOSS_INTRO.queen = { img: 'img/boss/queen.png', tag: '성당 꼭대기 오르간 제단의 주인 — 전기 철구와 거대한 엉덩이' };   // [queen] 등장 일러스트 (2026-12-03, 원본 docs/art/boss/queen_1_src.webp, 생성 generate_queen.sh)
 // 전기 쇠창살 함정 + 전기 바닥 (nightclub_lights.js spawnElectricZone — 다음 작업의 전류 폭탄도 이 함수를 씀)
 //  grate: w×d 쇠창살, idle 쉼 → warn 예고(파란 불꽃·지지직) → shock 감전(그 위에 선 몸 경직) · 수치는 초·m
 //  zone: 전기 바닥 기본값 — warn 예고 시간, stun 경직 시간(주인공·펄리수), dmg 주인공 피해, enemyDmg 적 피해, crowdDmg 관객 피해, tick 다시 감전시키는 간격, hitY 이보다 높이 뜬 몸은 안전

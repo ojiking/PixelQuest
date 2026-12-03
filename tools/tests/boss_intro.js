@@ -10,9 +10,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.addInitScript(() => { try { localStorage.setItem('pq_lab_open', '0'); } catch {} });
   await page.goto('http://game.test/index.html'); await page.waitForTimeout(1200);
   await page.evaluate(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(1500);
-  for (const [i, name] of [[1, '철거반장'], [2, '사이보그'], [3, '도살자']]) {
+  for (const [i, name] of [[1, '철거반장'], [2, '사이보그'], [3, '도살자'], [4, '여왕']]) {
     await page.evaluate(() => { const g = window.__game; g.lab.count = 0; for (const e of g.enemies) { e.remove = true; e.dead = true; } });
-    await page.keyboard.press('Digit0'); await page.waitForTimeout(1100);
+    await page.keyboard.press(i === 4 ? 'KeyQ' : 'Digit0'); await page.waitForTimeout(1100);   // 4 = 여왕 (무기방 Q 키 소환)
     const s = await page.evaluate(() => ({ cls: document.getElementById('screen').className, name: document.querySelector('.bname')?.textContent, t: window.__game.time }));
     await page.screenshot({ path: `${SP}/boss_intro_${i}.png` });
     await page.waitForTimeout(500);
