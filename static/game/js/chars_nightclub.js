@@ -450,6 +450,9 @@ function queenHelmet() {
   // 길고 사나운 붉은 머리: 투구 위·뒤로 부풀어 등까지 늘어지는 곱슬 갈기
   const out = (x, y, z) => !(x >= 5 && x <= 22 && y >= 0 && y <= 15 && z >= -1 && z <= 18) || x <= 6;
   ell(s, 9, 15, 8.5, 9, 6.5, 9.5, qHair, (x, y, z) => out(x, y, z) && x <= 15);
+  // [charvis] 원화: 가시 왕관 뒤로 불꽃처럼 높이 치솟은 붉은 갈기 덩어리 (예전: 가닥이 흩어져 피 튄 자국처럼 보였음)
+  ell(s, 5, 21, 8.5, 8.5, 9, 10.5, qHair, (x, y, z) => out(x, y, z) && x <= 13 && !(x >= 14 && y <= 22));
+  for (let k = 0; k < 9; k++) { const z0 = 1 + k * 2, h = 6 + Math.round(Math.sin(k * 1.7) * 2 + 2); for (let i = 0; i < h; i++) { const X = 3 - Math.round(i * .5) + Math.round(Math.sin(i * .9 + k) * 1.2), Y = 28 + i, Z = z0 + Math.round(Math.cos(i * .8 + k) * .8); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) s.set(X + a, Y, Z + b, qHair(X + a, Y, Z + b)); } }   // 위로 말려 올라간 곱슬 끝
   ell(s, 3, 7, 8.5, 7, 10, 11, qHair, (x, y, z) => out(x, y, z));
   ell(s, 1, -6, 8.5, 6, 11, 10, qHair, (x, y, z) => out(x, y, z) && x <= 5);
   for (let k = 0; k < 70; k++) {                                                        // 사방으로 삐친 곱슬 가닥
@@ -582,7 +585,7 @@ function queenLeg() {
 }
 function queen(r) {
   const head = queenHelmet(), torso = queenTorso(), armF = queenArm(true), armB = queenArm(false), leg = queenLeg();
-  return assemble(r, { ...Q, head, torso, armF, armB, leg, legO: [(Q_LEG.px0 + Q_LEG.px1) / 2 + .5 + 2, Q_LEG.D / 2 + 4],
+  return assemble(r, { ...Q, height: 3.06 /* [charvis] 키(철구·판정 높이)는 예전 그대로 — 높아진 갈기는 장식 */, head, torso, armF, armB, leg, legO: [(Q_LEG.px0 + Q_LEG.px1) / 2 + .5 + 2, Q_LEG.D / 2 + 4],
     opts: { brawl: { arm: .18, hand: .5, leg: .12 }, armSpread: .16, legSpread: .2, female: true, flail: QUEEN_FLAIL } });
 }
 // 철구: 녹슨 쇠공 + 리벳 이음 띠 + 사방 가시 + 위쪽 사슬 고리(눈). 원점 = 공 가운데

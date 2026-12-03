@@ -52,15 +52,20 @@ function head() {
   // 수염 자국: 턱과 아래 뺨
   for (let y = 0; y <= 2; y++) for (let z = 3; z <= 14; z++) for (let x = 9; x <= 17; x++) if (g.get(x, y, z) >= 0 && (x === 17 || z <= 4 || z >= 13)) g.set(x, y, z, C.stub);
   // 악문 이: 8칸, 위아래 어두운 테두리, 이 사이 선
-  for (let z = 5; z <= 12; z++) { g.set(17, 1, z, C.mouth); g.set(17, 2, z, z % 2 ? C.teeth : 0xd6d0c2); g.set(17, 3, z, C.mouth); }
-  g.set(17, 2, 5, C.mouth); g.set(17, 2, 12, C.mouth);
+  // [charvis] 원화처럼 꽉 다문 이: 위아래 이 두 줄 사이에 가는 선만, 입술 테두리 없이 (예전: 위아래가 시커먼 벌린 입 → 웃는 얼굴로 보였음)
+  for (let z = 6; z <= 11; z++) { g.set(17, 2, z, z % 2 ? C.teeth : 0xd6d0c2); g.set(17, 1, z, z % 2 ? 0xb8b0a2 : C.mouth); }   // 아랫니는 어둡게 → 흰 수염처럼 보이지 않게
+  g.set(17, 2, 5, C.mouth); g.set(17, 1, 5, C.mouth); g.set(17, 2, 12, C.mouth); g.set(17, 1, 12, C.mouth); g.set(17, 3, 5, C.skinD); g.set(17, 3, 12, C.skinD);
+  g.fill(17, 0, 6, 17, 0, 11, C.stub); for (let z = 5; z <= 12; z++) g.set(18, 0, z, C.stub);                // 네모난 턱 끝이 한 칸 나옴
   // 코: 한 칸 튀어나옴 + 콧망울 그늘
   g.fill(18, 3, 8, 18, 4, 9, C.skin); g.set(18, 3, 8, C.skinD); g.set(18, 3, 9, C.skinD); g.set(17, 3, 7, C.skinD); g.set(17, 3, 10, C.skinD);
   // 눈: 흰자 몇 칸 + 눈동자 한 칸 (어두운 테두리 없이 — 사각 틀이 안경처럼 보였음)
   for (const [z0, pz] of [[4, 6], [11, 11]]) { g.fill(17, 4, z0, 17, 5, z0 + 2, C.skin); g.fill(17, 4, z0, 17, 4, z0 + 2, C.eyeW); g.fill(17, 5, z0, 17, 5, z0 + 2, C.eyeW); g.set(17, 5, pz, C.pupil); g.set(17, 5, z0 === 4 ? 4 : 13, C.skin); }
   // 화난 눈썹: 짧게, 안쪽만 (얼굴면과 같은 높이)
-  for (let z = 5; z <= 7; z++) g.set(17, 6, z, C.brow);
-  for (let z = 10; z <= 12; z++) g.set(17, 6, z, C.brow);
+  // [charvis] 원화: 굵게 튀어나와 미간으로 내리꽂는 화난 눈썹 (예전: 얼굴면에 짧게 그려 잘 안 보였음)
+  for (let z = 3; z <= 7; z++) { g.set(17, 6, z, C.brow); g.set(18, 6, z, C.brow); }
+  for (let z = 10; z <= 14; z++) { g.set(17, 6, z, C.brow); g.set(18, 6, z, C.brow); }
+  g.set(18, 5, 7, C.brow); g.set(18, 5, 10, C.brow); g.set(17, 5, 7, C.brow); g.set(17, 5, 10, C.brow);
+  g.set(18, 7, 3, C.brow); g.set(18, 7, 14, C.brow);
   // 미간 주름
   g.set(17, 6, 8, C.skinD); g.set(17, 6, 9, C.skinD);
   // 귀
@@ -118,6 +123,11 @@ function torso() {
   // 찢어낸 진동 둘레: 흰 실밥이 너덜너덜
   for (const z of [0, 17]) for (let y = 5; y <= 8; y++) for (let x = 0; x <= 9; x++) if ((y === 5 || x === 0 || x === 9 || y === 8) && hash3(x, y, z) < .6) g.set(x, y, z, C.fray);
   for (const z of [1, 16]) for (let x = 1; x <= 8; x += 2) if (hash3(x, 4, z) < .65) g.set(x, 4, z, C.fray);
+  // [charvis] 원화: 소매를 뜯어낸 어깨 끝에 흰 실밥이 위·옆으로 삐죽 (실루엣에서 조끼가 읽히게)
+  for (const [z, zo] of [[2, 1], [15, 16]]) for (let x = 1; x <= 8; x++) {
+    if (hash3(x, 9, z) < .7) g.set(x, 10, z, C.fray);
+    if (hash3(x, 11, z) < .45) g.set(x, 9, zo, C.fray);
+  }
   // 등: 바랜 패치 + 솔기
   for (let y = 3; y <= 7; y++) for (let z = 6; z <= 11; z++) g.set(0, y, z, (y === 3 || y === 7) && z % 2 ? 0x86837a : C.patch);
   for (let y = 2; y <= 8; y++) g.set(0, y, 9, C.denimD);
@@ -134,7 +144,8 @@ function arm(front) {
   g.fill(8, 4, 1, 8, 4, 7, C.skinL); g.fill(7, 4, 1, 7, 4, 7, C.skinL);
   g.fill(6, 1, front ? 0 : 8, 8, 2, front ? 0 : 8, C.skinD);                   // 엄지
   // 손목 붕대 y5..6
-  for (let y = 5; y <= 6; y++) rbox(g, 1, y, 1, 7, y, 7, (x, yy, z) => (x + z + yy) % 3 ? C.wrap : C.wrapD);
+  // [charvis] 원화의 두툼한 빨간 손목 밴드: 주먹만큼 굵게 두 겹 (정면에서도 보이게, 예전: 팔뚝보다 가늘어 주먹에 가려짐)
+  for (let y = 5; y <= 7; y++) rbox(g, 0, y, 0, 8, y, 8, (x, yy, z) => yy === 6 ? C.wrapD : (x + z + yy) % 4 ? C.wrap : C.wrapD, 1);
   // 굵은 팔뚝 y7..8
   for (let y = 7; y <= 8; y++) rbox(g, 1, y, 1, 7, y, 7, sk);
   // 이두 y9..11 (+앞으로 볼록)
@@ -177,6 +188,7 @@ function leg() {
   g.fill(1, 6, 0, 8, 6, 8, C.white); g.fill(2, 6, 2, 7, 6, 6, C.shoe);          // 흰 발목 테두리
   for (let x = 6; x <= 9; x++) for (let z = 2; z <= 6; z++) if ((x + z) % 2 && g.get(x, x <= 8 ? 5 : 4, z) >= 0) g.set(x, x <= 8 ? 5 : 4, z, C.white);   // 끈
   g.fill(0, 2, 1, 0, 5, 7, C.shoeD);                                            // 뒤꿈치
+  for (let z = 0; z <= 8; z++) for (let x = 0; x <= 12; x++) if (g.get(x, 2, z) >= 0) g.set(x, 2, z, x === 0 || x === 12 || z === 0 || z === 8 ? 0xe2ddd2 : C.white);   // [charvis] 원화의 두툼한 흰 밑창 (밑창 3줄로 보이게)
   return g;
 }
 

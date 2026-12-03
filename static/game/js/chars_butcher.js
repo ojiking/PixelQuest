@@ -7,7 +7,7 @@ import { VoxGrid, hash3, meshGrid } from './voxel.js';
 import { shade, pick, grime, mul, recolor, Sub, ell, rbox, armShape, legShape, assemble, H } from './chars_hd.js';
 
 // ---------------------------------------------------------------- 색 (흙빛·녹·쇳빛, 선명한 건 피뿐)
-const SKIN = 0xcc8c76;                                     // 창백한 분홍 살 (털 없이 늘어진 살)
+const SKIN = 0xd4927e;                                     // 창백한 분홍 살 (털 없이 늘어진 살) — [charvis] 원화처럼 조금 더 분홍 (예전 0xcc8c76은 화면에서 갈색 갑옷과 섞였음)
 const IRON = 0x6e5646, RUST_O = 0x84543a, RUST_K = 0x47382e;   // 녹슨 쇠: 기본 / 주황 녹 / 검은 때
 const RIV = 0x9c9082, RIV_L = 0xb4a894;                    // 리벳 머리
 const LEA = 0x4a3222, LEA_D = 0x3a281c;                    // 가죽 끈
@@ -123,7 +123,7 @@ function torso() {
     if (edge) c = shade(c, .78);
     const n = vnoise(y, z, 3.2, 5) * .7 + vnoise(y, z, 1.6, 9) * .3;
     const streak = vnoise(0, z, 1.2, 77) > .62 && y < 2 + vnoise(1, z, 2, 78) * 14;          // 아래로 흘러내린 피 줄기
-    const lim = .68 - Math.max(0, 8 - y) * .012;                                              // 아래쪽일수록 더 젖음
+    const lim = .73 - Math.max(0, 8 - y) * .012;                                              // 아래쪽일수록 더 젖음 — [charvis] .68 → .73: 원화처럼 누런 앞치마 바탕이 읽히게 (살아 있는 적은 피 덜)
     if (n > lim + .12) return blood(x, y, z, 3) === BL[2] ? BL[0] : blood(x, y, z, 3);
     if (n > lim || streak) return hash3(x, y, z) < .7 ? BL[1] : BL[3];
     return c;

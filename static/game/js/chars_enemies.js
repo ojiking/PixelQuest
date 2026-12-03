@@ -493,36 +493,49 @@ function bomber(r) {
 // 8) 철거 덩치 (큰 체형) — 검은 모히칸 + 더러운 흰 러닝 + 문신한 거대한 팔 + 징 손목띠 + 체인 허리띠
 // =====================================================================================
 function brute(r) {
-  const skin = SK.tan, TANK = 0xc8c0aa, PANT = 0x2e3450, TAT = 0x2a2226;
+  const skin = SK.tan, TANK = 0xd2cbb6, PANT = 0x2e3450, TAT = 0x2a2226;
   const hd = headGrid(); const s = hd.s;
-  faceBase(s, { skin, mouth: 'snarl', brow: 0x140c08, thickBrow: true, stub: 0x6a4a34, cranium: 3.2, earring: STUD, jaw: true, scalp: (x, y, z) => Math.abs(z - 8.5) < 2.5 ? 0x2a1e18 : shade(SK.tan, hash3(x, y, z) < .4 ? .82 : .9) });
+  // [charvis] 정수리를 낮고 평평하게 (예전 3.2 → 고깔처럼 뾰족해 보였음) + 옆머리는 파르스름하게 민 자국
+  faceBase(s, { skin, mouth: 'snarl', brow: 0x140c08, thickBrow: true, stub: 0x6a4a34, cranium: 2.2, earring: STUD, jaw: true, scalp: (x, y, z) => Math.abs(z - 8.5) < 2.5 ? 0x2a1e18 : hash3(x, y, z) < .45 ? 0x6a5444 : shade(SK.tan, .86) });
+  for (let y = 6; y <= 9; y++) for (const z of [3, 14]) for (let x = 8; x <= 13; x++) if (s.get(x, y, z) >= 0 && hash3(x, y, z) < .5) s.set(x, y, z, 0x6a5444);   // 민 옆머리 자국
   s.set(17, 7, 4, 0xe0a888); s.set(17, 8, 5, 0xe0a888); s.set(17, 6, 4, 0xe0a888);                       // 흉터
   // 무거운 턱·광대·눈두덩: 턱이 옆과 앞으로 튀어나오고 이마뼈가 눈을 덮음
   for (let y = 0; y <= 3; y++) for (let x = 9; x <= 16; x++) for (const z of [1, 2, 15, 16]) if (!(y === 3 && (z === 1 || z === 16))) s.set(x, y, z, hash3(x, y, z) < .6 ? 0x7a5a40 : shade(SK.tan, .86));
   for (let z = 4; z <= 13; z++) { s.set(18, 0, z, hash3(z, 0, 18) < .6 ? 0x7a5a40 : shade(SK.tan, .9)); s.set(17, 0, z, shade(SK.tan, .86)); }
   for (let z = 2; z <= 15; z++) { s.set(18, 7, z, shade(SK.tan, .9)); s.set(19, 6, z, z <= 7 || z >= 10 ? 0x140c08 : shade(SK.tan, .82)); }
   // 모히칸: 앞이 높은 검은 가시 다발 (머리 반 높이)
-  mohawk(s, { n: 9, x0: 4, x1: 17, base: 11, spread: .35, mid: .4, len: t => 8 + t * 3, c: 0x221a16, cd: 0x2e2420, cl: 0x141010 });
+  // [charvis] 원화: 이마에서 뒤통수까지 부채처럼 펼쳐진 높고 굵은 검은 가시 (예전: 가늘고 낮아 머리 위 솔처럼 보였음)
+  mohawk(s, { n: 11, x0: 3, x1: 18, base: 10, spread: .55, mid: .45, thin: .5, len: t => 9 + Math.sin(t * Math.PI) * 4 + (Math.round(t * 11) % 2) * 1.5, c: 0x221a16, cd: 0x2e2420, cl: 0x141010 });
   // 몸통 (큰 체형): 구멍 나고 얼룩진 흰 러닝 + 맨어깨 + 체인 허리띠
-  const tg = torsoGrid(TOR_B); const t = tg.s;
-  torsoShape(t, TOR_B, (rg, x, y, z) => {
+  const TB = { ...TOR_B, trap: 3, neck: [6, 15] };   // [charvis] 원화: 머리가 목 없이 거대한 승모근 사이에 파묻힘 (승모근 한 줄 더)
+  const tg = torsoGrid(TB); const t = tg.s;
+  torsoShape(t, TB, (rg, x, y, z) => {
     if (rg === 'belt') return z >= 10 && z <= 11 && x >= 10 ? STUD : tone(0x3a281a)(x, y, z);
     if (rg === 'trap' || (y >= 8 && (z <= 3 || z >= 18))) return (rg === 'trap' && ((z >= 5 && z <= 6) || (z >= 15 && z <= 16))) ? TANK : skinT(skin)(x, y, z);
     if (y >= 10 && x >= 10 && z >= 7 && z <= 14) return skinT(skin)(x, y, z);
-    return grime(x, y, z, tone(TANK, .22, .12)(x, y, z), hash3(x, y, z * 3) < .5 ? 0x8a7656 : 0x6a5a40, .14, 5);
+    return grime(x, y, z, tone(TANK, .22, .12)(x, y, z), hash3(x, y, z * 3) < .5 ? 0x8a7656 : 0x6a5a40, .06, 5);   // [charvis] 원화처럼 흰 러닝이 읽히게 때를 줄임 (예전 .14 → 얼룩무늬 군복처럼 보였음)
   });
   for (const [y, z] of [[5, 6], [5, 7], [6, 7], [4, 14], [3, 13]]) t.set(13, y, z, skinT(skin)(13, y, z));    // 러닝 구멍
   for (let i = 0; i < 16; i++) { const z = 3 + i, y = -1 + Math.round(Math.abs(Math.sin(i / 15 * Math.PI)) * -2) + 1; t.set(13, y, z, i % 2 ? STEEL_L : STEEL); }   // 늘어진 체인
   for (let i = 0; i < 4; i++) t.set(12, -i, 4, i % 2 ? STEEL_L : STEEL);
+  // [charvis] 원화: 허리띠 양옆에서 엉덩이로 늘어진 사슬 고리 (옆·정면 실루엣에 쇠붙이)
+  for (const z of [1, 20]) for (let i = 0; i <= 8; i++) t.set(2 + i, -Math.round(Math.sin(i / 8 * Math.PI) * 3), z, i % 2 ? STEEL_L : STEEL);
   // 팔 (큰 체형): 거대한 맨팔 + 해골·문양 문신 + 징 손목띠
   const mkArm = front => {
     const a = armShape(ARM_B, (rg, x, y, z) => rg === 'wrist' ? (y === 7 ? 0x1a1616 : 0x241e1c) : skinT(skin)(x, y, z), front);   // 포인트 색: 밝은 강철 가시 손목띠
     const sb = a.s, oz = front ? 11 : 0;
-    stamp(sb, ['.####.', '######', '#..#.#', '######', '.#..#.', '.####.'], 3, 18, oz, 'z', TAT);     // 해골 문신
-    stamp(sb, ['#..#', '.##.', '#..#', '.##.'], 3, 10, oz, 'z', TAT);                                    // 팔뚝 문양
+    if (front) {
+      stamp(sb, ['.####.', '######', '#..#.#', '######', '.#..#.', '.####.'], 3, 18, oz, 'z', TAT);     // 해골 문신
+      stamp(sb, ['#..#', '.##.', '#..#', '.##.'], 3, 10, oz, 'z', TAT);                                    // 팔뚝 문양
+    } else {   // [charvis] 원화: 다른 팔은 해골이 아니라 물결치는 부족 문양 (양팔이 똑같던 것 → 좌우 비대칭)
+      stamp(sb, ['##....', '.##..#', '..####', '#..##.', '##....', '.##...', '..##.#', '...###'], 2, 19, oz, 'z', TAT);
+      stamp(sb, ['.##.', '##..', '.##.', '..##'], 4, 11, oz, 'z', TAT);
+    }
     for (let x = 1; x <= 10; x += 3) spike(sb, x, 6.5 | 0, front ? 12 : -1, [0, 0, front ? 1 : -1], 2, 0xe8ecf0, 0xffffff);
     for (let z = 1; z <= 10; z += 3) spike(sb, 12, 6, z, [1, 0, 0], 2, 0xe8ecf0, 0xffffff);
     for (let z = 1; z <= 10; z++) mul(sb, 6, 15, z, .86);
+    // [charvis] 원화의 터질 듯한 어깨: 바깥쪽으로 한 칸 더 부푼 삼각근 (어깨가 몸통보다 훨씬 넓게)
+    ell(sb, 6, 16.4, front ? 6.6 : 5.4, 6.6, 3.4, 6.2, (x, y, z) => skinT(skin)(x, y, z), (x, y, z) => sb.get(x, y, z) < 0 && y >= 14);
     return a;
   };
   const armF = mkArm(true), armB = mkArm(false);
@@ -531,7 +544,7 @@ function brute(r) {
   bootDeco(leg, LEG_B, { lace: 0x6a6460, collar: 0x1a1616, toe: (x, y, z) => pick(x, y, z, STEEL, STEEL_D, STEEL_L) });
   rip(leg, 11, 11, 14, 2, 7, skin); rip(leg, 11, 17, 18, 5, 8, skin);
   for (let z = 0; z < 11; z++) for (let x = 2; x <= 10; x++) if (leg.get(x, 8, z) >= 0 && hash3(x, z, 8) < .4) leg.set(x, 8, z, THREAD);
-  return assemble(r, { ...BIG, head: hd, torso: tg, armF, armB, leg, legO: [6.5, 5.5] });
+  return assemble(r, { ...BIG, head: hd, torso: tg, armF, armB, leg, legO: [6.5, 5.5], height: 2.52 });   // [charvis] 키(판정·들기·이름표 높이)는 예전 그대로 — 높아진 모히칸은 장식
 }
 
 // =====================================================================================
@@ -539,7 +552,7 @@ function brute(r) {
 // =====================================================================================
 function boss(r) {
   const skin = SK.ruddy, HAT = 0xe8b81c,   // 포인트 색: 선명한 노란 안전모
-  VEST = desat(0xb8602a, .38), REF = 0xa8a69c, UNDER = 0xa49a84, PANT = 0x34405e, GLV = desat(0xa08a50, .4);   // 장갑은 차분하게 → 노란 안전모만 포인트
+  VEST = desat(0xd0602a, .26), REF = 0xc4c2b8, UNDER = 0xb0a68e, PANT = 0x34405e, GLV = desat(0xc89a34, .28);   // [charvis] 원화처럼 형광 주황 조끼(바랜)·은빛 반사띠·노란 작업 장갑 (예전: 조끼가 갈색, 장갑이 올리브라 철거반장 같지 않았음)
   const hd = headGrid(); const s = hd.s;
   faceBase(s, { skin, stache: 0x5a3418, bushy: true, mouth: 'none', brow: 0x3a2214, thickBrow: true, bigNose: true, noseC: 0xc0604e, stub: 0x8a6a54, beardH: 1, jaw: true });
   // 안전모: 높은 돔 + 앞뒤로 지나는 가운데 돋은 줄 + 짧은 챙(앞만 조금 길게) + 이마 전등
@@ -554,15 +567,21 @@ function boss(r) {
   for (let x = 18; x <= 21; x++) for (let z = 3; z <= 14; z++) if (s.get(x, 9, z) < 0) s.set(x, 9, z, 0x3a3020);   // 챙 밑 그늘
   s.fill(18, 12, 7, 19, 15, 10, 0x4a4a4e); s.fill(20, 12, 7, 20, 15, 10, 0x3a3a3e); s.fill(20, 13, 8, 20, 14, 9, 0xfffcec); s.set(21, 13, 8, 0xfffff4); s.set(21, 14, 9, 0xfffff4); s.fill(19, 16, 8, 19, 16, 9, 0x3a3a3e);   // 전등
   // 몸통 (큰 체형 + 배): 흰 속셔츠 + 열린 형광 주황 조끼(반사띠) + 공구 허리띠
-  const T = { ...TOR_B, belly: [0, 9, 7], chestY: [7, 9] }; const tg = torsoGrid(T, 5, 20, 7); const t = tg.s;   // 둥글게 튀어나온 배불뚝이
+  const T = { ...TOR_B, chestY: [7, 9] }; const tg = torsoGrid(T, 5, 20, 7); const t = tg.s;   // 둥글게 튀어나온 배불뚝이 (배는 아래에서 타원으로)
   const VT = tone(VEST, .26, .14);
   torsoShape(t, T, (rg, x, y, z) => {
     if (rg === 'belt') return z >= 10 && z <= 11 && x >= 10 ? STUD : tone(0x4a3020)(x, y, z);
     if (y >= 10 && x >= 9 && z >= 8 && z <= 13 && rg !== 'belly') return skinT(skin)(x, y, z);                 // 러닝셔츠 목둘레 (맨살)
     if (rg === 'belly' || ((rg === 'chest' || x >= 11) && z >= 7 && z <= 14)) return grime(x, y, z, tone(UNDER, .2, .1)(x, y, z), 0x8a7050, .1, 9);
-    if (y === 4 || y === 5 || (rg !== 'trap' && (z === 5 || z === 16) && x >= 9 && y >= 4) || (rg === 'trap' && (z === 5 || z === 16))) return (y === 4 || rg === 'trap' || z === 5 || z === 16) ? REF : shade(0xd8c040, .9);
+    if (y === 4 || y === 5 || y === 8 || (rg !== 'trap' && (z === 5 || z === 16) && x >= 9 && y >= 4) || (rg === 'trap' && (z === 5 || z === 16))) return (y === 4 || y === 8 || rg === 'trap' || z === 5 || z === 16) ? (hash3(x, y, z) < .15 ? shade(REF, .85) : REF) : desat(0xd8c040, .3);   // [charvis] 반사띠 두 줄 (가슴·배)
     return VT(x, y, z);
   });
+  // [charvis] 배: 층마다 z만 줄인 상자(정면에서 네모 동심원처럼 보였음) 대신 둥근 타원 덩어리 — 원화의 공 같은 배불뚝이
+  ell(t, 11.2, 4.6, 10.5, 7.4, 6.4, 7.6, (x, y, z) => grime(x, y, z, tone(UNDER, .2, .1)(x, y, z), 0x8a7050, .1, 9), (x, y, z) => x >= 11 && y >= -1 && t.get(x, y, z) < 0);
+  for (let y = 0; y <= 1; y++) for (let z = 3; z <= 18; z++) { let fx = -1; for (let x = 20; x >= 11; x--) if (t.get(x, y, z) >= 0) { fx = x; break; } if (fx >= 12) t.set(fx, y, z, y === 1 && (z === 10 || z === 11) ? STUD : tone(0x4a3020)(fx, y, z)); }   // 배 밑을 지나는 허리띠
+  for (const z of [10, 11]) for (let x = 17; x >= 12; x--) if (t.get(x, 4, z) >= 0) { t.set(x, 4, z, 0x6a4a34); break; }   // 배꼽 그늘
+  // [charvis] 원화: 배를 덮은 속셔츠에 기름·흙 얼룩 몇 군데 (평평한 베이지 덩어리였음)
+  for (const [y0, z0, n] of [[5, 9, 3], [2, 12, 2], [7, 13, 2], [3, 8, 2]]) for (let k = 0; k < n * 3; k++) { const y = y0 + Math.round(hash3(k, y0, 1) * n) - 1, z = z0 + Math.round(hash3(k, z0, 2) * n) - 1; const fx = (() => { for (let x = 22; x >= 8; x--) if (t.get(x, y, z) >= 0) return x; return -1; })(); if (fx >= 12) t.set(fx, y, z, hash3(k, 3, y) < .5 ? 0x7a6040 : 0x8a7050); }
   for (let y = 2; y <= 3; y++) for (const z of [4, 17]) t.set(12, y + 4, z, shade(VEST, .8));                // 가슴 주머니 + 펜
   t.set(12, 8, 4, 0x2a2a6a); t.set(12, 9, 4, 0x2a2a6a); t.set(12, 8, 17, 0xb83020);
   for (const z of [1, 20]) { rbox(t, 4, -2, z - 1, 9, 2, z + 1, tone(0x6a4a2a), 1); t.set(9, 1, z, STUD_D); }   // 공구 주머니
@@ -601,7 +620,8 @@ function cyborg(r) {
   for (const [x, y, z] of [[17, 9, 3], [17, 1, 3], [15, 11, 2], [10, 9, 1], [17, 9, 7]]) s.set(x, y, z, STUD);
   s.fill(17, 3, 3, 17, 6, 7, 0x3a0a0a); s.fill(18, 3, 3, 18, 6, 7, 0xff4a1a); s.fill(18, 4, 4, 18, 5, 6, 0xff8a50); s.set(18, 5, 5, 0xffe0c0); s.fill(19, 4, 4, 19, 5, 6, 0xff8a50); s.set(19, 5, 5, 0xfff0e0);   // 의안을 키움 (4×5 + 앞으로 튀어나온 빛)   // 포인트 색: 빛나는 의안 (가운데 흰빛)
   // 모히칸: 부채처럼 펼쳐진 아주 높은 붉은 가시 (보스 실루엣의 핵심)
-  mohawk(s, { n: 6, thin: .8, x0: 6, x1: 14, base: 11, spread: .45, mid: .5, len: t => 8 + Math.sin(t * Math.PI) * 4, c: desat(0xc4562a, .2), cd: desat(0x8e3c1e, .2), cl: desat(0xdc7440, .2) });   // 머리 하나 높이, 좁게. 검붉은 마른 피와 헷갈리지 않게 구릿빛 주황
+  // [charvis] 원화: 이마부터 뒤통수까지 크게 펼친 붉은 부채 (예전: 가시 6개를 좁게 모아 정면에서 막대 하나로 보였음) — 가시 12개, 넓게, 붉은 기를 조금 더
+  mohawk(s, { n: 12, thin: .75, x0: 3, x1: 17, base: 10, spread: 1.05, mid: .5, len: t => 9 + Math.sin(t * Math.PI) * 6 + (Math.round(t * 11) % 2) * 1.5, c: desat(0xc04a2a, .14), cd: desat(0x8e3420, .14), cl: desat(0xdc6a3e, .14) });   // 머리 하나 높이, 좁게. 검붉은 마른 피와 헷갈리지 않게 구릿빛 주황
   // 몸통: 가시 박힌 검은 가죽 조끼(앞이 열려 복근이 보임) + 해골 장식 + 가슴 체인
   const tg = torsoGrid(TOR_B); const t = tg.s;
   torsoShape(t, TOR_B, (rg, x, y, z) => {
@@ -634,7 +654,7 @@ function cyborg(r) {
   for (const y of [13, 17]) for (let z = 0; z < 11; z += 10) recolor(leg, 6, y, z, STUD);
   bootDeco(leg, LEG_B, { collar: 0x3a3e42, buckle: 0x2a2a2e });
   rip(leg, 11, 11, 12, 3, 6, skin);
-  return assemble(r, { ...BIG, head: hd, torso: tg, armF: mech, armB, leg, legO: [6.5, 5.5], opts: { brawl: { arm: .15, hand: .75, leg: .24, grip: -.75 } } });   // 전기톱은 허리 높이에서 앞으로 (바닥에 묻히지 않게)
+  return assemble(r, { ...BIG, head: hd, torso: tg, armF: mech, armB, leg, legO: [6.5, 5.5], height: 2.52 /* [charvis] 키는 예전 그대로 */, opts: { brawl: { arm: .15, hand: .75, leg: .24, grip: -.75 } } });   // 전기톱은 허리 높이에서 앞으로 (바닥에 묻히지 않게)
 }
 
 // =====================================================================================
@@ -650,6 +670,7 @@ function robot(r, k) {
   const AT = (x, y, z) => grime(x, y, z, pick(x, y, z, C.acc, shade(C.acc, .86), shade(C.acc, 1.1), .2, .1), RUST, .06, 23);
   const JT = tone(C.joint, .2, .1);
   const hazard = (a, b) => ((a + b) >> 1) % 2 ? C.acc : 0x2a2a2c;
+  const FIST = k === 'tank' ? 0x4a4c52 : 0x5c5c60, FT = (x, y, z) => grime(x, y, z, pick(x, y, z, FIST, shade(FIST, .85), shade(FIST, 1.15), .22, .1), RUST_D, .06, 29);
   // 볼트는 보통 체형보다 작게 (키 약 0.75배) — 게임 배율은 config 그대로
   // 머리: 각진 상자 + 이마 이음선 (포인트 색 = 빛나는 바이저 눈) + 빛나는 두 눈 + 입 그릴 + 귀 원판 + 안테나
   const hd = headGrid(); const s = hd.s;
@@ -659,6 +680,8 @@ function robot(r, k) {
   for (let z = hz0; z <= hz1; z++) recolor(s, 17, hy1 - 2, z, shade(C.body, .72));
   for (let x = 7; x <= 17; x++) { recolor(s, x, hy1 - 2, hz0, shade(C.body, .72)); recolor(s, x, hy1 - 2, hz1, shade(C.body, .72)); }
   const ey = k === 'tank' ? 4 : 5;
+  s.fill(17, ey - 1, hz0 + 1, 17, ey + 2, hz1 - 1, 0x141416);                                                  // [charvis] 원화: 두 눈이 한 줄의 검은 바이저 띠 안에 (예전: 눈마다 따로 검은 테 → 판다 눈처럼 보였음)
+  for (let z = hz0 + 1; z <= hz1 - 1; z++) s.set(17, ey + 2, z, 0x2a2a2e);
   for (const z0 of [k === 'tank' ? 5 : 4, k === 'tank' ? 10 : 11]) { s.fill(18, ey, z0, 18, ey + 1, z0 + 2, C.visor); s.set(18, ey + 1, z0 + 1, 0xffffff); s.set(18, ey, z0 + 1, shade(C.visor, 1.25)); s.fill(19, ey, z0 + 1, 19, ey + 1, z0 + 1, shade(C.visor, 1.15)); s.fill(17, ey - 1, z0 - 1, 17, ey + 2, z0 + 3, 0x141416); }
   for (let z = 6; z <= 11; z++) { s.set(18, 2, z, z % 2 ? 0x2a2a2c : 0xc89a2a); s.set(18, 3, z, 0x2a2a2c); }   // 입 그릴(노란 불빛)
   for (const z of [hz0 - 1, hz1 + 1]) { rbox(s, 10, 4, z, 14, 8, z, (x, y) => (x === 12 && y === 6) ? C.acc : JT(x, y, z), 1); }
@@ -684,7 +707,7 @@ function robot(r, k) {
   const AP = C.big ? { W: 12, D: 11, AH: 14, f1: 5, w1: 6, fo1: 8, b1: 10, foIn: 0, wIn: 2 } : { W: 8, D: 8, AH: 12, f1: 3, w1: 4, fo1: 6, b1: 8, foIn: 0, wIn: 2, padX: 2, padZ: 4, padY: k === 'atk' ? 7 : 0 };
   const mkArm = front => {
     const a = armShape(AP, (rg, x, y, z) => {
-      if (rg === 'fist') return y === AP.f1 ? shade(C.body, .8) : BT(x, y, z);
+      if (rg === 'fist') return y === AP.f1 ? shade(FIST, .8) : FT(x, y, z);   // [charvis] 원화: 주먹은 몸통색이 아니라 짙은 쇳빛 마디 손 (팔뚝 색 띠와 대비)
       if (rg === 'wrist' || y === AP.fo1 + 1 || y === AP.w1 + 1) return shade(C.joint, .8);
       if (rg === 'fore') return k === 'tank' ? (z === 0 || z === AP.D - 1 ? hazard(x, y) : BT(x, y, z)) : AT(x, y, z);
       if (rg === 'sh') return k === 'tank' ? (y >= AP.AH - 3 && (z === 0 || z === AP.D - 1 || x === AP.W - 1) ? hazard(x + z, y) : BT(x, y, z)) : AT(x, y, z);
@@ -692,7 +715,7 @@ function robot(r, k) {
     }, front);
     const sb = a.s, W = AP.W, Dd = AP.D;
     // 각진 어깨 장갑: 둥근 어깨 위에 상자 덮개
-    rbox(sb, 0, AP.AH - 4, -1, W - 1, AP.AH - 1, Dd, (x, y, z) => k === 'tank' && y >= AP.AH - 3 && (z === -1 || z === Dd || x === W) ? hazard(x + z, y) : k === 'tank' ? BT(x, y, z) : AT(x, y, z), 1);
+    rbox(sb, 0, AP.AH - 4, -1, W - 1, AP.AH - 1, Dd, (x, y, z) => k === 'tank' && y >= AP.AH - 3 && (z === -1 || z === Dd || x === W - 1) ? hazard(x + z + y, y) : k === 'tank' ? BT(x, y, z) : AT(x, y, z), 1);   // [charvis] 방패형: 원화처럼 어깨 장갑 앞면에도 사선 경고 줄무늬
     for (const [x, z] of [[1, -1], [W - 2, -1], [1, Dd], [W - 2, Dd]]) sb.set(x, AP.AH - 2, z, STUD_D);
     for (let z = 1; z < Dd - 1; z += 2) for (let y = 1; y < AP.f1; y++) mul(sb, W - 1, y, z, .7);        // 손가락 마디
     if (k === 'atk') {                                                                                      // 팔뚝 강철 칼날: 바깥쪽에서 주먹 밑으로 길게 뻗어 윤곽을 깸
@@ -712,8 +735,8 @@ function robot(r, k) {
   const leg = legShape(LP, (rg, x, y, z) => {
     if (rg === 'sole') return 0x2a2a2c;
     if (rg === 'boot') return k === 'tank' ? BT(x, y, z) : AT(x, y, z);
+    if (x >= LP.px1 - 1 && y >= KN - 1 && y <= KN + 2 && z >= 1 && z <= LP.D - 2) return k === 'tank' ? hazard(y, z) : AT(x, y, z);   // 무릎 보호대 — [charvis] 원화처럼 무릎 앞 네모 판 하나 (관절 띠가 판을 가로질러 줄무늬처럼 보였음)
     if (y === KN || y === KN + 1) return JT(x, y, z);
-    if (x >= LP.px1 - 1 && y >= KN - 1 && y <= KN + 2) return k === 'tank' ? hazard(y, z) : AT(x, y, z);             // 무릎 보호대
     return BT(x, y, z);
   });
   for (let z = 1; z < LP.D - 1; z += 2) recolor(leg, 0, 0, z, 0x1a1a1a);
