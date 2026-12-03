@@ -655,20 +655,27 @@ export const ONSCREEN = {
 export const RENDER = {
   dprMax: 2,              // 기기 픽셀 비율 상한 (2 = 고해상도 화면에서 2배로 선명하게)
   msaa: 4,                // 다중 표본 수 (계단 현상 제거)
-  shadowSize: 4096,       // 그림자 맵 한 변 픽셀 (클수록 그림자 가장자리가 또렷)
+  shadowSize: 2048,       // [voxshade] 4096 → 2048 (그림자 맵 그리기 4배 값쌈, 가장자리는 shadowSoft로 부드럽게)   // 그림자 맵 한 변 픽셀 (클수록 그림자 가장자리가 또렷)
+  shadowSoft: 1.1,        // [voxshade] 그림자 가장자리 퍼짐 (그림자 맵 칸 단위, 엇갈린 4점 × 하드웨어 2×2 거르기)
+  // [voxshade] 복셀 모서리 깎임(베벨, 고품질 화면만): 드러난(볼록한) 복셀 모서리에서 법선을 기울여 해·하늘빛이 모서리를 따라 반짝이거나 그늘짐
+  //  k 기울기 세기, w 폭(복셀 한 변 비율), wear 모서리 밝힘(닳은 느낌), minPx 화면에서 이보다 작은(픽셀) 복셀은 깎임 없음 (작은 캐릭터 복셀이 지글거리지 않게)
+  bevel: { k: .8, w: .14, wear: .14, minPx: 1.5 },
+  // [voxshade] 화면 공간 틈새 그늘 (고품질 화면만, 절반 해상도): 벽과 바닥이 만나는 곳·캐릭터와 물건이 바닥에 닿는 곳을 부드럽게 어둡게
+  //  k 세기(0 = 끔), r 반경(720p 기준 픽셀), range 이보다 깊은 차(m)는 무시(실루엣 둘레 후광 방지), min 오목으로 볼 최소 차(m). 스테이지별 env.post.ssao 배율
+  ssao: { k: .6, r: 10, range: 1.4, min: .025, rings: 2 },
   shadowRange: 22,        // 그림자 맵이 덮는 범위(중심에서 ±m)
   shadowStrength: .78,    // 그림자 진하기 (0 = 없음, 1 = 해 빛을 완전히 가림)
   outline: { k: .42, px: 1.2, rel: .045, fade: 60 },   // 윤곽선: 세기, 두께(CSS px), 경계로 볼 상대 깊이 차, 이 거리(m)부터 사라짐
   bloom: .9,              // 빛 번짐 세기 (불·동전·눈빛처럼 아주 밝은 곳만)
   bloomThreshold: .9,     // 이 밝기 이상만 번짐 (피부·밝은 모래는 번지지 않게)
   // 대비·채도·그늘 색, vignette: 주인공에서 멀수록 어두워지는 세기(0~1), vigInner/vigOuter: 밝게 남는 반경 / 가장 어두워지는 반경 (화면 높이 = 1)
-  grade: { contrast: 1.07, saturation: 1.02, vignette: .55, vigInner: .28, vigOuter: 1.05, lift: [.012, .006, 0] },
+  grade: { contrast: 1.07, saturation: 1.02, vignette: .55, vigInner: .28, vigOuter: 1.05, lift: [.012, .006, 0], knee: .78 },   // [voxshade] knee: 이 밝기부터 부드러운 어깨 (1 = 끔)
   // 피 강조 (배경 팔레트는 그대로 두고 피만 또렷하게): k 피 색 밝기, floor 그늘·어두운 바닥에서도 남기는 최소 밝기(피 색 대비), wet 위를 향한 핏자국의 젖은 윤기
   // 바이옴마다 BIOMES[*].blood = { k, floor, wet } 배율로 조정
   blood: { k: 1, floor: .5, wet: .05 },
   // 레트로 브라운관 효과 (무기방 9번으로 켜고 끔, 선택은 브라우저에 저장): 주사선 수(화면 높이당)·세기, 화면 휨, 색 번짐, RGB 격자, 깜빡임
   crt: { lines: 260, scan: .42, curve: .055, aberr: .35, mask: .07, flicker: .012 },
-  mobile: { dprMax: 1.25, shadowSize: 2048, msaa: 4 },   // [mobperf] 해상도 상한 1.5 → 1.25 (나이트클럽 픽셀 계산 부담)   // 휴대폰·태블릿 설정 (사양 좋은 폰 기준)
+  mobile: { dprMax: 1.25, shadowSize: 1536, shadowSoft: 1, msaa: 4, ssao: { k: .55, r: 10, range: 1.4, min: .025, rings: 1 } },   // [voxshade] 휴대폰: 틈새 그늘은 고리 하나(깊이 8번), 그림자 맵 2048 → 1536 (그림자 그리기 44% 값쌈)   // [mobperf] 해상도 상한 1.5 → 1.25 (나이트클럽 픽셀 계산 부담)   // 휴대폰·태블릿 설정 (사양 좋은 폰 기준)
 };
 
 // ---------------- 조명 ----------------

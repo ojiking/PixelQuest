@@ -1,5 +1,5 @@
 // 배경(환경) 공통 도구: 작은 복셀 그리드를 월드에 배치해 x 구간별로 합친 메시(청크)로 만들고, 화면 근처 청크만 그림
-import { MeshBuilder, FACES, hash3, VoxGrid } from './voxel.js';
+import { MeshBuilder, FACES, hash3, VoxGrid, faceEdges } from './voxel.js';   // [voxshade] faceEdges
 
 const RGB = new Map();
 export const rgb = c => {
@@ -87,7 +87,7 @@ export function emitGrid(mb, g, s, ox, oy, oz, opt = {}) {
         const s1 = solid(x + o[0][0], y + o[0][1], z + o[0][2]), s2 = solid(x + o[1][0], y + o[1][1], z + o[1][2]);
         ao[i] = AO_LV[s1 && s2 ? 0 : 3 - (s1 + s2 + solid(x + o[2][0], y + o[2][1], z + o[2][2]))];
       }
-      mb.quad(f, ox + x * s, oy + y * s, oz + z * s, s, s, s, col, col, 0, thin ? null : ao);
+      mb.quad(f, ox + x * s, oy + y * s, oz + z * s, s, s, s, col, col, 0, thin ? null : ao, thin ? 0 : faceEdges(solid, x, y, z, f));   // [voxshade] 드러난 모서리 깎임 빛
       n++;
     }
   }

@@ -32,9 +32,12 @@ export class VoxGrid {
 export class MeshBuilder {
   constructor() {
     this.pos = []; this.nrm = []; this.col = []; this.col2 = []; this.strip = []; this.idx = []; this.n = 0;
+    this.edge = []; this.hasEdge = false;   // [voxshade] 꼭짓점마다 [면 안 u, v, 드러난 모서리 비트, 0] (바이트) — 복셀 모서리 깎임(베벨) 빛
   }
   // shade: 꼭짓점별 밝기(앰비언트 오클루전, 4개) — 없으면 1
-  quad(face, x, y, z, sx, sy, sz, rgb, rgb2 = rgb, strip = 0, shade = null) {
+  // edge: [voxshade] 드러난(볼록한) 모서리 비트 1 u=0 · 2 u=1 · 4 v=0 · 8 v=1 (u·v = 면의 두 축, edgeAxes) — 0이면 깎임 없음
+  quad(face, x, y, z, sx, sy, sz, rgb, rgb2 = rgb, strip = 0, shade = null, edge = 0) {
+    const ax = EDGE_AXES[face.n[0] ? 0 : face.n[1] ? 1 : 2], E = this.edge, eb = this.n * 4;   // 꼭짓점 번호 자리에 씀 (다른 파일이 pos에 직접 넣은 꼭짓점은 0으로 남음)
     for (let i = 0; i < 4; i++) {
       const c = face.c[i], k = shade ? shade[i] : 1;
       this.pos.push(x + c[0] * sx, y + c[1] * sy, z + c[2] * sz);
@@ -42,9 +45,13 @@ export class MeshBuilder {
       this.col.push(rgb[0] * k, rgb[1] * k, rgb[2] * k);
       this.col2.push(rgb2[0] * k, rgb2[1] * k, rgb2[2] * k);
       this.strip.push(strip);
+      E[eb + i * 4] = c[ax[0]]; E[eb + i * 4 + 1] = c[ax[1]]; E[eb + i * 4 + 2] = edge; E[eb + i * 4 + 3] = 0;
     }
+    if (edge) this.hasEdge = true;
     const n = this.n;
-    this.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    // [voxshade] 틈새 그늘이 대각선 방향으로 번지지 않게: 두 대각선 중 꼭짓점 밝기 합이 큰 쪽으로 삼각형을 나눔 (어두운 꼭짓점 하나가 띠처럼 늘어나는 것 방지)
+    if (shade && shade[0] + shade[2] < shade[1] + shade[3]) this.idx.push(n + 1, n + 2, n + 3, n + 1, n + 3, n);
+    else this.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
     this.n += 4;
   }
   build(renderer) {
@@ -55,8 +62,20 @@ export class MeshBuilder {
       colors2: new Float32Array(this.col2),
       strip: new Float32Array(this.strip),
       indices: new Uint32Array(this.idx),
+      edge: this.hasEdge ? (this.edge.length = this.n * 4, Uint8Array.from(this.edge, v => v | 0)) : null,   // [voxshade]
     });
   }
+}
+
+// [voxshade] 면 법선 축(x·y·z)마다 면 안의 두 축 u·v (faceAO와 같은 규칙: u = (축+1)%3, v = (축+2)%3) — 셰이더(gl.js VS)도 같은 규칙
+export const EDGE_AXES = [[1, 2], [2, 0], [0, 1]];
+// [voxshade] 복셀 (x, y, z)의 면 f에서 드러난(볼록한) 모서리 비트: 면 안 이웃 칸이 비어 있으면 그 모서리는 바깥으로 꺾임 → 깎인 모서리 빛
+//  (이웃이 차 있으면 같은 평면으로 이어지거나 안쪽 모서리 — 안쪽은 틈새 그늘이 맡음)
+const EDGE_OFF = [[1, 2], [2, 0], [0, 1]].map(([u, v]) => [u, u, v, v].map((ax, i) => { const o = [0, 0, 0]; o[ax] = i & 1 ? 1 : -1; return o; }));
+export function faceEdges(solid, x, y, z, f) {
+  const O = EDGE_OFF[f.n[0] ? 0 : f.n[1] ? 1 : 2];
+  return (solid(x + O[0][0], y + O[0][1], z + O[0][2]) ? 0 : 1) | (solid(x + O[1][0], y + O[1][1], z + O[1][2]) ? 0 : 2)
+       | (solid(x + O[2][0], y + O[2][1], z + O[2][2]) ? 0 : 4) | (solid(x + O[3][0], y + O[3][1], z + O[3][2]) ? 0 : 8);
 }
 
 // grid → 메시 + 파편용 복셀 목록 [x,y,z,r,g,b]
@@ -81,6 +100,7 @@ export function faceAO(grid, x, y, z, f, solid = (gx, gy, gz) => grid.get(gx, gy
 export function meshGrid(renderer, grid, size, origin = [0, 0, 0], opts = null) {
   const mb = new MeshBuilder();
   const voxels = [];
+  const solid = (gx, gy, gz) => grid.get(gx, gy, gz) >= 0;   // [voxshade]
   for (let z = 0; z < grid.d; z++) {
     for (let y = 0; y < grid.h; y++) {
       for (let x = 0; x < grid.w; x++) {
@@ -92,7 +112,7 @@ export function meshGrid(renderer, grid, size, origin = [0, 0, 0], opts = null) 
         let exposed = false;
         for (const f of FACES) {
           if (grid.get(x + f.n[0], y + f.n[1], z + f.n[2]) >= 0) continue;
-          mb.quad(f, px, py, pz, size, size, size, rgb, rgb, 0, opts?.ao === false ? null : faceAO(grid, x, y, z, f));
+          mb.quad(f, px, py, pz, size, size, size, rgb, rgb, 0, opts?.ao === false ? null : faceAO(grid, x, y, z, f), faceEdges(solid, x, y, z, f));   // [voxshade] 모서리 깎임
           exposed = true;
         }
         if (exposed) voxels.push(px + size / 2, py + size / 2, pz + size / 2, rgb[0], rgb[1], rgb[2]);

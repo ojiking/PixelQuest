@@ -10,7 +10,7 @@ const TL = NIGHTCLUB.tile, gf = v => (+v).toFixed(4), gv = a => `vec3(${a.map(gf
 
 // 휴대폰·태블릿: 그림자 맵·해상도를 조금 낮춘 설정 사용
 const IS_MOBILE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-const SH_K = IS_MOBILE ? 1 : 2;   // 그림자 가장자리 부드럽게 하는 표본 범위 (PC 5×5, 휴대폰 3×3)
+// [voxshade] 그림자 가장자리: 예전 PC 5×5(25번)·휴대폰 3×3(9번) 비교 → 비교 텍스처의 하드웨어 2×2 거르기를 이용한 엇갈린 4점(RGSS)으로 바꿈 (더 부드럽고 훨씬 값쌈)
 
 // 메시·인스턴스 픽셀 셰이더가 함께 쓰는 값 + [ncread] 색 안개 함수
 const SHARED = `
@@ -79,6 +79,7 @@ uniform vec2 uHFog;                    // 바닥 먼지 안개: x 세기, y 높�
 uniform highp sampler2DShadow uShadowMap;
 uniform mat4 uLVP;                     // 해 시점 투영 (그림자 맵)
 uniform vec3 uShadow;                  // x = 켜짐, y = 그림자 진하기(0~1), z = 그림자 맵 한 칸 크기(uv)
+uniform float uShadowK;                // [voxshade] 그림자 가장자리 퍼짐 (칸, config.js RENDER.shadowSoft)
 // [clublight] 나이트클럽 전용 조명 (uClub.x = 1일 때만 — 고품질 경로·나이트클럽 스테이지. 다른 스테이지·가벼운 화면은 예전 그대로)
 uniform vec3 uRimC;                    // 윤곽 빛 색 (기본 따뜻한 흰색, 나이트클럽은 근처 조명 색)
 float gGloss = 0.0;                    // [clublight] 이번 픽셀 표면 윤기 0~1 (나이트클럽 바닥 셰이더가 정함 — 그 밖엔 0)
@@ -120,10 +121,11 @@ float sunShadow(vec3 world, vec3 n) {
   vec4 p = uLVP * vec4(world + n * 0.03, 1.0);
   vec3 s = p.xyz / p.w * 0.5 + 0.5;
   if (s.x <= 0.0 || s.y <= 0.0 || s.x >= 1.0 || s.y >= 1.0 || s.z >= 1.0) return 1.0;
-  float sum = 0.0;
-  for (int i = -${SH_K}; i <= ${SH_K}; i++) for (int j = -${SH_K}; j <= ${SH_K}; j++)
-    sum += texture(uShadowMap, vec3(s.xy + vec2(float(i), float(j)) * uShadow.z * ${(1.5 / SH_K).toFixed(2)}, s.z - 0.0006));
-  float sh = sum / ${((2 * SH_K + 1) ** 2).toFixed(1)};
+  // [voxshade] 엇갈린 4점 × 하드웨어 2×2 비교 거르기 = 4×4 칸에 가까운 부드러운 가장자리 (uShadowK = 퍼짐, 그림자 맵 칸 단위)
+  vec2 k = vec2(uShadow.z * uShadowK);
+  float zr = s.z - 0.0006;
+  float sh = (texture(uShadowMap, vec3(s.xy + vec2(-1.5, -0.5) * k, zr)) + texture(uShadowMap, vec3(s.xy + vec2(0.5, -1.5) * k, zr))
+            + texture(uShadowMap, vec3(s.xy + vec2(1.5, 0.5) * k, zr)) + texture(uShadowMap, vec3(s.xy + vec2(-0.5, 1.5) * k, zr))) * 0.25;
   vec2 e = min(s.xy, 1.0 - s.xy);                         // 맵 가장자리에서는 서서히 그림자 없음
   sh = mix(1.0, sh, clamp(min(e.x, e.y) * 20.0, 0.0, 1.0));
   return mix(1.0, sh, uShadow.y);
@@ -207,12 +209,27 @@ layout(location=4) in float aStrip;
 uniform mat4 uVP;
 uniform mat4 uModel;
 uniform float uMirror;   // 물웅덩이 반사(위아래 뒤집힌 모델): 법선의 위아래를 되돌려 원래처럼 밝게
+#ifdef BEVEL
+layout(location=7) in vec4 aEdge;   // [voxshade] 복셀 면 안 좌표 u·v(0~1) + 드러난 모서리 비트 (voxel.js MeshBuilder — 없으면 0)
+uniform vec4 uBevel;     // [voxshade] (픽셀 셰이더와 같은 값) x > 0이면 모서리 깎임 켜짐
+out vec3 vEdge; out vec3 vEU; out vec3 vEV;   // [voxshade] 면 안 좌표·모서리 비트, 면의 u·v 축(월드)
+#endif
 out vec3 vColor; out vec3 vColor2; out float vStrip; out vec3 vNormal; out vec3 vWorld; out vec3 vLocal;
 void main() {
   vec4 w = uModel * vec4(aPos, 1.0);
   vLocal = aPos;
   vWorld = w.xyz;
   vNormal = normalize(mat3(uModel) * aNormal);
+#ifdef BEVEL
+  vEdge = vec3(0.0); vEU = vec3(0.0); vEV = vec3(0.0);
+  if (uBevel.x > 0.0 && aEdge.z > 0.5) {                    // [voxshade] 모서리 깎임이 켜진 고품질 화면에서만 (가벼운 화면은 정점 계산 그대로)
+    vEdge = aEdge.xyz;
+    vec3 an = abs(aNormal);                                 // voxel.js EDGE_AXES: x면 → (y, z), y면 → (z, x), z면 → (x, y)
+    vEU = mat3(uModel) * (an.x > 0.5 ? vec3(0, 1, 0) : an.y > 0.5 ? vec3(0, 0, 1) : vec3(1, 0, 0));
+    vEV = mat3(uModel) * (an.x > 0.5 ? vec3(0, 0, 1) : an.y > 0.5 ? vec3(1, 0, 0) : vec3(0, 1, 0));
+    if (uMirror > 0.5) { vEU.y = -vEU.y; vEV.y = -vEV.y; }
+  }
+#endif
   if (uMirror > 0.5) { vNormal.y = -vNormal.y; vWorld.y = -vWorld.y; }
   vColor = aColor; vColor2 = aColor2; vStrip = aStrip;
   gl_Position = uVP * w;
@@ -222,6 +239,10 @@ const FS = `#version 300 es
 precision highp float;
 precision highp sampler3D;
 in vec3 vColor; in vec3 vColor2; in float vStrip; in vec3 vNormal; in vec3 vWorld; in vec3 vLocal;
+#ifdef BEVEL
+in vec3 vEdge; in vec3 vEU; in vec3 vEV;   // [voxshade]
+#endif
+uniform vec4 uBevel;   // [voxshade] 복셀 모서리 깎임: x 법선 기울기(0 = 끔), y 폭(복셀 비율), z 모서리 밝힘, w 이보다 작게(픽셀) 보이는 복셀은 깎임 없음
 uniform vec4 uTint;
 uniform sampler3D uStain;  // 배경에 칠해진 핏자국 (월드 좌표 3D 맵)
 uniform vec3 uStainO, uStainS;
@@ -432,6 +453,25 @@ void main() {
   }
   vec3 n = normalize(vNormal);
   vec3 col = vColor;
+  float edgeW = 0.0;                                 // [voxshade] 이 픽셀이 드러난 모서리에 얼마나 가까운지 (0~1)
+#ifdef BEVEL
+  if (uBevel.x > 0.0 && vEdge.z > 0.5) {
+    // [voxshade] 복셀 모서리 깎임(베벨): 드러난 모서리 근처에서 법선을 바깥으로 기울여 해·하늘빛이 모서리를 따라 반짝이거나 그늘짐
+    //  폭은 복셀 비율이지만 최소 약 1픽셀(fwidth) · 화면에서 너무 작은 복셀(캐릭터 원경 등)은 서서히 끔 → 계단·반짝임 없음
+    vec2 fw = fwidth(vEdge.xy);
+    float px = 1.0 / max(max(fw.x, fw.y), 1e-4);         // 복셀 한 변이 화면에서 몇 픽셀인지
+    float fade = smoothstep(uBevel.w, uBevel.w * 2.2, px);
+    if (fade > 0.0) {
+      int fl = int(vEdge.z + 0.5);
+      vec2 bw = max(vec2(uBevel.y), fw * 1.25);
+      vec2 a = 1.0 - smoothstep(vec2(0.0), bw, vEdge.xy), b = 1.0 - smoothstep(vec2(0.0), bw, 1.0 - vEdge.xy);
+      float u0 = (fl & 1) != 0 ? a.x : 0.0, u1 = (fl & 2) != 0 ? b.x : 0.0, v0 = (fl & 4) != 0 ? a.y : 0.0, v1 = (fl & 8) != 0 ? b.y : 0.0;
+      n = normalize(n + (normalize(vEU) * (u1 - u0) + normalize(vEV) * (v1 - v0)) * uBevel.x * fade);
+      edgeW = max(max(u0, u1), max(v0, v1)) * fade;
+      col *= 1.0 + uBevel.z * edgeW;                     // 닳아서 밝아진 모서리
+    }
+  }
+#endif
   gFog = uClub.x > 0.5 ? clubFog(vWorld) : vec4(0.0);   // [ncread]
   float cWet = 0.0, cJoint = 0.0;                    // [clublight] 나이트클럽 바닥 젖음·줄눈
   bool cFloor = uFloorMat > 0.5 && uClub.x > 0.5 && vColor2.r > 0.05 && n.y > 0.5;
@@ -596,16 +636,47 @@ void main() {
   c += (texture(uTex, vUV + uDir * 3.231).rgb + texture(uTex, vUV - uDir * 3.231).rgb) * 0.070;
   o = vec4(c, 1.0);
 }`;
+// [voxshade] 화면 공간 틈새 그늘(SSAO, 절반 해상도): 깊이만으로 오목한 곳(벽과 바닥이 만나는 곳, 캐릭터·물건이 바닥에 닿는 곳, 메시끼리 겹친 틈)을 찾아 어둡게
+//  평면 위에서는 1/깊이가 화면에서 직선으로 변하므로, 마주 보는 두 점의 1/깊이 평균보다 가운데가 더 멀면 '오목' (경사진 바닥은 오목으로 잡히지 않음)
+//  두 반경 × 네 방향 = 깊이 16번 읽기, 절반 해상도라 전체 해상도 4번 읽기 값. 너무 깊은 차(물체 뒤 먼 배경)는 무시 → 실루엣 둘레 후광 없음
+const AO_FS = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform highp sampler2D uDepth;
+uniform vec2 uPx;          // 전체 해상도 한 픽셀(uv)
+uniform vec2 uNF;          // 카메라 near·far
+uniform vec4 uAO;          // x 세기, y 반경(픽셀), z 무시할 깊은 차(m), w 오목으로 볼 최소 차(m)
+uniform int uAORings;      // 반경 고리 수 (2 = 가까운·먼 고리, 1 = 먼 고리만 — 휴대폰)
+out vec4 o;
+float lin(float d) { float z = d * 2.0 - 1.0; return 2.0 * uNF.x * uNF.y / (uNF.y + uNF.x - z * (uNF.y - uNF.x)); }
+float iz(vec2 uv) { return 1.0 / lin(texture(uDepth, uv).r); }
+void main() {
+  float z0 = lin(texture(uDepth, vUV).r);
+  if (z0 > uNF.y * 0.8) { o = vec4(1.0); return; }      // 하늘
+  float occ = 0.0;
+  for (int k = 0; k < 2; k++) {
+    if (k >= uAORings) break;
+    float r = k == 0 && uAORings > 1 ? uAO.y * 0.38 : uAO.y * (uAORings > 1 ? 1.0 : 0.7);
+    for (int i = 0; i < 4; i++) {
+      vec2 d = (i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(0.0, 1.0) : i == 2 ? vec2(0.7071, 0.7071) : vec2(0.7071, -0.7071)) * r * uPx;
+      float gap = z0 - 2.0 / (iz(vUV + d) + iz(vUV - d));   // 가운데가 두 점이 이루는 평면보다 얼마나 뒤에 있는지(m)
+      occ += smoothstep(uAO.w, uAO.w * 5.0, gap) * (1.0 - smoothstep(uAO.z * 0.5, uAO.z, gap));
+    }
+  }
+  o = vec4(vec3(1.0 - uAO.x * occ / (4.0 * float(uAORings))), 1.0);
+}`;
 const COMP_FS = `#version 300 es
 precision highp float;
 in vec2 vUV;
-uniform sampler2D uScene, uBloom, uDepth;
+uniform sampler2D uScene, uBloom, uDepth, uAOTex;
+uniform float uAOOn;       // [voxshade] 틈새 그늘(SSAO) 켜짐
 uniform vec2 uPx;          // 화면 한 픽셀(uv)
 uniform vec2 uNF;          // 카메라 near·far
 uniform vec4 uOutline;     // x 세기, y 두께(px), z 상대 깊이 차, w 사라지는 거리(m)
 uniform vec4 uGrade;       // x 대비, y 채도, z 비네트, w 빛 번짐 세기
 uniform vec4 uVig;         // 주인공 중심 비네트: xy 중심(화면 uv), z 밝게 남는 반경, w 완전히 어두워지는 반경 (화면 높이 기준)
 uniform vec3 uLift;        // 그늘 색 (아주 살짝 따뜻하게)
+uniform float uKnee;       // [voxshade] 이 밝기부터 부드럽게 눌러 1에 다가가게 (1 = 끔)
 uniform float uOn;
 uniform vec4 uCRT;         // 레트로 브라운관: x 켜짐, y 주사선 세기, z 화면 휨, w 색 번짐
 uniform vec3 uCRT2;        // x 주사선 수(화면 높이당), y RGB 격자 세기, z 깜빡임 세기
@@ -635,8 +706,10 @@ void main() {
       float gap = d0 - dn;
       if (gap > max(0.25, d0 * uOutline.z)) edge = max(edge, clamp(1.0 - dn / uOutline.w, 0.0, 1.0));
     }
+    if (uAOOn > 0.5) c *= texture(uAOTex, uv).r;                    // [voxshade] 틈새 그늘
     c *= 1.0 - uOutline.x * edge;
     c += texture(uBloom, uv).rgb * uGrade.w;
+    if (uKnee < 1.0) { vec3 hi = uKnee + (1.0 - uKnee) * (1.0 - exp(-(c - uKnee) / (1.0 - uKnee))); c = mix(c, hi, step(uKnee, c)); }   // [voxshade] 밝은 곳 부드러운 어깨 (불·하늘·흰 옷이 딱 잘려 하얗게 뭉개지지 않게)
     float l = dot(c, vec3(0.299, 0.587, 0.114));
     c = mix(vec3(l), c, uGrade.y);                                    // 채도
     c = (c - 0.5) * uGrade.x + 0.5;                                   // 대비
@@ -717,13 +790,16 @@ export class Renderer {
     this.max3D = gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) || 2048;   // [carpet] 3D 텍스처 한 변 최대 (핏자국 맵이 이보다 길면 창 모드 — fx.js Stains.init)
     this.canvas = canvas;
     this.cfg = { ...RENDER, ...(IS_MOBILE ? RENDER.mobile : {}) };
-    this.mesh = link(gl, VS, FS);
+    // [voxshade] 셰이더 갈래: 그래픽카드가 있으면 모서리 깎임(BEVEL)이 든 판, 소프트웨어(가벼운 화면)는 예전 그대로의 판 (정점 출력 9개를 덜 보간 → 느려지지 않게)
+    const bevelOK = !this._isSoftware(gl), def = src => bevelOK ? src.replace('#version 300 es', '#version 300 es\n#define BEVEL 1') : src;
+    this.mesh = link(gl, def(VS), def(FS));
     this.inst = link(gl, IVS, IFS);
     this.smesh = link(gl, SVS, SFS);
     this.sinst = link(gl, SIVS, SFS);
     this.pBright = link(gl, PVS, BRIGHT_FS);
     this.pBlur = link(gl, PVS, BLUR_FS);
     this.pComp = link(gl, PVS, COMP_FS);
+    this.pAO = link(gl, PVS, AO_FS);   // [voxshade]
     this.emptyVao = gl.createVertexArray();
     this.lightMode = 1;    // 1 = 새 조명(환경광·불빛·윤곽 빛·그림자), 0 = 예전 조명
     this.hq ??= 1;
@@ -749,6 +825,13 @@ export class Renderer {
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.vertexAttrib4f(7, 0, 0, 0, 0);   // [voxshade] 모서리 정보 없는 메시
+  }
+
+  _isSoftware(gl) {   // [voxshade] (아래 this.software와 같은 판정 — 셰이더 갈래를 먼저 고르려고)
+    let gpu = '';
+    try { const ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch {}
+    return /swiftshader|llvmpipe|software|basic render/i.test(gpu) && !(typeof window !== 'undefined' && window.__forceHQ);
   }
 
   _buildCube() {
@@ -832,8 +915,8 @@ export class Renderer {
   _freeTargets() {
     const gl = this.gl, T = this.tg;
     if (!T) return;
-    for (const t of [T.color, T.depth, T.b1, T.b2]) gl.deleteTexture(t);
-    for (const f of [T.fb, T.fbB1, T.fbB2, T.msFB]) if (f) gl.deleteFramebuffer(f);
+    for (const t of [T.color, T.depth, T.b1, T.b2, T.ao]) if (t) gl.deleteTexture(t);   // [voxshade] ao
+    for (const f of [T.fb, T.fbB1, T.fbB2, T.msFB, T.fbAO]) if (f) gl.deleteFramebuffer(f);
     for (const r of [T.msC, T.msD]) if (r) gl.deleteRenderbuffer(r);
     this.tg = null;
   }
@@ -860,6 +943,8 @@ export class Renderer {
     T.bw = bw; T.bh = bh;
     T.b1 = this._tex(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbB1 = this._fb(T.b1, null);
     T.b2 = this._tex(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbB2 = this._fb(T.b2, null);
+    T.aw = Math.max(1, w >> 1); T.ah = Math.max(1, h >> 1);   // [voxshade] 틈새 그늘은 절반 해상도
+    T.ao = this._tex(T.aw, T.ah, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbAO = this._fb(T.ao, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return (this.tg = T);
   }
@@ -888,6 +973,12 @@ export class Renderer {
       this._attr(3, d.colors2, 3),
       this._attr(4, d.strip, 1),
     ];
+    if (d.edge) {   // [voxshade] 복셀 면 안 좌표·드러난 모서리 비트 (바이트 4개) — 없는 메시는 고정값 0 (모서리 깎임 없음)
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d.edge, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 4, gl.UNSIGNED_BYTE, false, 0, 0);
+      bufs.push(b);
+    }
     const ib = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, d.indices, gl.STATIC_DRAW);
@@ -967,6 +1058,8 @@ export class Renderer {
     gl.uniformMatrix4fv(u.uLVP, false, this.lvp);
     if (u.uWTime) gl.uniform1f(u.uWTime, performance.now() / 1000);
     gl.uniform3f(u.uShadow, shadowOn ? 1 : 0, env.shadowK ?? this.cfg.shadowStrength, 1 / this.cfg.shadowSize);
+    gl.uniform1f(u.uShadowK, this.cfg.shadowSoft ?? 1);   // [voxshade]
+    if (u.uBevel) { const V = this.cfg.bevel, on = V && this.hq && this.lightMode && !this.software; gl.uniform4f(u.uBevel, on ? V.k : 0, V?.w ?? .1, V?.wear ?? 0, V?.minPx ?? 3); }   // [voxshade] 고품질에서만
     if (u.uBlood) { const B = this.cfg.blood, b = env.blood || {}; gl.uniform3f(u.uBlood, B.k * (b.k ?? 1), B.floor * (b.floor ?? 1), this.lightMode ? B.wet * (b.wet ?? 1) : 0); }
     // [clublight] 나이트클럽 조명 (고품질 경로에서만): 스포트라이트·젖은 바닥 반사 목록·윤곽 빛 색
     //  [clublight-lite] 가벼운 화면도 env.club.lite면 켬 (uClub.x = 2: 셰이더 안 색 보정, 목록은 nightclub_lights.js가 줄여서 줌)
@@ -1081,8 +1174,18 @@ export class Renderer {
         u = full(this.pBlur, T.fbB2, T.bw, T.bh); gl.bindTexture(gl.TEXTURE_2D, T.b1); gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uDir, (1 + i) / T.bw, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
         u = full(this.pBlur, T.fbB1, T.bw, T.bh); gl.bindTexture(gl.TEXTURE_2D, T.b2); gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uDir, 0, (1 + i) / T.bh); gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
+      // [voxshade] 틈새 그늘 (절반 해상도, 깊이만 읽음)
+      const AO = cfg.ssao, aoOn = !!(hq && AO && AO.k > 0 && (PO.ssao ?? 1) > 0);
+      if (aoOn) {
+        u = full(this.pAO, T.fbAO, T.aw, T.ah);
+        gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.depth); gl.uniform1i(u.uDepth, 4); gl.activeTexture(gl.TEXTURE0);
+        gl.uniform2f(u.uPx, 1 / W, 1 / H); gl.uniform2f(u.uNF, env.near ?? 0.3, env.far ?? 140);
+        gl.uniform4f(u.uAO, AO.k * (PO.ssao ?? 1), AO.r * H / 720, AO.range, AO.min); gl.uniform1i(u.uAORings, AO.rings ?? 2);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
       // 합성: 윤곽선 + 빛 번짐 + 색 보정 + 비네트
       u = full(this.pComp, null, W, H);
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, T.ao); gl.uniform1i(u.uAOTex, 5); gl.uniform1f(u.uAOOn, aoOn ? 1 : 0);   // [voxshade]
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.color); gl.uniform1i(u.uScene, 0);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, T.b1); gl.uniform1i(u.uBloom, 3);
       gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.depth); gl.uniform1i(u.uDepth, 4);
@@ -1096,6 +1199,7 @@ export class Renderer {
       const vc = env.vigCenter ?? [0.5, 0.5];
       gl.uniform4f(u.uVig, vc[0], vc[1], g.vigInner, g.vigOuter);
       gl.uniform3fv(u.uLift, g.lift);
+      gl.uniform1f(u.uKnee, PO.grade?.knee ?? (env.club ? 1 : g.knee ?? 1));   // [voxshade] 나이트클럽은 셰이더 안 톤 매핑이 있어 따로 정하지 않으면 끔
       gl.uniform1f(u.uOn, hq ? 1 : 0);
       const C = cfg.crt, ln = Math.max(120, Math.min(C.lines, H / 2.2));   // 줄이 너무 가늘면 물결무늬가 생겨 화면 높이에 맞춰 줄 수 제한
       gl.uniform4f(u.uCRT, this.crt ? 1 : 0, C.scan, C.curve, C.aberr);
