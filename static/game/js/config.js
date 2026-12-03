@@ -1414,6 +1414,17 @@ export const NIGHTCLUB = {
     fog: { party: [.05, .028, .07], alarm: [.08, .012, .025], boss: [.07, .066, .075] },   // 분위기별 바닥 안개 색 (낮고 먼 곳일수록 짙게 — gl.js 바닥 먼지 안개)
     hfog: [.45, 1.7],             // 바닥 안개 세기·높이(m)
     post: { bloom: 1.3, bloomThreshold: .6, grade: { contrast: 1.1, saturation: 1.15, vignette: .62, lift: [-.006, -.008, -.004] } },   // 빛 번짐(네온·렌즈가 번지게 문턱을 낮춤) · 깊은 검정·선명한 빛 색
+    // [clublight-lite] 가벼운 화면(그래픽카드 없음·renderer.software)에도 같은 조명을 켬: 셰이더 스포트라이트 수 · 젖은 바닥 반사 줄무늬 수 (픽셀마다 도는 반복 — 비용),
+    //  후처리가 없으니 픽셀 셰이더 끝에서 하는 색 보정 (k = 밝기 배율 — 빛 번짐이 없는 만큼 조금 밝게)
+    //  on: 끄면 예전 가벼운 그림 · spots/refl: 셰이더 스포트라이트·반사 수(0 = 대신 값싼 판) · streaks: 바닥에 눕힌 반사 줄무늬 판 수
+    //  pool·poolA: 빛 웅덩이 판 반지름(m)·밝기 · poolLights·poolLightR·poolLightK·poolLightY: 빛 웅덩이 위 색 점광원 수·반경·세기·바닥 위 높이 (캐릭터가 조명 색을 받음)
+    //  streak: 반사 줄무늬 판 길이(m)·뒤로 뻗는 비율·반폭·밝기 · laserW·laserCore: 레이저 판 폭 배율·흰 심 날카로움
+    //  amb·pointK: 환경광 배율(고품질 amb에 곱함)·점광원 세기 배율 (가벼운 화면은 값싼 예전 감쇠라 고품질과 밝기를 맞춤)
+    lite: { on: true, spots: 0, refl: 0, streaks: 10, grade: { k: 1.0 }, amb: 1.35, pointK: 2.0,
+      pool: 2.2, poolA: .75, poolLights: 4, poolLightR: 3.2, poolLightK: 1.1, poolLightY: 1.2,
+      streak: { len: 2.6, back: .25, w: .14, a: .55 }, laserW: 1.5, laserCore: 26,
+      floor: { grain: .35, wet: .85, dried: [1.12, .8, .8], dirt: [1.05, .8, .55], straw: [1.25, 1.05, .6], strawP: .965 },   // 바닥 정점색에 굽는 것: 결 세기·젖은 얼룩 세기·묵은 피 색 배율·사육장 흙·지푸라기 색 배율
+    },
   },
 };
 // 층(방) 종류 — 테마·뒤 깊이·조명. backZ: 방 뒤 벽 z (그 앞이 먼 군중이 춤추는 넓은 바닥) · pal: 이 방 조명 색 · spots/lasers: 기구 수

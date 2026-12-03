@@ -36,6 +36,20 @@ uniform int uSpN;
 uniform vec3 uRimC;                    // 윤곽 빛 색 (기본 따뜻한 흰색, 나이트클럽은 근처 조명 색)
 float gGloss = 0.0;                    // [clublight] 이번 픽셀 표면 윤기 0~1 (나이트클럽 바닥 셰이더가 정함 — 그 밖엔 0)
 vec3 gSpec = vec3(0.0);                // [clublight] 정반사 빛 합 (표면 색과 곱하지 않고 더함)
+// [clublight-lite] 가벼운 화면(후처리 없음)용 나이트클럽 색 보정 — uClub.x = 2일 때만 픽셀 셰이더 끝에서 (대비·채도·그늘 색·주인공 중심 비네트)
+uniform vec4 uLGrade;                  // x 대비, y 채도, z 비네트 세기, w 밝기 배율
+uniform vec4 uLVig;                    // 비네트: xy 중심(화면 픽셀), z 밝게 남는 반경(픽셀), w 완전히 어두워지는 반경(픽셀)
+uniform vec3 uLLift;                   // 그늘 색
+vec3 liteGrade(vec3 c) {
+  if (uClub.x < 1.5) return c;
+  c *= uLGrade.w;
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  c = mix(vec3(l), c, uLGrade.y);
+  c = (c - 0.5) * uLGrade.x + 0.5;
+  c += uLLift * (1.0 - smoothstep(0.0, 0.45, l));
+  c *= 1.0 - uLGrade.z * smoothstep(uLVig.z, uLVig.w, length(gl_FragCoord.xy - uLVig.xy));
+  return max(c, 0.0);
+}
 // 해 그림자: 표면을 법선 방향으로 살짝 띄운 지점을 그림자 맵과 비교 (여러 칸 평균 → 부드러운 가장자리)
 float sunShadow(vec3 world, vec3 n) {
   if (uShadow.x < 0.5) return 1.0;
@@ -64,7 +78,7 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
       if (i >= uPLN) break;
       vec3 lv = uPL[i].xyz - world;
       float dist = max(length(lv), 0.001);
-      if (uClub.x > 0.5) {                                                 // [clublight] 역제곱에 가까운 감쇠 + 반경에서 부드럽게 0 (가까울수록 확 밝음 → 대비)
+      if (uClub.x > 0.5 && uClub.x < 1.5) {                               // [clublight] 역제곱 ([clublight-lite] 가벼운 화면은 이 계산이 비싸 예전 감쇠로)에 가까운 감쇠 + 반경에서 부드럽게 0 (가까울수록 확 밝음 → 대비)
         float q = dist / uPL[i].w, e = clamp(1.0 - q * q, 0.0, 1.0);
         float att = e * e / (1.0 + 2.0 * q * q) * uClub.y;
         vec3 L = lv / dist;
@@ -72,10 +86,10 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
         if (gGloss > 0.0) gSpec += uPLC[i].rgb * att * pow(max(dot(n, normalize(L + vv)), 0.0), 18.0 + 70.0 * gGloss) * gGloss * uClub.z;
       } else {
         float a = clamp(1.0 - dist / uPL[i].w, 0.0, 1.0);
-        lit += uPLC[i].rgb * a * a * (max(dot(n, lv / dist), 0.0) * 0.75 + 0.25);
+        lit += uPLC[i].rgb * a * a * (max(dot(n, lv / dist), 0.0) * 0.75 + 0.25) * (uClub.x > 1.5 ? uClub.y : 1.0);   // [clublight-lite] 가벼운 화면 나이트클럽: 예전 감쇠(값쌈) × 세기 배율
       }
     }
-    if (uClub.x > 0.5) for (int i = 0; i < 8; i++) {                       // [clublight] 무빙 라이트 = 진짜 스포트라이트 (픽셀마다 원뿔 안인지 — 바닥·벽·캐릭터를 같이 물들임)
+    if (uClub.x > 0.5 && uSpN > 0) for (int i = 0; i < 8; i++) {           // [clublight] 무빙 라이트 = 진짜 스포트라이트 (픽셀마다 원뿔 안인지 — 바닥·벽·캐릭터를 같이 물들임)
       if (i >= uSpN) break;
       vec3 lv = uSpP[i].xyz - world;
       float dist = max(length(lv), 0.001);
@@ -93,7 +107,7 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
       float r = 1.0 - max(dot(n, vv), 0.0);
       col += uRim * r * r * r * uRimC;
     }
-    if (uClub.x > 0.5) col = 1.0 - exp(-col * 1.3);                       // [clublight] 밝은 곳을 부드럽게 눌러 (하얗게 뭉개지지 않게) 조명 색이 살아남게
+    if (uClub.x > 0.5 && uClub.x < 1.5) col = 1.0 - exp(-col * 1.3);   // ([clublight-lite] 가벼운 화면은 톤 매핑 대신 liteGrade)                       // [clublight] 밝은 곳을 부드럽게 눌러 (하얗게 뭉개지지 않게) 조명 색이 살아남게
   }
   float dist = length(world - uCam);
   float f = clamp((dist - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
@@ -208,6 +222,52 @@ vec3 clubFloor(vec2 p, float mat, float wetBias, inout vec3 n, out float wet, ou
   if (base < 0.5) col *= 1.0 - wet * 0.3;                                 // 젖은 돌은 더 어둡고 매끈
   return col;
 }
+// [clublight-lite] 가벼운 화면용 바닥: 판 모양(줄·엇갈림·두 조각·줄눈·깎인 모서리·금)만 값싼 해시로, 느린 노이즈(결·얼룩)는 정점색에 미리 구움
+//  (nightclub.js가 가벼운 경로에서 정점색 = 결·젖은 얼룩·묵은 피·흙 색 배율, 정점색2.g = 젖음)
+vec3 clubFloorLite(vec2 p, float mat, float wetBias, inout vec3 n, out float wet, out float joint) {
+  bool tile = mat > 1.5 && mat < 4.5;
+  float rowH = tile ? 1.2 : 0.86;
+  float r = floor(p.y / rowH), fy = p.y / rowH - r;
+  float len = tile ? (mat > 2.5 && mat < 3.5 ? 1.5 : 1.2) : 1.15 + h2(vec2(r, 3.0)) * 0.5;
+  float x = p.x + (tile ? 0.0 : h2(vec2(r, 7.0)) * 3.7);
+  float c = floor(x / len), fx = x / len - c;
+  float sid = h2(vec2(c, r)), sp = 0.0;
+  if (!tile && sid > 0.55) { float s = 0.3 + 0.4 * h2(vec2(c, r + 31.0)); if (fx > s) { fx = (fx - s) / (1.0 - s); sp = 1.0; } else fx = fx / s; }
+  float pl = tile ? len : len * (sp > 0.5 ? 0.6 : 0.4);
+  float ex = min(fx, 1.0 - fx) * pl, ez = min(fy, 1.0 - fy) * rowH;
+  float chip = tile ? 0.0 : (h2(floor(p * 7.0)) - 0.5) * 0.07;            // 깎인 모서리 (칸 단위 해시)
+  float e = min(ex, ez) + chip;
+  float jw = mat > 2.5 && mat < 3.5 ? 0.012 : tile ? 0.018 : 0.035;        // 화면이 거칠어 줄눈을 조금 굵게
+  joint = 1.0 - smoothstep(jw * 0.5, jw, e);
+  float bev = 1.0 - smoothstep(jw, jw + (tile ? 0.03 : 0.1), e);
+  vec2 g = ex < ez ? vec2(fx < 0.5 ? 1.0 : -1.0, 0.0) : vec2(0.0, fy < 0.5 ? 1.0 : -1.0);
+  n = normalize(n + vec3(g.x, 0.0, g.y) * bev * 0.6);
+  float id = h2(vec2(c + sp * 13.0, r));
+  vec3 col;
+  if (mat > 1.5 && mat < 2.5) {           // 윤나는 검은 대리석 + 흰 결 (노이즈 대신 겹친 사인)
+    float v = abs(sin(p.x * 1.7 + p.y * 0.6 + sin(p.x * 0.8 + p.y * 1.3 + id * 9.0) * 2.2 + id * 6.0));
+    col = vec3(0.2, 0.18, 0.22) * (0.85 + id * 0.35);
+    col = mix(col, vec3(0.32, 0.3, 0.35), (1.0 - smoothstep(0.0, 0.08, v)) * 0.55);
+  } else if (mat > 2.5 && mat < 3.5) {    // 검게 옻칠한 무대 판 + 리벳
+    col = vec3(0.11, 0.1, 0.12) * (0.9 + id * 0.2);                      // (고품질보다 조금 밝게 — 정반사·반사가 없는 만큼)
+    col += step(ex, 0.08) * step(ez, 0.08) * 0.12;
+  } else if (mat > 3.5 && mat < 4.5) {    // 어두운 유리 판
+    col = vec3(0.045, 0.045, 0.065);
+  } else {                                // 판석 + 금 (판 일부에 비스듬한 흔들린 선)
+    col = mix(vec3(0.26, 0.235, 0.27), vec3(0.34, 0.29, 0.34), id) * (0.62 + id * 0.55);
+    if (id > 0.6) {
+      float a = id * 40.0, ck = abs(dot(vec2(fx * pl, fy * rowH) - vec2(pl, rowH) * 0.5, vec2(cos(a), sin(a))) + 0.03 * sin((fx + fy) * 23.0 + id * 7.0));
+      col *= 1.0 - 0.5 * (1.0 - smoothstep(0.006, 0.022, ck));
+    }
+    if (mat > 5.5) col *= 0.8;
+  }
+  col *= 1.0 - bev * 0.4;
+  col = mix(col, vec3(0.012, 0.01, 0.014), joint);
+  float base = mat > 2.5 && mat < 3.5 ? 0.85 : mat > 1.5 && mat < 2.5 ? 0.55 : mat > 3.5 && mat < 4.5 ? 0.7 : mat > 4.5 && mat < 5.5 ? 0.0 : 0.12;
+  wet = clamp(base + wetBias, 0.0, 1.0);
+  if (base < 0.5) col *= 1.0 - wet * 0.3;
+  return col;
+}
 void main() {
   if (uBeam.x > 0.5) {
     // [clublight] 빛 도형 (더하기 혼합): 정점색 xy = 판 안 좌표 (빛줄기·레이저·연기: x 옆 -1~1, y 시작에서 끝까지 0~1 / 빛망울: 가운데 기준 -1~1)
@@ -217,22 +277,28 @@ void main() {
       float lat = exp(-u * u * 2.4) * 0.7 + exp(-u * u * 12.0) * 0.45;
       float lg = mix(1.0, uBeam.z, t) + exp(-t * 22.0) * 1.6;
       float fl = smoothstep(0.0, 0.9, vWorld.y - uBeam.y);
-      float hz = 0.45 + 1.1 * vn3(vWorld * vec3(0.8, 0.45, 0.8) + uClub.w * vec3(0.17, 0.05, 0.11));
+      float hz = uClub.x > 1.5 ? 0.45 + 1.1 * vn2(vWorld.xy * vec2(0.8, 0.45) + vWorld.z * 0.7 + uClub.w * vec2(0.17, 0.05)) : 0.45 + 1.1 * vn3(vWorld * vec3(0.8, 0.45, 0.8) + uClub.w * vec3(0.17, 0.05, 0.11));   // [clublight-lite] 2D 노이즈로 (절반 값)
       a *= lat * lg * fl * mix(1.0, hz, uBeam.w);
       c = mix(c, vec3(1.0), exp(-t * 14.0) * 0.5 * exp(-u * u * 6.0));
     } else if (m < 3.5) {                 // 레이저: 아주 가는 흰 심 + 색 번짐, 안개 결
       float u = vColor.x;
-      float core = exp(-u * u * 90.0), glow = exp(-u * u * 5.0);
-      float hz = 0.35 + 1.2 * vn3(vWorld * 1.3 + uClub.w * vec3(0.3, 0.1, 0.2));
+      float core = exp(-u * u * (uBeam.z > 0.0 ? uBeam.z : 90.0)), glow = exp(-u * u * 5.0);   // [clublight-lite] uBeam.z = 흰 심 날카로움 (0이면 90 — 가벼운 화면은 화소가 커서 덜 날카롭게)
+      float hz = uClub.x > 1.5 ? 1.0 : 0.35 + 1.2 * vn3(vWorld * 1.3 + uClub.w * vec3(0.3, 0.1, 0.2));
       a *= (core * 1.4 + glow * 0.32 * hz) * smoothstep(0.0, 0.25, vWorld.y - uBeam.y);
       c = mix(c, vec3(1.0), core * 0.55);
     } else if (m < 4.5) {                 // 빛망울: 뜨거운 가운데 + 넓은 번짐
       float r2 = dot(vColor.xy, vColor.xy);
       a *= max(0.0, exp(-r2 * 5.0) * 0.75 + exp(-r2 * 40.0) * 0.9 - 0.007);
       c = mix(c, vec3(1.0), exp(-r2 * 30.0) * uBeam.z);
+    } else if (m > 6.5) {                 // [clublight-lite] 바닥 빛 웅덩이 (바닥에 눕힌 판, xy -1~1): 넓고 부드럽게, 가운데만 조금 뜨겁게, 가장자리는 0으로
+      float r2 = dot(vColor.xy, vColor.xy);
+      a *= (exp(-r2 * 2.6) * 0.8 + exp(-r2 * 14.0) * 0.35) * (1.0 - smoothstep(0.6, 1.0, r2));
+    } else if (m > 5.5) {                 // [clublight-lite] 젖은 바닥에 비친 빛 줄무늬 (바닥에 눕힌 판): x 옆 -1~1, y 0~1 (uBeam.y = 거울 점 위치 t)
+      float u = vColor.x, t = vColor.y, d = t - uBeam.y;
+      a *= exp(-u * u * 3.5) * exp(-abs(d) * (d < 0.0 ? 9.0 : 3.2)) * (0.55 + 0.6 * h2(vec2(floor(vWorld.z * 7.0), floor(vWorld.x * 2.0))));
     } else {                              // 연기 기둥: 옆으로 부드럽게, 위로 갈수록 옅게, 결이 위로 흐름, 아래는 불빛을 받아 밝음
       float u = vColor.x, t = vColor.y;
-      float hz = vn3(vec3(vWorld.x * 0.7, vWorld.y * 0.5 - uClub.w * 0.35, vWorld.z * 0.3));
+      float hz = uClub.x > 1.5 ? vn2(vec2(vWorld.x * 0.7 + vWorld.z * 0.3, vWorld.y * 0.5 - uClub.w * 0.35)) : vn3(vec3(vWorld.x * 0.7, vWorld.y * 0.5 - uClub.w * 0.35, vWorld.z * 0.3));   // [clublight-lite]
       a *= exp(-u * u * 2.5) * smoothstep(0.0, 0.15, t) * (1.0 - t) * (0.35 + 0.9 * hz);
       c *= mix(1.0 + uBeam.z, 1.0, smoothstep(0.0, 0.35, t));
     }
@@ -244,7 +310,8 @@ void main() {
   float cWet = 0.0, cJoint = 0.0;                    // [clublight] 나이트클럽 바닥 젖음·줄눈
   bool cFloor = uFloorMat > 0.5 && uClub.x > 0.5 && vColor2.r > 0.05 && n.y > 0.5;
   if (cFloor) {
-    col = clubFloor(vWorld.xz, floor(vColor2.r * 10.0 + 0.5), vColor2.g, n, cWet, cJoint) * vColor2.b;
+    if (uClub.x > 1.5) col = clubFloorLite(vWorld.xz, floor(vColor2.r * 10.0 + 0.5), vColor2.g, n, cWet, cJoint) * vColor2.b * vColor;   // [clublight-lite]
+    else col = clubFloor(vWorld.xz, floor(vColor2.r * 10.0 + 0.5), vColor2.g, n, cWet, cJoint) * vColor2.b;
     gGloss = mix(0.25, 1.0, cWet) * (1.0 - cJoint);
   }
   float bloodAmt = 0.0; vec3 bloodCol = vec3(0.0);   // 이 픽셀의 핏자국 (그늘에서도 묻히지 않게 나중에 다시 끌어올림)
@@ -284,7 +351,7 @@ void main() {
   }
   if (bloodAmt > 0.0 && cFloor) gGloss = max(gGloss, 0.8 * bloodAmt);   // [clublight] 핏자국도 젖어 반짝임
   vec3 lit = shade(col, n, vWorld);
-  if (cFloor) {
+  if (cFloor && uRSN > 0) {   // [clublight-lite] 반사 목록이 비면(가벼운 화면) 통째로 건너뜀
     // [clublight] 젖은 바닥에 비친 빛: 밝은 것(렌즈·네온·창·촛불)의 거울 위치에서 카메라 쪽으로 세로로 번진 줄무늬 (젖을수록 또렷, 결 노이즈로 끊김)
     vec3 refl = vec3(0.0);
     float hC = uCam.y - vWorld.y;
@@ -331,7 +398,7 @@ void main() {
   col = lit;
   if (uTint.a < -0.5) col = mix(vColor * uTint.rgb, col, bloodAmt);   // [nightclub] 빛나는 정점색(네온·유리창·병, tint.a = -1): 빛을 받지 않고 정점색 × 세기(tint.rgb), 핏자국은 그대로
   else col = mix(col, uTint.rgb, uTint.a);
-  outColor = vec4(col, uAlpha);
+  outColor = vec4(liteGrade(col), uAlpha);   // [clublight-lite]
 }`;
 
 const IVS = `#version 300 es
@@ -356,7 +423,7 @@ out vec4 outColor;
 ${LIGHTING}
 void main() {
   vec3 col = uFlat > 0.5 ? vColor : shade(vColor, normalize(vNormal), vWorld);
-  outColor = vec4(col, uAlpha);
+  outColor = vec4(liteGrade(col), uAlpha);   // [clublight-lite]
 }`;
 
 // ---------------- 그림자 맵 (깊이만)
@@ -768,8 +835,15 @@ export class Renderer {
     gl.uniform3f(u.uShadow, shadowOn ? 1 : 0, env.shadowK ?? this.cfg.shadowStrength, 1 / this.cfg.shadowSize);
     if (u.uBlood) { const B = this.cfg.blood, b = env.blood || {}; gl.uniform3f(u.uBlood, B.k * (b.k ?? 1), B.floor * (b.floor ?? 1), this.lightMode ? B.wet * (b.wet ?? 1) : 0); }
     // [clublight] 나이트클럽 조명 (고품질 경로에서만): 스포트라이트·젖은 바닥 반사 목록·윤곽 빛 색
-    const cl = this.hq && this.lightMode && !this.software ? env.club : null;
-    gl.uniform4f(u.uClub, cl ? 1 : 0, cl?.k ?? 1, cl?.spec ?? 0, performance.now() / 1000);
+    //  [clublight-lite] 가벼운 화면도 env.club.lite면 켬 (uClub.x = 2: 셰이더 안 색 보정, 목록은 nightclub_lights.js가 줄여서 줌)
+    const cl = this.lightMode && env.club && ((this.hq && !this.software) || env.club.lite) ? env.club : null, cLite = !!(cl?.lite && !(this.hq && !this.software));
+    gl.uniform4f(u.uClub, cl ? (cLite ? 2 : 1) : 0, cl?.k ?? 1, cl?.spec ?? 0, performance.now() / 1000);
+    if (cLite && u.uLGrade) {   // [clublight-lite]
+      const G = cl.grade, W = this.canvas.width, H = this.canvas.height, vc = env.vigCenter ?? [.5, .5];
+      gl.uniform4f(u.uLGrade, G.contrast, G.saturation, G.vignette, G.k ?? 1);
+      gl.uniform4f(u.uLVig, vc[0] * W, vc[1] * H, G.vigInner * H, G.vigOuter * H);
+      gl.uniform3fv(u.uLLift, G.lift);
+    }
     gl.uniform3fv(u.uRimC, cl?.rimC ?? [1, .94, .84]);
     const sp = cl?.spots ?? [], sn = Math.min(8, sp.length), [P, D, Cc] = this.spBuf;
     for (let i = 0; i < sn; i++) { const q = sp[i]; P.set([q.p[0], q.p[1], q.p[2], q.range], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.cosO], i * 4); Cc.set([q.c[0], q.c[1], q.c[2], q.cosI], i * 4); }

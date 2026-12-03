@@ -100,6 +100,19 @@ const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const NOMAT = [0, 0, 0];
 const FMAT = { flag: 1, marble: 2, glass: 1, crypt: 6 }, ROOM_MAT = { kennel: 5 };
 const MAT = (m, wet = 0, k = 1) => [m / 10, wet, k];
+// [clublight-lite] 가벼운 화면 바닥 정점색 배율 (gl.js clubFloorLite가 판 모양에 곱함): 결 · 젖은 얼룩(정점색2.g) · 묵은 핏자국 · 사육장 흙·지푸라기. 수치 config.js NIGHTCLUB.clublight.lite.floor
+function liteFloorTint(x, z, mat) {
+  const F = N.clublight.lite.floor, tile = mat >= 2 && mat <= 4;
+  let k = 1 - F.grain / 2 + (vnoise(x * 1.3, z * 1.3, 5) * .6 + hash3(Math.floor(x * 4), 3, Math.floor(z * 4)) * .4) * F.grain;
+  const wn = vnoise(x * .32, z * .45, 9), wet = (wn < .48 ? 0 : wn > .74 ? 1 : (wn - .48) / .26) * F.wet;
+  let c = [k, k, k];
+  if (!tile && vnoise(x * .5, z * .5, 21) > .84) c = c.map((v, i) => v * F.dried[i]);                       // 묵은 핏자국
+  if (mat === 5) {                                                                                             // 사육장: 흙 + 지푸라기 점
+    const d = vnoise(x * 1.3, z * 1.3, 17) * .45; c = c.map((v, i) => v * (1 - d + d * F.dirt[i]));
+    if (hash3(Math.floor(x * 4), 9, Math.floor(z * 4)) > F.strawP && vnoise(x * .7, z * .7, 3) > .45) c = F.straw.slice();
+  }
+  return { c, wet: mat === 5 ? 0 : wet };
+}
 // 높이 Y만큼 올려 붙이는 메시 빌더 (층마다 같은 모양 코드를 층 바닥 높이에 — box·topQ·frontQ·sideQ 모두 quad를 씀)
 const off = (mb, Y) => Y ? { quad: (f, x, y, z, ...r) => mb.quad(f, x, y + Y, z, ...r) } : mb;
 // 상자 (카메라에서 안 보이는 아랫면·뒷면은 뺌)
@@ -131,7 +144,10 @@ export function buildNightclubMesh(r, lay, elev) {
   const S = new Chunks(8), G = new Chunks(8), TL = [new Chunks(10), new Chunks(10), new Chunks(10)], OUT = new Chunks(30), FIRE = new Chunks(30);   // OUT·FIRE: 바깥 풍경 (빛나는 정점색, 분위기와 무관)
   const floor = new MeshBuilder();
   // [clublight] 바닥 메시의 정점색2 = 고품질 바닥 재질 셰이더 정보 [재질 번호/10, 젖음 덧붙임, 밝기] (gl.js clubFloor). 재질 없는 면(단면·문턱·쇠창살)은 0
-  { const q = floor.quad.bind(floor); floor.quad = (f, x, y, z, sx, sy, sz, rgb, rgb2 = NOMAT, ...rest) => q(f, x, y, z, sx, sy, sz, rgb, rgb2, ...rest); }
+  //  [clublight-lite] 가벼운 화면: 재질 있는 면의 정점색 = 느린 노이즈(결·젖은 얼룩·묵은 피·흙)를 구운 색 배율, 정점색2.g에 젖음을 더함 (gl.js clubFloorLite)
+  { const q = floor.quad.bind(floor); floor.quad = (f, x, y, z, sx, sy, sz, rgb, rgb2 = NOMAT, ...rest) => {
+    if (LITE && rgb2[0] > 0) { const t = liteFloorTint(x + sx / 2, z + sz / 2, Math.round(rgb2[0] * 10)); rgb = t.c; rgb2 = [rgb2[0], Math.min(1, rgb2[1] + t.wet), rgb2[2]]; }
+    return q(f, x, y, z, sx, sy, sz, rgb, rgb2, ...rest); }; }
   const out = { fixtures: [], crowd: [], edge: [], performers: [], pets: [], organ: null, grates: [], chains: [], gates: [], fires: [], views: [], refl: [] };   // refl: [clublight] 젖은 바닥에 비칠 고정된 밝은 것 {x,y,z,w,c,mood}
   const R = rng((lay.seed ^ 0x5eed) >>> 0);
   const PZ0 = -4.7, PZ1 = 5.2;                         // 런웨이 무대 z 범위 (걷는 길보다 조금 넓게)
