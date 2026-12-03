@@ -90,6 +90,18 @@ uniform vec3 uLLift;                   // 그늘 색
 // [ncread]
 uniform vec3 uActAmb, uActKey, uActRim; // 캐릭터 채움 빛 색 · 키 라이트 색 · 적 윤곽 색
 uniform vec3 uCAmb;                    // 배경 채움 빛 (차가운 보라 회색 — 어두운 곳에서도 돌·아치가 읽히게)
+// [keylight] 방 가운데 주 조명: 전투 구역 한가운데 위의 크고 부드러운 빛 하나 — 바닥·벽·캐릭터를 똑같이 비춤 (세기 0이면 꺼짐)
+uniform highp vec4 uKey;               // xyz 기구 위치, w 바닥 빛 웅덩이 x 반경(m)
+uniform highp vec4 uKeyC;              //   rgb 색(세기 포함), w 웅덩이 z 반경(m)
+uniform highp vec4 uKey2;              //   x 웅덩이 중심 z, y 감싸는 빛(등진 면도 받는 양), z 캐릭터 받는 배율(× uAct.w, 1까지), w 적 윤곽 중 붉은 자홍 비율
+vec3 keyLight(vec3 world, vec3 n) {
+  if (uKeyC.r + uKeyC.g + uKeyC.b <= 0.0) return vec3(0.0);
+  float dx = (world.x - uKey.x) / uKey.w, dz = (world.z - uKey2.x) / uKeyC.w;
+  float h = exp(-(dx * dx + dz * dz));
+  if (h < 0.003) return vec3(0.0);
+  vec3 L = normalize(uKey.xyz - world);
+  return uKeyC.rgb * h * (max(dot(n, L), 0.0) * (1.0 - uKey2.y) + uKey2.y);
+}
 vec4 gFog = vec4(0.0);                 // [ncread] 이번 점의 색 안개 (rgb 산란 빛, a 안개 양) — 고품질은 픽셀마다, 가벼운 화면은 정점에서 계산해 넘겨받음
 vec3 liteGrade(vec3 c) {
   if (uClub.x < 1.5) return c;
@@ -154,11 +166,13 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
     }
     bool act = uAct.x + uAct.y > 0.0;
     if (uClub.x > 0.5) {                                                   // [ncread]
+      vec3 kl = keyLight(world, n);                                        // [keylight] 방 가운데 주 조명 (배경·캐릭터 똑같이)
       lit += uCAmb;                                                        // 배경도 아주 까맣지 않게
-      if (act) {                                                           // 캐릭터: 받은 빛 × 배율 + 채움 빛 + 카메라 쪽 위에서 비추는 키 라이트 (조명 원뿔 밖에서도 읽힘)
+      if (act) {                                                           // 캐릭터: 받은 빛 × 배율 + 주 조명 + 작은 채움 빛 + 카메라 쪽 키 라이트 (방 가장자리에서도 까맣지 않게)
         vec3 kd = normalize(vv + vec3(-0.3, 0.6, 0.0));
-        lit = min(lit * uAct.w, vec3(uCF3.z)) + uActAmb * uAct.x + uActKey * uAct.y * (max(dot(n, kd), 0.0) * 0.7 + 0.3);
-      }
+        lit = min(lit * uAct.w, vec3(uCF3.z)) + kl * min(1.0, uAct.w * uKey2.z) + uActAmb * uAct.x + uActKey * uAct.y * (max(dot(n, kd), 0.0) * 0.7 + 0.3);
+        lit = uClub.x > 1.5 ? (1.0 - exp(-lit * 1.25)) * 1.1 : (1.0 - exp(-lit * 0.9)) * 1.45;                               // [keylight] 부드러운 무릎: 어두운·중간 밝기는 거의 그대로, 핀 조명·주 조명이 겹쳐도 가벼운 화면 1.1 · 고품질 1.45(뒤에 톤 매핑)에서 멈춤 (흰 살갗이 하얗게 날아가지 않게)
+      } else lit += kl;
     }
     col *= lit;
     col += gSpec;
@@ -166,7 +180,7 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
       float r = 1.0 - max(dot(n, vv), 0.0);
       col += uRim * r * r * r * uRimC;
     }
-    if (uAct.z > 0.0 && uClub.x > 0.5) { float r = 1.0 - max(dot(n, vv), 0.0); col += uAct.z * r * r * r * uActRim; }   // [ncread] 적만: 붉은 자홍 윤곽
+    if (uAct.z > 0.0 && uClub.x > 0.5) { float r = 1.0 - max(dot(n, vv), 0.0); col += uAct.z * r * r * r * mix(uRimC, uActRim, uKey2.w); }   // [ncread] 적만: 윤곽 ([keylight] 근처 조명 색에 붉은 자홍을 조금 섞음 — 스티커처럼 보이지 않게)
     if (uClub.x > 0.5 && uClub.x < 1.5) col = 1.0 - exp(-col * 1.3);   // ([clublight-lite] 가벼운 화면은 톤 매핑 대신 liteGrade)                       // [clublight] 밝은 곳을 부드럽게 눌러 (하얗게 뭉개지지 않게) 조명 색이 살아남게
   }
   float dist = length(world - uCam);
@@ -921,6 +935,11 @@ export class Renderer {
       gl.uniform4f(u.uCF, F ? F.density : 0, F?.ground ?? 0, F?.scatter ?? 0, F?.drift ?? 0);
       gl.uniform4f(u.uCF2, F?.near ?? 0, F?.groundH ?? 1, F?.max ?? 0, F?.onActor ?? 1);
       gl.uniform4f(u.uCF3, cl?.floorY ?? 0, (env.lights?.[0]?.hero && this.lightMode) ? 1 : 0, A?.cap ?? 9, F?.lights ?? 8);
+    }
+    if (u.uKeyC) {   // [keylight] 방 가운데 주 조명 (없으면 세기 0 → 꺼짐)
+      const Q = cl?.key;
+      if (Q) { gl.uniform4f(u.uKey, Q.x, Q.y, Q.z, Q.rx); gl.uniform4f(u.uKeyC, Q.c[0], Q.c[1], Q.c[2], Q.rz); gl.uniform4f(u.uKey2, Q.pz, Q.wrap, Q.actor, Q.hostile); }
+      else { gl.uniform4f(u.uKeyC, 0, 0, 0, 1); gl.uniform4f(u.uKey2, 0, 0, 0, 1); }
     }
     const sp = cl?.spots ?? [], sn = Math.min(8, sp.length), [P, D, Cc] = this.spBuf;
     for (let i = 0; i < sn; i++) { const q = sp[i]; P.set([q.p[0], q.p[1], q.p[2], q.range], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.cosO], i * 4); Cc.set([q.c[0], q.c[1], q.c[2], q.cosI], i * 4); }

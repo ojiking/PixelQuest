@@ -65,7 +65,12 @@ function shapes(r) {
     return mb; };
   const sprite = new MeshBuilder();
   { const b = 0; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { sprite.pos.push(u, v, 0); sprite.nrm.push(0, 0, 1); sprite.col.push(u, v, 0); sprite.col2.push(u, v, 0); sprite.strip.push(0); } sprite.idx.push(b, b + 1, b + 2, b, b + 2, b + 3); sprite.n = 4; }
-  s = { cone: cone.build(r), disc: disc.build(r), disc2: disc2.build(r), rod: rod.build(r), fan: fan.build(r), card: card.build(r), ball: ball.build(r),
+  // [keylight] 가운데 주 조명 기구: 이중 트러스 고리 + 매단 쇠줄 (어두운 쇠) / 고리 밑 렌즈 (빛나는 정점색) — 미터 단위 그대로 (복셀이 납작해지지 않게)
+  const RG = N.clublight.key.rig, rig = new MeshBuilder(), rigL = new MeshBuilder(), cube = (mb, x, y, z, w, h, d, c) => { for (const f of FACES) mb.quad(f, x - w / 2, y - h / 2, z - d / 2, w, h, d, c); };
+  for (let i = 0, nn = 36; i < nn; i++) { const a = i / nn * Math.PI * 2, x = Math.cos(a) * RG.r, z = Math.sin(a) * RG.r * .8; cube(rig, x, 0, z, .16, .07, .16, [.2, .19, .21]); cube(rig, x, .26, z, .16, .07, .16, [.2, .19, .21]); if (i % 3 === 0) cube(rig, x, .13, z, .05, .26, .05, [.16, .15, .17]); }
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4; for (let y = .3; y < 3.2; y += .18) cube(rig, Math.cos(a) * RG.r * (1 - y * .12), y, Math.sin(a) * RG.r * .8 * (1 - y * .12), .04, .1, .04, [.13, .12, .14]); }
+  for (let i = 0; i < RG.lamps; i++) { const a = (i + .5) / RG.lamps * Math.PI * 2, x = Math.cos(a) * RG.r, z = Math.sin(a) * RG.r * .8; cube(rig, x, -.1, z, .2, .14, .2, [.12, .11, .12]); cube(rigL, x, -.19, z, .14, .04, .14, [1, 1, 1]); }
+  s = { rig: rig.build(r), rigL: rigL.build(r), cone: cone.build(r), disc: disc.build(r), disc2: disc2.build(r), rod: rod.build(r), fan: fan.build(r), card: card.build(r), ball: ball.build(r),
         beam: strip(BEAM_K0).build(r), strip: strip(1).build(r), sprite: sprite.build(r) };
   SHAPES.set(r, s);
   return s;
@@ -221,8 +226,23 @@ export class ClubLights {
       if (this.focus) { const w = col('white'), f = Math.min(1, this.focusT); s.c = [s.c[0] + (w[0] - s.c[0]) * f * .6, s.c[1] + (w[1] - s.c[1]) * f * .6, s.c[2] + (w[2] - s.c[2]) * f * .6]; }
       this.cur.push(s);
     }
+    this.updateKey(dt, game);   // [keylight]
     this.crowd?.update(dt, game);
   }
+
+  // [keylight] 방 가운데 주 조명: 잠긴 전투 구역 가운데(아니면 지금 방 구역 가운데 — 카메라 쪽으로 follow m까지) 위로 부드럽게 따라감, 방 종류·분위기별 세기·색
+  updateKey(dt, game) {
+    const KY = N.clublight.key, K = this.k, cx = game.camX, part = partAt(this.lay, cx);
+    const z = this.lay.zones.find(q => q.part === part.key);
+    const tx = game.lock ? game.lock.cx : z ? Math.max(z.cx - KY.follow, Math.min(z.cx + KY.follow, cx)) : cx;
+    const tk = KY.rooms[part.room] ?? 1, f = Math.min(1, dt * KY.speed);
+    const ky = this.key ??= { x: tx, y: this.stage.floorBase(tx), k: tk };
+    if (Math.abs(tx - ky.x) > 10) ky.x = tx;   // 순간 이동(시험 배치 바꾸기·무기방 위치 옮김 등)
+    ky.x += (tx - ky.x) * f; ky.k += (tk - ky.k) * f;
+    ky.y += (this.stage.floorBase(ky.x) - ky.y) * Math.min(1, dt * 4);
+  }
+  // [keylight] 지금 분위기의 주 조명 색 (세기 없이, 기구 렌즈·빛기둥용)
+  keyCol() { const C = N.clublight.key.c, K = this.k, o = this.keyC ??= [0, 0, 0]; for (let i = 0; i < 3; i++) o[i] = C.party[i] * K.party + C.alarm[i] * K.alarm + C.boss[i] * K.boss; return o; }
 
   // 점광원 (game.collectLights가 부름): 화면 안 빛 웅덩이 중 카메라 가까운 것부터 maxLights개 + 보스 역광 + 바 펜던트 등
   pushLights(out, game) {
@@ -258,6 +278,15 @@ export class ClubLights {
     const fl = lite ? LT.fill : CL.fill;
     for (let i = 0; i < 3; i++) e.fill[i] = fl.party[i] * K0.party + fl.alarm[i] * K0.alarm + fl.boss[i] * K0.boss;
     e.floorY = game.camY ?? 0;
+    // [keylight] 방 가운데 주 조명 → gl.js uKey (분위기 섞기: 파티 따뜻한 흰색 · 경보 어둡고 붉게(점멸 조금) · 보스 차가운 흰 역광 — 오르간 쪽으로 물러나 뒤에서)
+    const KY = lite ? (this.keyL ??= { ...CL.key, ...LT.key, k: { ...CL.key.k, ...LT.key?.k } }) : CL.key, ky = this.key;
+    if (ky && ky.k > .01) {
+      const q = e.key ??= { c: [0, 0, 0] }, fl = .85 + .15 * Math.sin(this.t * N.mood.alarm.flash * Math.PI * 2);
+      const kk = (KY.k.party * K0.party + KY.k.alarm * K0.alarm * fl + KY.k.boss * K0.boss) * ky.k * (1 + this.strobe);
+      for (let i = 0; i < 3; i++) q.c[i] = (KY.c.party[i] * K0.party + KY.c.alarm[i] * K0.alarm + KY.c.boss[i] * K0.boss) * kk;
+      q.x = ky.x; q.y = ky.y + KY.y; q.z = KY.z + KY.toCam * (1 - K0.boss) + (KY.bossZ - KY.z) * K0.boss; q.pz = KY.z;
+      q.rx = KY.rx; q.rz = KY.rz; q.wrap = KY.wrap; q.actor = KY.actor; q.hostile = KY.hostile;
+    } else e.key = null;
     const BG = CL.beam; e.beamW = [((lite ? LT.wide : null) ?? BG.wide ?? 1) ** 2, BG.skirt ?? 0];
     this.post = CL.post;
     e.spots.length = 0; e.refl.length = 0;
@@ -302,6 +331,12 @@ export class ClubLights {
       if (c.fa >= 1) r.drawMesh(c.mesh, IDM, null, 0, 1, null, false);
     }
     for (const c of this.mesh.glow) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, ng, 0);
+    const ky = this.key;   // [keylight] 가운데 주 조명 기구 (트러스 고리 + 렌즈) — 세기를 따라 렌즈가 빛남
+    if (ky && ky.k > .05 && !lite && !N.clublight.key.rig.skip.includes(partAt(this.lay, ky.x).room)) {
+      const KY = N.clublight.key, kc = this.keyCol(), kz = KY.z + KY.toCam * .5;
+      mat4.identity(M); mat4.translate(M, ky.x, ky.y + KY.y + KY.rig.dy, kz); r.drawMesh(sh.rig, M, null, 0);
+      r.drawMesh(sh.rigL, M, GLOW(1.1 * ky.k, kc), 0);
+    }
     // 바깥 풍경 (계단탑 깨진 창 너머 달밤의 폐허 뉴욕): 분위기와 무관한 차가운 색 그대로 + 불길 깜빡임
     for (const c of this.mesh.outside) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, OUT_T, 0);
     if (this.mesh.fireMesh.length) { const f = .75 + Math.sin(this.t * 13) * .12 + Math.sin(this.t * 7.3) * .1; FIRE_T[0] = FIRE_T[1] = FIRE_T[2] = f; for (const c of this.mesh.fireMesh) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, FIRE_T, 0); }
@@ -501,6 +536,13 @@ export class ClubLights {
       const sz = (N.stairs.z0 + N.stairs.z1) / 2;   // [stairs] 좁은 계단 가운데로
       bill(M, g.x + .6, ty, sz - 1.8, g.x + 2, g.y + (g.y1 - g.y) * (1.1 + N.stairs.gateX) / (g.stairB - g.stairA - 1.8), sz, 1.2, eye); r.beam = [1, g.y, .3, .7];
       r.drawMesh(sh.beam, M, [1, .92, .75, 1], 0, .3 * k);
+    }
+    // [keylight] 가운데 주 조명: 안개 속 넓고 부드러운 빛기둥 + 기구 빛무리 (보스 분위기엔 오르간 역광이 주인공이라 옅게)
+    const ky = this.key;
+    if (ky && ky.k > .05) {
+      const KY = CL.key, kc = this.keyCol(), kz = KY.z + KY.toCam * .5, top = ky.y + KY.y + KY.rig.dy - .2, ka = ky.k * (1 - K.alarm * .4) * (1 - K.boss * .6), KC = lite && 'cone' in LT.key ? LT.key.cone : KY.cone;
+      if (KC) { bill(M, ky.x, top, kz, ky.x, ky.y, KY.z, KC.rad, eye); r.beam = [1, ky.y, KC.tail, .9]; r.drawMesh(sh.beam, M, [kc[0], kc[1], kc[2], 1], 0, KC.a * ka); }   // 가벼운 화면은 빛기둥 판 없음 (화소 비용)
+      spr(M, view, ky.x, top, kz + .2, KY.halo.r); r.beam = HALOB; r.drawMesh(sh.sprite, M, [kc[0], kc[1], kc[2], 1], 0, KY.halo.a * ka);
     }
     // 무빙 라이트: 빛줄기 판 + 렌즈 빛망울 + 빛 속 먼지
     for (const s of this.cur) {
