@@ -57,7 +57,7 @@
 | `whip/crack_3.mp3` | Seed Audio 1.0: "…a fast leather whip whoosh that ends in one loud, crisp, cracking snap. Short, punchy, dry foley, no echo, no music, no voice, no background noise, no room tone, silence after." | 0.36초부터 0.55초('딱' = 0.23초 지점), 최대 -1dB | 후보3 긴 '휘익딱' · `s3` (시험 중) |
 | `kiai/<목소리>_*` | `kiai_elevenlabs/*` | 소리 시작 4ms 앞, 최대 -3dB | 주인공 기합 · `KIAI` |
 
-음악(모두 사용자 Suno, 끝의 페이드만 잘라 반복, 크기(LUFS)를 재서 `vol` 맞춤): title · intro(원곡 앞 30초, 전체는 `music_intro_full_suno.mp3`) · city · plains · desert · snow · boss_demolition · boss_cyborg · clear · bonus · hideout · factory(육포 공장 'Jerky Line', 132 BPM 70마디) · boss_butcher(도살자 'Steel Mask Butcher', 145 BPM 91마디) — 원본 `docs/audio_src/music_factory_suno.mp3`·`music_boss_butcher_suno.mp3`, 프롬프트 `SUNO_meatfactory.md` · stage1(예전 곡, fallback). 연결 `config.js` `MUSIC`.
+음악(모두 사용자 Suno, 끝의 페이드만 잘라 반복, 크기(LUFS)를 재서 `vol` 맞춤): title · intro(원곡 앞 30초, 전체는 `music_intro_full_suno.mp3`) · city · plains · desert · snow · boss_demolition · boss_cyborg · clear · bonus · hideout · factory(육포 공장 'Jerky Line', 132 BPM 70마디) · boss_butcher(도살자 'Steel Mask Butcher', 145 BPM 91마디) · nightclub(지옥 나이트클럽, 세기말 인더스트리얼 테크노·EBM 비트 위주, 137 BPM 108마디 189.2초 — 원본 `docs/audio_src/music_nightclub_suno.mp3`, 무기방 O 시험 플레이에서 나옴, 클럽 춤·조명 박자 `NIGHTCLUB.bpm`도 137로) — 원본 `docs/audio_src/music_factory_suno.mp3`·`music_boss_butcher_suno.mp3`, 프롬프트 `SUNO_meatfactory.md` · stage1(예전 곡, fallback). 연결 `config.js` `MUSIC`.
 
 ## 3. 소리 편집 방법 (레시피)
 1. **덩어리 찾기**: 10ms 크기 곡선에서 -40dB 위 구간 → 소리 하나하나.

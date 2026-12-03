@@ -275,7 +275,7 @@ export class Game {
     if (this.run?.factory && !this.run.lab && !opts.factory) opts = { ...opts, factory: assembleFactory((Math.random() * 1e9) | 0), zones: true };   // 챕터 3 육포 공장: 매번 파트를 무작위로 조립 (구역·탈출 우리·붕괴 피날레는 시험 플레이와 같음)
     if (this.stage) this.stage.dispose(this.r);
     this.bonus = null;
-    this.hooks.onStageStart?.(i);   // 스테이지 음악 (main.js)
+    this.hooks.onStageStart?.(i, opts);   // 스테이지 음악 (main.js) — opts.nightclub이면 나이트클럽 곡
     for (const h of [this.player, this.bot]) if (h) { h.seated = null; h.lean = 0; h.spin = 0; }   // 보너스 스테이지(캐딜락) 좌석 자세 풀기 — 안 풀면 다음 판에서도 앉은 자세로 굳음
     this.resetStageStat();
     this.run.stage = i;

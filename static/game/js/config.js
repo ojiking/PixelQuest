@@ -894,7 +894,7 @@ export const INTRO = {
 export const MUSIC = {
   fade: .8,                                                        // 곡이 바뀌거나 멈출 때 서서히 줄어드는 시간(초)
   // 어느 장면에 어떤 곡: 지역(스테이지 바이옴)별 → 보스 구역에 들어가면 보스 곡 → 결과 화면 clear → 보너스·아지트. 곡이 없는 지역은 fallback
-  biome: { city: 'city', plains: 'plains', desert: 'desert', snow: 'snow', factory: 'factory' },   // factory: 육포 공장(챕터 3 — 본 게임 연결 전엔 무기방 G 시험 플레이에서 나옴)
+  biome: { city: 'city', plains: 'plains', desert: 'desert', snow: 'snow', factory: 'factory', nightclub: 'nightclub' },   // nightclub: 지옥 나이트클럽(챕터 4 — 본 게임 연결 전엔 무기방 O 시험 플레이) · factory: 육포 공장(챕터 3 — 본 게임 연결 전엔 무기방 G 시험 플레이에서 나옴)
   boss: { boss: 'boss_demolition', cyborg: 'boss_cyborg', butcher: 'boss_butcher' },        // 최종 보스 종류 → 곡 (보스 구역에 들어서는 순간 바뀜)
   fallback: 'stage1',                                              // 곡이 정해지지 않은 지역 (예전 스테이지 1 곡)
   // 곡 목록: 모두 사용자가 Suno로 만든 곡 (2026-11-30). 음량은 곡마다 크기(LUFS)를 재서 체감 크기를 맞춤. 지역·보스·보너스·아지트 곡은 끝의 페이드를 잘라 반복
@@ -909,6 +909,7 @@ export const MUSIC = {
     snow: { src: 'audio/bgm/snow.mp3', vol: .53, loop: true },     // 얼어붙은 항구
     boss_demolition: { src: 'audio/bgm/boss_demolition.mp3', vol: .46, loop: true },   // 보스전: 철거반장 굴삭
     boss_cyborg: { src: 'audio/bgm/boss_cyborg.mp3', vol: .47, loop: true },           // 보스전: 사이보그 폭주왕 쇠톱
+    nightclub: { src: 'audio/bgm/nightclub.mp3', vol: .42, loop: true },   // 지옥 나이트클럽 스테이지 (2026-12-03 사용자 Suno — 세기말 인더스트리얼 테크노·EBM, -14.3 LUFS, 137 BPM 108마디 189.2초로 잘라 반복, 원본 docs/audio_src/music_nightclub_suno.mp3)
     factory: { src: 'audio/bgm/factory.mp3', vol: .48, loop: true },              // 육포 공장 'Jerky Line' (2026-12-02 사용자 Suno, 빅비트+글리치, -15.6 LUFS, 끝 페이드를 잘라 132 BPM 70마디 127.27초로 반복)
     boss_butcher: { src: 'audio/bgm/boss_butcher.mp3', vol: .45, loop: true },     // 보스전: 강철 가면 도살자 'Steel Mask Butcher' (-14.9 LUFS, 145 BPM 91마디 150.62초)
     bonus: { src: 'audio/bgm/bonus.mp3', vol: .51, loop: true },   // 보너스 스테이지 '캐딜락 돌진'
@@ -1472,7 +1473,7 @@ export const NIGHTCLUB = {
   mirrorBall: { r: .42, y: 4.4, dots: 90, dotsLite: 40, spin: .55, size: .07 },
   frenzy: { perKill: .08, perCrowd: .15, decay: .02, max: 1 },   // 광기(방 안 학살이 곧 파티): 적 처치·관객이 죽을 때 오름, 초당 줄어듦 → 춤 박자·조명 흔들림이 빨라지고 높으면 섬광
   strobe: { from: .6, rate: 8, k: .5 },   // 광기가 from을 넘으면 흰 섬광(번/초, 세기)
-  bpm: 128,             // 춤·조명 박자 (곡이 생기면 곡 BPM으로)
+  bpm: 137,             // 춤·조명 박자 = 스테이지 곡 BPM (2026-12-03 audio/bgm/nightclub.mp3, 예전 임시 128)
   sparks: { rate: 70, rateLite: 22, life: 1.5, size: .05 },   // 보스 방 쏟아지는 불꽃 (초당 수)
   fog: { cards: [[-7.6, .1], [-10.8, .16]], h: 5.5 },   // 반투명 안개막 [z, 불투명도] (고품질만)
   wash: { every: 3.6, h: 3.4, w: .8, alpha: .1, refl: 2.6, reflA: .13 },   // 뒤 벽 업라이트: 간격(m)·빛 높이·폭·불투명도, 젖은 바닥에 비친 줄 길이·불투명도 (반사는 고품질만)
