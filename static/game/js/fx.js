@@ -159,6 +159,9 @@ export class Stains {
   // h: 높이 범위(m), y0: 맨 아래 높이 — 육포 공장은 1층·경사로·2층이 한 맵에 들어가게 더 높게 (FACTORY_FLOOR.stain)
   init(L, win = 0, h = 3.5, y0 = -0.5) {
     this.res = 10;
+    // [carpet] 3D 텍스처 한 변은 기기 최대(보통 2048칸 = 204 m)까지 — 그보다 긴 스테이지(나이트클럽 탑은 230 m 안팎)는 텍스처가 만들어지지 않아 핏자국이 통째로 안 보였음 → 창 모드로 카메라를 따라 밂
+    const mx = this.r.max3D ?? 2048;
+    if (!win && Math.ceil((L + 2) * this.res) > mx) win = Math.floor(mx / this.res) - 2;
     this.win = win;
     this.o = [-1, y0, -6];                         // 월드 원점
     this.floorY = undefined; this.base = null;

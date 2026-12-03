@@ -290,6 +290,7 @@ export class ClubLights {
       q.x = ky.x; q.y = ky.y + KY.y; q.z = KY.z + KY.toCam * (1 - K0.boss) + (KY.bossZ - KY.z) * K0.boss; q.pz = KY.z;
       q.rx = KY.rx; q.rz = KY.rz; q.wrap = KY.wrap; q.actor = KY.actor; q.hostile = KY.hostile;
     } else e.key = null;
+    e.carpet ??= [N.carpet.oldBlood, lite ? N.carpet.patternLite : N.carpet.pattern];   // [carpet] 카페트 묵은 핏자국 세기·무늬 대비 (gl.js clubCarpet)
     const BG = CL.beam; e.beamW = [((lite ? LT.wide : null) ?? BG.wide ?? 1) ** 2, BG.skirt ?? 0];
     this.post = CL.post;
     e.spots.length = 0; e.refl.length = 0;
@@ -420,7 +421,7 @@ export class ClubLights {
   // [clublight-lite] 가벼운 화면: 바닥 빛 웅덩이 = 가운데가 뜨겁고 가장자리로 부드럽게 사라지는 더하기 판 (스티커 원판 대신) + 젖은 바닥에 비친 빛 줄무늬 판
   //  (고품질은 셰이더가 픽셀마다 — 가벼운 화면은 바닥 가까이 눕힌 판 몇 장으로 같은 느낌을 값싸게)
   drawLitePools(r, game) {
-    const sh = shapes(r), K = this.k, LT = N.clublight.lite, eye = this.eye ?? [game.camX, 9, 15.5];
+    const sh = shapes(r), K = this.k, CL = N.clublight, LT = CL.lite, eye = this.eye ?? [game.camX, 9, 15.5];
     r.blend = 'add'; r.beam = POOL;
     for (const s of this.cur) {
       const rr = LT.pool * (1 + K.alarm * .3), y = s.ty + .02;

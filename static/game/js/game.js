@@ -542,7 +542,7 @@ export class Game {
     const falling = this.stage.factory?.finale?.st.phase === 'fall' || this.stage.factory?.finale?.st.phase === 'hang';   // 피날레 낙하 중엔 빨리 따라감
     this.camY = (this.camY ?? fy) + (fy - (this.camY ?? fy)) * Math.min(1, dt * (falling ? FACTORY_FINALE.camFollow : FACTORY.camFollow));
     this.stains.setFloor?.(Math.round(fy * 2) / 2);
-    if (this.bonus) this.stains.follow(this.camX);
+    if (this.bonus || this.stains.win) this.stains.follow(this.camX);   // [carpet] 긴 스테이지(나이트클럽)도 창 모드면 따라 밂
   }
 
   // 화면은 뒤로 돌아가지 않으므로, 지나온 화면 밖(왼쪽)의 시체·부위·아이템·오브젝트는 정리 (다시 볼 일이 없음)

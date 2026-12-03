@@ -164,9 +164,9 @@ export function buildNightclubMesh(r, lay, elev) {
   const S = new Chunks(8), PF = new Chunks(8), G = new Chunks(8), TL = [new Chunks(10), new Chunks(10), new Chunks(10)], OUT = new Chunks(30), FIRE = new Chunks(30);   // OUT·FIRE: 바깥 풍경 (빛나는 정점색, 분위기와 무관)
   const floor = new MeshBuilder();
   // [clublight] 바닥 메시의 정점색2 = 고품질 바닥 재질 셰이더 정보 [재질 번호/10, 젖음 덧붙임, 밝기] (gl.js clubFloor). 재질 없는 면(단면·문턱·쇠창살)은 0
-  //  [clublight-lite] 가벼운 화면: 재질 있는 면의 정점색 = 느린 노이즈(결·젖은 얼룩·묵은 피·흙)를 구운 색 배율, 정점색2.g에 젖음을 더함 (gl.js clubFloorLite)
+  //  [clublight-lite] 가벼운 화면: 재질 있는 면(카페트 재질 7은 빼고)의 정점색 = 느린 노이즈(결·젖은 얼룩·묵은 피·흙)를 구운 색 배율, 정점색2.g에 젖음을 더함 (gl.js clubFloorLite)
   { const q = floor.quad.bind(floor); floor.quad = (f, x, y, z, sx, sy, sz, rgb, rgb2 = NOMAT, ...rest) => {
-    if (LITE && rgb2[0] > 0) { const t = liteFloorTint(x + sx / 2, z + sz / 2, Math.round(rgb2[0] * 10)); rgb = t.c; rgb2 = [rgb2[0], Math.min(1, rgb2[1] + t.wet), rgb2[2]]; }
+    if (LITE && rgb2[0] > 0 && rgb2[0] < .65) { const t = liteFloorTint(x + sx / 2, z + sz / 2, Math.round(rgb2[0] * 10)); rgb = t.c; rgb2 = [rgb2[0], Math.min(1, rgb2[1] + t.wet), rgb2[2]]; }
     return q(f, x, y, z, sx, sy, sz, rgb, rgb2, ...rest); }; }
   const out = { fixtures: [], crowd: [], edge: [], performers: [], pets: [], organ: null, grates: [], chains: [], gates: [], fires: [], views: [], refl: [] };   // refl: [clublight] 젖은 바닥에 비칠 고정된 밝은 것 {x,y,z,w,c,mood}
   const R = rng((lay.seed ^ 0x5eed) >>> 0);
@@ -211,8 +211,55 @@ export function buildNightclubMesh(r, lay, elev) {
     if ((fx < .09 || fx > .94) && (fz < .12 || fz > .9)) return RGB(C.chrome, .7);   // 리벳
     return RGB(0x16151a, .92 + hh(x, 2, z) * .1 + (vnoise(x * .4, z * .4, 6) > .7 ? .15 : 0));
   };
+  // ---- [carpet] 붉은 벨벳 카페트 (config.js NIGHTCLUB.carpet): 방마다 사각형(러너·제단 통로) − 쇠창살 구멍 ----
+  //  바닥 칸을 카페트 경계(+ 테두리 줄 경계)에서 잘라 칸마다 하나로: 바깥 놋쇠 줄 · 짙은 무늬 띠 · 안쪽 놋쇠 줄 · 바탕 (gl.js clubCarpet — 재질 7, 정점색2.g = 무늬 종류)
+  //  lift만큼 들려 앞·옆 단면이 보임. 젖은 반사·정반사 없음(벨벳). 핏자국 맵은 바닥과 같은 칸을 읽어 그대로 묻음
+  const CP = N.carpet, CPB = CP.bw - CP.brassW;
+  const carpetOf = p => {
+    const c = CP.rooms[p.room]; if (!c) return null;
+    const ins = c.inset ?? CP.inset, first = p === lay.parts[0], last = p === lay.parts[lay.parts.length - 1];
+    const rects = [], holes = [];
+    if (c.z) rects.push({ x0: first ? -16 : p.a + ins, x1: last ? p.b + 16 : p.b - ins, z0: c.z[0], z1: c.z[1] });
+    if (c.aisle) { const cx = p.a + (PARTS[p.key].zone?.cx ?? (p.b - p.a) / 2); rects.push({ x0: cx - c.aisle[0], x1: cx + c.aisle[0], z0: c.aisle[1], z1: FZ + 2 }); }
+    for (const g of lay.grates) if (g.x > p.a - 2 && g.x < p.b + 2) holes.push({ x0: g.x - 1.08 - CP.hole, x1: g.x + 1.08 + CP.hole, z0: g.z - .78 - CP.hole, z1: g.z + .78 + CP.hole });
+    // 칸을 자를 자리: 사각형 안쪽으로 0 · 놋쇠 · 띠 · 띠 끝, 구멍은 바깥쪽으로
+    const xs = [], zs = [];
+    for (const r of rects) for (const d of [0, CP.brassW, CPB, CP.bw]) { xs.push(r.x0 + d, r.x1 - d); zs.push(r.z0 + d, r.z1 - d); }
+    for (const r of holes) for (const d of [0, CP.brassW, CPB, CP.bw]) { xs.push(r.x0 - d, r.x1 + d); zs.push(r.z0 - d, r.z1 + d); }
+    // 가장자리까지 거리 (카페트 밖이면 음수): 겹친 사각형은 가장 깊은 쪽, 구멍은 바깥 체비쇼프 거리
+    const dist = (x, z) => {
+      let d = -1;
+      for (const r of rects) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) d = Math.max(d, Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z));
+      if (d < 0) return d;
+      for (const h of holes) d = Math.min(d, Math.max(h.x0 - x, x - h.x1, h.z0 - z, z - h.z1));
+      return d;
+    };
+    return { rects, holes, xs, zs, dist, hit: (x0, z0, x1, z1) => rects.some(r => x1 > r.x0 && x0 < r.x1 && z1 > r.z0 && z0 < r.z1) };
+  };
+  const NOCP = { dist: () => -1, hit: () => false };
+  // 바탕 정점색: 칸마다 흔들림 + 닳은 자리(밝고 바랜 털) — 묵은 핏자국은 셰이더가 픽셀마다 (gl.js clubCarpet)
+  const carpetField = (x, z) => {
+    let c = shadeC(CP.field, 1 - CP.jit / 2 + hh(x, 7, z) * CP.jit);
+    const w = vnoise(x * .45, z * .9, 13); if (w > .55) c = mixC(c, CP.worn, Math.min(1, (w - .55) / .3) * CP.wear);
+    return c;
+  };
+  const CMAT = k => [.7, k, 1];   // 재질 7 = 카페트 · g: 1 바탕(다마스크) · .5 가장자리 띠 · 0 놋쇠
+  // 카페트 조각 하나 (d = 가장자리까지 거리 → 줄 종류) + 들린 앞·옆 단면 (옆 칸이 카페트가 아니면)
+  const carpetPiece = (cp, x0, z0, x1, z1, y, d) => {
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, Y = y + CP.lift;
+    let col, k;
+    if (d < CP.brassW || (d >= CPB && d < CP.bw)) { col = RGB(CP.brass, .9 + hh(cx, 3, cz) * .2); k = 0; }
+    else if (d < CPB) { col = RGB(CP.border, .94 + hh(cx, 4, cz) * .12); k = .5; }
+    else { col = RGB(carpetField(cx, cz)); k = 1; }
+    topQ(floor, x0, z0, x1, z1, Y, col, CMAT(k));
+    const e = .004, sc = RGB(CP.side);
+    if (cp.dist(cx, z1 + e) < 0) frontQ(floor, x0, y, x1, Y, z1, k === 0 ? RGB(CP.brass, .7) : sc);
+    if (cp.dist(x0 - e, cz) < 0) sideQ(floor, x0, y, z0, Y, z1, sc, -1);
+    if (cp.dist(x1 + e, cz) < 0) sideQ(floor, x1, y, z0, Y, z1, sc, 1);
+  };
   const cell = .25, GLASS_Z = [-4, -1];   // 유리 판 z 범위 (작게)
   for (const p of lay.parts) {
+    const cp = carpetOf(p) ?? NOCP;
     const zb = partBack(p), mat = p.def.floor, gm0 = (p.a + p.b) / 2, ga = gm0 - 3, gb = gm0 + 3;   // 유리 타일 구역 (신랑: 걷는 길 뒤쪽 가운데 작은 판 — [clublight] 바닥 전체 체크무늬는 원화와 달라 줄임)
     const fm = ROOM_MAT[p.room] ?? FMAT[mat] ?? 1;
     const x0 = p === lay.parts[0] ? -16 : p.a, x1 = p === lay.parts[lay.parts.length - 1] ? p.b + 16 : p.b;
@@ -221,6 +268,18 @@ export function buildNightclubMesh(r, lay, elev) {
       for (let z = zb; z < FZ - 1e-6; z += (z < -5 ? .5 : cell)) {
         const dz = z < -5 ? .5 : cell, czm = z + dz / 2;
         if (rp && (p.room === 'crypt' || p.room === 'stair' || onPlat(czm))) continue;   // 계단 자리는 따로 ([stairs] 계단탑은 좁은 계단만 — 옆은 허공)
+        if (cp.hit(x, z, x + cell, z + dz)) {   // [carpet] 카페트가 걸친 칸: 경계마다 잘라 조각마다 카페트 / 바닥
+          const sx = [x, ...cp.xs.filter(v => v > x + 1e-4 && v < x + cell - 1e-4).sort((a, b) => a - b), x + cell];
+          const sz = [z, ...cp.zs.filter(v => v > z + 1e-4 && v < z + dz - 1e-4).sort((a, b) => a - b), z + dz];
+          for (let i = 0; i < sx.length - 1; i++) for (let j = 0; j < sz.length - 1; j++) {
+            const ax = sx[i], bx = sx[i + 1], az = sz[j], bz = sz[j + 1];
+            if (bx - ax < 1e-4 || bz - az < 1e-4) continue;
+            const mx = (ax + bx) / 2, mz = (az + bz) / 2, y = yAt(mx, mz), d = cp.dist(mx, mz);
+            if (d >= 0) { carpetPiece(cp, ax, az, bx, bz, y, d); continue; }
+            topQ(floor, ax, az, bx, bz, y, mat === 'marble' ? marbleCol(mx, mz, y) : flagCol(mx, mz, y, mat === 'crypt' ? .18 : 0), mat === 'marble' ? MAT(2) : MAT(fm));
+          }
+          continue;
+        }
         const y = yAt(cxm, czm);
         let col, m2;
         if (p.room === 'runway' && onPlat(czm) && y > .5) { col = catwalkCol(cxm, czm); m2 = MAT(3); }   // 런웨이 무대 위: 검게 옻칠한 철판 (아래 바닥 판석과 달라 높은 무대로 읽힘)
@@ -287,11 +346,26 @@ export function buildNightclubMesh(r, lay, elev) {
     const z0 = SS.z0, z1 = SS.z1, zb = partBack(p), Yb = q.from - SS.drop, iron = RGB(C.iron, 1.3), ironHi = RGB(C.iron, 1.6);
     const nose = x => q.from + dh * (1 + (x - q.a) / run);            // 단 코를 잇는 경사선 (옆판·난간 기준)
     const cz = (z1 - z0) / 4;
+    // [carpet] 계단 카페트 러너 (NIGHTCLUB.carpet.rooms.stair): 디딤판·단 코·챌판을 덮고, 챌판 아래 모서리에 놋쇠 막대 — 양옆은 돌 디딤판이 보임
+    const RC = CP.rooms.stair?.stair ? CP.rooms.stair.z : null;
+    const RKIND = [0, .5, 0, 1, 0, .5, 0];
+    const rzs = RC ? [RC[0], ...[CP.brassW, CPB, CP.bw].map(d => RC[0] + d), ...[CP.bw, CPB, CP.brassW].map(d => RC[1] - d), RC[1]] : null;
     for (let i = 0; i < n; i++) {
       const sx0 = q.a + run * i, sx1 = sx0 + run, h = q.from + dh * (i + 1), lo = q.from + dh * i;
-      for (let k = 0; k < 4; k++) { const z = z0 + k * cz; topQ(floor, sx0 + .07, z, sx1, z + cz, h, flagCol(sx0 + .1, z + cz / 2, h, .05), MAT(1, 0, .95)); }   // 디딤판
-      topQ(floor, sx0, z0, sx0 + .07, z1, h, tone(C.stoneHi, sx0, h, 1, .15), MAT(1, 0, 1.1));   // 단 코
-      sideQ(floor, sx0, lo, z0, h, z1, RGB(C.stoneDark, 1.25), -1);   // 챌판
+      if (RC) {
+        for (const [za, zz] of [[z0, RC[0]], [RC[1], z1]]) { topQ(floor, sx0 + .07, za, sx1, zz, h, flagCol(sx0 + .1, (za + zz) / 2, h, .05), MAT(1, 0, .95)); topQ(floor, sx0, za, sx0 + .07, zz, h, tone(C.stoneHi, sx0, h, 1, .15), MAT(1, 0, 1.1)); sideQ(floor, sx0, lo, za, h, zz, RGB(C.stoneDark, 1.25), -1); }
+        for (let j = 0; j < rzs.length - 1; j++) {   // 가로 줄: 놋쇠 · 띠 · 놋쇠 · 바탕 · 놋쇠 · 띠 · 놋쇠
+          const za = rzs[j], zz = rzs[j + 1], k = RKIND[j], Y = h + CP.lift;
+          const col = k === 0 ? RGB(CP.brass) : k === 1 ? RGB(carpetField(sx0 + .3, (za + zz) / 2)) : RGB(CP.border);
+          topQ(floor, sx0 - .02, za, sx1, zz, Y, col, CMAT(k));
+          sideQ(floor, sx0 - .02, lo + CP.lift, za, Y, zz, k === 0 ? RGB(CP.brass, .75) : [col[0] * .8, col[1] * .8, col[2] * .8], -1);
+        }
+        box(S.mb(sx0, sx0 + .1, RC[1]), sx0 - .065, lo + CP.lift, RC[0] - .07, sx0 - .02, lo + CP.lift + .045, RC[1] + .07, RGB(CP.rod, 1.15));   // 놋쇠 막대
+      } else {
+        for (let k = 0; k < 4; k++) { const z = z0 + k * cz; topQ(floor, sx0 + .07, z, sx1, z + cz, h, flagCol(sx0 + .1, z + cz / 2, h, .05), MAT(1, 0, .95)); }   // 디딤판
+        topQ(floor, sx0, z0, sx0 + .07, z1, h, tone(C.stoneHi, sx0, h, 1, .15), MAT(1, 0, 1.1));   // 단 코
+        sideQ(floor, sx0, lo, z0, h, z1, RGB(C.stoneDark, 1.25), -1);   // 챌판
+      }
       sideQ(G.mb(sx0, sx1, 0), sx0 - .005, h - .045, z0 + .15, h - .015, z1 - .15, GL(i % 4 ? 'amber' : 'red', i % 4 ? .3 : .7), -1);   // 턱 빛 띠
     }
     // 옆판 (반 단씩 경사를 따라 계단식으로) + 앞 옆판 아래 받침 벽

@@ -236,6 +236,7 @@ uniform float uFloorMat;   // [clublight] 나이트클럽 바닥 재질 셰이�
 uniform vec4 uRS[16];  // [clublight] 젖은 바닥에 비칠 밝은 것: 위치 xyz, w 옆 폭(m, 네온 줄은 길이의 반)
 uniform vec4 uRSC[16]; //   색(세기 포함)
 uniform int uRSN;
+uniform vec2 uCarpet;  // [carpet] 카페트: x 묵은 핏자국 세기 · y 무늬 대비
 uniform vec2 uBeamW;   // [ncread] 빛줄기 판 옆 번짐: x 판을 넓힌 배율²(심 폭은 그대로), y 넓게 깔리는 옅은 치마 세기 (안개에 흩어진 빛)
 out vec4 outColor;
 ${SHARED}
@@ -345,6 +346,29 @@ vec3 clubFloorLite(vec2 p, float mat, float wetBias, inout vec3 n, out float wet
   if (base < 0.5) col *= 1.0 - wet * 0.3;
   return col;
 }
+// [carpet] 나이트클럽 붉은 벨벳 카페트 (바닥 재질 7, 고품질·가벼운 화면 공통): 정점색(바탕·띠·놋쇠 + 닳음·묵은 피)에 곱하는 무늬
+//  uCarpet: x 묵은 핏자국 세기 · y 무늬 대비 (config.js NIGHTCLUB.carpet.oldBlood·pattern)
+//  kind(정점색2.g): 1 바탕 = 다마스크(마름모 격자 + 네잎 메달리온, 무늬 쪽 털이 조금 밝음) · 0.5 가장자리 띠 = 잔 마름모 · 0 놋쇠 = 결만. 털 결은 잔 해시
+vec3 clubCarpet(vec2 p, float kind) {
+  float pile = 0.93 + 0.14 * h2(floor(p * 40.0));
+  if (kind < 0.25) return vec3(0.9 + 0.2 * h2(floor(p * vec2(9.0, 60.0))));
+  float ob = smoothstep(0.66, 0.8, vn2(p * 1.15 + 17.0)) * uCarpet.x;     // 묵은 핏자국 (검붉게 스민 얼룩, 픽셀마다 부드럽게)
+  vec3 old = mix(vec3(1.0), vec3(0.42, 0.3, 0.3), ob);
+  if (kind < 0.75) {
+    vec2 f = abs(fract(p / 0.13) - 0.5);
+    return old * pile * ((f.x + f.y) < 0.28 ? 1.0 + uCarpet.y : 1.0 - uCarpet.y);
+  }
+  vec2 f = fract(p / vec2(0.66, 0.6)) - 0.5;
+  float lat = abs(abs(f.x) + abs(f.y) - 0.5);                              // 마름모 격자 줄
+  float r = length(f * vec2(1.0, 1.1)), a = atan(f.y, f.x);
+  float pet = 0.17 + 0.07 * cos(a * 4.0);                                  // 네잎 메달리온
+  float k = uCarpet.y, m = 1.0;
+  m *= mix(1.0 - k * 1.6, 1.0, smoothstep(0.012, 0.03, lat));
+  m *= r < pet ? (r < 0.045 ? 1.0 - k * 1.2 : 1.0 + k) : mix(1.0 - k, 1.0, smoothstep(0.0, 0.02, abs(r - pet)));
+  vec2 g = fract(p / vec2(0.66, 0.6)) - vec2(0.0, 0.5);                    // 격자 꼭짓점의 작은 꽃잎
+  m *= length(vec2(g.x > 0.5 ? g.x - 1.0 : g.x, g.y) * vec2(1.0, 1.1)) < 0.06 ? 1.0 + k * .8 : 1.0;
+  return old * pile * m;
+}
 void main() {
   if (uBeam.x > 0.5) {
     // [clublight] 빛 도형 (더하기 혼합): 정점색 xy = 판 안 좌표 (빛줄기·레이저·연기: x 옆 -1~1, y 시작에서 끝까지 0~1 / 빛망울: 가운데 기준 -1~1)
@@ -388,7 +412,11 @@ void main() {
   gFog = uClub.x > 0.5 ? clubFog(vWorld) : vec4(0.0);   // [ncread]
   float cWet = 0.0, cJoint = 0.0;                    // [clublight] 나이트클럽 바닥 젖음·줄눈
   bool cFloor = uFloorMat > 0.5 && uClub.x > 0.5 && vColor2.r > 0.05 && n.y > 0.5;
-  if (cFloor) {
+  bool cCarpet = cFloor && vColor2.r > 0.65;         // [carpet] 붉은 벨벳 카페트 (재질 7): 무광 — 젖은 반사·정반사 없음 (놋쇠 줄만 살짝 윤기)
+  if (cCarpet) {
+    col = clubCarpet(vWorld.xz, vColor2.g) * vColor;
+    gGloss = vColor2.g < 0.25 ? 0.3 : 0.0;
+  } else if (cFloor) {
     if (uClub.x > 1.5) col = clubFloorLite(vWorld.xz, floor(vColor2.r * 10.0 + 0.5), vColor2.g, n, cWet, cJoint) * vColor2.b * vColor;   // [clublight-lite]
     else col = clubFloor(vWorld.xz, floor(vColor2.r * 10.0 + 0.5), vColor2.g, n, cWet, cJoint) * vColor2.b;
     gGloss = mix(0.25, 1.0, cWet) * (1.0 - cJoint);
@@ -430,7 +458,7 @@ void main() {
   }
   if (bloodAmt > 0.0 && cFloor) gGloss = max(gGloss, 0.8 * bloodAmt);   // [clublight] 핏자국도 젖어 반짝임
   vec3 lit = shade(col, n, vWorld);
-  if (cFloor && uRSN > 0) {   // [clublight-lite] 반사 목록이 비면(가벼운 화면) 통째로 건너뜀
+  if (cFloor && !cCarpet && uRSN > 0) {   // [clublight-lite] 반사 목록이 비면(가벼운 화면) 통째로 건너뜀 · [carpet] 카페트엔 비치지 않음
     // [clublight] 젖은 바닥에 비친 빛: 밝은 것(렌즈·네온·창·촛불)의 거울 위치에서 카메라 쪽으로 세로로 번진 줄무늬 (젖을수록 또렷, 결 노이즈로 끊김)
     vec3 refl = vec3(0.0);
     float hC = uCam.y - vWorld.y;
@@ -663,6 +691,7 @@ export class Renderer {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
     if (!gl) throw new Error('이 브라우저는 WebGL2를 지원하지 않습니다.');
     this.gl = gl;
+    this.max3D = gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) || 2048;   // [carpet] 3D 텍스처 한 변 최대 (핏자국 맵이 이보다 길면 창 모드 — fx.js Stains.init)
     this.canvas = canvas;
     this.cfg = { ...RENDER, ...(IS_MOBILE ? RENDER.mobile : {}) };
     this.mesh = link(gl, VS, FS);
@@ -927,6 +956,7 @@ export class Renderer {
     }
     gl.uniform3fv(u.uRimC, cl?.rimC ?? [1, .94, .84]);
     if (u.uBeamW) gl.uniform2f(u.uBeamW, cl?.beamW?.[0] ?? 1, cl?.beamW?.[1] ?? 0);   // [ncread]
+    if (u.uCarpet) gl.uniform2f(u.uCarpet, cl?.carpet?.[0] ?? 0, cl?.carpet?.[1] ?? 0);   // [carpet]
     if (u.uCF) {   // [ncread] 캐릭터 조명 색 · 배경 채움 빛 · 색 안개 (없으면 0 → 꺼짐)
       const A = cl?.act;
       gl.uniform3fv(u.uActAmb, A?.amb ?? [0, 0, 0]); gl.uniform3fv(u.uActKey, A?.key ?? [0, 0, 0]); gl.uniform3fv(u.uActRim, A?.rim ?? [0, 0, 0]);
