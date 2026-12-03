@@ -639,7 +639,7 @@ export const RENDER = {
   blood: { k: 1, floor: .5, wet: .05 },
   // 레트로 브라운관 효과 (무기방 9번으로 켜고 끔, 선택은 브라우저에 저장): 주사선 수(화면 높이당)·세기, 화면 휨, 색 번짐, RGB 격자, 깜빡임
   crt: { lines: 260, scan: .42, curve: .055, aberr: .35, mask: .07, flicker: .012 },
-  mobile: { dprMax: 1.5, shadowSize: 2048, msaa: 4 },   // 휴대폰·태블릿 설정 (사양 좋은 폰 기준)
+  mobile: { dprMax: 1.25, shadowSize: 2048, msaa: 4 },   // [mobperf] 해상도 상한 1.5 → 1.25 (나이트클럽 픽셀 계산 부담)   // 휴대폰·태블릿 설정 (사양 좋은 폰 기준)
 };
 
 // ---------------- 조명 ----------------
@@ -1681,6 +1681,10 @@ export const NIGHTCLUB = {
     //  amb·pointK: 환경광 배율(고품질 amb에 곱함)·점광원 세기 배율 (가벼운 화면은 값싼 예전 감쇠라 고품질과 밝기를 맞춤)
     //  [ncread] actor·haze: 위 고품질 값 덮어쓰기 · fill: 배경 채움 빛 (톤 매핑이 없어 조금 낮게) · beamA: 빛줄기 밝기 배율 (넓힌 판이 겹쳐 하얗게 뭉치지 않게) · wide: 빛줄기 판 폭 배율 · halo·haloA: 기구 빛무리 반지름·밝기 (빛 번짐 대신 — 둘 다 화소 비용이라 고품질보다 작게)
     //  가벼운 화면의 색 안개는 값싸게(gl.js clubFog: 직선 거리 안개 + 바닥 안개, 흐름·조명 색 산란 없음 — 산란은 픽셀마다 +17%라 뺌, 대신 빛 웅덩이 판·빛무리가 색을 퍼뜨림)
+    // [mobperf] 휴대폰·태블릿(고품질 경로) 가벼운 설정 (2026-12-03 기획 "모바일에서 상당히 느리다" → 측정: 픽셀마다 스포트라이트 -23%, 반사 16개 -10%, 관객 -18%, 횃불 점광원 -10%)
+    //  on: 켜기 · spots: 셰이더 스포트라이트 수(0 = 가벼운 화면처럼 바닥 빛 웅덩이 판으로) · poolLights: 빛 웅덩이 대신 점광원 수 · refl: 셰이더 바닥 반사 수(나머지는 눕힌 줄무늬 판)
+    //  torchLights: 횃불 점광원 수 · group: 길가 손님 무리 사람 수 · farModels: 먼 군중 중 진짜 모델로 그리는 앞줄 수
+    mobile: { on: true, spots: 0, poolLights: 2, poolLightK: .35, poolA: .55, refl: 4, torchLights: 2, group: [1, 2], farModels: 4 },   // poolLightK·poolA: 가벼운 화면 값에 곱함 (고품질은 빛 번짐·톤 매핑이 있어 그대로면 너무 진함)
     lite: { on: true, spots: 0, refl: 0, streaks: 10, grade: { k: 1.0 }, amb: 1.35, pointK: 2.0,
       beamA: .85, wide: 1.2, halo: .8, haloA: .3, actor: { amb: [.24, .21, .29], key: [.36, .33, .3], cap: 1.0, hero: [.5, .32, 0, .7], foe: [.6, .38, .3, .7], corpse: [.45, .25, 0, .55], crowd: [.18, .08, 0, .4] },   // [keylight] 채움·키 라이트를 줄임 (예전 hero [1, 1, 0, .62] · foe [.95, .95, .45, .55])
       key: { k: { party: .95, alarm: 1.75, boss: .6 }, cone: null },   // [fightlit] 가벼운 화면도 평소 어둡게·싸울 때 밝게 (예전 party 1.35 · alarm .8)   // [keylight] 가운데 주 조명 덮어쓰기 (톤 매핑이 없어 조금 낮게 · 큰 빛기둥 판은 화소 비용이 커서 뺌, 빛무리만)

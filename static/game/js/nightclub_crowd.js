@@ -13,6 +13,7 @@ import { Enemy } from './enemy.js';
 import { getModel } from './models.js';
 import { PART_ORDER } from './actor.js';
 import { rng } from './nightclub.js';
+import { MOB } from './nightclub_lights.js';   // [mobperf]
 
 // 관객 모델 (진짜 모델이 있으면 그것, 없으면 임시)
 export function dancerModel(r, sex) {
@@ -131,7 +132,7 @@ export class ClubCrowd {
       if (e.spawned || e.x > ahead || e.x < behind) continue;
       if (e.side === 1 && game.stage.zones.some(z => Math.abs(z.cx - e.x) < CR.frontClear)) { e.spawned = true; continue; }   // 앞쪽 가장자리 무리는 전투 화면 가운데를 가리지 않게
       e.spawned = true;
-      const R = rng(e.seed), n = CR.group[0] + Math.floor(R() * (CR.group[1] - CR.group[0] + 1)), zr = CR.edgeZ[e.side];
+      const R = rng(e.seed), GR = MOB(game.r) ? N.clublight.mobile.group : CR.group, n = GR[0] + Math.floor(R() * (GR[1] - GR[0] + 1)), zr = CR.edgeZ[e.side];
       for (let i = 0; i < n; i++) {
         const x = e.x + (i - (n - 1) / 2) * (.75 + R() * .35), z = zr[0] + R() * (zr[1] - zr[0]);
         const y = game.stage.floorBase(x);
@@ -150,7 +151,7 @@ export class ClubCrowd {
     const put = (x, y, z, s, c) => { const o = n * 7; ib[o] = x; ib[o + 1] = y; ib[o + 2] = z; ib[o + 3] = s; ib[o + 4] = c[0]; ib[o + 5] = c[1]; ib[o + 6] = c[2]; n++; };
     const LX = [.055, .05, .065], HI = [.11, .1, .13];   // 검은 라텍스 (조명을 받으면 색이 비침)
     // 앞줄(길 가까이) 몇 명은 진짜 관객 모델로 (고품질만) — 나머지는 큐브 실루엣
-    const near = lite ? [] : this.far.filter(d => d.z > CR.far.modelZ && Math.abs(d.x - cx) < (game.viewHalf ?? 9) + 2).sort((p, q) => Math.abs(p.x - cx) - Math.abs(q.x - cx)).slice(0, CR.far.models);
+    const near = lite ? [] : this.far.filter(d => d.z > CR.far.modelZ && Math.abs(d.x - cx) < (game.viewHalf ?? 9) + 2).sort((p, q) => Math.abs(p.x - cx) - Math.abs(q.x - cx)).slice(0, MOB(r) ? N.clublight.mobile.farModels : CR.far.models);
     for (const d of near) {
       const T = {}, o = danceTargets(T, beat * (1 + nc.frenzy * .4), d.move, d.ph);
       mat4.identity(PM_R); mat4.translate(PM_R, d.x, d.y + o.lift, d.z); mat4.rotateY(PM_R, (d.ph - .5) * .8 + o.twist); mat4.scale(PM_R, d.s, d.s, d.s);

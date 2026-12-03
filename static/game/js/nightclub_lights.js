@@ -20,6 +20,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // [clublight-lite] 예전 가벼운 그림(단색 원뿔·원판·안개막)을 쓰는지: 그래픽카드 없는 화면 + NIGHTCLUB.clublight.lite.on 꺼짐일 때만
 //  (켜지면 가벼운 화면도 고품질과 같은 더하기 혼합 빛 도형·어두운 환경광·셰이더 조명을 쓰고, 비싼 것만 값싼 것으로 바꿈 — 바닥 빛 웅덩이·반사 줄무늬 판)
 const SOFT = r => r.software && !N.clublight.lite.on;
+export const MOB = r => !!(r && !r.software && r.mobile && N.clublight.mobile?.on);   // [mobperf] 휴대폰 고품질 경로: 스포트라이트는 바닥 빛 웅덩이 판, 반사·횃불 점광원·관객 수를 줄임
 const col = n => N.glow[n] ?? N.glow.white;
 // [tame] 무빙 라이트 눈부심 줄이기 (2026-12-03 사용자 "색상 스포트라이트가 너무 강렬해 캐릭 움직임 파악 방해 · 흰색 조명은 눈이 부시다"):
 //  빛 색이 흰색에 가까울수록(세 성분 중 가장 작은 값이 클수록) 더 줄임 — config.js NIGHTCLUB.clublight.tame
@@ -268,12 +269,12 @@ export class ClubLights {
     const S = N.spot, cx = game.camX;
     const list = this.cur.filter(s => Math.abs(s.tx - cx) < (game.viewHalf ?? 9) + 2).sort((p, q) => Math.abs(p.tx - cx) - Math.abs(q.tx - cx));
     if (SOFT(game.r)) for (const s of list.slice(0, S.maxLights)) out.push({ x: s.tx, y: s.ty + 1.7, z: s.tz, r: S.lightR, k: S.lightK * s.int, c: s.c });
-    else if (game.r.software) { const LT = N.clublight.lite; for (const s of list.slice(0, LT.poolLights)) out.push({ x: s.tx, y: s.ty + LT.poolLightY, z: s.tz, r: LT.poolLightR, k: tameK(s.c, LT.poolLightK * N.clublight.tame.light) * s.int, c: s.c }); }   // [clublight] 고품질은 셰이더 스포트라이트(shaderEnv)가 대신 · [clublight-lite] 가벼운 화면은 빛 웅덩이 위 색 점광원 (캐릭터가 조명 색을 받음)
+    else if (game.r.software || MOB(game.r)) { const LT = N.clublight.lite; for (const s of list.slice(0, game.r.software ? LT.poolLights : N.clublight.mobile.poolLights)) out.push({ x: s.tx, y: s.ty + LT.poolLightY, z: s.tz, r: LT.poolLightR, k: tameK(s.c, LT.poolLightK * N.clublight.tame.light) * s.int * (game.r.software ? 1 : N.clublight.mobile.poolLightK), c: s.c }); }   // [clublight] 고품질은 셰이더 스포트라이트(shaderEnv)가 대신 · [clublight-lite] 가벼운 화면은 빛 웅덩이 위 색 점광원 (캐릭터가 조명 색을 받음)
     if (this.k.boss > .05 && this.mesh.organ && Math.abs(this.mesh.organ.x - cx) < 16) { const og = this.mesh.organ, OL = game.r.software ? N.organ.light.lite : N.organ.light.hq; out.push({ x: og.x, y: og.y + OL[0], z: OL[1], r: OL[2], k: OL[3] * this.k.boss, c: [1, .97, .92] }); }   // [organ] 보스 오르간 역광 점광원 (예전엔 층 높이 og.y를 빼먹어 바닥 한참 아래에 있었음)
     for (const v of this.mesh.views) if (cx > v.a - 9 && cx < v.b + 9) { const O = N.outside.light, py = game.player?.y ?? v.y; out.push({ x: Math.max(v.a + 1, Math.min(v.b - 1, game.player?.x ?? cx)) - 1.5, y: py + 3.5, z: -6.2, r: O.r, k: O.k, c: O.c }); }   // 깨진 창으로 드는 달빛 (주인공 윤곽에 차가운 빛)
     for (const g of this.gates) if (g.cueT > 0 || (g.open > .5 && Math.abs(g.x - cx) < 14)) out.push({ x: g.x + 1.6, y: g.y + 2.2, z: N.stairs.z0 - .5, r: 6, k: 1.4, c: [1, .9, .7] });   // 열린 계단 입구를 비춤 ([stairs] 좁은 계단 뒤 난간 쪽 — 주인공이 하얗게 날아가지 않게)
     for (const l of this.lamps) if (Math.abs(l.x - cx) < (game.viewHalf ?? 9)) out.push({ x: l.x, y: l.y, z: l.z, r: 4, k: .9 * this.k.party + .3, c: col('amber') });
-    { const T = N.torch, L = T.light, n = game.r.software ? T.liteLights : T.lights, vh = (game.viewHalf ?? 9) + 1;   // [torch] 벽 횃불 따뜻한 불빛 (화면 가까운 것부터 n개 — 벽·바닥에 주황 빛 웅덩이, 일렁임)
+    { const T = N.torch, L = T.light, n = game.r.software ? T.liteLights : MOB(game.r) ? N.clublight.mobile.torchLights : T.lights, vh = (game.viewHalf ?? 9) + 1;   // [torch] 벽 횃불 따뜻한 불빛 (화면 가까운 것부터 n개 — 벽·바닥에 주황 빛 웅덩이, 일렁임)
       const ts = this.torches.filter(q => Math.abs(q.x - cx) < vh).sort((p, q) => Math.abs(p.x - cx) - Math.abs(q.x - cx));
       for (let i = 0; i < Math.min(n, ts.length); i++) { const q = ts[i]; out.push({ x: q.x, y: q.y + L[3], z: q.z + L[2], r: L[0], k: this.torchK(q), c: T.c }); } }
   }
@@ -313,7 +314,7 @@ export class ClubLights {
     const BG = CL.beam; e.beamW = [((lite ? LT.wide : null) ?? BG.wide ?? 1) ** 2, BG.skirt ?? 0];
     this.post = CL.post;
     e.spots.length = 0; e.refl.length = 0;
-    const list = this.cur.filter(s => Math.abs(s.tx - cx) < (game.viewHalf ?? 9) + 4).sort((p, q) => Math.abs(p.tx - cx) - Math.abs(q.tx - cx)).slice(0, 8), SN = lite ? LT.spots : 8;
+    const list = this.cur.filter(s => Math.abs(s.tx - cx) < (game.viewHalf ?? 9) + 4).sort((p, q) => Math.abs(p.tx - cx) - Math.abs(q.tx - cx)).slice(0, 8), MB = N.clublight.mobile, mob = MOB(game.r), SN = lite ? LT.spots : mob ? MB.spots : 8;
     const rr = 1 + this.k.alarm * .3;
     for (const s of list) {
       const dx = s.tx - s.x, dy = s.ty - s.y, dz = s.tz - s.z, len = Math.hypot(dx, dy, dz) || 1, k = tameK(s.c, CL.spotK * CL.tame.light) * (this.focus ? CL.tame.focus : 1) * s.int * (1 - this.k.boss * .85);   // 보스 흰 빛 6개가 겹쳐 하얗게 날아가지 않게
@@ -335,7 +336,8 @@ export class ClubLights {
     fixed.sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx));
     const RN = lite ? LT.streaks : 16;
     for (const q of fixed) { if (e.refl.length >= RN) break; const k = q.wash ? CL.refl.wash : CL.refl.fixed * (q.mood ? (K.boss * .7 + .05) : neon); e.refl.push({ x: q.x, y: q.y, z: q.z, w: q.w, c: [q.c[0] * k, q.c[1] * k, q.c[2] * k] }); }
-    if (lite) { this.reflSrc = e.refl.slice(); e.refl.length = Math.min(e.refl.length, LT.refl); }   // [clublight-lite] 셰이더 반사는 LT.refl개만, 나머지는 바닥에 눕힌 줄무늬 판(draw)
+    if (lite) { this.reflSrc = e.refl.slice(); e.refl.length = Math.min(e.refl.length, LT.refl); }
+    else if (mob) { this.reflSrc = e.refl.slice(MB.refl); e.refl.length = Math.min(e.refl.length, MB.refl); }   // [mobperf] 셰이더 반사는 MB.refl개, 나머지는 눕힌 줄무늬 판   // [clublight-lite] 셰이더 반사는 LT.refl개만, 나머지는 바닥에 눕힌 줄무늬 판(draw)
     return e;
   }
 
@@ -415,7 +417,7 @@ export class ClubLights {
       r.drawMesh(sh.disc, M, [s.c[0], s.c[1], s.c[2], 1], 0, a * .55);
       r.drawMesh(sh.disc2, M, [s.c[0], s.c[1], s.c[2], 1], 0, a * .6);
     }
-    else if (r.software) this.drawLitePools(r, game);   // [clublight-lite]
+    else if (r.software || MOB(r)) this.drawLitePools(r, game);   // [clublight-lite] [mobperf] 휴대폰도 바닥 빛 웅덩이 판
     // 뒤 벽 업라이트 + 바닥 반사 줄
     const W = N.wash, wc = this.washCol ??= [0, 0, 0];
     for (const w of this.washes) {
@@ -477,7 +479,7 @@ export class ClubLights {
     for (const s of this.cur) {
       const rr = LT.pool * (1 + K.alarm * .3), y = s.ty + .02;
       M[0] = rr; M[1] = 0; M[2] = 0; M[3] = 0; M[4] = 0; M[5] = 0; M[6] = rr * .9; M[7] = 0; M[8] = 0; M[9] = 1; M[10] = 0; M[11] = 0; M[12] = s.tx; M[13] = y; M[14] = s.tz; M[15] = 1;
-      r.drawMesh(sh.sprite, M, [s.c[0], s.c[1], s.c[2], 1], 0, tameK(s.c, LT.poolA * CL.tame.pool) * Math.min(1.4, s.int) * (1 - K.boss * .5));
+      r.drawMesh(sh.sprite, M, [s.c[0], s.c[1], s.c[2], 1], 0, tameK(s.c, LT.poolA * CL.tame.pool) * Math.min(1.4, s.int) * (1 - K.boss * .5) * (r.software ? 1 : CL.mobile.poolA));   // [mobperf] 휴대폰 고품질은 옅게
     }
     // 반사 줄무늬: 밝은 것의 거울 점(카메라 높이 비율)에서 카메라 쪽으로 길게
     const ST = LT.streak;

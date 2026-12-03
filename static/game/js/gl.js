@@ -743,6 +743,7 @@ export class Renderer {
     try { const ext = gl.getExtension('WEBGL_debug_renderer_info'); gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); } catch {}
     this.software = /swiftshader|llvmpipe|software|basic render/i.test(gpu) && !(typeof window !== 'undefined' && window.__forceHQ);
     if (this.software) this.hq = 0;
+    this.mobile = IS_MOBILE || !!(typeof window !== 'undefined' && window.__forceMobile);   // [mobperf] 휴대폰·태블릿 (나이트클럽이 가벼운 설정을 씀, 시험: window.__forceMobile)
     this._buildCube();
     this._initShadow();
     gl.enable(gl.DEPTH_TEST);
