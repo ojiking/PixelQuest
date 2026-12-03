@@ -2236,7 +2236,7 @@ export class Game {
   }
   render() {
     const r = this.r;
-    this.aspect = r.resize();
+    this.aspect = r.resize(!!this.stage?.nightclub);
     const sx = (Math.random() - .5) * this.shakeMag + this.camK[0], sy = (Math.random() - .5) * this.shakeMag + this.camK[1];   // 무작위 흔들림 + 방향 있는 밀림(새 방식)
     this.flushHitSnap();
     const Z = CAMERA.zoom, ly = CAMERA.look[0], lz = CAMERA.look[1];   // 바라보는 점에서 카메라까지의 거리를 zoom만큼 줄임

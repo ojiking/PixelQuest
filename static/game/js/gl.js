@@ -949,9 +949,9 @@ export class Renderer {
     return (this.tg = T);
   }
 
-  resize() {
-    // 캔버스는 CSS로 16:9 고정된 #stage를 채움. 기기 픽셀 비율만큼 선명하게 (상한 RENDER.dprMax)
-    const dpr = Math.min(window.devicePixelRatio || 1, this.cfg.dprMax);
+  resize(club = false) {
+    // 캔버스는 CSS로 16:9 고정된 #stage를 채움. 기기 픽셀 비율만큼 선명하게 (상한 RENDER.dprMax, [mobsharp] 나이트클럽은 dprClub이 있으면 그 값)
+    const dpr = Math.min(window.devicePixelRatio || 1, (club && this.cfg.dprClub) || this.cfg.dprMax);
     const w = Math.max(1, Math.floor((this.canvas.clientWidth || window.innerWidth) * dpr / this.pixelScale));
     const h = Math.max(1, Math.floor((this.canvas.clientHeight || window.innerHeight) * dpr / this.pixelScale));
     if (this.canvas.width !== w || this.canvas.height !== h) {
