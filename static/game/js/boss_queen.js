@@ -18,6 +18,7 @@ import { spawnElectricZone } from './nightclub_lights.js';
 import { spawnMeat } from './factory_traps.js';
 import { getModel } from './models.js';
 import { mat4 } from './math.js';
+import { laugh, preloadLaugh } from './scream.js';   // [queen] 여왕 웃음
 
 const Q = QUEEN;
 const RAGE_TINT = [.35, .72, 1, .2], ZAP_TINT = [.6, .9, 1, .38];
@@ -53,13 +54,14 @@ function hit(e, v, d, o = {}) {
 // ------------------------------------------------------------------ AI (enemy.js Enemy.queen → 여기)
 export function queenAI(e, dt, t) {
   const g = e.game;
-  if (!e.qInit) { e.qInit = true; e.qSummonT = Q.rage.summonEvery; e.qSwatT = Q.rage.swatEvery; e.qTurnT = 0; e.qLast = null; e.onKilled = h => queenDeath(e, h); }
+  if (!e.qInit) { e.qInit = true; e.qSummonT = Q.rage.summonEvery; e.qSwatT = Q.rage.swatEvery; e.qTurnT = 0; e.qLast = null; e.onKilled = h => queenDeath(e, h); preloadLaugh(Q.laugh.file); }
   // 가만히 서 있는 주인공 응징 (도살자와 같음)
   const still = Math.hypot(t.vx ?? 0, t.vz ?? 0) < .3 && Math.abs(t.x - e.x) < Q.punish.near;
   e.qStillT = still ? (e.qStillT ?? 0) + dt : 0;
   if (e.qStillT > Q.punish.still && e.cool > 0) { e.cool = 0; e.qStillT = 0; }
   if (!e.qRage && e.hp < e.maxHp * Q.rage.hp) enrage(e);
   if (e.qRage) rageTick(e, dt);
+  if ((g.player?.shockT ?? 0) > .5 && !g.player.dead && Math.hypot(g.player.x - e.x, g.player.z - e.z) < Q.laugh.shockR) queenLaugh(e);   // [queen] 주인공이 감전되면 웃음
   const side = e.x < t.x ? -1 : 1, dx = Math.abs(t.x - e.x), dz = Math.abs(t.z - e.z);
   const want = t.x > e.x ? 1 : -1;
   if (want !== e.facing) { e.qTurnT += dt; if (e.qTurnT > (e.qRage ? Q.turn * .5 : Q.turn)) { e.facing = want; e.qTurnT = 0; } } else e.qTurnT = 0;
@@ -120,6 +122,14 @@ export function queenStart(e, key, chained = false) {   // (테스트·무기방
   g.sfx?.(key === 'qnSwat' ? 'swing' : 'clang', .7);
 }
 
+// [queen] 여왕 웃음: 목소리(scream.js laugh — 전용 녹음) + 머리 위 작은 글씨. force = 간격 무시(격노)
+function queenLaugh(e, force = false) {
+  const g = e.game, L = Q.laugh, now = g.time ?? 0;
+  if (!force && now - (e.qLaughT ?? -99) < L.gap) return;
+  e.qLaughT = now;
+  laugh(e, true, { file: L.file, rate: L.rate, vol: L.vol });
+  g.texts.add(e.x, e.y + 3.6 * e.scale, e.z, L.text, 'laugh');
+}
 function enrage(e) {
   const g = e.game;
   e.qRage = true; e.phase2 = true;
@@ -127,7 +137,7 @@ function enrage(e) {
   e.tintRage = RAGE_TINT;
   g.banner(Q.rage.banner, 2.2);
   g.shake(.45); g.sfx?.('slam');
-  g.scream?.('taunt', e);
+  queenLaugh(e, true);   // [queen] 격노: 비웃음
   const bx = e.x - e.facing * .5 * e.scale, by = e.y + 2.1 * e.scale;   // 등 배터리
   for (let i = 0; i < 30; i++) g.debris.sparks(bx + rand(-.3, .3), by + rand(-.3, .4), e.z + rand(-.2, .2), Q.ball.arcs[i % 3], 2, 5);
   summon(e, Q.rage.first);
@@ -324,7 +334,7 @@ function buttTick(e, a, d, dt, tg) {
   const f = fl(g, e.x, e.z, e.y); e.y = f; e.vy = 0; e.grounded = true;
   const sit = a.t < end + B.sit;
   if (sit) {
-    if (!e.qSit) { e.qSit = true; g.texts.add(e.x, e.y + 2.4 * e.scale, e.z, B.sitText, 'item'); }
+    if (!e.qSit) { e.qSit = true; g.texts.add(e.x, e.y + 2.4 * e.scale, e.z, B.sitText, 'item'); queenLaugh(e); }   // [queen] 깔아뭉갠 뒤 웃음
     e.armorAcc = -1e9; e.dmgTakenMul = B.sitMul; e.vx = 0; e.vz = 0;   // 주저앉아 꼼짝 못 함 (더 아프게 맞음)
     e.lowered = e.model.legLen * .78;   // 그릴 때만 몸을 내려 엉덩이가 바닥에 닿게 (physics가 매 프레임 되돌림)
   } else if (e.qSit) { e.qSit = false; e.armorAcc = 0; }

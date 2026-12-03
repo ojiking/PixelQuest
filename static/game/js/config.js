@@ -1554,6 +1554,9 @@ Object.assign(ATTACKS, QUEEN_ATTACKS);
 //       minions 부를 졸개(없는 종류면 fallback — 나이트클럽 적이 합쳐지면 채찍 여전사가 나옴) · first 격노 순간 수 · summon/summonEvery 그 뒤 · maxMinions
 // ring: 바닥 예고 표시 색(0~1) — warn 청록, bolt 전기 흰청, dark 바깥 검은 테, mark 착지·내려찍기 자리
 export const QUEEN = {
+  // [queen] 여왕 웃음 (사용자 2026-12-03 승인: Seed Audio 1.5 후보 1번 = audio/sfx/laugh/queen_laugh.mp3) — 격노할 때·엉덩이 찍기 착지 뒤·주인공이 감전됐을 때(가까이 있으면)
+  //  rate 재생 속도 · vol 음량 · gap 다시 웃기까지(초) · shockR 주인공 감전을 보고 웃는 거리(m) · text 머리 위 작은 글씨
+  laugh: { file: 'laugh/queen_laugh.mp3', rate: 1.0, vol: .95, gap: 5, shockR: 12, text: '오호호호!!' },
   keep: 3.0, turn: .35, chainGap: .15,
   pick: { near: 2.3, mid: 4.4, grab: 4.6, surround: 2.6 },
   cool: { qnSwing: [.6, 1.0], qnSlam: [.7, 1.1], qnSpin: [.9, 1.4], qnButt: [.8, 1.2], qnGrab: [.9, 1.3], qnSwat: [.3, .5] },

@@ -127,8 +127,14 @@ export function loadLaughs() {
 }
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (laughMode !== 'off') loadLaughs(); }, { passive: true });
 const ready = f => lbufs[f] && typeof lbufs[f] === 'object';
+// [queen] 전용 웃음 파일 미리 불러오기 (보스가 나올 때 — 첫 웃음부터 녹음으로)
+export function preloadLaugh(f) {
+  const o = audioOut(); if (!o || lbufs[f]) return;
+  lbufs[f] = 'loading';
+  fetch('audio/sfx/' + f).then(r => { if (!r.ok) throw new Error('없음'); return r.arrayBuffer(); }).then(b => o.ctx.decodeAudioData(b)).then(b => { lbufs[f] = b; }).catch(() => { lbufs[f] = 'missing'; });
+}
 // 웃음 한 번 (a: 웃는 적, 없으면 무기방 시험). 냈으면 길이(초), 못 냈으면 0
-export function laugh(a, force = false) {
+export function laugh(a, force = false, opt = null) {   // opt: [queen] 보스 전용 목소리 {file, rate, vol} — 후보 고르기·속도 설정을 따르지 않음
   const L = NIGHTCLUB_FOES.laugh;
   if (laughMode === 'off' && !force) return 0;
   const o = audioOut(); if (!o) return 0;
@@ -140,15 +146,16 @@ export function laugh(a, force = false) {
   }
   loadLaughs();
   const voice = a ? (a.laughVoice ??= rnd(1 - L.vary, 1 + L.vary)) : 1;   // 적마다 고정된 작은 목소리 차이
-  let f = null, rate = laughRate * voice;
-  if (/^\d+$/.test(laughMode)) f = L.files[+laughMode - 1];
+  let f = null, rate = (opt?.rate ?? laughRate) * voice;
+  if (opt?.file) { preloadLaugh(opt.file); f = opt.file; }
+  else if (/^\d+$/.test(laughMode)) f = L.files[+laughMode - 1];
   else { const have = L.files.filter(ready); if (have.length) f = have[Math.floor(Math.random() * have.length)]; }
   if (f && !ready(f)) f = null;
   if (!f) { const t = (SCREAM.pools.laugh ?? []).filter(ready); if (t.length) { f = t[Math.floor(Math.random() * t.length)]; rate *= L.taunt; } }
   let len;
   if (f) {
     const b = lbufs[f], src = ctx.createBufferSource(), g = ctx.createGain();
-    src.buffer = b; src.playbackRate.value = rate; g.gain.value = L.vol;
+    src.buffer = b; src.playbackRate.value = rate; g.gain.value = opt?.vol ?? L.vol;
     len = b.duration / rate;
     src.connect(g); g.connect(o.dest); src.start(now); src.stop(now + len + .05);
   } else len = synthLaugh(o, now, rate, L);   // 녹음이 하나도 없음: 합성 '호호호'
