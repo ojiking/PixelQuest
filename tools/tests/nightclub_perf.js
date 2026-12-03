@@ -1,7 +1,7 @@
 // [nightclub] 가벼운 경로(그래픽카드 없음) 프레임 시간 비교: 무기방 마당 · 육포 공장 시험(G) · 나이트클럽 시험(O) 방 몇 곳
 //  각 장면에서 실제 시간 4초 동안 requestAnimationFrame 간격의 평균·95% 값과 화면 근처 관객 수를 잼
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../../static/game');
+const ROOT = process.env.CLUB_ROOT ?? path.resolve(__dirname, '../../static/game');   // [organ] CLUB_ROOT: 다른 판(예: 이전 커밋) 비교용
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' };
 (async () => {
   const browser = await chromium.launch(); const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });

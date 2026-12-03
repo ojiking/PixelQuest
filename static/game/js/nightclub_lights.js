@@ -224,7 +224,7 @@ export class ClubLights {
     const S = N.spot, cx = game.camX;
     const list = this.cur.filter(s => Math.abs(s.tx - cx) < (game.viewHalf ?? 9) + 2).sort((p, q) => Math.abs(p.tx - cx) - Math.abs(q.tx - cx));
     if (game.r.software) for (const s of list.slice(0, S.maxLights)) out.push({ x: s.tx, y: s.ty + 1.7, z: s.tz, r: S.lightR, k: S.lightK * s.int, c: s.c });   // [clublight] 고품질은 셰이더 스포트라이트(shaderEnv)가 대신
-    if (this.k.boss > .05 && this.mesh.organ && Math.abs(this.mesh.organ.x - cx) < 16) out.push({ x: this.mesh.organ.x, y: game.r.software ? 3.5 : 5.5, z: game.r.software ? -4.5 : -7.5, r: 14, k: (game.r.software ? 1.6 : .45) * this.k.boss, c: [1, .97, .92] });   // [clublight] 고품질 감쇠는 가까이서 훨씬 밝아 더 뒤·위로, 약하게
+    if (this.k.boss > .05 && this.mesh.organ && Math.abs(this.mesh.organ.x - cx) < 16) { const og = this.mesh.organ, OL = game.r.software ? N.organ.light.lite : N.organ.light.hq; out.push({ x: og.x, y: og.y + OL[0], z: OL[1], r: OL[2], k: OL[3] * this.k.boss, c: [1, .97, .92] }); }   // [organ] 보스 오르간 역광 점광원 (예전엔 층 높이 og.y를 빼먹어 바닥 한참 아래에 있었음)
     for (const v of this.mesh.views) if (cx > v.a - 9 && cx < v.b + 9) { const O = N.outside.light, py = game.player?.y ?? v.y; out.push({ x: Math.max(v.a + 1, Math.min(v.b - 1, game.player?.x ?? cx)) - 1.5, y: py + 3.5, z: -6.2, r: O.r, k: O.k, c: O.c }); }   // 깨진 창으로 드는 달빛 (주인공 윤곽에 차가운 빛)
     for (const g of this.gates) if (g.cueT > 0 || (g.open > .5 && Math.abs(g.x - cx) < 14)) out.push({ x: g.x + 1.6, y: g.y + 2.2, z: .4, r: 6, k: 1.4, c: [1, .9, .7] });   // 열린 계단 입구를 비춤
     for (const l of this.lamps) if (Math.abs(l.x - cx) < (game.viewHalf ?? 9)) out.push({ x: l.x, y: l.y, z: l.z, r: 4, k: .9 * this.k.party + .3, c: col('amber') });
@@ -284,11 +284,16 @@ export class ClubLights {
       const tint = [(pc[0] * K.party + red * K.alarm + .35 * K.boss) * k, (pc[1] * K.party + .05 * K.alarm + .35 * K.boss) * k, (pc[2] * K.party + .07 * K.alarm + .4 * K.boss) * k, -1];
       for (const c of chs) if (chunkVisible(c, cx)) r.drawMesh(c.mesh, IDM, tint, 0, 1, null, true);
     });
-    // 오르간 흰 역광판: 평소엔 희미한 보라빛, 보스 = 눈부신 흰빛
+    // [organ] 오르간 빛 (더하기 혼합 — 평평한 판으로 하얗게 뭉치지 않게): 뒤 흰 빛살·파이프 흰 심(organGlow, 보스) + 파이프 밑 붉은·보라 빛(organUp, 파티 — 박자에 맞춰 숨쉼)
     const og = this.mesh.organ;
     if (og && Math.abs(og.x - cx) < 22) {
-      const b = .25 * K.party + .18 * K.alarm + 2.2 * K.boss;
-      r.drawMesh(this.mesh.organGlow, IDM, [b * (K.boss ? 1 : .7), b * (K.boss ? 1 : .45), b, -1], 0);
+      const OG = N.organ.glow, lb = lite ? OG.lite.back : 1, lu = lite ? OG.lite.up : 1;
+      const bb = (OG.back.party * K.party + OG.back.alarm * K.alarm + OG.back.boss * K.boss) * lb * (1 + this.strobe * .5);
+      const uu = (OG.up.party * K.party + OG.up.alarm * K.alarm + OG.up.boss * K.boss) * lu * (.78 + .22 * pulse) * (1 + this.strobe * .5), ua = 1 - K.alarm * .7;
+      r.blend = 'add';
+      if (bb > .004) r.drawMesh(this.mesh.organGlow, IDM, [bb, bb, bb, -1], 0);
+      if (uu > .004) r.drawMesh(this.mesh.organUp, IDM, [uu, uu * ua, uu * ua, -1], 0);
+      r.blend = null;
     }
     // 미러볼 + 바닥 빛 조각
     for (const bl of this.balls) {
@@ -346,10 +351,11 @@ export class ClubLights {
     // 오르간 빛살 (보스)
     const og = this.mesh.organ;
     if (og && K.boss > .02 && Math.abs(og.x - cx) < 22) {
-      mat4.identity(M); mat4.translate(M, og.x, 2.6, og.z + .6); mat4.rotateZ(M, Math.sin(this.t * .2) * .05); mat4.scale(M, 13, 9, 1);
-      r.drawMesh(sh.fan, M, [1, .98, .94, 1], 0, .1 * K.boss);
-      mat4.identity(M); mat4.translate(M, og.x, 2.6, og.z + .7); mat4.rotateZ(M, -Math.sin(this.t * .15) * .08 + .1); mat4.scale(M, 11, 8, 1);
-      r.drawMesh(sh.fan, M, [1, 1, 1, 1], 0, .07 * K.boss);
+      const fy = og.y + og.ry, fa = N.organ.fanLite * K.boss;   // [organ] 층 높이(og.y) 기준, 파이프 뒤에서 (파이프가 가림)
+      mat4.identity(M); mat4.translate(M, og.x, fy, og.z - .5); mat4.rotateZ(M, Math.sin(this.t * .2) * .05); mat4.scale(M, 13, 9, 1);
+      r.drawMesh(sh.fan, M, [1, .98, .94, 1], 0, fa);
+      mat4.identity(M); mat4.translate(M, og.x, fy, og.z - .45); mat4.rotateZ(M, -Math.sin(this.t * .15) * .08 + .1); mat4.scale(M, 11, 8, 1);
+      r.drawMesh(sh.fan, M, [1, 1, 1, 1], 0, fa * .7);
     }
     // 열린 계단 입구 핀 조명 (아치 띠에서 계단 발치로)
     for (const g of this.gates) {
@@ -412,13 +418,14 @@ export class ClubLights {
     const og = this.mesh.organ;
     if (og && K.boss > .02 && Math.abs(og.x - cx) < 22) {
       r.beam = [1, -99, .15, .9];
-      for (let i = 0; i < 14; i++) {
-        const t = (i + .5) / 14, ang = Math.PI * (.08 + .84 * t) + Math.sin(this.t * .2 + i) * .03, L = 9 + (i % 3) * 2.5;
-        const c0 = Math.cos(ang), s0 = Math.sin(ang);   // 가운데에서 조금 떨어진 곳부터 (빛살이 한 점에 겹쳐 하얗게 뭉치지 않게), 파이프 뒤
-        bill(M, og.x + c0 * 2.2, 2.6 + s0 * 1.8, og.z - .4, og.x + c0 * L, 2.6 + s0 * L * .8, og.z + .4, .9 + (i % 2) * .6, eye);
-        r.drawMesh(sh.beam, M, [1, .97, .92, 1], 0, .22 * K.boss * (.7 + .3 * Math.sin(this.t * 1.3 + i * 2.1)));
+      const BH = N.organ.beamHQ, oy = og.y + og.ry;   // [organ] 층 높이(og.y) 기준 — 예전엔 빠져 있어 바닥 한참 아래에 그려졌음. 파이프 뒤 벽 앞(og.z - .55)에서 퍼짐 → 파이프가 가림
+      for (let i = 0; i < BH.n; i++) {
+        const t = (i + .5) / BH.n, ang = Math.PI * (.08 + .84 * t) + Math.sin(this.t * .2 + i) * .03, L = 7 + (i % 3) * 2;
+        const c0 = Math.cos(ang), s0 = Math.sin(ang);   // 가운데에서 조금 떨어진 곳부터 (빛살이 한 점에 겹쳐 하얗게 뭉치지 않게)
+        bill(M, og.x + c0 * 1.6, oy + s0 * 1.4, og.z - .55, og.x + c0 * L, oy + s0 * L * .8, og.z - .55, .5 + (i % 2) * .4, eye);
+        r.drawMesh(sh.beam, M, [1, .97, .92, 1], 0, BH.a * K.boss * (.7 + .3 * Math.sin(this.t * 1.3 + i * 2.1)));
       }
-      spr(M, view, og.x, 4.2, og.z - .5, 3.2); r.beam = GLOWB; r.drawMesh(sh.sprite, M, [1, .97, .92, 1], 0, .12 * K.boss);
+      spr(M, view, og.x, oy + .6, og.z - .6, 2.4); r.beam = GLOWB; r.drawMesh(sh.sprite, M, [1, .97, .92, 1], 0, .1 * K.boss);
       // 바닥에 깔린 연기 (제단 양옆 — 역광을 받아 희뿌옇게)
       r.blend = null; r.beam = SMOKE;
       for (let i = 0; i < 6; i++) { const sx = og.x + (i < 3 ? -1 : 1) * (5 + (i % 3) * 3.2) + Math.sin(this.t * .2 + i) * .6, sz = -3.5 + (i % 3) * 1.6; bill(M, sx, this.stage.floorBase(sx) - .3, sz, sx + Math.sin(this.t * .3 + i) * .8, this.stage.floorBase(sx) + 3.2, sz, 2.4, this.eye ?? eye); r.drawMesh(sh.strip, M, [.32, .31, .34, 1], 0, .3 * K.boss); }

@@ -298,6 +298,7 @@ export function buildNightclubMesh(r, lay, elev) {
     const bays = stair ? 0 : Math.max(2, Math.round(len / 7)), bw = len / Math.max(1, bays);
     const wins = [];
     for (let i = 0; i < bays; i++) wins.push(a + bw * (i + .5));
+    if (p.room === 'apse') { const ocx = a + PARTS.apse.zone.cx; for (let i = wins.length - 1; i >= 0; i--) if (Math.abs(wins[i] - ocx) < N.organ.w + 1) wins.splice(i, 1); }   // [organ] 오르간 뒤 창은 뺌
     const winW = 1.4, ws = yb + 3.0, wt = yb + 4.7, wsill = yb + 1.4;
     const inWin = (x, y) => wins.some(cx => { const h = lancet(winW, ws, wt, y); return y >= wsill && h > 0 && Math.abs(x - cx) < h; });
     // 바깥 풍경 계단: 벽에 크게 깨진 뾰족 창 (가장자리는 들쭉날쭉 부서짐)
@@ -392,6 +393,53 @@ export function buildNightclubMesh(r, lay, elev) {
     box(s, x - .55, y + .2, z - .1, x - .25, y + .65, z + .05, d); box(s, x + .25, y + .2, z - .1, x + .55, y + .65, z + .05, d);     // 날개
     box(s, x - .1, y + .33, z + .5, x + .1, y + .4, z + .58, RGB(C.stoneDark));   // 벌린 입
     box(g, x - .11, y + .44, z + .5, x - .04, y + .49, z + .505, GL('red', 1)); box(g, x + .04, y + .44, z + .5, x + .11, y + .49, z + .505, GL('red', 1));
+  }
+  // [organ] 큰 날개 가고일 (보스방 제단 받침 위, 원화 v4_bg_organ): 웅크린 몸·앞발 발톱·벌린 입(속은 붉게 빛남)·붉은 눈·뿔·위로 펼친 박쥐 날개·꼬리. f = 머리를 돌릴 쪽(가운데), sc = 크기
+  function bigGargoyle(s, g, x, y, z, f, sc) {
+    const c = RGB(C.stoneHi, 1.4), d = RGB(C.stone, 1.25), e = RGB(C.stoneDark, 1.5);
+    const B = (m, x0, y0, z0, x1, y1, z1, col) => box(m, x + Math.min(x0, x1) * sc, y + y0 * sc, z + z0 * sc, x + Math.max(x0, x1) * sc, y + y1 * sc, z + z1 * sc, col);
+    const hx = f * .04;
+    B(s, -.22, 0, -.28, .22, .36, .12, c);                         // 엉덩이·몸
+    B(s, -.19, .22, -.08, .19, .52, .24, c);                       // 가슴 (앞으로 숙임)
+    for (const e2 of [-1, 1]) {
+      B(s, e2 * .08, 0, .08, e2 * .21, .3, .3, d);                  // 앞발
+      for (let i = 0; i < 3; i++) B(s, e2 * (.09 + i * .042), 0, .3, e2 * (.12 + i * .042), .05, .37, e);   // 발톱
+      B(s, e2 * .2, 0, -.22, e2 * .27, .18, .02, d);                // 뒷다리
+    }
+    B(s, hx - .15, .44, .14, hx + .15, .66, .4, c);                // 머리
+    B(s, hx - .11, .52, .38, hx + .11, .63, .56, c);               // 윗주둥이
+    B(s, hx - .1, .36, .34, hx + .1, .43, .54, d);                 // 아래턱 (벌림)
+    B(g, hx - .08, .43, .4, hx + .08, .52, .545, GL('red', 1));    // 입 속
+    for (const e2 of [-1, 1]) {
+      B(s, hx + e2 * .085 - .015, .45, .53, hx + e2 * .085 + .015, .52, .56, RGB(C.bone, 1.2));   // 송곳니
+      B(g, hx + e2 * .1 - .045, .57, .4, hx + e2 * .1 + .045, .63, .415, GL('red', 1.4));       // 눈
+      B(s, hx + e2 * .1, .64, .2, hx + e2 * .15, .8, .28, d); B(s, hx + e2 * .13, .78, .14, hx + e2 * .19, .88, .2, d);   // 뿔
+      // 날개: 어깨에서 위·바깥으로 뻗은 뼈 + 계단식 막 + 아래로 처진 손가락 끝
+      for (let i = 0; i < 6; i++) B(s, e2 * (.16 + i * .085), .5 + i * .085, -.16, e2 * (.24 + i * .085), .58 + i * .085, -.08, c);
+      for (let yy = .3; yy < .98; yy += .07) { const xe = .2 + (yy - .3) / .68 * .56, xs = .17 + Math.max(0, yy - .8) * 1.4; if (xe > xs) B(s, e2 * xs, yy, -.2, e2 * xe, yy + .07, -.13, (Math.round(yy * 14) & 1) ? d : e); }
+      for (const [fx, fy] of [[.42, .22], [.58, .38], [.72, .55]]) B(s, e2 * (fx - .03), fy, -.19, e2 * (fx + .03), fy + .12, -.14, d);
+      B(s, e2 * .66, 1.0, -.15, e2 * .7, 1.1, -.11, c);              // 날개 끝 가시
+    }
+    for (let i = 0; i < 4; i++) B(s, .14 + i * .05, .02 + i * .03, -.3 - i * .07, .2 + i * .05, .08 + i * .03, -.24 - i * .07, d);   // 꼬리
+  }
+  // [organ] 관 스피커 (원화 v4_bg_organ): 서 있는 육각 관(어깨가 넓고 아래·위가 좁음) + 녹슨 쇠 테두리 + 어두운 그릴 판 + 둥근 우퍼(테·콘·캡) + 징 + 가운데 쪽 옆면 붉은 줄
+  function coffinSpeaker(k, x, zf, h, w, nW, sd, ring) {
+    const cs = k.sm(x - w, x + w, zf), cg = k.gm(x - w, x + w, zf), rows = Math.round(h / .14), rh = h / rows, y0 = .22, d = .75;
+    box(cs, x - w * .5, 0, zf - d - .05, x + w * .5, y0, zf + .08, RGB(C.stone, 1.05), RGB(C.stoneHi));   // 받침
+    const half = u => w / 2 * (u < .7 ? .64 + u * .52 : 1 - (u - .7) * 1.4);
+    for (let i = 0; i < rows; i++) {
+      const u = (i + .5) / rows, ww = half(u), yy = y0 + i * rh, ex = x - sd * ww;
+      box(cs, x - ww, yy, zf - d, x + ww, yy + rh, zf, RGB(0x2d2527, 1 + (i & 1) * .07), RGB(0x2d2527, 1.25));
+      if (i > 0 && i < rows - 1) frontQ(cs, x - ww + .1, yy, x + ww - .1, yy + rh, zf + .015, RGB(0x0d0c0f, 1 + (i & 1) * .08));
+      box(cg, sd > 0 ? ex - .025 : ex, yy + .01, zf - d * .75, sd > 0 ? ex : ex + .025, yy + rh - .01, zf - d * .2, GL('red', .9));   // 붉은 옆 줄
+      if (i % 3 === 1) for (const e of [-1, 1]) box(cs, x + e * (ww - .05) - .028, yy + rh / 2 - .028, zf, x + e * (ww - .05) + .028, yy + rh / 2 + .028, zf + .035, RGB(C.chrome, .95));   // 징
+    }
+    for (let j = 0; j < nW; j++) {
+      const wy = y0 + h * (.2 + j * (.56 / Math.max(1, nW - 1))), ww = half((wy - y0) / h), R = Math.min(ww - .16, h * .12);
+      ring(cs, x, wy, zf + .015, R, .055, RGB(C.chrome, .5), 16);
+      ring(cs, x, wy, zf + .02, R * .6, .04, RGB(0x29262b), 12);
+      box(cs, x - R * .2, wy - R * .2, zf + .015, x + R * .2, wy + R * .2, zf + .07, RGB(C.chrome, .45));
+    }
   }
   // 바깥 풍경 (계단탑의 깨진 창 너머): 달밤의 폐허 뉴욕 — [clublight] 2026-12-02 다시 만듦 (사용자 '원경 도시가 엉터리 같다', 원화 docs/art/nightclub/v8_*)
   //  고정 카메라 기준으로 '보이는 각도'(화면 높이)에 맞춰 놓음: 깊이 z의 높이 = 계단 중간 눈높이 + 기울기 × 카메라까지 거리 (기울기 = N.outside 의 *S 값)
@@ -709,42 +757,180 @@ export function buildNightclubMesh(r, lay, elev) {
       chandelier(k.sm(a + 7, a + 9, -1.5), k.gm(a + 7, a + 9, -1.5), (a + b) / 2, 4.2, -2.4, .8);
       k.crowd(a + 1.5, b - 1.5, -8.0, -7.0, .45, dh);
     },
-    // 앱스: 오르간(은빛 파이프 + 뒤 흰 역광 판) · DJ 제단(단·계단·데크 불빛·붉은 창살) · 관 스피커 · 가고일 석상 · 불꽃(조명)
+    // [organ] 앱스 — 2026-12-02 다시 만듦 (사용자 '보스방 오르간 디자인이 원화와 많이 다르다'): 원화 v4_bg_organ·v5_organ_moods·boss_room_pick의 실루엣을
+    //  고정 카메라가 보는 뒤 벽 아래 약 4.5 m에 눌러 담음 (수치 N.organ)
+    //  오르간: 돌·검은 쇠 고딕 틀 + 첨탑 기둥 + 가운데 뾰족 아치(네잎 장식·십자 꼭지) + 옆 탑 위 작은 뾰족 틀 + 계단식 은빛 파이프 탑 두 줄(입·뾰족한 발)
+    //   뒤 역광 빛살 organGlow(더하기 — 보스 = 흰 빛살이 파이프 뒤에서 부채꼴로 퍼지고 파이프는 실루엣 + 흰 심) · 파이프 밑빛 organUp(더하기 — 파티 = 붉은·보라 빛이 아래에서)
+    //  DJ 제단: 돌 단 + 고딕 난간 + 가운데 아치 문 + 붉은 창살 + 데크(청록 턴테이블 둘·믹서·자홍 네온) + 양옆 계단(붉은 턱·난간) + 레이저 발사기 둘
+    //  날개 가고일(제단 뒤 모서리 받침 위, 붉은 눈·벌린 입) · 관 스피커(육각 관 + 둥근 우퍼 + 징 + 붉은 옆 줄) 큰 것·작은 것. 모두 걷는 길 뒤(z < -6.8) 장식
     apse(p, k) {
-      const { a, b, zb, len } = k, cx = a + PARTS.apse.zone.cx, oz = zb + .4;
-      out.organ = { x: cx, z: oz, y: p.y, w: 10 };
-      RF(cx, p.y + 4, oz, 2.2, [1, .97, .92], .6, true); RF(cx - 4, p.y + 3, oz + .5, 1, [1, .97, .92], .5, true); RF(cx + 4, p.y + 3, oz + .5, 1, [1, .97, .92], .5, true);   // [clublight] 오르간 흰 역광 (보스 분위기)
-      // 흰 역광 판 (파이프 뒤) — 조명이 분위기마다 밝기를 바꿈 (별도 glow 청크: organGlow)
-      const og = new MeshBuilder();
-      frontQ(off(og, p.y), cx - 5.6, .8, cx + 5.6, 7, oz - .05, [1, 1, 1]);
-      out.organGlow = og.build(r);
-      const s = k.sm(cx - 6, cx + 6, oz);
-      // 파이프: 가운데가 높은 대칭 스카이라인 (위쪽은 화면 밖으로 이어짐)
-      for (let i = -13; i <= 13; i++) {
-        const px = cx + i * .4, ht = 2.6 + (1 - Math.abs(i) / 13) * 3.4 + (i % 2 ? -.35 : 0), z = oz + .1 + (Math.abs(i) % 3) * .12;
-        for (let y = 1.1; y < 1.1 + ht; y += .4) box(s, px - .15, y, z, px + .15, Math.min(1.1 + ht, y + .4), z + .26, RGB(C.pipe, .75 + (Math.abs(i) % 2) * .12 + (y > 4 ? .1 : 0)));
-        box(s, px - .1, 1.1 + ht - .02, z + .02, px + .1, 1.1 + ht + .2, z + .24, RGB(C.pipeDark));
-        box(s, px - .08, 1.4, z + .26, px + .08, 1.55, z + .3, RGB(C.mortar));   // 입
+      const { a, b, zb } = k, O = N.organ, cx = a + PARTS.apse.zone.cx, oz = O.z, Y = p.y, base = O.base, RY = O.ray;
+      out.organ = { x: cx, z: oz, y: Y, w: O.w * 2, ry: RY.y };
+      const s = k.sm(cx - O.w, cx + O.w, oz), g = k.gm(cx - O.w, cx + O.w, oz);
+      const BK = new MeshBuilder(), UP = new MeshBuilder(), bk = off(BK, Y), up = off(UP, Y);
+      const WH = [1, .97, .92];
+      const ring = (m, x, y, z, R, t, col, n) => { for (let i = 0; i < n; i++) { const q = i / n * Math.PI * 2, rx = x + Math.cos(q) * R, ry = y + Math.sin(q) * R; box(m, rx - t, ry - t, z, rx + t, ry + t, z + .03, col); } };
+      // ---- 오르간 몸: 뒤 판(어두운 쇠 — 창을 가림) · 아래 틀(붉은 틈) · 돌림띠 ----
+      frontQ(s, cx - O.w, 0, cx + O.w, O.arch[1], oz - .6, RGB(0x121015));
+      for (let y = O.arch[1]; y < O.arch[2]; y += .25) { const h = lancet(O.arch[0] * 2, O.arch[1], O.arch[2], y + .125); if (h > 0) frontQ(s, cx - h, y, cx + h, y + .25, oz - .6, RGB(0x121015)); }
+      box(s, cx - O.w, 0, oz - .55, cx + O.w, base - .15, oz + .45, RGB(C.stoneDark, 1.2), RGB(C.stone));
+      for (let x = -O.w + .35; x < O.w - .3; x += .7) {   // 아래 틀 앞면: 뾰족 벽감 + 붉은 틈
+        for (let y = .25; y < base - .35; y += .1) { const h = lancet(.36, base - .65, base - .35, y + .05); if (h > 0) frontQ(s, cx + x - h, y, cx + x + h, y + .1, oz + .455, RGB(C.mortar)); }
+        box(g, cx + x - .03, .35, oz + .456, cx + x + .03, base - .55, oz + .46, GL('red', .55));
       }
-      // 오르간 몸통 (돌·검은 쇠) + 양옆 뾰족 탑
-      box(s, cx - 5.7, 0, oz, cx + 5.7, 1.1, oz + .9, RGB(C.stoneDark, 1.3), RGB(C.stone));
-      for (const sd of [-1, 1]) for (let y = 0; y < 6; y += .3) { const w = y < 4 ? .5 : .5 - (y - 4) * .22; if (w <= .03) continue; box(s, cx + sd * 6.1 - w, y, oz, cx + sd * 6.1 + w, y + .3, oz + .9, tone(C.stone, sd, y, 5)); }
-      // DJ 제단: 단 + 앞 계단 + 제단 탁자(붉은 창살 빛) + 데크
-      const az0 = -8.6, az1 = -5.0, ah = .7, as = k.sm(cx - 4, cx + 4, az1);
-      box(as, cx - 4, 0, az0, cx + 4, ah, az1 - .6, RGB(C.stoneDark, 1.2), RGB(C.marble, 1.5));
-      for (let i = 0; i < 3; i++) box(as, cx - 1.6 - i * .2, 0, az1 - .6, cx + 1.6 + i * .2, ah - i * .23, az1 - .6 + (i + 1) * .2, RGB(C.stone, 1.1 - i * .05), RGB(C.stoneHi));
-      for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) box(k.gm(cx, cx, az1), cx + sd * (2.5 + i * .4) - .08, .1, az1 - .62, cx + sd * (2.5 + i * .4) + .08, .6, az1 - .58, GL('red', .9));
-      box(as, cx - 1.5, ah, -7.6, cx + 1.5, ah + 1.0, -6.7, RGB(0x121114), RGB(C.steel, 1.5));
-      for (let x = cx - 1.3; x < cx + 1.35; x += .25) box(k.gm(cx, cx, -6.7), x - .05, ah + .15, -6.69, x + .05, ah + .8, -6.66, GL(Math.abs(x - cx) < .5 ? 'magenta' : 'red', .9));
-      for (const sd of [-.75, .75]) { box(k.gm(cx, cx, -7), cx + sd - .35, ah + 1.0, -7.4, cx + sd + .35, ah + 1.03, -6.9, GL('cyan', .9)); box(as, cx + sd - .05, ah + 1.03, -7.2, cx + sd + .05, ah + 1.08, -7.1, RGB(C.chrome)); }
-      // 관 스피커 (양옆) + 가고일 석상 받침
+      box(s, cx - O.w - .1, base - .15, oz - .55, cx + O.w + .1, base, oz + .55, RGB(C.stone, 1.15), RGB(C.stoneHi, 1.1));
+      box(g, cx - O.w, base - .12, oz + .55, cx + O.w, base - .07, oz + .565, GL('red', .7));   // 파이프 발 아래 붉은 줄
+      // ---- 파이프 탑: 뒤 줄(가늘고 높음, 어두움) + 앞 줄(입·뾰족한 발). 가운데가 높고 옆 탑으로 갈수록 계단식으로 낮아짐 ----
+      O.towers.forEach(([tx, hw, n, top, drop, pw, zp, sym], ti) => {
+        for (const sd of sym ? [-1, 1] : [1]) {
+          const sp = hw * 2 / n, tc = cx + sd * tx;
+          for (let i = 0; i <= n; i++) {   // 뒤 줄: 앞 파이프 사이 자리
+            const u = Math.abs(i - n / 2) / (n / 2), px = tc + (i - n / 2) * sp, t = top + .28 - drop * Math.pow(u, 1.3), q = pw * .34, z0 = oz - .36 + zp;
+            box(s, px - q, base, z0, px + q, t, z0 + .18, RGB(C.pipe, .5 + (i & 1) * .06), RGB(C.pipeDark, .5));
+            frontQ(bk, px - q * .5, base + .5, px - q * .1, t - .1, z0 + .186, [.35, .34, .32]);   // 흰 심 (보스)
+            for (let j = 0; j < 4; j++) frontQ(up, px - q, base + j * .22, px + q, base + (j + 1) * .22, z0 + .186, GL((ti + i) % 3 === 1 ? 'violet' : 'red', .5 * Math.pow(1 - j / 4, 1.6)));
+          }
+          for (let i = 0; i < n; i++) {    // 앞 줄
+            const u = n > 1 ? Math.abs(i - (n - 1) / 2) / ((n - 1) / 2) : 0, px = tc + (i - (n - 1) / 2) * sp, t = top - drop * Math.pow(u, 1.3), z0 = oz - .13 + zp + (i & 1) * .05, h2 = pw / 2;
+            const kk = .82 + hash3(i, ti, sd + 3) * .16, zf = z0 + .26;
+            box(s, px - .05, base, z0 + .08, px + .05, base + .1, z0 + .18, RGB(C.pipeDark));                       // 뾰족한 발 끝
+            box(s, px - h2 * .55, base + .1, z0 + .04, px + h2 * .55, base + .2, z0 + .22, RGB(C.pipe, .7));        // 발
+            box(s, px - h2, base + .2, z0, px + h2, t - .06, zf, RGB(C.pipe, kk), RGB(C.pipeDark, .55));             // 몸
+            box(s, px - h2 - .025, t - .06, z0 - .02, px + h2 + .025, t, zf + .02, RGB(C.pipe, kk * 1.12), RGB(0x16151a));   // 위 테 (속이 빈 입구)
+            frontQ(s, px - h2 * .62, base + .3, px + h2 * .62, base + .46, zf + .004, RGB(C.mortar));               // 입 (어두운 틈)
+            frontQ(s, px - h2 * .32, base + .46, px + h2 * .32, base + .54, zf + .004, RGB(C.mortar));              // 입 위 뾰족 입술
+            frontQ(s, px - h2 * .62, base + .27, px + h2 * .62, base + .3, zf + .004, RGB(C.pipe, 1.3));             // 아랫입술
+            frontQ(bk, px - h2 * .6, base + .6, px - h2 * .25, t - .12, zf + .006, [.6, .59, .57]);                // 흰 심 (보스)
+            frontQ(bk, px + h2 * .55, base + .6, px + h2 * .75, t - .12, zf + .006, [.18, .18, .17]);
+            const hue = (ti + i) % 3 === 1 ? 'violet' : 'red';
+            for (let j = 0; j < 6; j++) frontQ(up, px - h2 + .02, base + .2 + j * .24, px + h2 - .02, base + .2 + (j + 1) * .24, zf + .006, GL(hue, .95 * Math.pow(1 - j / 6, 1.5)));   // 밑빛 (파티)
+          }
+        }
+      });
+      // ---- 첨탑 기둥 (양옆 대칭): 기둥 + 홈 + 머리띠 + 계단식으로 가늘어지는 첨탑 + 가시 장식 + 꼭지 ----
+      for (const sd of [-1, 1]) for (const [sx, hw, h, tip] of O.spires) {
+        const x = cx + sd * sx, z0 = oz - .5, z1 = oz + .42;
+        box(s, x - hw, base, z0, x + hw, h, z1, tone(C.stone, x, h, 1, .12), RGB(C.stoneHi));
+        frontQ(s, x - hw * .3, base + .2, x + hw * .3, h - .25, z1 + .004, RGB(C.stoneDark, .9));                   // 세로 홈
+        box(s, x - hw - .05, h - .14, z0 - .03, x + hw + .05, h, z1 + .05, RGB(C.stoneHi, 1.1));                     // 머리띠
+        const nL = Math.max(3, Math.round((tip - h) / .12));
+        for (let j = 0; j < nL; j++) {
+          const u = j / nL, w = Math.max(.03, hw * (1 - u) * .9), y = h + j * (tip - h) / nL, d = (z1 - z0) * .5 * (1 - u * .7), zm = (z0 + z1) / 2;
+          box(s, x - w, y, zm - d, x + w, y + (tip - h) / nL, zm + d, tone(C.stone, x, y, 2, .14), RGB(C.stoneHi, 1.05));
+          if (j % 2 === 1 && u < .8) for (const e of [-1, 1]) box(s, x + e * (w + .02) - .03, y, zm - .03, x + e * (w + .02) + .03, y + .07, zm + .05, RGB(C.stoneHi, 1.1));   // 가시 장식
+        }
+        box(s, x - .045, tip, oz - .1, x + .045, tip + .1, oz, RGB(C.iron, 1.4));
+      }
+      // 파티 분위기에 틀 윤곽이 보이게: 기둥 앞면 아래쪽 붉은 밑빛 (organUp)
+      for (const sd of [-1, 1]) for (const [sx, hw, h] of O.spires) for (let j = 0; j < 4; j++) frontQ(up, cx + sd * sx - hw, base + j * .25, cx + sd * sx + hw, base + (j + 1) * .25, oz + .426, GL('red', .4 * Math.pow(1 - j / 4, 1.5)));
+      // ---- 가운데 뾰족 아치 (굵은 돌 갈비 + 바깥 가시 장식 + 안쪽 가는 테 + 네잎 장식 + 십자 꼭지) ----
+      const [aw, ash, aT] = O.arch;
+      for (let y = ash, j = 0; y < aT; y += .1, j++) {
+        const h = lancet(aw * 2, ash, aT, y + .05); if (h < 0) continue;
+        for (const e of [-1, 1]) {
+          box(s, cx + e * h - .1, y, oz - .45, cx + e * h + .1, y + .1, oz + .38, tone(C.stone, e, y, 3, .1), RGB(C.stoneHi));
+          frontQ(up, cx + e * h - .1, y, cx + e * h + .1, y + .1, oz + .385, GL('violet', .22));   // 아치 윤곽 보랏빛 (파티)
+          if (j % 3 === 1) box(s, cx + e * (h + .1), y, oz - .1, cx + e * (h + .18), y + .07, oz + .3, RGB(C.stoneHi, 1.1));
+          const hi = lancet(aw * 2 - .5, ash + .15, aT - .28, y + .05); if (hi > .05 && y > ash + .15) box(s, cx + e * hi - .03, y, oz - .3, cx + e * hi + .03, y + .1, oz + .1, RGB(C.iron, 1.3));
+        }
+      }
+      box(s, cx - .05, aT - .05, oz - .2, cx + .05, aT + .3, oz + .2, RGB(C.iron, 1.4)); box(s, cx - .14, aT + .14, oz - .1, cx + .14, aT + .21, oz + .15, RGB(C.iron, 1.4));   // 십자 꼭지
+      { const [ry, rr] = O.rose;
+        ring(s, cx, ry, oz - .1, rr, .045, RGB(C.iron, 1.35), 14);
+        for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) ring(s, cx + dx * rr * .45, ry + dy * rr * .45, oz - .08, rr * .38, .03, RGB(C.iron, 1.25), 8);   // 네잎
+        box(s, cx - .025, ry - rr, oz - .1, cx + .025, ry + rr, oz - .05, RGB(C.iron, 1.2)); box(s, cx - rr, ry - .025, oz - .1, cx + rr, ry + .025, oz - .05, RGB(C.iron, 1.2)); }
+      // 옆 탑 위 작은 뾰족 틀
+      for (const sd of [-1, 1]) for (const [gx, gw, gs, gt] of O.gables) for (let y = gs; y < gt; y += .08) {
+        const h = lancet(gw * 2, gs, gt, y + .04); if (h < 0) continue;
+        for (const e of [-1, 1]) { box(s, cx + sd * gx + e * h - .06, y, oz - .2, cx + sd * gx + e * h + .06, y + .08, oz + .3, RGB(C.stone, 1.12), RGB(C.stoneHi)); frontQ(up, cx + sd * gx + e * h - .06, y, cx + sd * gx + e * h + .06, y + .08, oz + .305, GL('violet', .16)); }
+      }
+      // ---- 뒤 역광 빛살 (organGlow, 더하기): 가운데 탑 뒤 한 점에서 부채꼴로 퍼지는 계단식 빛줄기 + 겹친 둥근 빛 ----
+      const rz = oz - .52;
+      for (let i = 0; i < RY.n; i++) {
+        const ang = Math.PI * (.05 + .9 * (i + .5) / RY.n), c = Math.cos(ang), sn = Math.sin(ang), kr = (i % 2 ? .6 : 1) * (.8 + hash3(i, 3, 9) * .4), d0 = 1.1;
+        const f = d => Math.min(1, (d - d0) / 1.2) * Math.pow(Math.max(0, 1 - d / RY.len), 1.2) * kr;
+        if (sn > .6) for (let y = RY.y + d0 * sn; y < Math.min(6.6, RY.y + RY.len * sn); y += .2) { const d = (y - RY.y) / sn, xc = c * d, w = (RY.w0 + d * RY.dw) / sn; frontQ(bk, cx + xc - w, y, cx + xc + w, y + .2, rz, WH.map(v => v * f(d))); }
+        else { const ac = Math.abs(c), sg = Math.sign(c); for (let xx = d0 * ac; xx < RY.len * ac; xx += .2) { const d = xx / ac, yc = RY.y + sn * d, w = (RY.w0 + d * RY.dw) / ac; if (yc > 6.6) break; const xa = cx + sg * xx, xb = cx + sg * (xx + .2); frontQ(bk, Math.min(xa, xb), yc - w, Math.max(xa, xb), yc + w, rz, WH.map(v => v * f(d))); } }
+      }
+      for (const [hx, hy] of [[1.1, .9], [1.8, 1.4], [2.6, 1.9], [3.5, 2.3]]) frontQ(bk, cx - hx, RY.y + .5 - hy, cx + hx, RY.y + .5 + hy, rz - .01, WH.map(v => v * .1));
+      out.organGlow = BK.build(r); out.organUp = UP.build(r);
+      // ---- DJ 제단: 돌 단 + 돌림띠·굽 + 기둥 + 가운데 아치 문 + 붉은 창살 넷 + 양옆 고딕 난간 ----
+      const [ahw, ah, az0, az1] = O.altar, as = k.sm(cx - ahw, cx + ahw, az1), ag = k.gm(cx - ahw, cx + ahw, az1);
+      box(as, cx - ahw, 0, az0, cx + ahw, ah - .12, az1, RGB(C.stoneDark, 1.3), RGB(C.marble, 1.5));
+      box(as, cx - ahw - .08, ah - .12, az0, cx + ahw + .08, ah, az1 + .1, RGB(C.stone, 1.2), RGB(C.marble, 1.7));
+      box(as, cx - ahw - .05, 0, az1, cx + ahw + .05, .14, az1 + .08, RGB(C.stone, 1.1), RGB(C.stoneHi));
+      for (const px of [-2.6, -1.55, -.6, .6, 1.55, 2.6]) box(as, cx + px - .08, .14, az1, cx + px + .08, ah - .12, az1 + .07, RGB(C.stone, 1.15), RGB(C.stoneHi));
+      for (let y = .14; y < .86; y += .06) {   // 가운데 아치 문 (어두운 안 + 돌 테 + 십자)
+        const h = lancet(.84, .58, .86, y + .03); if (h < 0) continue;
+        frontQ(as, cx - h, y, cx + h, y + .06, az1 + .004, RGB(0x0b0a0d));
+        for (const e of [-1, 1]) box(as, cx + e * h - .045, y, az1, cx + e * h + .045, y + .06, az1 + .06, RGB(C.stoneHi, 1.05));
+      }
+      box(as, cx - .025, .42, az1, cx + .025, .74, az1 + .03, RGB(C.stone, 1.2)); box(as, cx - .12, .6, az1, cx + .12, .65, az1 + .03, RGB(C.stone, 1.2));
+      for (const sd of [-1, 1]) for (const [g0, g1] of [[.72, 1.43], [1.67, 2.48]]) {   // 붉은 창살 (뾰족 위)
+        const x0 = cx + sd * g0, x1 = cx + sd * g1, xa = Math.min(x0, x1), xb = Math.max(x0, x1), xm = (xa + xb) / 2, gw = xb - xa, y0 = .24, y1 = ah - .22;
+        for (let y = y0; y < y1; y += .06) { const h = lancet(gw, y1 - .2, y1, y + .03); if (h > 0) frontQ(ag, xm - h, y, xm + h, y + .06, az1 + .003, GL('red', .45 + .35 * (1 - (y - y0) / (y1 - y0)))); }
+        for (let x = xa + .1; x < xb - .05; x += .14) box(as, x - .022, y0, az1, x + .022, y1 - .12, az1 + .045, RGB(C.iron, 1.3));
+        box(as, xa, y0 - .03, az1, xb, y0, az1 + .05, RGB(C.iron, 1.2));
+      }
+      RF(cx - 1.6, Y + .5, az1, 1, GL('red'), .35); RF(cx + 1.6, Y + .5, az1, 1, GL('red'), .35);
+      const [dhw, dh, dz0, dz1] = O.deck;
+      for (const sd of [-1, 1]) {   // 난간 (데크 양옆, 제단 앞 끝)
+        const xa = sd < 0 ? cx - ahw : cx + dhw + .12, xb = sd < 0 ? cx - dhw - .12 : cx + ahw;
+        box(as, xa, ah + .3, az1 - .04, xb, ah + .37, az1 + .1, RGB(C.stoneHi, 1.05));
+        for (let x = xa + .08; x < xb - .04; x += .2) box(as, x - .035, ah, az1 - .02, x + .035, ah + .3, az1 + .07, RGB(C.stone, 1.1));
+        for (const x of [xa, xb]) box(as, x - .07, ah, az1 - .07, x + .07, ah + .46, az1 + .12, RGB(C.stone, 1.2), RGB(C.stoneHi));
+      }
+      // 데크: 검은 상자 + 앞 자홍 네온 세 칸 + 청록 턴테이블 둘 + 믹서
+      box(as, cx - dhw, ah, dz0, cx + dhw, ah + dh, dz1, RGB(0x141317), RGB(C.steel, 1.4));
+      box(as, cx - dhw - .04, ah + dh - .05, dz0 - .04, cx + dhw + .04, ah + dh, dz1 + .04, RGB(C.chrome, .55), RGB(0x1c1b20));
+      for (const [x0, x1] of [[-1.3, -.5], [-.38, .38], [.5, 1.3]]) box(ag, cx + x0, ah + .17, dz1, cx + x1, ah + .24, dz1 + .02, GL('magenta', 1));
+      RF(cx, Y + ah + .2, dz1, 1.3, GL('magenta'), .55);
+      const tz = (dz0 + dz1) / 2;
       for (const sd of [-1, 1]) {
-        coffin(k.sm(cx + sd * 6 - 1, cx + sd * 6 + 1, -7), k.gm(cx + sd * 6, cx + sd * 6, -7), cx + sd * 5.6, -7.4, 0, 3.0, 1.5);
-        coffin(k.sm(cx + sd * 8 - 1, cx + sd * 8 + 1, -7), k.gm(cx + sd * 8, cx + sd * 8, -7), cx + sd * 8, -8.2, 0, 2.2, 1.1);
-        const gs = k.sm(cx + sd * 3.6 - .6, cx + sd * 3.6 + .6, -6);
-        box(gs, cx + sd * 3.6 - .45, 0, -6.6, cx + sd * 3.6 + .45, 1.3, -5.7, RGB(C.stone, 1.05), RGB(C.stoneHi));
-        gargoyle(gs, k.gm(cx + sd * 3.6, cx + sd * 3.6, -6), cx + sd * 3.6, 1.3, -6.35, sd);
+        const tx = cx + sd * .82;
+        box(as, tx - .3, ah + dh, tz - .3, tx + .3, ah + dh + .04, tz + .3, RGB(0x0d0c0f), RGB(0x1a191d));
+        for (let i = 0; i < 14; i++) { const q = i / 14 * Math.PI * 2, rx = tx + Math.cos(q) * .25, rz2 = tz + Math.sin(q) * .25; box(ag, rx - .04, ah + dh + .04, rz2 - .04, rx + .04, ah + dh + .06, rz2 + .04, GL('cyan', 1)); }
+        box(as, tx - .03, ah + dh + .04, tz - .03, tx + .03, ah + dh + .09, tz + .03, RGB(C.chrome, 1.3));
+        box(as, tx + sd * .2 - .02, ah + dh + .04, tz - .28, tx + sd * .2 + .02, ah + dh + .08, tz + .05, RGB(C.chrome));   // 바늘 팔
+        RF(tx, Y + ah + dh + .05, tz, .3, GL('cyan'), .3);
       }
+      box(as, cx - .32, ah + dh, tz - .28, cx + .32, ah + dh + .07, tz + .28, RGB(0x1a191e), RGB(0x222127));
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) box(as, cx - .22 + i * .145 - .025, ah + dh + .07, tz - .15 + j * .2 - .025, cx - .22 + i * .145 + .025, ah + dh + .11, tz - .15 + j * .2 + .025, RGB(C.chrome, 1.1));
+      for (let i = 0; i < 4; i++) box(ag, cx - .22 + i * .145 - .015, ah + dh + .07, tz + .2, cx - .22 + i * .145 + .015, ah + dh + .09, tz + .24, GL(i % 2 ? 'magenta' : 'cyan', 1));
+      // 레이저 발사기 (데크 양옆 받침 위, 렌즈는 자홍)
+      for (const sd of [-1, 1]) {
+        const lx = cx + sd * (dhw + .45), lz = az1 - .35;
+        box(as, lx - .06, ah, lz - .06, lx + .06, ah + .3, lz + .06, RGB(C.iron, 1.2));
+        box(as, lx - .14, ah + .3, lz - .16, lx + .14, ah + .52, lz + .14, RGB(0x151418), RGB(C.steel, 1.3));
+        box(ag, lx - .06, ah + .36, lz + .14, lx + .06, ah + .46, lz + .16, GL('magenta', 1.1));
+      }
+      // ---- 양옆 계단 (뒤로 오름, 턱마다 붉은 빛) + 바깥 난간 + 꼭대기 단 ----
+      const [sx0, sx1, sn, szf] = O.stair, dep = .25, ztop = szf - sn * dep;
+      for (const sd of [-1, 1]) {
+        const xa = Math.min(cx + sd * sx0, cx + sd * sx1), xb = Math.max(cx + sd * sx0, cx + sd * sx1), xo = sd < 0 ? xa : xb;
+        const ss = k.sm(xa, xb, szf), sg = k.gm(xa, xb, szf);
+        box(ss, xa, 0, az0, xb, ah, ztop, RGB(C.stone, 1.05), RGB(C.marble, 1.5));
+        for (let i = 0; i < sn; i++) {
+          const h = (i + 1) * ah / sn, zf = szf - i * dep;
+          box(ss, xa, 0, zf - dep, xb, h, zf, tone(C.stone, xa, h, zf, .12), RGB(C.stoneHi, .95));
+          box(sg, xa + .05, h - .035, zf, xb - .05, h, zf + .015, GL('red', .9));
+          box(ss, xo - .05, h, zf - dep * .6, xo + .05, h + .42, zf - dep * .4, RGB(C.stone, 1.15));   // 난간 기둥
+          box(ss, xo - .07, h + .42, zf - dep, xo + .07, h + .42 + ah / sn + .02, zf, RGB(C.stoneHi));   // 난간 (계단식)
+        }
+        box(ss, xo - .13, 0, szf - .2, xo + .13, .62, szf + .06, RGB(C.stone, 1.2), RGB(C.stoneHi));   // 아래 기둥
+        box(ss, xo - .16, .62, szf - .23, xo + .16, .7, szf + .09, RGB(C.stoneHi, 1.1));
+        RF(cx + sd * (sx0 + sx1) / 2, Y + .4, szf, .5, GL('red'), .35);
+        // 날개 가고일 (받침 위)
+        const [gx, gz, ph, gsc] = O.gargoyle, x = cx + sd * gx, ps = k.sm(x - .6, x + .6, gz), pg = k.gm(x - .6, x + .6, gz);   // 받침: 굽 + 몸(벽감) + 머리띠
+        box(ps, x - .46, 0, gz - .44, x + .46, .16, gz + .44, RGB(C.stone, 1.15), RGB(C.stoneHi));
+        box(ps, x - .38, .16, gz - .36, x + .38, ph - .1, gz + .36, RGB(C.stone, 1.1), RGB(C.stoneHi));
+        for (let y = .35; y < ph - .3; y += .08) { const h = lancet(.34, ph - .55, ph - .3, y + .04); if (h > 0) frontQ(ps, x - h, y, x + h, y + .08, gz + .365, RGB(C.mortar)); }
+        box(ps, x - .45, ph - .1, gz - .43, x + .45, ph, gz + .43, RGB(C.stoneHi, 1.1));
+        bigGargoyle(ps, pg, x, ph, gz, -sd, gsc);
+      }
+      // ---- 관 스피커 (양옆: 큰 것 + 바깥 작은 것) ----
+      for (const sd of [-1, 1]) for (const [sx, zf, h, w, nw] of O.coffins) coffinSpeaker(k, cx + sd * sx, zf, h, w, nw, sd, ring);
+      RF(cx, Y + RY.y + .8, oz, 2.2, WH, .4, true); RF(cx - 3.2, Y + 2.4, oz, 1, WH, .45, true); RF(cx + 3.2, Y + 2.4, oz, 1, WH, .45, true);   // [clublight] 오르간 흰 역광 (보스)
       k.crowd(a + 1, cx - 9.2, zb + 1, -5.3, p.def.crowd); k.crowd(cx + 9.2, b - 1, zb + 1, -5.3, p.def.crowd);
       out.apse = { a, b, cx, y: p.y };
     },
@@ -774,4 +960,5 @@ export function disposeNightclubMesh(r, m) {
   for (const t of m.tiles ?? []) for (const c of t) r.deleteMesh(c.mesh);
   for (const g of m.grates ?? []) r.deleteMesh(g.mesh);
   if (m.organGlow) r.deleteMesh(m.organGlow);
+  if (m.organUp) r.deleteMesh(m.organUp);   // [organ]
 }
