@@ -1,5 +1,5 @@
 // 합성 효과음 (WebAudio로 생성) + 녹음·생성 효과음 파일(audio/sfx/, config.js SFX_SAMPLES — 무기방에서 켜고 끔)
-import { SFX_SAMPLES, SFX3, FILE_SFX, KIAI } from './config.js';
+import { SFX_SAMPLES, SFX3, FILE_SFX, KIAI, WHIP_SFX } from './config.js';   // [whipsfx] WHIP_SFX
 let ctx = null, master = null, noiseBuf = null, sawNodes = null, engNodes = null, hitBus = null, bus3 = null, out3 = null;
 let muted = false;
 try { muted = localStorage.getItem('pixelquest_mute') === '1'; } catch { /* 저장 불가 */ }
@@ -106,6 +106,87 @@ export function fileSfx(name, volMul = 1) {
   if (d.click) noise(now, .004, { type: 'highpass', f0: 3000, peak: d.click * volMul, attack: .0005, dest: master });   // 맞는 순간 아주 짧은 '탁' — 귀가 타격 시점을 바로 잡게
   if (d.thump) tone(now, .22, { f0: 90, f1: 30, peak: .8 * d.thump * volMul });   // 밑에 저음 '쿵'
   return true;
+}
+
+// ---------------- [whipsfx] 채찍 소리 (config.js WHIP_SFX, 무기방 소리 탭에서 고름) ----------------
+// 모드: 'old' = 예전 합성 'swing'(부른 쪽이 그대로 냄) / 's1'~ = 파일 후보 / 'synth' = 새 합성 채찍
+// 고른 값은 저장(pq_whip) → 본 게임에도. 저장값이 없으면 본 게임 = 예전, 무기방 = WHIP_SFX.labDefault (저장 안 함)
+const WHIP_KEY = 'pq_whip';
+const savedWhip = () => { try { const v = localStorage.getItem(WHIP_KEY); return WHIP_SFX.modes.includes(v) ? v : null; } catch { return null; } };
+let whipM = savedWhip() ?? 'old';
+const whipVoices = [];   // 지금 나는 채찍 소리 { g: 음량 노드, end: 끝나는 시각 }
+let comboWait = [];      // 'combo' 후보: 휘두름 때 이미 '딱'까지 튼 것 — 곧 올 '딱' 호출은 건너뜀 (끝나는 시각 목록)
+export function whipMode() { return whipM; }
+export function whipLabel(m = whipM) { return WHIP_SFX.sets[m]?.name ?? WHIP_SFX.names[m] ?? m; }
+export function setWhipMode(m, save = false) { whipM = WHIP_SFX.modes.includes(m) ? m : 'old'; if (save) try { localStorage.setItem(WHIP_KEY, whipM); } catch { /* 저장 불가 */ } }
+export function restoreWhip() { whipM = savedWhip() ?? 'old'; }
+export function labWhip() { whipM = savedWhip() ?? WHIP_SFX.labDefault; }   // 무기방 들어갈 때: 저장값, 없으면 시험 후보
+export function whipOn() { return whipM !== 'old'; }
+function peakOf(b) { const x = b.getChannelData(0); let pk = 0, at = 0; for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > pk) { pk = v; at = i; } } return at / b.sampleRate; }
+// 목소리 하나 열기 (최대 개수를 넘으면: steal이면 가장 오래된 것을 끊고, 아니면 null)
+function whipVoice(now, dur, steal) {
+  for (let i = whipVoices.length - 1; i >= 0; i--) if (whipVoices[i].end <= now) whipVoices.splice(i, 1);
+  if (whipVoices.length >= WHIP_SFX.maxVoices) {
+    if (!steal) return null;
+    const o = whipVoices.shift(); o.g.gain.cancelScheduledValues(now); o.g.gain.setValueAtTime(o.g.gain.value, now); o.g.gain.linearRampToValueAtTime(0, now + .015);
+  }
+  const g = ctx.createGain(); g.connect(master);
+  whipVoices.push({ g, end: now + dur });
+  return g;
+}
+// 파일 틀기: at = 파일 안에서 시작할 곳(초), when = 시작 시각
+function whipFile(f, vol, rate, now, when, at, steal) {
+  const b = fileBufs[f];
+  if (!b || b === 'loading') { if (!b) loadFileSfx(); return false; }
+  b.__pk ??= peakOf(b);
+  at = Math.max(0, Math.min(b.duration - .02, typeof at === 'function' ? at(b) : at));
+  const g = whipVoice(now, (when - now) + (b.duration - at) / rate, steal);
+  if (!g) return true;
+  const src = ctx.createBufferSource();
+  src.buffer = b; src.playbackRate.value = rate; g.gain.value = vol;
+  src.connect(g); src.start(when, at);
+  return true;
+}
+// 합성 채찍: '휙' = 띠 통과 필터가 올라가는 잡음, '딱' = 아주 짧은 고음 잡음 터짐 + 작은 '틱' 음 + 살짝 중음 '팍'
+function whipSynth(kind, vol, rate, now, steal) {
+  if (kind === 'swing') {
+    const L = WHIP_SFX.lead, g = whipVoice(now, L + .06, steal); if (!g) return true;
+    noise(now, L, { type: 'bandpass', f0: 500 * rate, f1: 3800 * rate, q: 2.2, peak: .5 * vol, attack: L * .85, dest: g });   // 점점 커지며 높아지는 휘익
+    noise(now + L * .5, L * .5, { type: 'highpass', f0: 2500 * rate, f1: 6000 * rate, peak: .18 * vol, attack: L * .4, dest: g });   // 끝으로 갈수록 날카로운 쉭
+    return true;
+  }
+  const g = whipVoice(now, .2, steal); if (!g) return true;
+  noise(now, .028, { type: 'highpass', f0: 4200 * rate, f1: 2600 * rate, peak: 1.1 * vol, attack: .0005, dest: g });   // 초음속 '딱'
+  noise(now, .06, { type: 'bandpass', f0: 1800 * rate, f1: 900 * rate, q: 1.5, peak: .45 * vol, attack: .001, dest: g });   // '팍' 몸통
+  tone(now, .008, { wave: 'square', f0: 2600 * rate, f1: 1300 * rate, peak: .3 * vol, attack: .0003, dest: g });   // 아주 짧은 '틱'
+  return true;
+}
+// kind: 'swing'(예고 끝에서 WHIP_SFX.lead초 앞) / 'crack'(채찍 끝이 뻗는 순간). opt: { rate, vol, swingOnly }
+// swingOnly(여왕 철구): '휘익-딱' 한 파일 후보는 '딱'까지 나므로 대신 합성 '휙'
+// 냈으면(또는 새 소리를 쓰는 모드라 예전 소리를 낼 필요가 없으면) true, 'old' 모드면 false → 부른 쪽이 예전 합성 'swing'
+export function whip(kind, opt = null) {
+  if (whipM === 'old') return false;
+  if (muted || !init() || ctx.state !== 'running') return true;
+  const W = WHIP_SFX, now = ctx.currentTime, rate = (opt?.rate ?? 1) * (1 + (Math.random() * 2 - 1) * W.pitch), vm = opt?.vol ?? 1;
+  const set = W.sets[whipM];
+  if (whipM === 'synth' || !set) return whipSynth(kind, W.vol.synth * vm, rate, now, kind === 'crack');
+  if (kind === 'swing') {
+    // 휘두름(또는 '휘익-딱' 한 파일)의 가장 큰 곳이 lead초 뒤(= 타격 순간)에 오도록 앞을 잘라 틂
+    const f = set.swing ?? (opt?.swingOnly ? null : set.combo), ok = f && whipFile(f, (set.swing ? W.vol.swing : W.vol.combo) * vm, rate, now, now, b => b.__pk - W.lead * rate, false);
+    if (ok && !set.swing) comboWait.push(now + W.lead + .12);
+    return ok || whipSynth(kind, W.vol.synth * vm, rate, now, false);   // 아직 못 불러왔으면 합성으로 대신
+  }
+  comboWait = comboWait.filter(t => t > now);
+  if (!set.crack && comboWait.length) { comboWait.shift(); return true; }   // '휘익-딱' 파일이 이미 '딱'을 냄
+  const f = set.crack ?? set.combo;
+  const ok = f && whipFile(f, (set.crack ? W.vol.crack : W.vol.combo) * vm, rate, now, now, set.crack ? b => b.__on ?? 0 : b => b.__pk - .012, true);   // 연타 등 휘두름 없이 온 '딱': 한 파일 후보는 '딱' 바로 앞부터
+  return ok || whipSynth(kind, W.vol.synth * vm, rate, now, true);
+}
+// 무기방 '들어 보기': 휘두름 + '딱' 한 번 (lead초 뒤 '딱')
+export function whipTest() {
+  if (whipM === 'old') { play('swing'); return; }
+  unlockAudio(); loadFileSfx();
+  whip('swing'); setTimeout(() => whip('crack'), WHIP_SFX.lead * 1000);
 }
 
 // 화염 스프레이 쏘는 동안 반복음 (FILE_SFX.flameLoop, 타격음 녹음이 켜져 있을 때). 켰으면 true — 아직 못 불러왔으면 false(부른 쪽이 예전 합성음)

@@ -1033,6 +1033,31 @@ FILE_SFX.kiai_barrett_hurt = { files: Array.from({ length: 10 }, (_, i) => `kiai
 FILE_SFX.kiai_barrett_rage = { files: [1, 2].map(n => `kiai/barrett_rage_${n}.wav`), vol: 1, pitch: .02, gap: 1 };
 FILE_SFX.kiai_barrett_dash = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_dash_${n}.wav`), vol: 1, pitch: .02, gap: .4 };
 
+// [whipsfx] 채찍 소리 후보 (2026-12-03 사용자 '채찍 휘두르는 소리가 너무 심심해') — js/sfx.js whip(), 파일 audio/sfx/whip/
+// 채찍 여전사·층 주인(쌍채찍 포함)의 휘두름 '휙'(예고 끝 직전) + '딱'(채찍 끝이 뻗는 순간, 맞든 안 맞든), 여왕 철구 휘두르기의 '휙'.
+// 무기방 소리 탭에서 고름: 예전(합성 'swing') → 후보 1~5 → 합성 채찍. 고른 값은 저장(pq_whip) → 본 게임에도. 저장값이 없으면 본 게임 = 예전, 무기방 = labDefault
+// 후보: swing = 휘두름 파일, crack = '딱' 파일, combo = '휘익-딱'이 한 파일에 든 것(가장 큰 곳 = '딱'을 타격 순간에 맞춰 틂)
+// 만든 곳: 힉스필드 Seed Audio 1.0(seed_audio) · Mirelo(mirelo_text_to_audio). seed_audio_1_5는 말소리 없는 효과음 요청이 전부 실패해서 못 씀
+export const WHIP_SFX = {
+  sets: {
+    s1: { name: '후보1 휙+딱', swing: 'whip/swing_1.mp3', crack: 'whip/crack_1.mp3' },   // Seed 1.0: 깨끗한 휘익(소음 -56dB) + 3ms 안에 터지는 '딱'
+    s2: { name: '후보2 휘익딱(한 번에)', combo: 'whip/crack_2.mp3' },                     // Seed 1.0: 짧은 휘익 끝에 '딱' (0.16초 지점)
+    s3: { name: '후보3 긴 휘익딱', combo: 'whip/crack_3.mp3' },                          // Seed 1.0: 길게 끌리는 휘익 + '딱' (0.23초 지점)
+    s4: { name: '후보4 짧은 휙+딱', swing: 'whip/swing_2.mp3', crack: 'whip/crack_1.mp3' },   // Seed 1.0: 높고 가는 휘익
+    s5: { name: '후보5 굵은 휙+딱', swing: 'whip/swing_3.mp3', crack: 'whip/crack_1.mp3' },   // Mirelo: 굵은 휘익 (소음 조금 많음)
+  },
+  modes: ['old', 's1', 's2', 's3', 's4', 's5', 'synth'],   // 무기방 순환 순서 (old = 예전 합성 'swing', synth = 새 합성 채찍)
+  names: { old: '예전', synth: '합성 채찍' },
+  labDefault: 's1',    // 무기방에서 저장값이 없을 때 먼저 들려줄 후보 (파형이 가장 깨끗하고 '딱'이 날카로움)
+  lead: .16,           // 휘두름 '휙'의 가장 큰 곳을 예고 끝(타격 순간)보다 이만큼(초) 앞에서 시작해 '딱'에 이어지게
+  pitch: .08,          // 재생 속도(음 높이)를 매번 ±8% 흔듦
+  maxVoices: 3,        // 동시에 나는 채찍 소리 최대 개수 (넘으면 '휙'은 건너뛰고, '딱'은 가장 오래된 소리를 끊음)
+  vol: { swing: .55, crack: .8, combo: .85, synth: .9 },   // 음량
+  queenRate: .72,      // 여왕 철구 휘두르기의 '휙'은 이 배속으로 낮고 굵게
+  queenVol: .6,
+};
+FILE_SFX.whipFiles = { files: [...new Set(Object.values(WHIP_SFX.sets).flatMap(s => [s.swing, s.crack, s.combo].filter(Boolean)))] };   // [whipsfx] 처음 누를 때 함께 불러오기만 함 (재생은 sfx.js whip)
+
 // 골드러쉬(주인공 숄더 태클 = 대쉬 공격, 외치는 기술명 'Gold Rush!!!'): 몸 뒤로 금빛 잔상 + 금가루 (2026-12-01 사용자 요청)
 export const GOLD_RUSH = {
   ghosts: 4,           // 잔상 개수

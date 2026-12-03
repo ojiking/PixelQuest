@@ -3,7 +3,7 @@ import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
 import { Game } from './game.js';
-import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, BOSS_INTRO, BONUS_ROAD } from './config.js';
+import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, WHIP_SFX, BOSS_INTRO, BONUS_ROAD } from './config.js';   // [whipsfx] WHIP_SFX
 import { BUTCHER } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
 import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
 import { Hideout } from './hideout.js';
@@ -12,7 +12,7 @@ import { STAGE_COUNT, stageCount } from './level.js';
 import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked, needMet } from './meta.js';
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
-import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop } from './sfx.js';
+import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop, whip, whipOn, whipMode, setWhipMode, whipLabel, restoreWhip, labWhip, whipTest } from './sfx.js';   // [whipsfx] 채찍 소리
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 import { playIntro } from './intro.js';
 import { scream, screamOn, setScreamOn, restoreScream, laugh, laughModes, getLaughMode, setLaughMode, laughLabel, getLaughRate, cycleLaughRate } from './scream.js';   // [ncfoes] 웃음 목소리
@@ -74,6 +74,9 @@ game.sample = playSample;
 game.fileSfx = (name, k) => fileSfx(name, k);
 game.recHit = (name, k) => recHit(name, k);
 game.kiai = (kind, k) => kiai(kind, k);   // 주인공 기합 (config.js KIAI, 무기방 , 키)   // 타격음 녹음 (시험 중, 무기방 / 키)   // 파일 효과음 (config.js FILE_SFX, 예: 폭발)
+game.whip = (kind, opt) => whip(kind, opt);   // [whipsfx] 채찍 '휙'·'딱' (config.js WHIP_SFX, 무기방 소리 탭 Shift+/) — 예전 모드면 false
+game.whipOn = () => whipOn();   // [whipsfx]
+game.whipLead = WHIP_SFX.lead; game.whipQueen = { rate: WHIP_SFX.queenRate, vol: WHIP_SFX.queenVol, swingOnly: true };   // [whipsfx] 여왕 철구 '휙'
 game.laugh = (a) => laugh(a);   // [ncfoes] 채찍 여전사 '오호호호호!!' (config.js NIGHTCLUB_FOES.laugh, 무기방 Shift+;)
 game.scream = (kind, a) => scream(kind, a);   // 비명 장치 (config.js SCREAM, 무기방 ; 키)   // 녹음·생성 효과음 묶음 (config.js SFX_SAMPLES, 무기방 '효과음' 옵션으로 켬)
 window.__game = game; // 디버그용
@@ -264,7 +267,8 @@ function renderLabUI() {
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
     ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('laugh', `여전사 웃음: <b>${laughLabel()}</b> (Shift+;)`), B('laughRate', `웃음 속도: <b>${getLaughRate()}배</b>`),   // [ncfoes] B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
-      B('rechits', `타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)`), B('punchy', `타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)`)]],
+      B('rechits', `타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)`), B('punchy', `타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)`),
+      B('whip', `채찍 소리: <b>${whipLabel()}</b> (Shift+/)`), B('whipTest', `채찍 소리 들어 보기 (Shift+')`)]],   // [whipsfx]
   ];
   if (L.tab == null) { try { L.tab = +(localStorage.getItem('pq_lab_tab') ?? 0) || 0; } catch { L.tab = 0; } }
   L.tab = Math.max(0, Math.min(tabs.length - 1, L.tab | 0));
@@ -333,6 +337,8 @@ function labOption(k) {
   if (k === 'laughRate') { cycleLaughRate(); laugh(null, true); }   // [ncfoes] 웃음 재생 속도 1.0 → 1.15 → 1.3(기본) → 1.45 (저장)
   if (k === 'laugh') { const M = laughModes(); setLaughMode(M[(M.indexOf(getLaughMode()) + 1) % M.length], true); laugh(null, true); }   // [ncfoes] 웃음 목소리 순환: 후보 1~6 → 무작위 → 끔 (고르면 바로 한 번 들려줌, 저장 → 본 게임에도)   // 비명 장치 켬/끔 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 켬)
   if (k === 'rage') { const p = game.player; if (!p.berserk) { p.rageCd = 0; p.enterBerserk(); } }   // 바로 광폭 (대기 시간 무시)
+  if (k === 'whip') { const M = WHIP_SFX.modes; setWhipMode(M[(M.indexOf(whipMode()) + 1) % M.length], true); whipTest(); }   // [whipsfx] 채찍 소리 순환: 예전 → 후보 1~5 → 합성 채찍 (고르면 바로 한 번 들려줌, 저장 → 본 게임에도)
+  if (k === 'whipTest') whipTest();   // [whipsfx] 휘두름 + '딱' 한 번
   if (k === 'punchy') setSoundSet((soundSet() + 1) % 3);   // 타격음 3단 순환: 예전 → 강화 → 강화2 → 예전 (직접 싸우며 비교, 저장 안 함 — 나가면 본 게임 설정 = 강화2)
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
   if (k === 'exit') { leaveLab(); showTitle(); return; }
@@ -346,6 +352,7 @@ function startLab() {
   game.aggro = 1;   // 무기방은 적 공격성 새 방식으로 시작 (. 키로 예전과 비교)
   game.hitfeel = 1;   // 무기방은 타격감 새 방식으로 시작 (] 키로 예전 방식과 비교)
   setScreamOn(true);   // 무기방은 비명 장치를 켜고 시작 (; 키로 끔·켬 비교, 저장 안 함)
+  labWhip();   // [whipsfx] 무기방은 저장된 채찍 소리, 없으면 시험 후보(WHIP_SFX.labDefault)로 시작 (저장 안 함)
   setRecHits(true);    // 무기방은 타격음 녹음을 켜고 시작 (/ 키로 합성음과 비교)
   if (!kiaiVoice()) setKiaiVoice(KIAI.main);   // 무기방은 기합을 켜고 시작 (저장된 목소리가 있으면 그것, 끔으로 저장했으면 Barrett — 저장 안 함)
   leaveHub(); hubCont = false;
@@ -365,6 +372,7 @@ function leaveLab() {
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
   restoreScream();
   restoreRecHits();
+  restoreWhip();   // [whipsfx] 채찍 소리도 본 게임 설정(저장된 값, 없으면 예전)으로
   restoreKiai();   // 기합도 본 게임 설정(저장된 목소리, 없으면 Barrett)으로   // 타격음 녹음도 본 게임 설정(저장된 값, 기본 = 켬)으로   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 켬)으로
   $('hp-bot').closest('.unit').classList.remove('hidden');
   if (game.run?.lab) { game.running = false; game.run.lab = false; preview(); }
@@ -719,8 +727,10 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE') labOption('ncfoes');   // [ncfoes] 나이트클럽 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyU') labOption('traps');   // [traps] 공장 함정 세우기
-  if (mode === 'run' && game.run?.lab && e.code === 'Quote') labOption('taunt');
-  if (mode === 'run' && game.run?.lab && e.code === 'Slash') labOption('rechits');
+  if (mode === 'run' && game.run?.lab && e.code === 'Quote' && !e.shiftKey) labOption('taunt');
+  if (mode === 'run' && game.run?.lab && e.code === 'Quote' && e.shiftKey) labOption('whipTest');   // [whipsfx] 채찍 소리 들어 보기
+  if (mode === 'run' && game.run?.lab && e.code === 'Slash' && !e.shiftKey) labOption('rechits');
+  if (mode === 'run' && game.run?.lab && e.code === 'Slash' && e.shiftKey) labOption('whip');   // [whipsfx] 채찍 소리 고르기
   if (mode === 'run' && game.run?.lab && e.code === 'Backquote') labOption('toggle');
   if (mode === 'run' && game.run?.lab && e.code === 'Comma') labOption('kiai');   // 옵션 창 접기/펼치기
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption('bonus');

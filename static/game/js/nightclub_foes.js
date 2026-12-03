@@ -35,7 +35,7 @@ function whipTip(a) {
 // 공격 고르기: [[키, 확률], ...] 앞에서부터 확률로, 마지막은 반드시
 function pickAtk(list) { for (const [k, p] of list) if (Math.random() < p) return k; return list[list.length - 1][0]; }
 // 채찍 '딱' (불꽃 + 소리)
-function crack(g, x, y, z, n = 8) { g.debris.sparks(x, y, z, 0xfff3c0, n, 3); g.sfx?.('swing'); }
+function crack(g, x, y, z, n = 8) { g.debris.sparks(x, y, z, 0xfff3c0, n, 3); if (!g.whip?.('crack')) g.sfx?.('swing'); }   // [whipsfx] 새 채찍 '딱' (무기방에서 고름, 예전이면 합성 'swing')
 
 // ================================================================ AI (Enemy.prototype에 붙음 — enemy.js)
 export const NC_AI = {
@@ -367,7 +367,7 @@ function ncActive(e, a, dt) {
 function wrapActive(e, a, dt) {
   const g = e.game, d = a.def, W = F.wrap, end = d.startup + d.active;
   const hp = handPos(e);
-  if (!a.shot) { a.shot = { phase: 'out', dist: 0, t: 0, x: hp[0], y: hp[1], z: e.z }; e.ropeHide = true; g.sfx?.('swing'); log(g, 'wrap'); }
+  if (!a.shot) { a.shot = { phase: 'out', dist: 0, t: 0, x: hp[0], y: hp[1], z: e.z }; e.ropeHide = true; if (!g.whipOn?.()) g.sfx?.('swing'); log(g, 'wrap'); }   // [whipsfx] 새 채찍 소리면 '휙'은 예고 끝에서 이미 냄
   const s = a.shot; s.t += dt;
   if (s.phase === 'out') {
     s.dist += 16 * dt; s.x = hp[0] + e.facing * s.dist; s.y = hp[1]; s.z = e.z;
@@ -607,6 +607,7 @@ export function updateNcFoes(g, dt) {
       }
     }
     if (e.ropeHide && !(e.state === 'attack' && e.attack?.def.nc === 'wrap')) e.ropeHide = false;
+    if (isWhip(e) && e.state === 'attack' && e.attack && !e.attack.whipSw && ['lash', 'flurry', 'wrap', 'pig', 'release'].includes(e.attack.def.nc) && e.attack.t >= e.attack.def.startup - (g.whipLead ?? .16)) { e.attack.whipSw = true; g.whip?.('swing'); }   // [whipsfx] 채찍 '휙' (예고 끝 직전)
     if (e.def.master && !e.dead && !e.remove && Math.abs(e.x - g.camX) < g.viewHalf + 1) tags.push({ id: e, x: e.x, y: e.y + F.tagY * e.scale, z: e.z, text: e.def.name });
     if (e.def.nc === 'topmodel' && !e.dead && g.stage?.nightclub) { const nc = g.stage.nightclub; nc.focusT = Math.max(nc.focusT ?? 0, N.master.focus - .4); nc.focusType = e.type; }   // 톱모델: 핀 조명이 계속 따라다님
   }

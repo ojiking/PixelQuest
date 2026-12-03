@@ -33,3 +33,13 @@
 | `sfx/laugh/laugh_2~6.mp3` | 비교용 후보 (무기방 소리 탭 Shift+;로 들어 봄) |
 
 - 후보를 더 넣으려면 `laugh_7.mp3`처럼 넣고 `NIGHTCLUB_FOES.laugh.files`에 이름을 추가. 없는 파일은 건너뜀(하나도 없으면 `taunt/laugh_*`를 높여서, 그것도 없으면 합성 '호호호').
+
+## 채찍 소리 후보 (`sfx/whip/`, 2026-12-03, 시험 중)
+| 파일 | 쓰는 곳 |
+|---|---|
+| `sfx/whip/swing_1~3.mp3` | 휘두름 '휙' (1·2 = Seed Audio 1.0, 3 = Mirelo) |
+| `sfx/whip/crack_1.mp3` | '딱' (Seed Audio 1.0) |
+| `sfx/whip/crack_2·3.mp3` | '휘익-딱'이 한 파일에 (가장 큰 곳을 타격 순간에 맞춰 틂) |
+
+- 묶음·순서는 `js/config.js` `WHIP_SFX.sets`, 재생 `js/sfx.js` `whip()`. 무기방 소리 탭 Shift+/로 고르고 Shift+'로 들어 봄. 본 게임 기본은 사용자 승인 전까지 예전 합성음.
+- 0.45~0.6초로 자르고 끝 페이드, 최대 -1dB('딱')·-3dB('휙'), 96kbps 모노.

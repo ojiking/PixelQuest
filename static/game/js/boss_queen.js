@@ -213,7 +213,7 @@ export function queenAttackTick(e, dt) {
         const u = a.t / s, w = a.t * (7 + 8 * u);
         if (u < .78) moveBall(e, overhead(e, w, 1.1, Q.swing.overY), dt, 14);
         else { const p = swingPos(e, -Q.swing.arc, R); p[1] = e.y + Q.swing.y * sc + (1 - (u - .78) / .22) * 1.5 * sc; moveBall(e, p, dt, 18); }
-        if (Math.floor(a.t * 3) !== Math.floor((a.t - dt) * 3)) g.sfx?.('swing', .5);
+        if (Math.floor(a.t * 3) !== Math.floor((a.t - dt) * 3)) g.whip?.('swing', g.whipQueen) || g.sfx?.('swing', .5);   // [whipsfx] 철구 '휙' (새 채찍 소리면 낮고 굵게)
       } else if (ph === 'active') {
         const ang = swingAng(e, (a.t - s) / d.active), p = swingPos(e, ang, R); p[1] = e.y + Q.swing.y * sc;
         moveBall(e, p, dt); zap();
@@ -252,7 +252,7 @@ export function queenAttackTick(e, dt) {
         const u = a.t / s;
         a.qAng = (a.qAng ?? 0) + dt * (5 + 7 * u) * e.facing;
         moveBall(e, u < .7 ? overhead(e, a.qAng, 1.0, .5) : [e.x + Math.cos(a.qAng) * R, e.y + 1.0 * sc + (1 - u) * 2 * sc, e.z + Math.sin(a.qAng) * R], dt, 14);
-        if (Math.floor(a.t * 4) !== Math.floor((a.t - dt) * 4)) g.sfx?.('swing', .5);
+        if (Math.floor(a.t * 4) !== Math.floor((a.t - dt) * 4)) g.whip?.('swing', g.whipQueen) || g.sfx?.('swing', .5);   // [whipsfx] 철구 '휙' (새 채찍 소리면 낮고 굵게)
       } else if (ph === 'active') {
         a.qAng = (a.qAng ?? 0) + dt * Q.spin.rps * Math.PI * 2 * (e.atkSpeed || 1) * e.facing;
         moveBall(e, [e.x + Math.cos(a.qAng) * R, e.y + 1.0 * sc, e.z + Math.sin(a.qAng) * R], dt); zap();
@@ -263,7 +263,7 @@ export function queenAttackTick(e, dt) {
           const nx = e.x + sign(vx) * .7, ok = Math.abs(fl(g, nx, e.z, -99) - e.y) < .4;
           e.vx = ok ? vx : 0; e.vz = vz; e.walkPhase += dt * 6;
         }
-        if (Math.floor(a.t * 3) !== Math.floor((a.t - dt) * 3)) g.sfx?.('swing', .8);
+        if (Math.floor(a.t * 3) !== Math.floor((a.t - dt) * 3)) g.whip?.('swing', g.whipQueen) || g.sfx?.('swing', .8);   // [whipsfx] 철구 '휙' (새 채찍 소리면 낮고 굵게)
       } else {
         e.vx *= Math.pow(.02, dt); e.vz *= Math.pow(.02, dt);
         moveBall(e, restBall(e), dt, 5);
