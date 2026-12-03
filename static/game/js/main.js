@@ -257,7 +257,7 @@ function renderLabUI() {
       B('traps', `공장 함정 세우기: <b>${['분쇄기 해치', '고기 압착기', '바닥 원형 톱'][((L.trapI ?? -1) + 1) % 3]}</b> (U)`),
       B('ch3', '본 게임 챕터 3(육포 공장)부터 시작 — 기록은 남음')]],
     ['나이트클럽', [B('club', '지옥 나이트클럽 시험 플레이 — 무작위 방 조립 (O)'), B('clubMood', `조명 분위기: <b>${({ party: '파티', alarm: '경보', boss: '보스' })[game.stage?.nightclub?.forced] ?? '자동'}</b>`),   // [nightclub]
-      B('shock', '전기 바닥 시험 (주인공 앞)')]],
+      B('shock', '전기 바닥 시험 (주인공 앞)'), B('ncfoes', `나이트클럽 적 소환: <b>${game.labNcNext()}</b> (E)`)]],   // [ncfoes]
     ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
@@ -278,7 +278,7 @@ function labOption(k) {
   const L = game.lab;
   if (!game.run?.lab || !L) return;
   if (/^tab\d$/.test(k)) { L.tab = +k.slice(3); try { localStorage.setItem('pq_lab_tab', String(L.tab)); } catch {} renderLabUI(); return; }   // 옵션 탭 고르기 (브라우저에 저장)
-  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
+  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock', 'ncfoes'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (k === 'toggle') { L.open = !L.open; if (!IS_MOBILE) try { localStorage.setItem('pq_lab_open', L.open ? '1' : '0'); } catch {} }   // 옵션 패널 펼치기/접기 (PC는 저장)
   if (k === 'attack') L.attack = !L.attack;
   if (k === 'count') { L.count = L.count === 1 ? 3 : L.count === 3 ? 0 : 1; for (const e of game.enemies.filter(e => !e.dead).slice(L.count)) { e.dead = true; e.remove = true; game.releaseToken(e); } }
@@ -296,6 +296,7 @@ function labOption(k) {
   if (k === 'traps') game.labTraps();   // [traps] 육포 공장 함정 세우기 순환: 분쇄기 해치 → 고기 압착기 → 바닥 원형 톱 (주인공 앞)
   if (k === 'foes') game.labFoes();   // [foes] 육포 공장 적 소환 순환: 인간돼지 무리 → 도살꾼 → 해체꾼 → 조련사+돼지 → 섞인 무리 (적 공격 자동 켬)
   if (k === 'club') { game.labClub(); L.open = false; }   // [nightclub] 지옥 나이트클럽 시험 플레이 (방 무작위 조립 → 앱스 보스)
+  if (k === 'ncfoes') game.labNcFoes();   // [ncfoes] 나이트클럽 적·층 주인 소환 순환 (적 공격 자동 켬, nightclub_foes.js LAB_NC_SETS)
   if (k === 'clubMood') game.labClubMood();   // [nightclub] 조명 분위기 순환 (나이트클럽 안에서만)
   if (k === 'shock') game.labShock();   // [nightclub] 전기 바닥 (예고 → 감전)
   if (k === 'trial') { game.labTrial(); L.open = false; }   // 육포 공장 시험 플레이 (파트 무작위 조립 — 전투 구역 2~3개 + 바닥 붕괴·시체 구덩이 보스) — 옵션 창은 접어 화면을 가리지 않게 (` 키로 다시 펼침)   // 육포 공장 층 이동 기반 시험
@@ -702,6 +703,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyO') labOption('club');   // [nightclub] 지옥 나이트클럽 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE') labOption('ncfoes');   // [ncfoes] 나이트클럽 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyU') labOption('traps');   // [traps] 공장 함정 세우기
   if (mode === 'run' && game.run?.lab && e.code === 'Quote') labOption('taunt');
   if (mode === 'run' && game.run?.lab && e.code === 'Slash') labOption('rechits');

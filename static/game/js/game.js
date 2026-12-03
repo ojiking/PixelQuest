@@ -21,6 +21,7 @@ import { Item, Prop } from './props.js';
 const CAR_FLASH = [1, 1, 1, .6], CAR_WARN = [1, .5, .1, .5], CAR_ALARM = [1, .85, .3, .18];
 import { applyHit } from './combat.js';
 import { updateFoeShots, fillFoeShots, drawFoeShots, labSpawnFoes, pigTrickle, pigSpawnGap } from './factory_foes.js';   // [foes] 육포 공장 적: 갈고리·사슬·식칼·인간돼지 떼
+import { updateNcFoes, drawNcFoes, fillNcFoes, labSpawnNcFoes, LAB_NC_SETS } from './nightclub_foes.js';   // [ncfoes] 나이트클럽 적: 전류 폭탄·감아 당기기·던진 관객·이름표
 import { labSpawnTrap } from './factory_traps.js';   // [traps] 무기방 U 키
 import { assembleNightclub } from './nightclub.js';   // [nightclub] 지옥 나이트클럽 시험 플레이 (무기방 O 키)
 import { spawnElectricZone } from './nightclub_lights.js';   // [nightclub] 전기 바닥 (무기방 시험)
@@ -119,7 +120,8 @@ export class Game {
     this.loadStage(0);
     // 볼트는 쉬게 함 (실험 방해 방지)
     Object.assign(this.bot, { hidden: true, x: -40, koT: 1e9 }); this.bot.setState('ko');
-    Object.keys(WEAPONS).forEach((type, i) => this.lab.slots.push({ type, x: 6 + i * 1.35, z: LANE.zMin + 0.7, item: null }));
+    Object.keys(WEAPONS).filter(t => WEAPONS[t].lab !== false).forEach(   // [ncfoes] 적 전용 채찍(lab: false)은 무기 받침대에서 뺌
+      (type, i) => this.lab.slots.push({ type, x: 6 + i * 1.35, z: LANE.zMin + 0.7, item: null }));
     this.player.x = 6; this.player.z = 0.6;
     this.banner('무기방 — 개발자 전용', 1.6);
   }
@@ -174,6 +176,9 @@ export class Game {
   // 무기방 '층 시험장': 육포 공장 층 이동 기반(구조물 모양 포함) ↔ 평범한 무기방 마당 전환
   // [foes] 무기방 V 키: 육포 공장 적 소환 순환 (factory_foes.js LAB_FOE_SETS)
   labFoes() { if (this.run?.lab && !this.bonus) return labSpawnFoes(this); }
+  // [ncfoes] 무기방 E 키: 나이트클럽 적·층 주인 소환 순환 (nightclub_foes.js LAB_NC_SETS)
+  labNcFoes() { if (this.run?.lab && !this.bonus) return labSpawnNcFoes(this); }
+  labNcNext() { return LAB_NC_SETS[((this.lab?.ncSet ?? -1) + 1) % LAB_NC_SETS.length].name; }
   // [traps] 무기방 U 키: 주인공 앞에 육포 공장 함정 세우기 순환 (분쇄기 해치 → 고기 압착기 → 바닥 원형 톱, factory_traps.js)
   labTraps() { if (this.run?.lab && !this.bonus) return labSpawnTrap(this); }
 
@@ -278,7 +283,7 @@ export class Game {
     this.stains.init(this.stage.L, 0, fd?.stainH, fd?.stainY0);   // 스테이지 크기에 맞는 새 핏자국 맵
     if (fd) this.stains.setBase(fd.paint);   // [floor]
     this.props = this.stage.props; this.traps = this.stage.traps; this.items = this.stage.items;
-    this.projectiles = []; this.foeShots = []; this.enemies = []; this.tokens.clear();
+    this.projectiles = []; this.foeShots = []; this.ncShots = []; this.ncThrown = []; this.enemies = []; this.tokens.clear();
     this.debris.clear(); this.gibs.clear(); this.texts.clear();
     for (const h of [this.player, this.bot]) {
       h.vx = h.vy = h.vz = 0; h.y = 0; h.groundY = 0; h.impaled = false; h.grounded = true; h.fellOut = false; h.hidden = false; h.facing = 1; h.attack = null; h.weapon = h === this.player ? h.weapon : null;
@@ -310,7 +315,7 @@ export class Game {
     this.stage = new Stage(this, this.run.stage, 'city', { bonus: BONUS_ROAD });
     this.stains.init(this.stage.L, BONUS_ROAD.stainWindow);   // 긴 코스: 핏자국 맵은 창만 만들고 차를 따라 밂
     this.props = this.stage.props; this.traps = []; this.items = [];
-    this.projectiles = []; this.foeShots = []; this.enemies = []; this.tokens.clear(); this.flashes = [];
+    this.projectiles = []; this.foeShots = []; this.ncShots = []; this.ncThrown = []; this.enemies = []; this.tokens.clear(); this.flashes = [];
     this.debris.clear(); this.gibs.clear(); this.texts.clear();
     this.lock = null; this.zoneIdx = 0; this.curSeg = null; this.endTimer = -1; this.rescuePending = false;
     this.tauntQ = null; this.lastTaunt = -99;
@@ -379,6 +384,7 @@ export class Game {
     this.clampHeroes();
     this.updateProjectiles(dt);
     updateFoeShots(this, dt);   // [foes] 해체꾼 갈고리·조련사 사슬 끌어오기·날아가는 식칼
+    updateNcFoes(this, dt);   // [ncfoes] 전류 폭탄·던진 관객·감전 응징 창·이름표
     for (const it of this.items) it.update(dt, this);
     for (const p of this.props) p.update(dt, this);
     for (const t of this.traps) t.update(dt, this);
@@ -2193,12 +2199,14 @@ export class Game {
         r.drawMesh(getModel(r, key).mesh, M);
       }
       drawFoeShots(this, r);   // [foes] 날아가는 식칼
+      drawNcFoes(this, r);   // [ncfoes] 전류 폭탄
       drawButcherFx(r, this);   // [bossfix] 회전 베기 예고 고리·궤적
       this.gibs.draw(r);
       this.drawDust(r);
       let rn = 0;
       for (const a of this.actors) rn = a.fillRope(this.ropeBuf, rn, 1200);
       rn = fillFoeShots(this, this.ropeBuf, rn, 1200);   // [foes] 갈고리 사슬·조련사 휩쓸기 사슬
+      rn = fillNcFoes(this, this.ropeBuf, rn, 1200);   // [ncfoes] 폭탄 착지 예고 고리·감아 당기는 채찍·조련 대장 사슬·챔피언 가시 갑옷
       r.drawInstances(this.ropeBuf, rn);
       r.drawInstances(this.debris.inst, this.debris.fill());
       this.stage.nightclub?.drawPost(r, this);   // [nightclub] 반투명 빛줄기·레이저·불꽃·오르간 빛살·안개막

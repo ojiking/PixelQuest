@@ -1,0 +1,626 @@
+// [ncfoes] 지옥 나이트클럽 적 AI (2026-12-03 사용자 '이제 신규 캐릭 적용해봐라') — 수치 config.js NIGHTCLUB_FOES + ATTACKS의 nc… 공격, 모델 chars_nightclub.js
+//  채찍 여전사 셋 (ai 'ncwhip') — 긴 채찍(FLEX)을 든 중거리 공격수. 채찍을 뒤로 젖혀 부들부들(예고) → 큰 호를 그리며 '딱'
+//     모히칸(nc_mohawk): 마르고 빠름 — 짧은 예고의 가로 채찍 세 번 연타 / 단발(nc_bob): 근육질 — 길게 예고하고 멀리까지 '딱'
+//     레게(nc_dreads): 떡대 — 두 팔로 들어 바닥까지 내려치기(넘어뜨림) 또는 채찍을 던져 몸에 감아 끌어와 내동댕이
+//     공통: 근처 애완돼지를 채찍질(광분 → 바로 돌진) · 주인공이 감전되면 근처 여전사가 우르르 달려와 마구 내려침(응징)
+//  전류 폭탄수 (ai 'ncbomber', nc_shocker) — 거리를 두고 전류 폭탄을 포물선으로 던짐: 떨어질 자리에 파란 점선 고리(예고) → 착지해 깜빡
+//     → nightclub_lights.js spawnElectricZone(전기 바닥: 주인공·펄리수 경직, 적·관객도 감전)
+//  애완 인간돼지 (ai 'ncpig', nc_pig·nc_pigring) — 큰 덩치·느린 걸음, 몸통 박치기 돌진(넘어뜨림, 길 위 관객도 치어 버림). 채찍을 맞으면 붉게 광분 → 바로 돌진
+//  층 주인 여섯 (master: true — 머리 위 작은 이름표): 문지기(쇠사슬 채찍 + 관객을 들어 던짐) · 조련 대장(묶인 돼지 셋을 한꺼번에 풀어 연속 돌진)
+//     · 톱모델(런웨이를 거닐며 핀 조명, 아주 긴 채찍) · 챔피언 애완돼지(가시 갑옷, 화면 끝까지 밀어붙여 짓이김) · 쌍채찍 모히칸(두 손 번갈아 연타) · 폭탄수 대장(연발, 넓은 감전)
+// 다른 파일과의 연결(작게, 모두 '[ncfoes]' 표시): enemy.js(AI 붙이기·손에 채찍), actor.js(채찍 자세·박치기 자세·왼손 채찍·flex),
+//  game.js(갱신·그리기·무기방 E 키), main.js(무기방 E 키·버튼), fx.js(이름표), models.js(떨어진 채찍 모습)
+import { NIGHTCLUB_FOES as F, NIGHTCLUB as N, ATTACKS, LANE, FLEX } from './config.js';
+import { clamp, rand, sign, mat4 } from './math.js';
+import { applyHit, tryHits } from './combat.js';
+import { getModel } from './models.js';
+import { FOE_AI } from './factory_foes.js';
+import { spawnElectricZone } from './nightclub_lights.js';
+
+const M = mat4.create();
+const log = (g, k) => { g.ncLog ??= {}; g.ncLog[k] = (g.ncLog[k] || 0) + 1; };   // 테스트·확인용 횟수 (tools/tests/nightclub_foes.js)
+const isPig = e => e.def?.ai === 'ncpig';
+const isWhip = e => e.def?.ai === 'ncwhip';
+const live = e => e && !e.dead && !e.remove && e.alive;
+// 손 위치 (손이 없으면 어깨 높이 앞)
+function handPos(a, len = .05) {
+  if (a.parts.handF.alive) { try { return a.weaponTip(len); } catch { /* 모델 없음 */ } }
+  return [a.x + a.facing * .4 * a.scale, a.y + 1.3 * a.scale, a.z];
+}
+// 채찍 끝 (줄 물리의 마지막 점, 없으면 손 앞)
+function whipTip(a) {
+  const P = a.rope?.p; if (P?.length) { const q = P[P.length - 1]; return [q[0], q[1], q[2]]; }
+  const h = handPos(a); return [h[0] + a.facing * 2, h[1], h[2]];
+}
+// 공격 고르기: [[키, 확률], ...] 앞에서부터 확률로, 마지막은 반드시
+function pickAtk(list) { for (const [k, p] of list) if (Math.random() < p) return k; return list[list.length - 1][0]; }
+// 채찍 '딱' (불꽃 + 소리)
+function crack(g, x, y, z, n = 8) { g.debris.sparks(x, y, z, 0xfff3c0, n, 3); g.sfx?.('swing'); }
+
+// ================================================================ AI (Enemy.prototype에 붙음 — enemy.js)
+export const NC_AI = {
+  // 공격 진행 중 특수 처리 (actor.js activeFrame 첫 줄 → foeActive). 나이트클럽 공격(def.nc)은 여기서, 나머지는 육포 공장 처리 그대로
+  foeActive(a, dt) { return a.def.nc ? ncActive(this, a, dt) : FOE_AI.foeActive.call(this, a, dt); },
+
+  // ---------------- 채찍 여전사 (층 주인 문지기·조련 대장·톱모델·쌍채찍 포함)
+  ncwhip(dt, t) {
+    const g = this.game, k = this.def.nc, W = F.whip[k] ?? F.whip.bob, s = this.scale;
+    if (!this.hasArms()) return this.brawler(dt, t);               // 팔을 잃으면 발차기
+    if (!this.ncInit) initWhip(this);
+    const side = this.x < t.x ? -1 : 1, dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
+    this.face(t);
+    this.pigCd = (this.pigCd ?? rand(...F.pigCrack.first)) - dt;
+    this.wrapCd = (this.wrapCd ?? rand(1.5, 3)) - dt;
+    const p = g.player;
+    // 조련 대장: 주인공이 가까이 오면 묶인 돼지를 한꺼번에 풀며 채찍질 (연속 돌진)
+    if (k === 'tamer') {
+      const Lh = W.leash; this.leashCd = (this.leashCd ?? Lh.first) - dt;
+      const tied = (this.ncLeash ?? []).filter(o => live(o) && o.leash === this);
+      if (tied.length && this.leashCd <= 0 && this.cool <= 0 && dx < Lh.range && this.onScreen(.5)) { this.doAttack('ncRelease'); this.leashCd = rand(...Lh.cd); this.cool = rand(...W.cool) * .6; return; }
+    }
+    // 감전 응징: 주인공이 감전되어 굳어 있으면 근처 여전사가 달려와 마구 내려침 (공격 차례 무시)
+    if (t === p && (p.ncStunT ?? 0) > 0 && !p.dead && !['down', 'getup', 'ko'].includes(p.state) && Math.hypot(dx, dz) < F.punish.radius && (this.ncPunishing || punishers(g) < F.punish.max)) {
+      if (!this.ncPunishing) { this.ncPunishing = true; log(g, 'punishGo'); }
+      if (dx < F.punish.reach * s + .3 && dz < .45) {
+        this.doAttack(k === 'twin' ? 'ncTwin' : 'ncPunish'); this.cool = rand(...W.cool); this.ncPunishing = false; log(g, 'punish'); return;
+      }
+      this.moveToward(t.x + side * (F.punish.reach * s - .3), t.z, this.def.speed * F.punish.speed);
+      return;
+    }
+    this.ncPunishing = false;
+    // 애완돼지 채찍질: 가까운 (광분 안 한) 돼지를 내려쳐 주인공에게 돌진시킴
+    if (this.pigCd <= 0 && this.cool <= 0 && k !== 'topmodel' && k !== 'gate' && Math.hypot(dx, dz) < F.pigCrack.sight) {
+      const C = F.pigCrack;
+      let pig = null, best = C.range * s;
+      for (const o of g.enemies) {
+        if (!isPig(o) || !live(o) || o.enraged > 0 || o.leash || o.state === 'attack' || o.state === 'down') continue;
+        const d = Math.abs(o.x - this.x);
+        if (d < best && d > .4 && Math.abs(o.z - this.z) < C.dz) { pig = o; best = d; }
+      }
+      if (pig) { this.ncPigTarget = pig; this.facing = sign(pig.x - this.x) || this.facing; this.doAttack('ncPigCrack'); this.pigCd = rand(...C.cd); this.cool = rand(...W.cool) * .5; return; }
+      this.pigCd = .5;
+    }
+    // 문지기: 근처 관객을 들어 주인공에게 던짐
+    if (k === 'gate') {
+      const G = W.grab; this.grabCd = (this.grabCd ?? G.first) - dt;
+      if (this.grabCd <= 0 && this.cool <= 0) {
+        const d0 = nearestDancer(g, this, G.range * s);
+        if (d0) {
+          const ddx = Math.abs(d0.x - this.x), ddz = Math.abs(d0.z - this.z);
+          if (ddx < G.reach * s + .4 && ddz < .5) { this.facing = sign(d0.x - this.x) || this.facing; this.ncGrabTarget = d0; this.doAttack('ncGrab'); this.grabCd = rand(...G.cd); this.cool = rand(...W.cool); return; }
+          this.moveToward(d0.x - sign(d0.x - this.x) * G.reach * s * .8, d0.z, this.def.speed * 1.2); this.facing = sign(d0.x - this.x) || this.facing;
+          return;
+        }
+        this.grabCd = 1;
+      }
+    }
+    // 톱모델: 공격 사이엔 런웨이를 천천히 왕복하며 포즈 (핀 조명이 따라옴)
+    const lo = W.keep[0] * s, hi = W.keep[1] * s;
+    if (k === 'topmodel' && this.cool > .25 && dx > W.back * s) { strut(this, dt, W.strut); return; }
+    // 보통 공격: 선호 거리 안 + 라인이 맞으면 (공격 차례가 없어도 멀리서는 침)
+    const tok = g.requestToken(this, t);
+    if (this.cool <= 0 && dz < .45 && dx < hi + .15 * s && dx > W.back * s * .6 && (tok || dx > 1.8 * s)) {
+      let key;
+      if (this.comboLeft > 0) { key = this.comboKey; this.comboLeft--; }
+      else if (W.wrapP && this.wrapCd <= 0 && dx > 2.0 * s && Math.random() < W.wrapP) { key = 'ncWrap'; this.wrapCd = rand(...F.wrap.cd); }
+      else { key = pickAtk(W.atk); if (W.combo && key !== 'ncTwin') { this.comboLeft = W.combo - 1; this.comboKey = key; } }
+      this.doAttack(key);
+      this.cool = this.comboLeft > 0 ? .06 : rand(...W.cool);
+      log(g, key);
+      return;
+    }
+    // 움직임: 선호 거리 유지, 너무 가까우면 뒷걸음질, 차례가 없으면 라인을 비켜 섬
+    let tx = t.x + side * (lo + hi) / 2, tz = t.z, sp = this.def.speed;
+    if (dx < W.back * s) { tx = this.x + side * 2; sp *= 1.2; }
+    if (!tok && this.cool > .4) tz = clamp(t.z + this.slot * 1.4, LANE.zMin + .2, LANE.zMax - .2);
+    this.moveToward(this.inScreen(tx, .8), tz, sp);
+  },
+
+  // ---------------- 전류 폭탄수 (폭탄수 대장 포함)
+  ncbomber(dt, t) {
+    const g = this.game, B = F[this.def.nc] ?? F.bomber, s = this.scale;
+    if (!this.hasArms()) return this.brawler(dt, t);
+    const side = this.x < t.x ? -1 : 1, dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
+    this.face(t);
+    this.bombCd = (this.bombCd ?? rand(...B.first)) - dt;
+    if (B.volley) this.volleyCd = (this.volleyCd ?? rand(2, 3)) - dt;
+    if (this.cool <= 0 && dx < 1.25 * s && dz < .45) { this.doAttack('ePunch'); this.cool = rand(1.1, 1.6); return; }   // 몰리면 밀쳐 냄
+    if (this.cool <= 0 && this.bombCd <= 0 && Math.hypot(dx, dz) < B.range && this.onScreen(.6)) {
+      const volley = B.volley && this.volleyCd <= 0;
+      this.doAttack(volley ? 'ncVolley' : 'ncBomb');
+      this.bombCd = rand(...B.cd); if (volley) this.volleyCd = rand(...B.volley.cd);
+      this.cool = .6; return;
+    }
+    const pref = B.keep[0] + (this.slot + 1) / 2 * (B.keep[1] - B.keep[0]);   // 개체마다 선호 거리가 다름
+    let tx = t.x + side * pref, sp = this.def.speed;
+    if (dx < B.back) { tx = this.x + side * 3; sp *= 1.25; }
+    this.moveToward(this.inScreen(tx, 1.2), clamp(t.z + this.slot * 1.4, LANE.zMin + .2, LANE.zMax - .2), sp);
+  },
+
+  // ---------------- 애완 인간돼지 (챔피언 포함)
+  ncpig(dt, t) {
+    const g = this.game, champ = this.def.nc === 'champ', P = F.pig, C = champ ? F.champ : F.pig, s = this.scale;
+    // 묶여 있음 (조련 대장): 대장 뒤에 줄 서서 으르렁 — 대장이 죽으면 풀려나 광분
+    if (this.leash) {
+      const m = this.leash;
+      if (!live(m)) { this.leash = null; this.mad = true; this.enraged = P.rage.time * .6; }
+      else {
+        const slot = this.leashSlot ?? 0;
+        this.moveToward(m.x - m.facing * (F.leashBack + slot * .55) * m.scale, clamp(m.z + (slot - 1) * .75, LANE.zMin + .2, LANE.zMax - .2), this.def.speed * 1.1);
+        this.face(t);
+        if (Math.random() < dt * .4) g.scream?.('squeal', this);
+        return;
+      }
+    }
+    const side = this.x < t.x ? -1 : 1, dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
+    this.face(t);
+    // 채찍을 맞음 → 잠깐 뒤 그 자리에서 바로 돌진
+    if (this.ncChargeAt != null) {
+      if (g.time < this.ncChargeAt) { this.vx *= .7; this.vz *= .7; return; }
+      this.ncChargeAt = null;
+      if (this.grounded && this.legCount() === 2) { this.doAttack(champ && t === g.player ? 'ncPin' : 'ncRam'); this.chargeCd = rand(...C.charge.cd) * (champ ? F.champ.rage.cd : P.rage.cd); log(g, 'whippedCharge'); return; }
+    }
+    if (!this.mad && Math.hypot(dx, dz) > P.sight) { this.vx *= .8; this.vz *= .8; return; }   // 아직 못 봄: 어슬렁
+    this.mad = true;
+    const rage = this.enraged > 0;
+    this.chargeCd = (this.chargeCd ?? rand(...C.charge.first)) - dt;
+    const busy = pigBusy(g, t, this) >= P.tokens + (rage ? 1 : 0);
+    if (!busy && this.cool <= 0 && dx < P.bite * s && dz < .5) { this.doAttack('ncChomp'); this.cool = rand(...P.cool) * (rage ? .5 : 1); return; }
+    const ready = this.chargeCd <= 0 && this.legCount() === 2;
+    if (!busy && ready && this.cool <= 0 && dx > C.charge.min && dx < C.charge.max && dz < C.charge.dz && this.onScreen(.4) && !pitAhead(g, this, sign(t.x - this.x))) {
+      this.doAttack(champ && t === g.player ? 'ncPin' : 'ncRam');
+      this.chargeCd = rand(...C.charge.cd) * (rage ? (champ ? F.champ.rage.cd : P.rage.cd) : 1);
+      this.cool = rand(...P.cool); return;
+    }
+    // 걸음: 돌진 준비가 되면 물러나 라인을 맞추고(앞발로 땅을 긁듯), 아니면 어슬렁 다가감 (광분하면 빠름)
+    const sp = this.def.speed * (rage ? (champ ? F.champ.rage.speed : P.rage.speed) : 1);
+    let tx = t.x + side * (ready ? P.backTo : busy ? 3 : 1.1 * s);
+    this.moveToward(this.inScreen(tx, .6), t.z, sp * (ready && dx < P.backTo ? .8 : 1));
+  },
+};
+
+// 처음 한 번: 손에 채찍 (constructor에서 이미 들었으면 그대로), 조련 대장은 묶인 돼지를 데려옴
+function initWhip(e) {
+  e.ncInit = true;
+  const g = e.game;
+  if (e.def.nc === 'tamer') {
+    const Lh = F.whip.tamer.leash; e.ncLeash = [];
+    for (let i = 0; i < Lh.n; i++) {
+      const pig = g.spawnEnemy(i % 2 ? 'nc_pigring' : 'nc_pig', e.x > g.camX ? 1 : -1);
+      pig.x = e.x - e.facing * (F.leashBack + i * .55) * e.scale; pig.z = clamp(e.z + (i - 1) * .75, LANE.zMin + .2, LANE.zMax - .2);
+      const fy = g.floorAt(pig.x, pig.z); if (fy > -50) { pig.y = fy; pig.groundY = fy; }
+      pig.leash = e; pig.leashSlot = i; pig.facing = e.facing;
+      e.ncLeash.push(pig);
+    }
+    log(g, 'leashSpawn');
+  }
+}
+// 지금 감전 응징하러 가는 여전사 수
+function punishers(g) { let n = 0; for (const e of g.enemies) if (e.ncPunishing && !e.dead) n++; return n; }
+// 지금 목표에게 덤비는 돼지 수
+function pigBusy(g, t, self) { let n = 0; for (const e of g.enemies) if (e !== self && isPig(e) && !e.dead && e.state === 'attack' && e.target === t) n++; return n; }
+function pitAhead(g, e, dir) { return [1, 2, 3].some(k => g.floorAt(e.x + dir * k, e.z) < -50); }
+// 가장 가까운 관객 (팀 neutral, 살아 있고 서 있는)
+function nearestDancer(g, e, r) {
+  let best = null, bd = r;
+  for (const a of g.actors) {
+    if (a.team !== 'neutral' || !live(a) || a.ncHeldBy || a.state === 'down' || a.state === 'dying' || a.state === 'headless') continue;
+    if (Math.abs(a.y - e.y) > .6) continue;
+    const d = Math.hypot(a.x - e.x, (a.z - e.z) * 1.3);
+    if (d < bd) { best = a; bd = d; }
+  }
+  return best;
+}
+// 톱모델 런웨이 걷기: 구역 가운데를 기준으로 왕복, 끝에서 잠깐 멈춰 포즈 (주인공 쪽을 봄)
+function strut(e, dt, S) {
+  const g = e.game, cx = g.lock?.cx ?? e.ncAnchor ?? (e.ncAnchor = e.x);
+  e.strutT = (e.strutT ?? rand(...S.every)) - dt;
+  if (e.poseT > 0) { e.poseT -= dt; e.vx *= .7; e.vz *= .7; e.wantMove = false; return; }
+  if (e.strutT <= 0) { e.strutT = rand(...S.every); e.poseT = rand(...S.pose); e.strutDir = -(e.strutDir ?? 1); log(g, 'pose'); return; }
+  e.strutDir ??= 1;
+  const tx = clamp(cx + e.strutDir * S.span, g.camX - g.viewHalf + 1.5, g.camX + g.viewHalf - 1.5);
+  if (Math.abs(tx - e.x) < .3) e.strutDir = -e.strutDir;
+  e.moveToward(tx, clamp(g.player.z, LANE.zMin + .3, LANE.zMax - .3), e.def.speed * S.speed);
+  e.facing = sign(tx - e.x) || e.facing;
+}
+
+// 돼지에게 채찍질: 붉게 광분 + 꽥 + 잠깐 뒤 돌진
+function whipPig(e, pig, delay = F.pigCrack.delay) {
+  const g = e.game;
+  pig.leash = null; pig.mad = true; pig.enraged = Math.max(pig.enraged ?? 0, (pig.def.nc === 'champ' ? F.champ : F.pig).rage.time);
+  pig.ncChargeAt = g.time + delay; pig.spasm = 1; pig.flash = .12;
+  if (pig.state === 'attack') pig.interrupt();
+  crack(g, pig.x - pig.facing * .3 * pig.scale, pig.y + .8 * pig.scale, pig.z + .1, 14);
+  g.bleed(pig.x - pig.facing * .3 * pig.scale, pig.y + .8 * pig.scale, pig.z + .15, e.facing, 4);
+  g.scream?.('squeal', pig, true);
+  g.texts.add(pig.x, pig.y + 1.5 * pig.scale, pig.z, '광분', 'back');
+  log(g, 'pigCrack');
+}
+
+// ================================================================ 공격 진행 (true = 일반 판정 건너뜀)
+function ncActive(e, a, dt) {
+  const d = a.def, g = e.game;
+  switch (d.nc) {
+    case 'lash': {   // 채찍 한 번: 첫 프레임에 '딱', 판정 구간 동안 맞힘
+      if (!a.cracked) { a.cracked = true; const tp = whipTip(e); crack(g, tp[0], tp[1], tp[2], d.knockdown ? 14 : 8); if (d.knockdown) g.shake(.12); }
+      const had = a.hit.has(g.player);
+      tryHits(g, e, a);
+      if (!had && a.hit.has(g.player)) log(g, 'lashHit');
+      return true;
+    }
+    case 'flurry': {   // 응징·쌍채찍 연타: tick마다 판정을 새로, 마지막 한 번은 넘어뜨림
+      a.tickT = (a.tickT ?? 0) - dt;
+      if (a.tickT > 0) return true;
+      a.tickT = d.tick; a.hit.clear(); a.n = (a.n || 0) + 1;
+      const last = a.n >= Math.floor(d.active / d.tick);
+      const tp = whipTip(e); crack(g, tp[0], tp[1], tp[2], 6);
+      const had = a.hit.has(g.player);
+      tryHits(g, e, last ? { def: { ...d, knockdown: true, knock: 4.5, dmg: d.dmg * 1.6, launch: 3.5 }, hit: a.hit } : a);
+      if (!had && a.hit.has(g.player)) log(g, 'flurryHit');
+      return true;
+    }
+    case 'wrap': return wrapActive(e, a, dt);
+    case 'pig': {
+      if (a.done) return true;
+      a.done = true;
+      const pig = e.ncPigTarget;
+      if (live(pig) && Math.abs(pig.x - e.x) < d.range[1] * e.scale + .5 && Math.abs(pig.z - e.z) < d.depth + .3) whipPig(e, pig);
+      else { const tp = whipTip(e); crack(g, tp[0], tp[1], tp[2]); }
+      return true;
+    }
+    case 'release': {   // 조련 대장: 묶인 돼지를 차례로 풀어 연속 돌진
+      if (a.done) return true;
+      a.done = true;
+      const tied = (e.ncLeash ?? []).filter(o => live(o) && o.leash === e);
+      tied.forEach((pig, i) => whipPig(e, pig, F.pigCrack.delay + i * F.whip.tamer.leash.gap));
+      g.shake(.1); g.scream?.('roar', e, true);
+      log(g, 'release'); g.ncLog.released = (g.ncLog.released || 0) + tied.length;
+      return true;
+    }
+    case 'grab': return grabActive(e, a, dt);
+    case 'bomb':
+      if (!a.done) { a.done = true; throwBomb(e, 0); }
+      return true;
+    case 'volley': {   // 대장 연발: active 동안 gap 간격으로 n개
+      const V = F.captain.volley;
+      a.n ??= 0;
+      while (a.n < V.n && a.t - d.startup >= a.n * V.gap) { throwBomb(e, a.n); a.n++; }
+      if (a.n === 1) log(g, 'volley');
+      return true;
+    }
+    case 'ram': {   // 몸통 박치기 돌진: 앞으로 질주하며 길 위 모두를 침 (구덩이·벽 앞에서 멈춤)
+      if (!a.launched) { a.launched = true; g.scream?.('squeal', e, true); log(g, 'ram'); g.debris.puff(e.x - e.facing * .6, e.y + .1, e.z, [0xbdb6a6, 0x9c958a], 8, 1.6, .14, .4, -0.2); }
+      e.vx = e.facing * d.dash * e.legFactor() * (e.enraged > 0 ? 1.15 : 1); e.vz = 0;
+      const ax = e.x + e.facing * 1.0 * e.scale;
+      if (g.floorAt(ax, e.z) < -50 || g.wallAt(ax, e.z, e.y)) { e.vx = 0; a.t = d.startup + d.active; }
+      if (Math.random() < .5) g.debris.puff(e.x - e.facing * .5 * e.scale, e.y + .05, e.z, [0xbdb6a6, 0x9c958a], 1, 1.2, .1, .35, -0.1);
+      const had = a.hit.has(g.player);
+      tryHits(g, e, a);
+      if (!had && a.hit.has(g.player)) log(g, 'ramHit');
+      return true;
+    }
+    case 'pin': return pinActive(e, a, dt);
+  }
+  return false;
+}
+
+// 레게 감아 당기기: 채찍이 날아가 몸에 감기면 끌어와 바닥에 내동댕이
+function wrapActive(e, a, dt) {
+  const g = e.game, d = a.def, W = F.wrap, end = d.startup + d.active;
+  const hp = handPos(e);
+  if (!a.shot) { a.shot = { phase: 'out', dist: 0, t: 0, x: hp[0], y: hp[1], z: e.z }; e.ropeHide = true; g.sfx?.('swing'); log(g, 'wrap'); }
+  const s = a.shot; s.t += dt;
+  if (s.phase === 'out') {
+    s.dist += 16 * dt; s.x = hp[0] + e.facing * s.dist; s.y = hp[1]; s.z = e.z;
+    for (const v of g.actors) {
+      if (v.team !== 'hero' || !live(v) || v.hidden || ['down', 'getup', 'ko'].includes(v.state) || v.invuln > 0) continue;
+      if (Math.abs(v.x - s.x) > .3 + v.radius || Math.abs(v.z - s.z) > .45) continue;
+      const ok = applyHit(g, v, { attacker: e, dmg: d.dmg * e.power, knock: 0, dir: e.facing, zone: 'mid', sever: 0, hitstun: 9, hitstop: .06, shake: .08 });
+      if (!ok || v.state !== 'hurt') continue;
+      s.phase = 'pull'; s.victim = v; s.t = 0; crack(g, v.x, v.y + 1.1, v.z + .1, 10);
+      g.texts.add(v.x, v.y + 2.3, v.z, '감김', 'back');
+      log(g, 'wrapHit'); break;
+    }
+    if (s.phase === 'out' && s.dist >= d.range[1] * e.scale) s.phase = 'back';
+  } else if (s.phase === 'pull') {
+    const v = s.victim, tx = e.x + e.facing * 1.0 * e.scale;
+    if (!live(v) || v.state !== 'hurt' || s.t > W.maxT) { if (live(v) && v.state === 'hurt') v.hitstun = v.st + .15; s.phase = 'back'; }
+    else {
+      const step = Math.min(Math.abs(tx - v.x), W.pull * dt) * sign(tx - v.x), nx = v.x + step;
+      if (!g.wallAt(nx, v.z, v.y) && g.floorAt(nx, v.z) > -50) v.x = nx;
+      v.z += (e.z - v.z) * Math.min(1, dt * 6); v.vx = v.vz = 0;
+      s.x = v.x; s.y = v.y + 1.1 * v.scale; s.z = v.z;
+      if (Math.abs(tx - v.x) < .15) {   // 다 끌어옴 → 머리 위로 휘둘러 바닥에 내동댕이
+        applyHit(g, v, { attacker: e, dmg: 12 * e.power, knock: 4.5, dir: -e.facing, zone: 'high', mode: 'cut', sever: 1, knockdown: true, launch: 5, hitstop: .12, shake: .25 });
+        g.shake(.2); crack(g, v.x, v.y + .3, v.z, 16); g.sfx?.('heavy');
+        log(g, 'wrapSlam'); s.phase = 'back'; s.dist = Math.abs(s.x - hp[0]);
+      }
+    }
+  } else {   // 감아 들임
+    s.dist = Math.max(0, (s.dist ?? Math.abs(s.x - hp[0])) - 20 * dt); s.x = hp[0] + e.facing * s.dist; s.y = hp[1]; s.z += (e.z - s.z) * Math.min(1, dt * 8);
+    if (s.dist <= 0) { s.done = true; e.ropeHide = false; }
+  }
+  if (!s.done) a.t = Math.min(a.t, end - .1);
+  return true;
+}
+
+// 문지기: 관객을 머리 위로 들었다가(active 동안) 주인공 쪽으로 던짐 → 날아가는 몸에 맞으면 넘어짐
+function grabActive(e, a, dt) {
+  const g = e.game, d = a.def, s = e.scale;
+  if (!a.grabbed) {
+    a.grabbed = true;
+    const v = e.ncGrabTarget;
+    if (live(v) && !v.ncHeldBy && Math.abs(v.x - e.x) < F.whip.gate.grab.reach * s + .6 && Math.abs(v.z - e.z) < .7) { a.body = v; v.ncHeldBy = e; v.interrupt?.(); log(g, 'grab'); g.scream?.('pain', v, true); }
+  }
+  const v = a.body;
+  if (!v) return true;
+  if (!live(v)) { v.ncHeldBy = null; a.body = null; return true; }
+  const u = (a.t - d.startup) / d.active;
+  if (u < .82) {   // 머리 위로 번쩍 (버둥)
+    const tg = e.target ?? g.player; if (tg) e.facing = sign(tg.x - e.x) || e.facing;   // 든 채로 주인공 쪽으로 돌아섬
+    v.x = e.x + e.facing * .1; v.z = e.z + .05; v.y = e.y + (1.4 + Math.min(1, u * 3) * .9) * s; v.vx = v.vy = v.vz = 0; v.grounded = false;
+    if (v.state !== 'hurt') v.setState('hurt'); v.hitstun = 99; v.writhe?.(1);
+    return true;
+  }
+  // 던짐: 주인공 쪽으로 (날아가는 몸 — 맞은 주인공 편은 넘어짐)
+  const T = F.throwBody, dir = e.facing;
+  v.ncHeldBy = null; a.body = null;
+  v.x = e.x + dir * .6 * s; v.hitstun = 0;
+  applyHit(g, v, { attacker: e, dmg: 4, knock: T.knock, dir, zone: 'all', knockdown: true, launch: T.launch, sever: .5, hitstop: .05, shake: .15 });
+  (g.ncThrown ??= []).push({ body: v, owner: e, dir, t: 0, hit: new Set() });
+  g.sfx?.('heavy'); log(g, 'throwBody');
+  return true;
+}
+
+// 챔피언 애완돼지: 주인공을 받아 화면 끝(또는 벽)까지 밀어붙여 짓이김. 못 받으면 보통 박치기처럼 길 위를 침
+function pinActive(e, a, dt) {
+  const g = e.game, d = a.def, C = F.champ, p = g.player, end = d.startup + d.active;
+  if (!a.launched) { a.launched = true; a.hit2 = new Set([p]); g.scream?.('squeal', e, true); log(g, 'pin'); g.shake(.08); }
+  const ax = e.x + e.facing * 1.1 * e.scale;
+  const blocked = g.floorAt(ax, e.z) < -50 || g.wallAt(ax, e.z, e.y);
+  if (!a.pinned) {
+    e.vx = blocked ? 0 : e.facing * d.dash * e.legFactor(); e.vz = 0;
+    const rx = (p.x - e.x) * e.facing;
+    if (live(p) && !['down', 'getup', 'ko'].includes(p.state) && p.invuln <= 0 && rx > -.2 && rx < d.range[1] * e.scale + p.radius && Math.abs(p.z - e.z) < d.depth) {
+      const ok = applyHit(g, p, { attacker: e, dmg: d.dmg * e.power, knock: 0, dir: e.facing, zone: 'mid', sever: 0, hitstun: 9, hitstop: .08, shake: .15 });
+      if (ok && p.state === 'hurt') { a.pinned = p; a.pinT = 0; a.edgeX = (g.lock?.cx ?? g.camX) + e.facing * (g.viewHalf - C.edge);   // 받은 순간의 화면 끝 (카메라가 따라가도 그 자리)
+        g.texts.add(p.x, p.y + 2.3, p.z, '밀려남', 'back'); log(g, 'pinHit'); }
+    }
+    tryHits(g, e, { def: ATTACKS.ncRam, hit: a.hit2 });   // 길 위 관객·펄리수는 그냥 치어 버림
+    if (blocked) a.t = end;
+    return true;
+  }
+  // 밀어붙이는 중: 주인공을 머리 앞에 붙인 채 질주 → 화면 끝·벽에 닿으면 짓이김
+  a.pinT += dt;
+  e.vx = e.facing * d.dash * e.legFactor(); e.vz = 0;
+  const px = e.x + e.facing * (1.0 * e.scale + p.radius), edge = a.edgeX;
+  const wall = g.wallAt(px + e.facing * .4, p.z, p.y) || g.floorAt(px + e.facing * .4, p.z) < -50 || blocked;
+  const atEdge = (px - edge) * e.facing >= 0 || wall;
+  if (!live(p) || p.state !== 'hurt') { a.pinned = null; a.t = end; return true; }
+  p.x = atEdge ? p.x : px; p.z += (e.z - p.z) * Math.min(1, dt * 6); p.vx = p.vz = 0; p.hitstun = p.st + .3;
+  if (Math.random() < .6) g.debris.puff(p.x, p.y + .05, p.z, [0xbdb6a6, 0x9c958a], 1, 1.4, .12, .35, -0.1);
+  if (atEdge || a.pinT > C.maxT) {
+    e.vx = 0;
+    const K = C.crush;
+    applyHit(g, p, { attacker: e, dmg: K.dmg * e.power, knock: K.knock, dir: -e.facing, zone: 'mid', mode: 'crush', sever: .5, knockdown: true, launch: K.launch, hitstop: .16, shake: .45 });
+    g.bleed(p.x + e.facing * .2, p.y + 1.0, p.z + .15, -e.facing, 14); p.addBlood?.('torso', .4);
+    g.debris.puff(p.x + e.facing * .4, p.y + .9, p.z, [0x6a6460, 0x8a847c, 0x4a4440], 18, 2.6, .16, .45, 0.3);
+    g.sfx?.('crush'); g.shake(.4);
+    log(g, 'pinCrush'); a.pinned = null; a.t = end;
+    return true;
+  }
+  a.t = Math.min(a.t, end - .1);
+  return true;
+}
+
+// 전류 폭탄 한 개 던지기 (i: 연발 순서 — 대장은 주인공 둘레로 흩어 던짐)
+function throwBomb(e, i) {
+  const g = e.game, B = F[e.def.nc] ?? F.bomber, t = e.target ?? g.player;
+  const hp = handPos(e);
+  const off = B.volley ? B.volley.off[i % B.volley.off.length] : [0, 0];
+  let tx = t.x + (t.vx ?? 0) * B.lead + off[0] + rand(-B.spread, B.spread), tz = t.z + (t.vz ?? 0) * B.lead + off[1] + rand(-B.spread, B.spread) * .6;
+  tz = clamp(tz, LANE.zMin + .2, LANE.zMax - .2);
+  tx = clamp(tx, g.camX - g.viewHalf + .5, g.camX + g.viewHalf - .5);
+  let ty = g.floorAt(tx, tz); if (ty < -50) ty = t.y ?? 0;
+  const dist = Math.hypot(tx - hp[0], tz - hp[2]), T = clamp(dist / B.bomb.speed, ...B.bomb.t);
+  (g.ncShots ??= []).push({ kind: 'bomb', x0: hp[0], y0: hp[1], z0: hp[2], x: hp[0], y: hp[1], z: hp[2], tx, ty, tz, T, t: 0, arc: B.bomb.arc[0] + dist * B.bomb.arc[1], owner: e, Z: B.zone, spin: 0, phase: 'fly' });
+  g.sfx?.('swing'); log(g, 'bomb');
+}
+
+// ================================================================ 매 프레임 (game.update — updateFoeShots 다음)
+export function updateNcFoes(g, dt) {
+  const p = g.player;
+  // 감전 경직: 전기 바닥에 막 감전되면 응징 창이 열림
+  if (p) { if (p.shockT > .5 && !p.dead) { if (!(p.ncStunT > 0)) log(g, 'heroStun'); p.ncStunT = F.punish.window; } else if (p.ncStunT > 0) p.ncStunT -= dt; }
+  const tags = [];
+  for (const e of g.enemies) {
+    if (!e.def?.nc) continue;
+    if (isPig(e)) {   // 경련 가라앉음 · 돌진 예고 중엔 라인을 맞춤
+      e.spasm = Math.max(e.enraged > 0 ? .45 : 0, (e.spasm ?? 0) - dt * 2.2);
+      if (e.state === 'attack' && e.attack && (e.attack.def.nc === 'ram' || e.attack.def.nc === 'pin') && e.attackPhase() === 'startup' && e.target) e.vz = clamp((e.target.z - e.z) * 4, -2.6, 2.6);
+    }
+    if (e.ropeHide && !(e.state === 'attack' && e.attack?.def.nc === 'wrap')) e.ropeHide = false;
+    if (e.def.master && !e.dead && !e.remove && Math.abs(e.x - g.camX) < g.viewHalf + 1) tags.push({ id: e, x: e.x, y: e.y + F.tagY * e.scale, z: e.z, text: e.def.name });
+    if (e.def.nc === 'topmodel' && !e.dead && g.stage?.nightclub) { const nc = g.stage.nightclub; nc.focusT = Math.max(nc.focusT ?? 0, N.master.focus - .4); nc.focusType = e.type; }   // 톱모델: 핀 조명이 계속 따라다님
+  }
+  g.texts.setTags?.(tags);
+  // 날아가는 전류 폭탄
+  if (g.ncShots?.length) {
+    for (const s of g.ncShots) {
+      if (s.phase === 'fly') {
+        s.t += dt; const u = Math.min(1, s.t / s.T);
+        s.x = s.x0 + (s.tx - s.x0) * u; s.z = s.z0 + (s.tz - s.z0) * u; s.y = s.y0 + (s.ty + .2 - s.y0) * u + s.arc * 4 * u * (1 - u); s.spin += dt * 14;
+        if (u >= 1) {   // 착지 → 깜빡이다가 전기 바닥
+          s.phase = 'land'; s.y = s.ty + .2;
+          s.zone = spawnElectricZone(g, s.tx, s.tz, { r: s.Z.r, warn: s.Z.warn, dur: s.Z.dur, stun: s.Z.stun, owner: s.owner });
+          g.sfx?.('thud'); g.debris.sparks(s.x, s.y, s.z, 0x9fe8ff, 6, 2); log(g, 'bombLand');
+        }
+      } else if (!s.zone || s.zone.t >= s.zone.warn || s.zone.done) {   // 전기가 흐르기 시작: 폭탄이 터져 사라짐
+        g.debris.sparks(s.x, s.y + .2, s.z, 0x9fe8ff, 16, 4.5); g.sfx?.('clang'); g.shake(.06); s.dead = true; log(g, 'zone');
+      }
+    }
+    g.ncShots = g.ncShots.filter(s => !s.dead);
+  }
+  // 문지기가 던진 관객: 날아가며 주인공 편을 넘어뜨림
+  if (g.ncThrown?.length) {
+    const T = F.throwBody;
+    for (const b of g.ncThrown) {
+      const v = b.body; b.t += dt;
+      if (v.remove || b.t > 2 || (b.t > .15 && v.grounded)) { b.dead = true; continue; }
+      for (const o of g.actors) {
+        if (o.team !== 'hero' || b.hit.has(o) || !live(o) || o.hidden || ['down', 'getup', 'ko'].includes(o.state)) continue;
+        if (Math.abs(o.x - v.x) > o.radius + .5 || Math.abs(o.z - v.z) > .6 || Math.abs(o.y - v.y) > 1.5) continue;
+        b.hit.add(o);
+        if (applyHit(g, o, { attacker: b.owner, dmg: T.dmg * (b.owner.power ?? 1), knock: T.hitKnock, dir: b.dir, zone: 'mid', knockdown: true, launch: 3.5, sever: .3, hitstop: .08, shake: .2 })) { log(g, 'bodyHit'); g.sfx?.('thud'); }
+      }
+    }
+    g.ncThrown = g.ncThrown.filter(b => !b.dead);
+  }
+}
+
+// ================================================================ 그리기
+// 폭탄 (날아가는 것·착지한 것·던지려고 손에 든 것) — game.render 메시 단계
+const BLINK = [.7, 1.0, 1.15, .7];
+export function drawNcFoes(g, r) {
+  let mesh = null;
+  const bomb = () => (mesh ??= getModel(r, 'shock_bomb').mesh);
+  for (const s of g.ncShots ?? []) {
+    mat4.identity(M); mat4.translate(M, s.x, s.y - .2, s.z); if (s.phase === 'fly') mat4.rotateZ(M, s.spin);
+    r.drawMesh(bomb(), M, s.phase === 'land' && Math.floor(g.time * 14) % 2 ? BLINK : undefined);
+  }
+  for (const e of g.enemies) {   // 폭탄수: 던지기 예고 동안 손에 폭탄
+    if (e.def?.ai !== 'ncbomber' || e.state !== 'attack' || !e.attack?.def.nc || e.attackPhase() !== 'startup' || !e.parts.handF.alive) continue;
+    const hp = handPos(e, .08);
+    mat4.identity(M); mat4.translate(M, hp[0], hp[1] - .2 * e.scale, hp[2]); mat4.scale(M, e.scale, e.scale, e.scale);
+    r.drawMesh(bomb(), M, Math.floor(g.time * 10) % 2 ? BLINK : undefined);
+  }
+}
+// 인스턴스 큐브: 폭탄 착지 예고 고리 · 감아 당기는 채찍 · 묶인 돼지 사슬 · 챔피언 가시 갑옷 — game.render 줄 버퍼(채찍·사슬과 같은 버퍼)
+const RING = [.45, .95, 1.4], RING_W = [1.3, 1.4, 1.5], LINK = [[.6, .64, .67], [.36, .39, .42]], SPIKE = [.78, .8, .82], PLATE = [.26, .27, .29], PLATE_L = [.4, .41, .43];
+const hexRgb = c => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
+export function fillNcFoes(g, buf, n, cap) {
+  const put = (x, y, z, size, c, k = 1) => { if (n >= cap) return; const o = n * 7; buf[o] = x; buf[o + 1] = y; buf[o + 2] = z; buf[o + 3] = size; buf[o + 4] = c[0] * k; buf[o + 5] = c[1] * k; buf[o + 6] = c[2] * k; n++; };
+  const line = (x0, y0, z0, x1, y1, z1, sag, size, cols) => {
+    const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0), m = Math.max(2, Math.ceil(len / .1));
+    for (let i = 1; i <= m; i++) { const u = i / m; put(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - Math.sin(u * Math.PI) * sag, z0 + (z1 - z0) * u, size, cols[i % cols.length]); }
+  };
+  // 폭탄이 떨어질 자리: 파란 점선 고리 (깜빡이며 좁혀짐)
+  for (const s of g.ncShots ?? []) {
+    if (s.phase !== 'fly') continue;
+    const u = s.t / s.T, R = s.Z.r * (1.15 - .15 * u), m = Math.ceil(Math.PI * 2 * R / .2), k = Math.floor(g.time * 12) % 2 ? 1.25 : .6;
+    for (let i = 0; i < m; i++) { if ((i + Math.floor(g.time * 10)) % 3 === 0) continue; const an = i / m * Math.PI * 2; put(s.tx + Math.cos(an) * R, s.ty + .04, s.tz + Math.sin(an) * R / 1.15, .07, i % 4 ? RING : RING_W, k); }
+    put(s.tx, s.ty + .05, s.tz, .12, RING_W, k);
+  }
+  for (const e of g.enemies) {
+    if (!e.def?.nc || e.hidden) continue;
+    // 감아 당기는 채찍 (손 → 채찍 끝 / 감긴 몸)
+    const sh = e.state === 'attack' && e.attack?.def.nc === 'wrap' ? e.attack.shot : null;
+    if (sh && !sh.done) {
+      const hp = handPos(e), f = FLEX[e.weapon?.type] ?? FLEX.nc_whip, C = f.colors.map(hexRgb);
+      line(hp[0], hp[1], hp[2], sh.x, sh.y, sh.z, sh.phase === 'pull' ? 0 : .15, f.size[0] * e.scale * .9, C);
+      if (sh.phase === 'pull' && sh.victim) for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2; put(sh.victim.x + Math.cos(an) * .28, sh.victim.y + 1.05 + (i % 3) * .12, sh.victim.z + Math.sin(an) * .2, .08, C[i % 2]); }   // 몸에 감긴 고리
+    }
+    // 조련 대장의 사슬 줄: 왼손 → 묶인 돼지 목
+    if (e.def.nc === 'tamer' && e.ncLeash && !e.dead) {
+      const hx = e.x - e.facing * .25 * e.scale, hy = e.y + 1.0 * e.scale;
+      for (const pig of e.ncLeash) if (live(pig) && pig.leash === e) line(hx, hy, e.z + .1, pig.x + pig.facing * .55 * pig.scale, pig.y + .62 * pig.scale, pig.z, .3, .06, LINK);
+    }
+    // 챔피언 애완돼지: 등을 덮은 가시 철판 + 목 둘레 큰 가시
+    if (e.def.nc === 'champ' && e.state !== 'dying' && e.fall < .4) {
+      const s = e.scale, f = e.facing, y0 = e.y + (e.hopLift ?? 0);
+      for (let i = 0; i < 6; i++) {
+        const u = -.42 + i * .17, x = e.x + f * u * s, top = y0 + (.74 + .05 * Math.cos(u * 3)) * s;
+        put(x, top, e.z, .2 * s, i % 2 ? PLATE : PLATE_L);
+        put(x, top + .14 * s, e.z, .07 * s, SPIKE); put(x, top + .2 * s, e.z, .045 * s, SPIKE, 1.2);
+        for (const sd of [-1, 1]) { put(x, top - .1 * s, e.z + sd * .17 * s, .14 * s, PLATE); put(x, top - .1 * s, e.z + sd * .27 * s, .05 * s, SPIKE); }
+      }
+      const nx = e.x + f * .5 * s, ny = y0 + .62 * s;
+      for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2; put(nx, ny + Math.sin(an) * .2 * s, e.z + Math.cos(an) * .22 * s, .06 * s, SPIKE, 1.1); }
+    }
+  }
+  return n;
+}
+
+// ================================================================ 자세 (actor.js attackPose의 default — anim 'nc…')
+export function ncPose(a, T, at, d, ph) {
+  const S = ph === 'startup', A = ph === 'active', t = a.game.time;
+  const u = A ? clamp((at.t - d.startup) / d.active, 0, 1) : S ? clamp(at.t / d.startup, 0, 1) : 1;
+  switch (d.anim) {
+    case 'nclash': case 'ncheavy': {   // 채찍 내려치기: 예고 = 팔을 머리 뒤로 젖혀 채찍을 뒤로 늘어뜨리고 부들부들 → 앞으로 크게 내려침
+      const big = d.anim === 'ncheavy', j = Math.sin(t * 44) * .08 * u;
+      if (S) { T.armF = 2.95 + j; T.handF = .5; T.grip = .25; T.armB = big ? 2.5 + j : .5; T.handB = big ? .5 : 1.1; T.torso = .24 * u; T.head = -.15; T.twist = -.35 * u; T.legF = .45; T.legB = -.4; T.shinB = -.3; a.poseRate = 24; }
+      else if (A) { T.armF = 2.7 - u * (big ? 2.2 : 1.7); T.handF = .15; T.grip = -1.2; T.armB = big ? 2.2 - u * 1.7 : .4; T.handB = .5; T.torso = -.32; T.twist = .3; T.head = .1; T.legF = .6; T.shinF = -.25; T.legB = -.45; T.shinB = -.2; a.poseRate = 60; }
+      else { T.armF = big ? .55 : .9; T.handF = .3; T.grip = -1.3; T.armB = .35; T.handB = .8; T.torso = big ? -.3 : -.15; T.legF = .4; T.legB = -.35; a.poseRate = 12; }
+      break;
+    }
+    case 'ncside':   // 빠른 가로 채찍: 몸을 비틀어 젖혔다가 휙
+      T.armF = S ? 1.25 : 1.45; T.handF = .1; T.grip = -1.57; T.armB = .6; T.handB = .9;
+      T.twist = S ? 1.1 + Math.sin(t * 40) * .05 : A ? 1.1 - u * 2.1 : -.5; T.torso = S ? .12 : -.18;
+      T.legF = .4; T.legB = -.32; T.shinB = -.3; a.poseRate = A ? 70 : 30; break;
+    case 'ncflurry': case 'nctwin': {   // 응징·쌍채찍: 위아래로 번갈아 마구 내려침 (쌍채찍은 두 팔이 엇갈림)
+      if (S) { T.armF = 2.9; T.handF = .5; T.grip = .2; T.armB = d.anim === 'nctwin' ? 2.7 : .6; T.handB = .5; T.torso = .2; T.head = -.2; a.poseRate = 30; break; }
+      if (!A) { T.armF = .7; T.handF = .3; T.grip = -1.3; T.armB = .5; T.handB = .7; T.torso = -.1; a.poseRate = 12; break; }
+      const k = (at.t - d.startup) / (d.tick || .2), n = Math.floor(k), w = k - n, dn = n % 2 === 0, run = Math.sin(t * 26);
+      T.armF = dn ? 2.8 - w * 2.0 : .8 + w * 2.0; T.handF = .15; T.grip = -1.2;
+      if (d.anim === 'nctwin') { T.armB = dn ? .8 + w * 2.0 : 2.8 - w * 2.0; T.handB = .15; } else { T.armB = .5; T.handB = 1.1; }
+      T.torso = -.28; T.head = .15 + Math.sin(t * 31) * .1; T.twist = (dn ? .3 : -.3) * (1 - w);
+      T.legF = .5 + run * .2; T.legB = -.4 - run * .2; T.shinF = -.3; T.shinB = -.4; a.poseRate = 60; break;
+    }
+    case 'ncwrap':   // 감아 당기기: 예고 = 머리 위로 빙빙 / 던짐 = 팔을 곧게 / 끝 = 뒤로 젖혀 당김
+      if (S) { const c = t * 16; T.armF = 2.75 + Math.sin(c) * .35; T.handF = .4 + Math.cos(c) * .3; T.armB = .5; T.handB = 1.0; T.torso = .12; T.twist = Math.sin(c) * .2; T.legF = .4; T.legB = -.35; T.shinB = -.3; a.poseRate = 30; }
+      else if (A && !(at.shot?.phase === 'pull')) { T.armF = 1.6; T.handF = 0; T.grip = -1.57; T.armB = .9; T.handB = .6; T.torso = -.3; T.legF = .6; T.shinF = -.2; T.legB = -.5; T.shinB = -.2; a.poseRate = 40; }
+      else { T.armF = .9; T.handF = 1.3; T.armB = 1.0; T.handB = 1.3; T.torso = .35; T.head = -.1; T.legF = .15; T.legB = -.6; T.shinB = -.45; a.poseRate = 30; }   // 두 손으로 감아 당김
+      break;
+    case 'ncbomb':   // 폭탄 던지기: 예고 = 폭탄을 머리 뒤로 / 던짐 = 앞으로 크게 (연발은 팔을 계속 휘두름)
+      if (S) { T.armF = 2.9; T.handF = .8; T.armB = 1.0; T.handB = 1.2; T.torso = .25; T.head = -.1; T.legF = .4; T.legB = -.4; a.poseRate = 22; }
+      else if (A && d.nc === 'volley') { const w = Math.sin((at.t - d.startup) / F.captain.volley.gap * Math.PI); T.armF = 1.6 + w * 1.2; T.handF = .4; T.armB = 1.6 - w * 1.2; T.handB = .4; T.torso = -.2; a.poseRate = 40; }
+      else { T.armF = 1.1; T.handF = 0; T.armB = .4; T.handB = 1.0; T.torso = -.25; T.legF = .5; T.legB = -.3; a.poseRate = 40; }
+      break;
+    case 'ncgrab':   // 관객 들어 던지기: 예고 = 두 손을 앞으로 뻗어 붙잡음 / 들기 = 머리 위로 번쩍 / 던짐 = 앞으로 내던진 자세
+      if (S) { T.armF = T.armB = 1.4; T.handF = T.handB = .3; T.torso = -.3; T.legF = .5; T.shinF = -.4; T.legB = -.4; a.poseRate = 20; }
+      else if (A && u < .82) { T.armF = T.armB = 2.95; T.handF = T.handB = .3; T.torso = .2; T.head = -.2; T.legF = .3; T.legB = -.3; a.poseRate = 26; }
+      else { T.armF = T.armB = 1.0; T.handF = T.handB = 0; T.torso = -.4; T.legF = .6; T.shinF = -.2; T.legB = -.5; a.poseRate = 40; }
+      break;
+  }
+}
+
+// ================================================================ 무기방 E 키: 나이트클럽 적 소환 순환 (적 공격 자동 켬)
+export const LAB_NC_SETS = [
+  { name: '모히칸 여전사', list: ['nc_mohawk'] },
+  { name: '단발 여전사', list: ['nc_bob'] },
+  { name: '레게 여전사', list: ['nc_dreads'] },
+  { name: '전류 폭탄수', list: ['nc_shocker'] },
+  { name: '애완돼지 + 채찍질', list: ['nc_bob', 'nc_pig', 'nc_pigring'] },
+  { name: '감전 응징 (폭탄수 + 채찍 둘)', list: ['nc_shocker', 'nc_mohawk', 'nc_dreads'] },
+  { name: '층 주인: 문지기 여전사 (+관객)', list: ['nc_gate'], dancers: 4 },
+  { name: '층 주인: 레게머리 조련 대장', list: ['nc_tamer'] },
+  { name: "층 주인: 흰 단발 '톱모델'", list: ['nc_topmodel'] },
+  { name: '층 주인: 챔피언 애완돼지', list: ['nc_champ'] },
+  { name: '층 주인: 모히칸 쌍채찍', list: ['nc_twin'] },
+  { name: '층 주인: 폭탄수 대장', list: ['nc_captain'] },
+];
+export function labSpawnNcFoes(g, i = null) {
+  const L = g.lab; if (!L) return null;
+  i = L.ncSet = i ?? ((L.ncSet ?? -1) + 1) % LAB_NC_SETS.length;
+  const set = LAB_NC_SETS[i], p = g.player;
+  for (const e of g.enemies) if (!e.dead) { e.dead = true; e.remove = true; g.releaseToken(e); }
+  for (const a of g.actors) if (a.labDancer) a.remove = true;
+  g.ncShots = []; g.ncThrown = [];
+  L.attack = true; L.count = 0;
+  set.list.forEach((type, k) => {
+    const sd = k % 2 ? -1 : 1, e = g.spawnEnemy(type, sd);
+    e.x = p.x + sd * (5 + k * .8); e.z = clamp(p.z + (k % 3 - 1) * .8, LANE.zMin + .3, LANE.zMax - .3);
+    const fy = g.floorAt(e.x, e.z); if (fy > -50) { e.y = fy; e.groundY = fy; }
+    e.facing = -sd;
+  });
+  if (set.dancers) {   // 문지기 시험: 문지기 옆에 관객 (nightclub_crowd.js Dancer — 순환 참조를 피해 나중에 불러옴)
+    import('./nightclub_crowd.js').then(({ Dancer }) => {
+      for (let k = 0; k < set.dancers; k++) {
+        const x = p.x + 3 + k * .9, z = clamp(p.z + (k % 2 ? -1.2 : 1.2), LANE.zMin + .3, LANE.zMax - .3), fy = g.floorAt(x, z);
+        const d = new Dancer(g, x, z, fy > -50 ? fy : 0, k % 2 ? 'f' : 'm', 1000 + k); d.labDancer = true; g.actors.push(d);
+      }
+    });
+  }
+  g.banner(`무기방: ${set.name} (E — 다음)`, 1.6);
+  return set.name;
+}

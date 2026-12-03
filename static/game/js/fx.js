@@ -281,7 +281,18 @@ export class Texts {
     this.list.push({ el, x, y, z, t: 0, life: cls.includes('big') ? 1.2 : 0.8 });
     if (this.list.length > 40) this.list.shift().el.remove();
   }
-  clear() { this.list.forEach(t => t.el.remove()); this.list = []; this.setHint(null); this.setFollow(null); }
+  clear() { this.list.forEach(t => t.el.remove()); this.list = []; this.setHint(null); this.setFollow(null); this.setTags([]); }
+  // [ncfoes] 머리 위 작은 이름표 여러 개 (나이트클럽 층 주인) — tags: [{ id, x, y, z, text }], 매 프레임 넘김
+  setTags(tags) {
+    this.tagEls ??= new Map();
+    const seen = new Set();
+    for (const tg of tags) {
+      let el = this.tagEls.get(tg.id);
+      if (!el) { el = document.createElement('div'); el.className = 'ftag'; el.textContent = tg.text; this.root.appendChild(el); this.tagEls.set(tg.id, el); }
+      el._p = tg; seen.add(tg.id);
+    }
+    for (const [id, el] of this.tagEls) if (!seen.has(id)) { el.remove(); this.tagEls.delete(id); }
+  }
   // 따라다니는 안내 라벨 하나 (L 키 대상)
   setHint(h) {
     if (!this.hintEl) { this.hintEl = document.createElement('div'); this.hintEl.id = 'lhint'; this.root.appendChild(this.hintEl); }
@@ -322,6 +333,10 @@ export class Texts {
       const sx = (cx / cw * 0.5 + 0.5) * W, sy = (1 - (cy / cw * 0.5 + 0.5)) * H;
       t.el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%)`;
       t.el.style.opacity = String(Math.min(1, (t.life - t.t) * 4));
+    }
+    if (this.tagEls) for (const el of this.tagEls.values()) {   // [ncfoes] 이름표 위치
+      const h = el._p, cx = vp[0] * h.x + vp[4] * h.y + vp[8] * h.z + vp[12], cy = vp[1] * h.x + vp[5] * h.y + vp[9] * h.z + vp[13], cw = vp[3] * h.x + vp[7] * h.y + vp[11] * h.z + vp[15];
+      el.style.transform = `translate(${(cx / cw * 0.5 + 0.5) * W}px, ${(1 - (cy / cw * 0.5 + 0.5)) * H}px) translate(-50%, -100%)`;
     }
     const h = this.hint;
     if (h && this.hintEl) {

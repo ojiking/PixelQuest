@@ -184,6 +184,14 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
 - **스크린샷**: `tools/tests/out/club_shot_{hq|lite}_{방}_{분위기}.png` (`nightclub_shots.js`, 방 = nave·bar·runway·kennel·cloister·vip·stairView·apse, 분위기 = party·alarm·boss), 시험 `club_trial_*.png`.
 - **알려진 한계·남은 일**: 아직 본 게임 챕터 연결 없음 / 전용 음악 없음(시험 플레이는 육포 공장 곡) / 관객 비명·전기·철문 전용 소리 없음(철문은 있는 'clang', 소리는 사용자 승인 뒤) / 계단탑(5 m를 14 m에)은 고정 카메라에서 가파른 비탈처럼 보임 — 사용자 확인 필요 / 아래 층은 계단에서만 왼쪽 아래로 보임 / 계단·런웨이 단차를 몸은 경사로 오르내림(그림은 계단) / 먼 군중은 판정 없는 그림 / 미러볼 빛 조각은 바닥에만 / 층 주인은 임시 적(정예 AI·모델은 다음 작업), 런웨이 주인 '걸어 입장'은 자리만.
 
+## 9-5. 지옥 나이트클럽 적 '[ncfoes]' (2026-12-03)
+- **파일** `js/nightclub_foes.js` — AI `ncwhip`(채찍 여전사·문지기·조련 대장·톱모델·쌍채찍) · `ncbomber`(폭탄수·대장) · `ncpig`(애완돼지·챔피언)를 `Enemy.prototype`에 붙임(`NC_AI`, enemy.js). 공격 진행은 `foeActive` → `def.nc`면 `ncActive`(채찍 '딱'·연타·감아 당기기·돼지 채찍질·돼지 풀기·관객 들어 던지기·폭탄·박치기·밀어붙이기), 아니면 육포 공장 `FOE_AI.foeActive`. 자세 `ncPose`(actor.js attackPose의 anim 'nc…'), 돼지 박치기 자세는 actor.js crawlPose 'ncram'.
+- **연결 '[ncfoes]'**: enemy.js(손에 채찍 `def.ncWhip`/`ncWhip2`) · actor.js(왼손 채찍 `weapon2`·`rope2`, `def.flex` 공격도 채찍을 뻣뻣하게, `ropeHide`) · game.js(`updateNcFoes`·`drawNcFoes`·`fillNcFoes`, `ncShots`·`ncThrown` 비우기, 무기방 `labNcFoes`) · main.js(E 키·나이트클럽 탭 버튼) · fx.js(`Texts.setTags` 이름표) · style.css(`.ftag`) · models.js(떨어진 채찍 모델) · config.js(`NIGHTCLUB_FOES`, `ATTACKS.nc*`, `ENEMIES.nc_*`, FLEX·WEAPONS 적 전용 채찍 `lab: false`, `SCREAM.voice`, `NIGHTCLUB_WAVES` 다시 짬).
+- **연계**: 여전사가 3.2 m 안의 돼지를 5~8초마다 채찍질 → 광분 4초 + 0.22초 뒤 바로 돌진 / 주인공 `shockT`가 0.5를 넘으면 `p.ncStunT` 창 1.3초 → 9 m 안 여전사 최대 3명이 1.9배 속도로 달려와 `ncPunish`.
+- **무기방 E** = 소환 순환 12묶음(`LAB_NC_SETS`: 여전사 셋·폭탄수·돼지+채찍질·감전 응징·층 주인 여섯, 문지기는 관객 4명과 함께). 
+- **테스트** `tools/tests/nightclub_foes.js`(무기방에서 행동마다 확인 + 스크린샷 `out/ncfoes_*.png`, `hq` 인자 = 나이트클럽 시험장 안 고품질 5장 `out/ncfoes_*_hq.png`).
+- **남은 일·물어볼 것**: 보스 여왕(다른 작업)·앱스 보스 웨이브(`NIGHTCLUB_WAVES.boss`)는 그대로 / 여전사 전용 비명·채찍 소리 없음(있는 'swing'·높인 비명 — 소리는 사용자 승인 뒤) / 챔피언 가시 갑옷은 인스턴스 큐브라 모델에 넣으면 더 좋음.
+
 ## 10. 세션에서 한 일 (요약)
 **2026-11-30**: 효과음 개편 시도 — 힉스필드 효과음 생성(Mirelo)으로 타격음·기합·비명·로봇 소리 28개를 만들어 무기방에서 시험 → 사용자 반려(싱크·노이즈) → 기존 합성음을 여러 겹으로 강화한 '강화 타격음'을 만들어 무기방에서 시험 → 사용자 '전보다 낫다' → 본 게임 기본값. 타이틀 음악이 첫 입력에 바로 나오게 수정, 음악만 끄는 버튼(타이틀 ♪·일시정지 메뉴·N 키).
 

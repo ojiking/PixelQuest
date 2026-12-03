@@ -1472,34 +1472,35 @@ export const NIGHTCLUB_PARTS = {   // 방 길이는 잠긴 화면보다 조금 �
 // 조립 규칙: [나르텍스 + 신랑](1층) → 계단 → 가운데 층 mid개(바·런웨이·사육장·거울 회랑·성가대석 중 겹치지 않게 무작위 순서) → 계단 → 꼭대기 오르간 다락(보스)
 //  mid: 가운데 층 수 범위 · midW: 그 무게 · pGrate: 후보 자리마다 전기 쇠창살을 둘 확률 · maxGrates: 한 판 최대 (사용자 '함정보다 넓은 공간' → 드물게)
 export const NIGHTCLUB_ASSEMBLY = { mid: [3, 4], midW: [.45, .55], side: ['bar', 'runway', 'kennel', 'cloister', 'vip'], pGrate: .15, maxGrates: 2 };
-// 웨이브 (지금은 있는 적으로 임시 — 다음 작업에서 채찍 여전사·전류 폭탄수·애완 인간돼지·보스 여왕으로 바꿈)
-//  floors[층 번호 0~4] = 변형 목록, 변형 = 웨이브 목록, 웨이브 = 적 종류 목록 — 층이 올라갈수록 어려움 (사망유희)
-//  rooms[방]: 그 방 전용 웨이브 (층 번호로 고름, 없으면 floors) · boss: 꼭대기 층 보스 구역 웨이브 목록 (호위 → 보스)
-//  masters[방]: 층 주인(그 층 마지막 웨이브에 혼자 등장 + 조명이 입장에 모임). type = 지금 쓰는 임시 적, plan = 계획(적 AI 작업이 만들 것 — docs/art/nightclub/README.md 맨 아래)
+// 웨이브 [ncfoes] (2026-12-03 '신규 캐릭 적용': 채찍 여전사·전류 폭탄수·애완 인간돼지로 바꿈 — 적 AI는 js/nightclub_foes.js, 수치 NIGHTCLUB_FOES)
+//  floors[층 번호 0~4] = 변형 목록, 변형 = 웨이브 목록, 웨이브 = 적 종류 목록 — 층이 올라갈수록 어려움 (사망유희). 대부분 여자와 돼지
+//  nc_mohawk 모히칸(빠른 연타) · nc_bob 단발(긴 채찍) · nc_dreads 레게(무거운 내려치기·감아 당기기) · nc_shocker 전류 폭탄수 · nc_pig / nc_pigring 애완 인간돼지(입마개 / 코뚜레)
+//  rooms[방]: 그 방 전용 웨이브 (층 번호로 고름, 없으면 floors) — 사육장(kennel)은 돼지가 많음 · boss: 꼭대기 층 보스 구역 웨이브 목록 (호위 → 보스)
+//  masters[방]: 층 주인(그 층 마지막 웨이브에 혼자 등장 + 조명이 입장에 모임 + 작은 이름표). type = 적 종류(ENEMIES), plan = 기획(docs/art/nightclub/README.md 맨 아래)
 export const NIGHTCLUB_WAVES = {
   floors: [
-    [[['grunt', 'grunt', 'thrower'], ['grunt', 'bomber', 'grunt', 'thrower']], [['grunt', 'grunt', 'grunt'], ['thrower', 'bomber', 'grunt']]],
-    [[['grunt', 'thrower', 'bomber', 'grunt'], ['grunt', 'grunt', 'thrower', 'humanpig']], [['humanpig', 'humanpig', 'grunt', 'grunt'], ['bomber', 'bomber', 'thrower', 'grunt']]],
-    [[['grunt', 'grunt', 'bomber', 'thrower', 'humanpig'], ['humanpig', 'humanpig', 'humanpig', 'bomber', 'grunt']], [['grunt', 'grunt', 'bomber', 'thrower', 'grunt'], ['humanpig', 'humanpig', 'thrower', 'grunt']]],
-    [[['grunt', 'grunt', 'grunt', 'bomber', 'thrower', 'humanpig'], ['humanpig', 'humanpig', 'humanpig', 'bomber', 'grunt', 'thrower']], [['bomber', 'bomber', 'grunt', 'grunt', 'thrower', 'thrower'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt']]],
-    [[['grunt', 'grunt', 'grunt', 'bomber', 'bomber', 'thrower', 'humanpig'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt', 'thrower', 'bomber']]],
+    [[['nc_mohawk', 'nc_bob', 'nc_pig'], ['nc_mohawk', 'nc_shocker', 'nc_bob', 'nc_pig']], [['nc_bob', 'nc_pigring', 'nc_mohawk'], ['nc_dreads', 'nc_mohawk', 'nc_shocker']]],
+    [[['nc_mohawk', 'nc_bob', 'nc_pig', 'nc_pigring'], ['nc_shocker', 'nc_mohawk', 'nc_dreads', 'nc_pig']], [['nc_dreads', 'nc_pig', 'nc_pigring', 'nc_bob'], ['nc_shocker', 'nc_shocker', 'nc_mohawk', 'nc_bob']]],
+    [[['nc_mohawk', 'nc_mohawk', 'nc_bob', 'nc_pig', 'nc_pigring'], ['nc_shocker', 'nc_dreads', 'nc_bob', 'nc_pig', 'nc_mohawk']], [['nc_dreads', 'nc_bob', 'nc_pig', 'nc_pigring', 'nc_shocker'], ['nc_mohawk', 'nc_mohawk', 'nc_shocker', 'nc_pig', 'nc_bob']]],
+    [[['nc_dreads', 'nc_mohawk', 'nc_bob', 'nc_pig', 'nc_pigring', 'nc_shocker'], ['nc_shocker', 'nc_shocker', 'nc_mohawk', 'nc_dreads', 'nc_pig', 'nc_bob']], [['nc_bob', 'nc_bob', 'nc_pig', 'nc_pig', 'nc_shocker', 'nc_mohawk'], ['nc_dreads', 'nc_dreads', 'nc_pigring', 'nc_shocker', 'nc_mohawk']]],
+    [[['nc_dreads', 'nc_mohawk', 'nc_mohawk', 'nc_bob', 'nc_shocker', 'nc_pig', 'nc_pigring'], ['nc_shocker', 'nc_shocker', 'nc_dreads', 'nc_bob', 'nc_pig', 'nc_pig', 'nc_mohawk']]],
   ],
   rooms: {
     kennel: [
-      [[['humanpig', 'humanpig', 'humanpig', 'grunt'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'thrower']]],
-      [[['humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'thrower']]],
-      [[['humanpig', 'humanpig', 'humanpig', 'humanpig', 'bomber', 'grunt'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt']]],
-      [[['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt', 'bomber'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'thrower']]],
-      [[['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'bomber'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'grunt', 'thrower']]],
+      [[['nc_pig', 'nc_pigring', 'nc_pig', 'nc_bob'], ['nc_pig', 'nc_pig', 'nc_pigring', 'nc_dreads']]],
+      [[['nc_pig', 'nc_pigring', 'nc_pig', 'nc_bob', 'nc_pig'], ['nc_pig', 'nc_pig', 'nc_pigring', 'nc_dreads', 'nc_mohawk']]],
+      [[['nc_pig', 'nc_pigring', 'nc_pig', 'nc_pig', 'nc_bob', 'nc_shocker'], ['nc_pig', 'nc_pig', 'nc_pigring', 'nc_pigring', 'nc_dreads', 'nc_mohawk']]],
+      [[['nc_pig', 'nc_pigring', 'nc_pig', 'nc_pig', 'nc_pigring', 'nc_bob', 'nc_shocker'], ['nc_pig', 'nc_pig', 'nc_pig', 'nc_pigring', 'nc_dreads', 'nc_bob']]],
+      [[['nc_pig', 'nc_pigring', 'nc_pig', 'nc_pig', 'nc_pigring', 'nc_pig', 'nc_dreads'], ['nc_pig', 'nc_pig', 'nc_pig', 'nc_pigring', 'nc_pigring', 'nc_dreads', 'nc_shocker']]],
     ],
   },
   masters: {
-    nave:     { type: 'brute',   plan: '문지기 여전사 — 덩치 큰 체형 + 쇠사슬 채찍, 손님을 집어 던짐' },
-    bar:      { type: 'brute',   plan: '레게머리 조련 대장 — 묶인 애완돼지 여럿을 한꺼번에 풀어 연속 돌진' },
-    runway:   { type: 'charger', plan: "흰 단발 '톱모델' — 런웨이 위를 걸으며 핀 조명, 아주 긴 채찍", walk: true },
-    kennel:   { type: 'brute',   plan: '챔피언 애완돼지 — 가시 갑옷 초대형 돼지, 벽까지 밀어붙이는 돌진' },
-    cloister: { type: 'ninja',   plan: '모히칸 쌍채찍 — 두 손에 채찍, 빠른 연타' },
-    vip:      { type: 'brute',   plan: '폭탄수 대장 — 전기 폭탄 연발, 바닥 넓게 감전' },
+    nave:     { type: 'nc_gate',     plan: '문지기 여전사 — 덩치 큰 체형 + 쇠사슬 채찍, 손님을 집어 던짐' },
+    bar:      { type: 'nc_tamer',    plan: '레게머리 조련 대장 — 묶인 애완돼지 여럿을 한꺼번에 풀어 연속 돌진' },
+    runway:   { type: 'nc_topmodel', plan: "흰 단발 '톱모델' — 런웨이 위를 걸으며 핀 조명, 아주 긴 채찍", walk: true },
+    kennel:   { type: 'nc_champ',    plan: '챔피언 애완돼지 — 가시 갑옷 초대형 돼지, 벽까지 밀어붙이는 돌진' },
+    cloister: { type: 'nc_twin',     plan: '모히칸 쌍채찍 — 두 손에 채찍, 빠른 연타' },
+    vip:      { type: 'nc_captain',  plan: '폭탄수 대장 — 전기 폭탄 연발, 바닥 넓게 감전' },
   },
   boss: [['grunt', 'thrower'], ['boss']],   // 임시: 철거반장 자리 (보스 여왕이 생기면 'queen' 등으로)
 };
@@ -1524,3 +1525,114 @@ export const NIGHTCLUB_CROWD = {
 };
 ENEMIES.dancer = { name: '관객', model: 'ninja', hp: NIGHTCLUB_CROWD.hp, speed: 0, scale: 1, ai: 'dancer', attacks: [], scrap: [0, 0], neutral: true };   // [nightclub] 춤추는 관객 (팀 'neutral' — 적 목록·구역 완료·펄리수 목표에서 빠짐)
 GORE_BONUS.crowd = { label: '관객', v: 1 };   // [nightclub] 관객이 휘말려 죽음 — 작은 노란 골드 글씨 (사용자 확인: 숨은 결말 벌점으로 끄는 미끼. 숨은 집계 run.stat.innocents는 화면에 절대 안 나옴)
+
+// ================================================================ [ncfoes] 지옥 나이트클럽 적 (2026-12-03 사용자 '이제 신규 캐릭 적용해봐라')
+// AI는 js/nightclub_foes.js, 모델은 js/chars_nightclub.js (whip_mohawk·whip_bob·whip_dreads·shocker·shock_bomb·bigpig·bigpig_ring)
+//  채찍 여전사 셋: 중거리에서 예고(채찍을 뒤로 젖혀 부들부들) → 긴 채찍 휘두르기(FLEX). 근처 애완돼지를 채찍질해 광분 돌진시킴. 주인공이 감전되면 우르르 달려와 마구 내려침
+//  전류 폭탄수: 거리를 두고 전류 폭탄을 포물선으로 던짐(떨어질 자리에 파란 고리 예고) → 깜빡 → 전기 바닥(nightclub_lights.js spawnElectricZone)
+//  애완 인간돼지: 큰 덩치·느린 걸음 → 몸통 박치기 돌진(넘어뜨림, 길 위 관객도 치어 버림). 채찍을 맞으면 붉게 광분 → 바로 돌진
+//  층 주인 여섯: 위 적의 강화판(크게 + 장비·행동 추가) + 머리 위 작은 이름표
+// 휘어지는 채찍 (chars_nightclub.js NC_FLEX.nc_whip을 여기로 합침 — 그 파일의 값은 참고용으로 남음)
+//  nc_whip: 검은 가죽 긴 채찍(끝에 쇠 가시) · nc_whip_long: 톱모델의 아주 긴 흰 채찍 · nc_chainwhip: 문지기의 쇠사슬 채찍
+Object.assign(FLEX, {
+  nc_whip:      { handleModel: 'nc_whip_handle', handle: .32, segs: 16, seg: .14, stiffIdle: .03, stiffAtk: .5, grav: 16, damp: .9,
+                  colors: [0x2a2426, 0x1a1618], tip: 0xc4c8ca, size: [.1, .05], crack: true },
+  nc_whip_long: { handleModel: 'nc_whip_handle', handle: .32, segs: 24, seg: .15, stiffIdle: .03, stiffAtk: .55, grav: 15, damp: .9,
+                  colors: [0xd8d2c8, 0xb8b2a8], tip: 0xe4e6e4, size: [.1, .05], crack: true },
+  nc_chainwhip: { handleModel: 'nc_whip_handle', handle: .32, segs: 15, seg: .15, stiffIdle: .02, stiffAtk: .42, grav: 22, damp: .88,
+                  colors: [0x9aa2ab, 0x5d636b], tip: 0xc8cdd2, size: [.1, .1], crack: true },
+});
+// 여전사가 떨어뜨리는 채찍 (주인공도 주워 씀 — 상자에선 안 나옴: weight 0, 무기방 진열대엔 안 놓음: lab false)
+Object.assign(WEAPONS, {
+  nc_whip:      { name: '가시 채찍',   dmg: 8,  reach: 1.9, dur: 20, sever: 1.4, knock: .6, throwDmg: 6, mode: 'cut',   zone: 'arms', weight: 0, lab: false, combo: ['lash', 'lash', 'lashPull'] },
+  nc_whip_long: { name: '긴 채찍',     dmg: 8,  reach: 2.6, dur: 20, sever: 1.3, knock: .6, throwDmg: 6, mode: 'cut',   zone: 'arms', weight: 0, lab: false, combo: ['lash', 'lash', 'lashPull'] },
+  nc_chainwhip: { name: '쇠사슬 채찍', dmg: 12, reach: 1.9, dur: 18, sever: 1.0, knock: 1.1, throwDmg: 12, mode: 'knock', fling: 1.8, slow: 1.1, weight: 0, lab: false, combo: ['whip', 'whip', 'chainSpin'] },
+});
+// 공격 (nc: nightclub_foes.js가 처리하는 종류 · foe: 무기를 들고 있어도 eWeapon으로 바뀌지 않게 · flex: 휘두르는 동안 채찍을 곧게 폄)
+//  dmg는 그대로의 피해(무기 배율 아님). range는 채찍 길이만큼 길게 [시작, 끝](m, 배율 곱함). telegraph: 머리 위 '!' 예고
+Object.assign(ATTACKS, {
+  // 채찍 내려치기(공용): 채찍을 머리 뒤로 젖혀 부들부들(예고) → 앞으로 내려침
+  ncLash:   { startup: .48, active: .10, recovery: .45, range: [.3, 2.3], depth: .5,  dmg: 7,  knock: 2.2, zone: 'arms', mode: 'cut', sever: 1.0, hitstop: .06, anim: 'nclash', needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  // 모히칸 빠른 가로 채찍 (짧은 예고, 세 번 이어 침)
+  ncQuick:  { startup: .26, active: .08, recovery: .20, range: [.3, 2.1], depth: .5,  dmg: 5,  knock: 1.2, zone: 'arms', mode: 'cut', sever: .9, hitstop: .04, anim: 'ncside', needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  // 단발 긴 채찍: 길게 예고 → 멀리까지 '딱'
+  ncCrack:  { startup: .60, active: .10, recovery: .50, range: [.4, 3.0], depth: .55, dmg: 10, knock: 3.5, zone: 'arms', mode: 'cut', sever: 1.2, hitstop: .08, shake: .08, anim: 'nclash', telegraph: true, needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  // 톱모델 아주 긴 채찍 (런웨이 위에서 멀리)
+  ncCrackLong: { startup: .62, active: .12, recovery: .55, range: [.5, 4.2], depth: .6, dmg: 11, knock: 3.5, zone: 'arms', mode: 'cut', sever: 1.2, hitstop: .08, shake: .08, anim: 'nclash', telegraph: true, needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  // 레게 무거운 내려치기: 두 팔로 크게 들어 올림(예고) → 바닥까지 내려침 (넘어뜨림)
+  ncHeavy:  { startup: .70, active: .12, recovery: .70, range: [.2, 2.4], depth: .7,  dmg: 14, knock: 5,   zone: 'high', mode: 'cut', sever: 1.3, hitstop: .11, shake: .2, anim: 'ncheavy', knockdown: true, telegraph: true, needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  // 레게 감아 당기기: 머리 위로 빙빙(예고) → 채찍을 던져 몸에 감음 → 끌어와 무거운 내려치기
+  ncWrap:   { startup: .50, active: .45, recovery: .45, range: [.3, 3.0], depth: .5,  dmg: 3,  anim: 'ncwrap', telegraph: true, needArms: true, foe: 'nc', nc: 'wrap', flex: true },
+  // 감전된 주인공 응징: 바짝 붙어 위아래로 마구 내려침 (tick마다 판정, 마지막 한 번은 넘어뜨림)
+  ncPunish: { startup: .12, active: 1.0, recovery: .5,  range: [.2, 2.3], depth: .6,  dmg: 3.5, knock: .6, zone: 'arms', mode: 'cut', sever: .8, tick: .2, hitstun: .32, hitstop: .03, anim: 'ncflurry', needArms: true, foe: 'nc', nc: 'flurry', flex: true },
+  // 모히칸 쌍채찍(층 주인): 두 손 번갈아 빠른 연타
+  ncTwin:   { startup: .30, active: .84, recovery: .45, range: [.2, 2.3], depth: .6,  dmg: 4,  knock: .7, zone: 'arms', mode: 'cut', sever: .9, tick: .14, hitstun: .26, hitstop: .03, anim: 'nctwin', telegraph: true, needArms: true, foe: 'nc', nc: 'flurry', flex: true },
+  // 애완돼지 채찍질: 돼지 엉덩이를 내려침 → 광분 돌진
+  ncPigCrack: { startup: .40, active: .10, recovery: .35, range: [.3, 3.4], depth: 1.0, dmg: 0, anim: 'nclash', needArms: true, foe: 'nc', nc: 'pig', flex: true },
+  // 조련 대장: 묶인 돼지들을 한꺼번에 풀며 채찍질 (연속 돌진)
+  ncRelease: { startup: .70, active: .10, recovery: .60, range: [.3, 3.4], depth: 1.2, dmg: 0, anim: 'nclash', telegraph: true, needArms: true, foe: 'nc', nc: 'release', flex: true },
+  // 문지기: 근처 관객을 머리 위로 들어(active 동안) 주인공에게 던짐
+  ncGrab:   { startup: .45, active: .35, recovery: .55, anim: 'ncgrab', telegraph: true, needArms: true, foe: 'nc', nc: 'grab' },
+  // 전류 폭탄 던지기 (포물선) / 폭탄수 대장 연발(active 동안 여러 개)
+  ncBomb:   { startup: .50, active: .05, recovery: .50, anim: 'ncbomb', needArms: true, foe: 'nc', nc: 'bomb' },
+  ncVolley: { startup: .70, active: .60, recovery: .60, anim: 'ncbomb', telegraph: true, needArms: true, foe: 'nc', nc: 'volley' },
+  // 애완돼지: 덮쳐 물기(짧은 돌진) / 몸통 박치기 돌진(앞발로 바닥 긁기 예고 → 머리를 숙이고 질주, 길 위 모두를 치고 넘어뜨림) / 챔피언: 벽까지 밀어붙이기
+  ncChomp:  { startup: .30, active: .25, recovery: .60, range: [-.1, 1.1], depth: .5,  dmg: 9,  knock: 3,  zone: 'mid', hitstop: .06, anim: 'pounce', dash: 5, needLegs: true },
+  ncRam:    { startup: .55, active: .90, recovery: .80, range: [-.2, 1.15], depth: .6, dmg: 12, knock: 9,  zone: 'mid', hitstop: .1, shake: .2, anim: 'ncram', knockdown: true, launch: 4.5, dash: 9, telegraph: true, needLegs: true, foe: 'nc', nc: 'ram' },
+  ncPin:    { startup: .70, active: 1.1, recovery: 1.3, range: [-.2, 1.2], depth: .65, dmg: 4, knock: 0, zone: 'mid', hitstop: .08, anim: 'ncram', telegraph: true, dash: 8.5, needLegs: true, foe: 'nc', nc: 'pin' },
+});
+// 적 종류 (ai: nightclub_foes.js — ncwhip 채찍 여전사 / ncbomber 전류 폭탄수 / ncpig 애완 인간돼지)
+//  nc: 행동 종류(NIGHTCLUB_FOES.whip·bomber 등의 키) · ncWhip: 손에 든 채찍(FLEX) · ncWhip2: 왼손 채찍(쌍채찍) · master: 층 주인(머리 위 작은 이름표)
+Object.assign(ENEMIES, {
+  nc_mohawk:  { name: '모히칸 여전사', model: 'whip_mohawk', hp: 32, speed: 3.0, scale: 1,    ai: 'ncwhip', nc: 'mohawk', ncWhip: 'nc_whip', attacks: ['ePunch', 'ncQuick', 'ncLash', 'ncPunish', 'ncPigCrack'], scrap: [2, 3] },
+  nc_bob:     { name: '단발 여전사',   model: 'whip_bob',    hp: 42, speed: 2.4, scale: 1,    ai: 'ncwhip', nc: 'bob',    ncWhip: 'nc_whip', attacks: ['ePunch', 'ncCrack', 'ncLash', 'ncPunish', 'ncPigCrack'], scrap: [2, 3] },
+  nc_dreads:  { name: '레게 여전사',   model: 'whip_dreads', hp: 60, speed: 1.9, scale: 1.04, ai: 'ncwhip', nc: 'dreads', ncWhip: 'nc_whip', attacks: ['ePunch', 'ncHeavy', 'ncWrap', 'ncPunish', 'ncPigCrack'], scrap: [2, 4], poise: 8 },
+  nc_shocker: { name: '전류 폭탄수',   model: 'shocker',     hp: 30, speed: 2.5, scale: 1,    ai: 'ncbomber', nc: 'bomber', attacks: ['ePunch', 'ncBomb'], scrap: [2, 3] },
+  nc_pig:     { name: '애완 인간돼지', model: 'bigpig',      hp: 46, speed: 2.4, scale: 1.12, ai: 'ncpig', nc: 'pig', attacks: ['ncChomp', 'ncRam'], scrap: [1, 2], poise: 6 },
+  nc_pigring: { name: '코뚜레 인간돼지', model: 'bigpig_ring', hp: 46, speed: 2.5, scale: 1.12, ai: 'ncpig', nc: 'pig', attacks: ['ncChomp', 'ncRam'], scrap: [1, 2], poise: 6 },
+  // 층 주인 (NIGHTCLUB_WAVES.masters) — 같은 모델을 키우고 장비·행동을 더함
+  nc_gate:     { name: '문지기 여전사',      model: 'whip_dreads', hp: 190, speed: 1.8, scale: 1.35, ai: 'ncwhip',   nc: 'gate',     ncWhip: 'nc_chainwhip', attacks: ['ePunch', 'ncHeavy', 'ncLash', 'ncGrab', 'ncPunish'], scrap: [6, 8], poise: 18, master: true },
+  nc_tamer:    { name: '레게머리 조련 대장', model: 'whip_dreads', hp: 160, speed: 1.9, scale: 1.2,  ai: 'ncwhip',   nc: 'tamer',    ncWhip: 'nc_whip', attacks: ['ePunch', 'ncHeavy', 'ncRelease', 'ncPigCrack', 'ncPunish'], scrap: [6, 8], poise: 14, master: true },
+  nc_topmodel: { name: "흰 단발 '톱모델'",   model: 'whip_bob',    hp: 150, speed: 2.0, scale: 1.15, ai: 'ncwhip',   nc: 'topmodel', ncWhip: 'nc_whip_long', attacks: ['ePunch', 'ncCrackLong', 'ncLash', 'ncPunish'], scrap: [6, 8], poise: 12, master: true },
+  nc_champ:    { name: '챔피언 애완돼지',    model: 'bigpig_ring', hp: 260, speed: 2.3, scale: 1.6,  ai: 'ncpig',    nc: 'champ', attacks: ['ncChomp', 'ncPin', 'ncRam'], scrap: [6, 8], poise: 28, master: true },
+  nc_twin:     { name: '모히칸 쌍채찍',      model: 'whip_mohawk', hp: 140, speed: 3.2, scale: 1.1,  ai: 'ncwhip',   nc: 'twin',     ncWhip: 'nc_whip', ncWhip2: 'nc_whip', attacks: ['ePunch', 'ncTwin', 'ncQuick', 'ncPunish'], scrap: [6, 8], poise: 10, master: true },
+  nc_captain:  { name: '폭탄수 대장',        model: 'shocker',     hp: 150, speed: 2.2, scale: 1.25, ai: 'ncbomber', nc: 'captain', attacks: ['ePunch', 'ncBomb', 'ncVolley'], scrap: [6, 8], poise: 14, master: true },
+});
+// 비명 목소리 (재생 속도 배율 — 여자는 높게, 덩치·돼지는 낮게)
+Object.assign(SCREAM.voice, { nc_mohawk: 1.34, nc_bob: 1.26, nc_dreads: 1.16, nc_shocker: 1.4, nc_pig: 1.12, nc_pigring: 1.08, nc_gate: 1.0, nc_tamer: 1.08, nc_topmodel: 1.22, nc_champ: .82, nc_twin: 1.3, nc_captain: 1.18 });
+// 행동 수치 (초·m·배율)
+export const NIGHTCLUB_FOES = {
+  // 채찍 여전사 — 종류별: keep 선호 거리 [가까운, 먼](m, 배율 곱함) · back 이보다 가까우면 물러남 · atk [공격, 확률] 목록(앞에서부터 확률로 고르고 마지막은 반드시) · cool 다음 공격까지(초)
+  //  combo: 한 번에 이어 치는 수 · wrapP: 감아 당기기를 고를 확률 · grab: 관객 던지기(찾는 거리·잡는 거리·재사용·첫 대기) · leash: 묶인 돼지(수·풀기 재사용·첫 대기·돌진 차례 간격·주인공이 이 안에 오면 풂)
+  //  strut: 런웨이 걷기(속도 배율·포즈 시간·포즈 간격·왕복 폭 m)
+  whip: {
+    mohawk:   { keep: [1.6, 2.1], back: 1.0, atk: [['ncLash', .25], ['ncQuick', 1]], cool: [.9, 1.4], combo: 3 },
+    bob:      { keep: [2.3, 2.9], back: 1.4, atk: [['ncLash', .3], ['ncCrack', 1]], cool: [1.2, 1.8] },
+    dreads:   { keep: [1.7, 2.3], back: .9,  atk: [['ncHeavy', 1]], cool: [1.4, 2.0], wrapP: .45 },
+    gate:     { keep: [1.6, 2.2], back: .8,  atk: [['ncLash', .35], ['ncHeavy', 1]], cool: [1.2, 1.7], grab: { range: 4.5, reach: 1.3, cd: [5, 7], first: 2 } },
+    tamer:    { keep: [2.0, 2.6], back: .9,  atk: [['ncHeavy', 1]], cool: [1.4, 1.9], wrapP: .3, leash: { n: 3, cd: [7, 9], first: 1.8, gap: .38, range: 11 } },
+    topmodel: { keep: [3.0, 3.6], back: 2.0, atk: [['ncLash', .2], ['ncCrackLong', 1]], cool: [1.2, 1.7], strut: { speed: .7, pose: [1.0, 1.8], every: [2.2, 3.4], span: 4.5 } },
+    twin:     { keep: [1.4, 2.0], back: .8,  atk: [['ncTwin', .55], ['ncQuick', 1]], cool: [.8, 1.2], combo: 2 },
+  },
+  wrap: { cd: [4.5, 6.5], pull: 8.5, stunAfter: .35, maxT: 1.1 },
+  // 애완돼지 채찍질: 이 범위(m) 안의 광분 안 한 돼지를 cd초마다 채찍질 (주인공이 sight m 안에 있을 때만) → 돼지 광분(pig.rage) + delay초 뒤 돌진
+  pigCrack: { range: 3.2, dz: 1.0, cd: [5, 8], first: [1.5, 3.5], sight: 12, delay: .22 },
+  // 감전 응징: 주인공이 감전(전기 바닥)되면 radius m 안의 채찍 여전사가 최대 max명까지 speed배로 달려와 ncPunish (reach m 안에 들면 시작). window: 감전 뒤 '아직 경직'으로 보는 시간(초)
+  punish: { radius: 9, max: 3, speed: 1.9, window: 1.3, reach: 2.0 },
+  // 전류 폭탄수 — keep 선호 거리 · back 물러나는 거리 · range 던지는 최대 거리 · cd 던지기 간격 · first 첫 던지기까지 · lead 주인공 움직임 앞질러 겨누기(초) · spread 착지 흩어짐(m)
+  //  bomb: speed 날아가는 속도(m/s, 시간 = 거리/speed를 t 범위로 자름) · arc 포물선 높이 [기본 m, 거리 1 m당 +] · zone 전기 바닥(반지름 r m · 깜빡이는 예고 warn초 · 지속 dur초 · 경직 stun초)
+  //  volley(대장): 재사용 · 개수 · 간격(초) · 겨누는 자리 [x, z] 오프셋
+  bomber:  { keep: [5.0, 6.8], back: 3.4, range: 9, cd: [2.4, 3.4], lead: .35, spread: .5, first: [.8, 1.6],
+             bomb: { speed: 8, t: [.55, 1.0], arc: [1.3, .12] }, zone: { r: 1.35, warn: .55, dur: 2.4, stun: 1.1 } },
+  captain: { keep: [5.5, 7.2], back: 3.6, range: 10, cd: [2.0, 2.8], lead: .35, spread: .4, first: [.6, 1.2], volley: { cd: [6, 8], n: 4, gap: .16, off: [[0, 0], [1.9, .3], [-1.9, -.3], [0, 1.6]] },
+             bomb: { speed: 8, t: [.55, 1.0], arc: [1.5, .12] }, zone: { r: 2.0, warn: .55, dur: 3.0, stun: 1.2 } },
+  // 애완 인간돼지 — sight 알아채는 거리 · bite 물기 거리 · cool 물기 간격 · charge 돌진(거리 min~max · 라인 차 dz · 재사용 cd · 첫 대기) · rage 광분(시간·속도 배율·돌진 재사용 배율)
+  //  tokens: 동시에 돌진·물기 하는 돼지 수 · backTo: 돌진 준비가 되면 이 거리(m)까지 물러나 라인을 맞춤
+  pig:   { sight: 11, bite: 1.5, cool: [1.0, 1.6], charge: { min: 2.8, max: 8.5, dz: .55, cd: [3.5, 5.5], first: [1.5, 3] }, rage: { time: 4, speed: 1.7, cd: .35 }, tokens: 2, backTo: 4.6 },
+  // 챔피언 애완돼지: 벽까지 밀어붙이기 — 화면 끝(edge m 안쪽)이나 벽에 닿으면 crush 피해(넘어뜨림), 최대 maxT초 · 끝나면 숨 고르기(공격 후딜이 김)
+  champ: { charge: { min: 2.6, max: 9, dz: .6, cd: [3.2, 4.5], first: [1.2, 2] }, edge: .8, maxT: 1.6, crush: { dmg: 18, knock: 3, launch: 4 }, rage: { time: 4, speed: 1.4, cd: .5 } },
+  leashBack: 1.9,      // 묶인 돼지(조련 대장): 대장 뒤로 줄 서는 거리(m)
+  // 문지기가 던진 관객: 날아가는 세기·뜨는 세기 · 맞은 주인공 피해·넘어뜨림 세기
+  throwBody: { knock: 11, launch: 4.5, dmg: 12, hitKnock: 7 },
+  tagY: 2.35,          // 층 주인 이름표: 머리 위 높이(m, 배율 곱함)
+};

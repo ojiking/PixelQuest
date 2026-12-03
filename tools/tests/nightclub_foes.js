@@ -1,0 +1,180 @@
+// 지옥 나이트클럽 적 (2026-12-03, js/nightclub_foes.js): 무기방에서 종류별로 세워 놓고 새 행동이 실제로 나오고 효과가 있는지 확인
+//  채찍 여전사 셋(모히칸 연타 · 단발 멀리 '딱' · 레게 내려치기/감아 당기기) · 애완돼지 채찍질 → 광분 돌진 · 전류 폭탄(예고 고리 → 착지 → 전기 바닥 → 감전 응징)
+//  애완돼지 박치기 · 층 주인 여섯(이름표, 문지기 관객 던지기, 조련 대장 돼지 풀기, 톱모델 긴 채찍, 챔피언 밀어붙이기, 쌍채찍, 폭탄 연발) · 무기방 E 키 순환
+//  스크린샷 out/ncfoes_*.png ('hq' 인자: 고품질 화면으로 몇 장만)
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '../../static/game'), SP = path.join(__dirname, 'out'); fs.mkdirSync(SP, { recursive: true });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
+const HQ = process.argv.includes('hq');
+(async () => {
+  const browser = await chromium.launch(); const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page.setDefaultTimeout(240000);
+  const errs = [], fails = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(rel)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
+  await page.addInitScript((hq) => { try { localStorage.clear(); } catch {} if (hq) window.__forceHQ = true; }, HQ);
+  await page.goto('http://game.test/index.html'); await page.waitForTimeout(1500);
+  await page.evaluate(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(1500);
+  await page.addStyleTag({ content: '#labui, #labtags { display: none !important; }' });
+  const ev = (f, a) => page.evaluate(f, a);
+  const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? '  ok  ' : '  FAIL') + ' ' + msg); };
+  await ev(async () => {
+    const g = window.__game, C = await import('./js/config.js');
+    window.__C = C;
+    window.__T = {
+      clear() { for (const e of g.enemies) { e.dead = true; e.remove = true; g.releaseToken(e); } for (const a of g.actors) if (a.labDancer) a.remove = true; g.ncShots = []; g.ncThrown = []; g.ncLog = {}; for (const t of g.traps || []) if (t.zones) t.zones = []; const p = g.player; if (p.state !== 'idle') p.setState('idle'); if (!window.__keepX) { p.x = 14; p.z = .6; } p.vx = p.vz = 0; p.facing = 1; p.weapon = null; p.grabbing = null; p.hp = p.maxHp; p.shockT = 0; p.ncStunT = 0; p.invuln = 0; p.hitstun = 0; g.lab.count = 0; g.lab.attack = true; },
+      spawn(type, dx, dz = 0, o = {}) { const p = g.player, e = g.spawnEnemy(type, dx > 0 ? 1 : -1); e.x = p.x + dx; e.z = p.z + dz; e.y = g.floorAt(e.x, e.z); e.groundY = e.y; e.facing = dx > 0 ? -1 : 1; Object.assign(e, o); return e; },
+      async wait(sec, cond, each) { const t0 = g.time; while (g.time - t0 < sec) { g.player.hp = Math.max(g.player.hp, 60); if (each) each(); if (cond && cond()) return true; await new Promise(r => setTimeout(r, 25)); } return cond ? !!cond() : true; },
+      hold() { const p = g.player; if (!window.__keepX) p.x = 14; p.vx = 0; },   // 주인공이 밀려도 제자리
+    };
+    g.bot.x = -60;
+  });
+  const shot = async (name, condSrc, sec = 10) => {   // 조건이 맞는 순간 멈추고 찍음
+    const ok = await ev(async ({ src, sec }) => { const g = window.__game; const f = new Function('g', 'p', 'return (' + src + ')'); const r = await window.__T.wait(sec, () => f(g, g.player)); if (r) g.running = false; return r; }, { src: condSrc, sec });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: `${SP}/ncfoes_${name}${HQ ? '_hq' : ''}.png` });
+    await ev(() => { window.__game.running = true; });
+    return ok;
+  };
+  const L = () => ev(() => window.__game.ncLog || {});
+  let r;
+
+  if (HQ) {   // 고품질 화면: 몇 장만 (느림)
+    await page.keyboard.press('KeyO'); await page.waitForTimeout(4000);   // 지옥 나이트클럽 시험장 안에서 (1층 입구, 구역 잠기기 전)
+    await ev(async () => { const g = window.__game; window.__keepX = true; await window.__T.wait(1.5); g.player.x -= 1.5; g.player.z = .3; g.bot.x = -60; });
+    await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_bob', 4, .3, { pigCd: 0, cool: 1.5 }); T.spawn('nc_pig', 5.6, .1, { cool: 99, chargeCd: 99 }); T.spawn('nc_mohawk', -2.2, -.2, { pigCd: 99 }); });
+    await shot('pig_whip', "(g.ncLog.pigCrack || 0) > 0", 15);
+    await shot('pig_charge', "g.enemies.some(e => e.attack?.key === 'ncRam' && e.attack.t > e.attack.def.startup + .12)", 6);
+    await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_captain', 6.5, 0, { bombCd: 0, volleyCd: 0 }); T.spawn('nc_twin', -2.4, 0, { pigCd: 99 }); });
+    await shot('volley', "(g.ncShots || []).length >= 3", 10);
+    await shot('punish', "g.enemies.some(e => (e.attack?.key === 'ncTwin' || e.attack?.key === 'ncPunish') && e.attack.t > e.attack.def.startup + .15)", 10);
+    await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_champ', 5, 0, { chargeCd: 0, cool: 0 }); T.spawn('nc_gate', -3.5, .4); });
+    await shot('masters', "g.enemies.some(e => e.attack?.key === 'ncPin' && e.attack.t > .3)", 10);
+    console.log('\nerrors', errs.length ? errs : 'none');
+    await browser.close(); process.exit(errs.length ? 1 : 0);
+  }
+
+  // ============ 채찍 여전사 셋
+  console.log('\n[모히칸 — 빠른 가로 채찍 연타]');
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_mohawk', 2.6, 0, { pigCd: 99, cool: .3 }); });
+  check(await shot('mohawk_tele', "g.enemies.some(e => e.attack?.def.nc === 'lash' && e.attackPhase() === 'startup' && e.attack.t > e.attack.def.startup * .6)", 10), '예고(몸을 비틀어 채찍을 젖힘)');
+  check(await shot('mohawk_lash', "g.enemies.some(e => e.attack?.def.nc === 'lash' && e.attackPhase() === 'active')", 3), '채찍 휘두름');
+  r = await ev(async () => { const g = window.__game, T = window.__T; await T.wait(6, () => (g.ncLog.ncQuick || 0) + (g.ncLog.ncLash || 0) >= 3 && (g.ncLog.lashHit || 0) >= 2, T.hold); return { ...g.ncLog }; });
+  console.log('  ', JSON.stringify(r));
+  check((r.ncQuick || 0) + (r.ncLash || 0) >= 3 && (r.lashHit || 0) >= 2, `연타가 나가고 맞힘 (휘두름 ${(r.ncQuick || 0) + (r.ncLash || 0)}, 맞음 ${r.lashHit || 0})`);
+
+  console.log('\n[단발 — 멀리까지 딱]');
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_bob', 3.2, 0, { pigCd: 99, cool: .3 }); });
+  check(await shot('bob_tele', "g.enemies.some(e => e.attack?.key === 'ncCrack' && e.attack.t > .4)", 12), '긴 예고(머리 뒤로 젖혀 부들부들)');
+  check(await shot('bob_crack', "g.enemies.some(e => e.attack?.key === 'ncCrack' && e.attackPhase() === 'active')", 3), '멀리 딱');
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, e = g.enemies.find(e => e.type === 'nc_bob'); let dx = null;
+    const od = g.onDamage.bind(g); g.onDamage = (v, d, h, b) => { if (v === p && h.attacker === e && dx == null) dx = +Math.abs(e.x - p.x).toFixed(2); return od(v, d, h, b); };
+    await T.wait(8, () => dx != null, T.hold); g.onDamage = od; return { dx }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.dx != null && r.dx > 2.0, `먼 거리에서 맞힘 (${r.dx} m)`);
+
+  console.log('\n[레게 — 내려치기·감아 당기기]');
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_dreads', 2.0, 0, { pigCd: 99, wrapCd: 99, cool: .3 }); });
+  check(await shot('dreads_heavy_tele', "g.enemies.some(e => e.attack?.key === 'ncHeavy' && e.attack.t > .45)", 12), '두 팔로 들어 올림(예고)');
+  check(await shot('dreads_heavy', "g.enemies.some(e => e.attack?.key === 'ncHeavy' && e.attackPhase() === 'active')", 3), '바닥까지 내려침');
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T; const ok = await T.wait(4, () => p.state === 'down'); return ok; });
+  check(r, '내려치기에 넘어짐');
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_dreads', 2.8, 0, { pigCd: 99, wrapCd: 0, cool: .3 }); window.__C.NIGHTCLUB_FOES.whip.dreads.wrapP = 1; });
+  check(await shot('dreads_wrap', "(g.ncLog.wrapHit || 0) > 0 && g.enemies.some(e => e.attack?.shot?.phase === 'pull')", 12), '채찍을 던져 몸에 감음');
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, e = g.enemies.find(e => e.type === 'nc_dreads'); const d0 = Math.abs(e.x - p.x); await T.wait(3, () => (g.ncLog.wrapSlam || 0) > 0); return { ...g.ncLog, d0: +d0.toFixed(2), d1: +Math.abs(e.x - p.x).toFixed(2), st: p.state }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.wrapSlam >= 1 && r.d1 < r.d0 - .6, `끌려와 내동댕이 (${r.d0} → ${r.d1} m)`);
+  await ev(() => { window.__C.NIGHTCLUB_FOES.whip.dreads.wrapP = .45; });
+
+  // ============ 애완돼지
+  console.log('\n[애완돼지 — 박치기 돌진]');
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_pig', 5.5, 0, { chargeCd: 0, cool: 0, mad: true }); });
+  check(await shot('pig_ram_tele', "g.enemies.some(e => e.attack?.key === 'ncRam' && e.attack.t > .3 && e.attackPhase() === 'startup')", 10), '박치기 예고(앞발로 땅 긁기)');
+  check(await shot('pig_ram', "g.enemies.some(e => e.attack?.key === 'ncRam' && e.attack.t > e.attack.def.startup + .1)", 3), '돌진');
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T; const ok = await T.wait(3, () => (g.ncLog.ramHit || 0) > 0); return { ok, st: p.state, ...g.ncLog }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.ramHit >= 1, '돌진에 맞아 넘어짐');
+
+  console.log('\n[채찍질 → 광분 돌진]');
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_bob', 4.5, .2, { pigCd: 0, cool: .2 }); T.spawn('nc_pig', 6.0, .0, { cool: 99, chargeCd: 99 }); });
+  check(await shot('pig_whip', "(g.ncLog.pigCrack || 0) > 0", 12), '여전사가 돼지를 채찍질');
+  r = await ev(async () => { const g = window.__game, T = window.__T; const pig = g.enemies.find(e => e.type === 'nc_pig'); const en = pig.enraged; await T.wait(2, () => (g.ncLog.whippedCharge || 0) > 0); return { en: +en.toFixed(2), ...g.ncLog }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.en > 0 && r.whippedCharge >= 1, '맞은 돼지가 광분해 바로 돌진');
+  await shot('pig_whipped_charge', "g.enemies.some(e => e.attack?.key === 'ncRam' && e.attackPhase() === 'active')", 2);
+
+  // ============ 전류 폭탄 → 전기 바닥 → 감전 응징
+  console.log('\n[전류 폭탄수 → 감전 응징]');
+  await ev(() => { const T = window.__T, C = window.__C.NIGHTCLUB_FOES; C.bomber.spread = 0; C.bomber.lead = 0; T.clear(); T.spawn('nc_shocker', 6.5, 0, { bombCd: 0, cool: 0 }); T.spawn('nc_mohawk', -4.5, .4, { pigCd: 99, cool: 99 }); T.spawn('nc_dreads', 5.5, -.6, { pigCd: 99, cool: 99, wrapCd: 99 }); });
+  check(await shot('bomb_tele', "g.enemies.some(e => e.attack?.key === 'ncBomb' && e.attack.t > .3)", 10), '폭탄을 머리 뒤로(예고)');
+  check(await shot('bomb_fly', "(g.ncShots || []).some(s => s.phase === 'fly' && s.t > s.T * .5)", 4), '포물선 + 떨어질 자리 고리');
+  check(await shot('bomb_land', "(g.ncShots || []).some(s => s.phase === 'land')", 3), '착지해 깜빡');
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T; await T.wait(3, () => (g.ncLog.heroStun || 0) > 0, T.hold); return { ...g.ncLog, shock: p.shockT }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.zone >= 1 && r.heroStun >= 1, '전기 바닥 → 주인공 감전');
+  check(await shot('punish_rush', "g.enemies.some(e => e.ncPunishing || e.attack?.key === 'ncPunish')", 2), '근처 여전사가 달려옴');
+  check(await shot('punish', "g.enemies.some(e => e.attack?.key === 'ncPunish' && e.attack.t > .3)", 4), '마구 내려침(응징)');
+  r = await ev(async () => { const g = window.__game, T = window.__T; await T.wait(6, () => (g.ncLog.flurryHit || 0) > 0); return { ...g.ncLog }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.punish >= 1 && r.flurryHit >= 1, `응징 연타가 맞음 (응징 ${r.punish}, 맞음 ${r.flurryHit})`);
+  await ev(() => { const C = window.__C.NIGHTCLUB_FOES; C.bomber.spread = .5; C.bomber.lead = .35; });
+
+  // ============ 층 주인
+  console.log('\n[층 주인]');
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_tamer', 7, 0, { cool: 1 }); });
+  r = await ev(async () => { const g = window.__game, T = window.__T; await T.wait(1); const pigs = g.enemies.filter(e => e.leash); return pigs.length; });
+  check(r === 3, `조련 대장이 묶인 돼지 셋을 데려옴 (${r})`);
+  await page.waitForTimeout(300); await page.screenshot({ path: `${SP}/ncfoes_tamer_leash.png` });
+  r = await ev(async () => { const g = window.__game, T = window.__T; await T.wait(8, () => (g.ncLog.released || 0) > 0); await T.wait(2.5, () => (g.ncLog.whippedCharge || 0) >= 3); return { ...g.ncLog }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.released >= 3 && r.whippedCharge >= 2, `한꺼번에 풀어 연속 돌진 (풀림 ${r.released}, 돌진 ${r.whippedCharge})`);
+  await page.screenshot({ path: `${SP}/ncfoes_tamer_release.png` });
+  r = await ev(() => [...document.querySelectorAll('.ftag')].map(e => e.textContent));
+  check(r.includes('레게머리 조련 대장'), `머리 위 이름표 (${r.join(',')})`);
+
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_champ', 5, 0, { chargeCd: 0, cool: 0, mad: true }); });
+  check(await shot('champ_pin', "(g.ncLog.pinHit || 0) > 0", 10), '챔피언이 받아 밀어붙임');
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T; const x0 = p.x; await T.wait(3, () => (g.ncLog.pinCrush || 0) > 0); return { ...g.ncLog, moved: +Math.abs(p.x - x0).toFixed(2), st: p.state }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.pinCrush >= 1, `화면 끝까지 밀어붙여 짓이김 (밀린 거리 ${r.moved} m)`);
+
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_topmodel', 4.5, 0, { cool: .3 }); });
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, e = g.enemies.find(e => e.type === 'nc_topmodel'); let dx = null;
+    const od = g.onDamage.bind(g); g.onDamage = (v, d, h, b) => { if (v === p && h.attacker === e && dx == null) dx = +Math.abs(e.x - p.x).toFixed(2); return od(v, d, h, b); };
+    await T.wait(18, () => dx != null, T.hold); g.onDamage = od; return { dx }; });
+  check(r.dx != null && r.dx > 3.0, `톱모델의 아주 긴 채찍 (${r.dx} m)`);
+  await shot('topmodel', "g.enemies.some(e => e.attack?.key === 'ncCrackLong' && e.attackPhase() === 'active')", 8);
+
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_twin', 2.0, 0, { cool: .3 }); });
+  check(await shot('twin', "g.enemies.some(e => e.attack?.key === 'ncTwin' && e.attack.t > e.attack.def.startup + .2)", 10), '쌍채찍 번갈아 연타');
+  r = await ev(() => { const e = window.__game.enemies.find(e => e.type === 'nc_twin'); return { r1: !!e.rope, r2: !!e.rope2 }; });
+  check(r.r1 && r.r2, '두 손 모두 채찍(줄 물리)');
+
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_captain', 7, 0, { bombCd: 0, volleyCd: 0, cool: 0 }); });
+  check(await shot('captain_volley', "(g.ncShots || []).length >= 3", 10), '폭탄수 대장 연발');
+
+  // 문지기: 관객을 들어 던짐 (E 키 순환의 '문지기 + 관객' 묶음으로 세움)
+  r = await ev(async () => { const g = window.__game, T = window.__T; T.clear(); g.labNcFoes && (await import('./js/nightclub_foes.js')).labSpawnNcFoes(g, 6); await T.wait(.5); const e = g.enemies.find(e => e.type === 'nc_gate'); e.x = g.player.x + 2.5; e.grabCd = 0; e.cool = 0; await T.wait(10, () => (g.ncLog.throwBody || 0) > 0); return { ...g.ncLog }; });
+  console.log('  ', JSON.stringify(r));
+  check(r.grab >= 1 && r.throwBody >= 1, '문지기가 관객을 들어 던짐');
+  await page.waitForTimeout(120); await page.screenshot({ path: `${SP}/ncfoes_gate_throw.png` });
+
+  // ============ 웨이브 구성
+  r = await ev(() => { const W = window.__C.NIGHTCLUB_WAVES; const all = JSON.stringify(W); return { women: (all.match(/nc_(mohawk|bob|dreads)/g) || []).length, pigs: (all.match(/nc_pig/g) || []).length, grunts: (JSON.stringify(W.floors ?? W.rooms ?? {}).match(/grunt|thrower/g) || []).length }; });
+  console.log('  waves', JSON.stringify(r));
+  check(r.women > 10 && r.pigs > 6, '나이트클럽 웨이브가 여전사·돼지 위주');
+
+  // ============ 무기방 E 키 순환
+  console.log('\n[무기방 E]');
+  await ev(() => { window.__T.clear(); window.__game.lab.ncSet = -1; });
+  const sets = [];
+  for (let i = 0; i < 12; i++) { await page.keyboard.press('KeyE'); await page.waitForTimeout(150); sets.push(await ev(() => window.__game.enemies.filter(e => !e.dead && !e.leash).map(e => e.type).sort().join('+'))); }
+  console.log('  ', sets.join(' | '));
+  check(sets[0] === 'nc_mohawk' && sets[3] === 'nc_shocker' && sets[6] === 'nc_gate' && sets[11] === 'nc_captain', 'E 키가 나이트클럽 적·층 주인을 순서대로 소환');
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${SP}/ncfoes_lab_e.png` });
+
+  console.log('\nerrors', errs.length ? errs : 'none');
+  console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok');
+  await browser.close(); process.exit(fails.length || errs.length ? 1 : 0);
+})();

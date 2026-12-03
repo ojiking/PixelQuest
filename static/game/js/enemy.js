@@ -5,6 +5,7 @@ import { clamp, rand } from './math.js';
 import { weaponOk } from './game.js';
 import { butcherAI, butcherAttackTick, butcherAttackEnd, butcherSnip, butcherActive, butcherGuard } from './boss_butcher.js';   // 강철 가면 도살자 전용 AI
 import { FOE_AI, foeTick, foeOnHit } from './factory_foes.js';   // [foes] 육포 공장 적 개성 공격 (인간돼지·도살꾼·해체꾼·조련사)
+import { NC_AI } from './nightclub_foes.js';   // [ncfoes] 지옥 나이트클럽 적 AI (채찍 여전사·전류 폭탄수·애완돼지·층 주인)
 
 export class Enemy extends Actor {
   constructor(game, type, x, z, hpMul = 1) {
@@ -28,6 +29,8 @@ export class Enemy extends Actor {
     this.mounted = !!def.bike;       // 폭주족: 오토바이에 탄 채 등장
     if (def.katana) this.weapon = { type: 'katana', dur: 999 };
     if (def.cleaver) this.weapon = { type: 'cleaver', dur: 999 };   // [foes] 해체꾼: 늘 식칼을 듦
+    if (def.ncWhip) this.weapon = { type: def.ncWhip, dur: 999 };     // [ncfoes] 채찍 여전사: 늘 채찍을 듦
+    if (def.ncWhip2) this.weapon2 = { type: def.ncWhip2, dur: 999 };  // [ncfoes] 쌍채찍: 왼손에도
     if (def.saw) this.weapon = { type: 'chainsaw', dur: 9999 }; // 팔에 달린 전기톱 (팔을 자르면 떨어짐)
     // 처음부터 무기를 들고 나오는 적
     const armedTypes = def.armed?.types.filter(weaponOk) ?? [];   // 아직 해금 안 된 무기는 들고 나오지 않음
@@ -468,3 +471,4 @@ export class Enemy extends Actor {
 
 // [foes] 육포 공장 적 AI·특수 공격 처리 (factory_foes.js)
 Object.assign(Enemy.prototype, FOE_AI);
+Object.assign(Enemy.prototype, NC_AI);   // [ncfoes] foeActive는 나이트클럽 공격만 가로채고 나머지는 FOE_AI로 넘김

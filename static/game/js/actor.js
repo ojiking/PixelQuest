@@ -7,6 +7,7 @@ import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { tryHits } from './combat.js';
 import { butcherPose } from './boss_butcher.js';   // 강철 가면 도살자 공격 자세 (anim 'bt…')
+import { ncPose } from './nightclub_foes.js';   // [ncfoes] 나이트클럽 여전사 채찍 자세 (anim 'nc…') · 애완돼지 박치기 자세
 
 const M = mat4.create(), PM = mat4.create(), WM = mat4.create(), RM = mat4.create(), RP = mat4.create();
 // 부모가 자식보다 먼저 (위팔→아래팔, 허벅지→정강이)
@@ -526,6 +527,7 @@ export class Actor {
     this.lean += (leanT - this.lean) * Math.min(1, dt * 10);
     this.fall += (fallT - this.fall) * Math.min(1, dt * 12);
     if (this.weapon && FLEX[this.weapon.type] && this.parts.handF.alive) this.simRope(dt); else this.rope = null;
+    if (this.weapon2 && FLEX[this.weapon2.type] && this.parts.handB.alive) this.simRope(dt, 'handB', 'rope2', this.weapon2.type); else this.rope2 = null;   // [ncfoes] 왼손 채찍 (모히칸 쌍채찍)
   }
 
   // 네 발로 기는 몸(인간돼지) 자세: 모델의 기본 뼈대가 이미 네 발 모양(chars_humanpig.js — 머리·앞다리는 몸통의 자식 부위).
@@ -557,6 +559,12 @@ export class Actor {
       case 'attack': {   // 덮쳐 물기 (eBite, anim 'pounce'): 웅크림 → 앞발을 내뻗으며 도약 → 목덜미를 문 채 고개를 마구 흔듦
         const a = this.attack; if (!a) break;
         const d = a.def, ph = this.attackPhase(), P = C.pounce;
+        if (d.anim === 'ncram') {   // [ncfoes] 애완돼지 몸통 박치기: 예고 = 머리를 낮추고 앞발로 바닥을 긁으며 부들부들 / 돌진 = 머리를 숙이고 전력 질주 / 끝 = 헐떡이며 고개를 흔듦
+          if (ph === 'startup') { const sc = Math.max(0, Math.sin(t * 16)); aF = C.arm + sc * .55; T.handF = C.elbow + sc * .8; T.legF = T.legB = C.thigh + .3; T.shinF = T.shinB = C.knee - .35; pitch -= .2; head -= .3; lift = -.03; rate = 28; this.spasm = Math.max(this.spasm ?? 0, .5); }
+          else if (ph === 'active') { run(t * 24, 1.25); pitch -= .14; head -= .32; rate = 36; }
+          else { const b = Math.sin(t * 9); pitch += b * .03; head = C.head - .35 + Math.sin(t * 13) * .18; rate = 16; }
+          break;
+        }
         if (ph === 'startup') {
           T.legF = T.legB = C.thigh + .35; T.shinF = T.shinB = C.knee - .5; aF = aB = C.arm - .2; T.handF = T.handB = .7;
           pitch -= .14; head += .25; lift = P.crouch; rate = 20;
@@ -609,10 +617,11 @@ export class Actor {
   }
 
   // 채찍·체인: 손잡이 끝에 매달린 마디들을 간단한 물리(Verlet)로 움직임
-  simRope(dt) {
-    const type = this.weapon.type, f = FLEX[type], g = this.game;
+  //  [ncfoes] hand·slot·type: 왼손 채찍(쌍채찍)도 같은 방식으로 (this.rope2)
+  simRope(dt, hand = 'handF', slot = 'rope', type = this.weapon.type) {
+    const f = FLEX[type], g = this.game;
     const root = this.rootMatrix(RM);
-    this.partMatrix('handF', root, RP);
+    this.partMatrix(hand, root, RP);
     mat4.translate(RP, 0, -this.model.handLen, 0);
     mat4.rotateZ(RP, this.grip);
     mat4.translate(RP, f.handle / this.scale, 0, 0);
@@ -625,15 +634,15 @@ export class Actor {
       for (let i = 1; i <= f.segs; i++) this.cum.push(this.cum[i - 1] + segL(i));
     }
     const cum = this.cum;
-    if (!this.rope || this.rope.type !== type) {
-      this.rope = { type, p: [] };
+    if (!this[slot] || this[slot].type !== type) {
+      this[slot] = { type, p: [] };
       for (let i = 0; i <= f.segs; i++) {
         const x = ax + dx * cum[i], y = ay + dy * cum[i], z = az + dz * cum[i];
-        this.rope.p.push([x, y, z, x, y, z]);
+        this[slot].p.push([x, y, z, x, y, z]);
       }
     }
-    const P = this.rope.p;
-    const swinging = this.attack?.def.weapon && this.attackPhase() !== 'recovery';
+    const P = this[slot].p;
+    const swinging = (this.attack?.def.weapon || this.attack?.def.flex) && this.attackPhase() !== 'recovery';   // [ncfoes] flex: 여전사 채찍 공격도 휘두를 때 곧게 폄
     const stiff = 1 - Math.pow(1 - (swinging ? f.stiffAtk : f.stiffIdle), dt * 60);
     P[0][0] = P[0][3] = ax; P[0][1] = P[0][4] = ay; P[0][2] = P[0][5] = az;
     const gstep = f.grav * dt * dt;
@@ -669,8 +678,12 @@ export class Actor {
 
   // 줄 마디를 인스턴스 큐브로 채움
   fillRope(buf, n, cap) {
-    if (!this.rope || this.hidden) return n;
-    const f = FLEX[this.rope.type], P = this.rope.p, s = this.scale;
+    if (this.hidden || this.ropeHide) return n;   // [ncfoes] ropeHide: 채찍을 몸에 감는 동안은 nightclub_foes.js가 따로 그림
+    if (this.rope2) n = this.fillRopeOne(this.rope2, buf, n, cap);   // [ncfoes] 왼손 채찍
+    return this.rope ? this.fillRopeOne(this.rope, buf, n, cap) : n;
+  }
+  fillRopeOne(rope, buf, n, cap) {
+    const f = FLEX[rope.type], P = rope.p, s = this.scale;
     const C = f.colors.map(hexToRgb), T = hexToRgb(f.tip);
     const put = (x, y, z, size, c) => {
       if (n >= cap) return;
@@ -893,6 +906,7 @@ export class Actor {
         break;
       default:   // 강철 가면 도살자 전용 공격 자세 (btChop·btSpin·btLunge·btScissor·btHurl — boss_butcher.js)
         if (d.anim?.startsWith('bt')) butcherPose(this, T, a, d, ph);
+        else if (d.anim?.startsWith('nc')) ncPose(this, T, a, d, ph);   // [ncfoes] 나이트클럽 여전사 채찍·폭탄·관객 던지기 자세
     }
   }
 
@@ -1029,6 +1043,10 @@ export class Actor {
         mat4.rotateZ(WM, this.grip);
         const fx = FLEX[this.weapon.type];
         r.drawMesh(getModel(r, fx ? fx.handleModel : WEAPON_MODEL[this.weapon.type]).mesh, WM, tint);
+      }
+      if (k === 'handB' && this.weapon2) {   // [ncfoes] 왼손 채찍 손잡이
+        mat4.copy(WM, PM); mat4.translate(WM, 0, -this.model.handLen, 0); mat4.rotateZ(WM, this.grip);
+        r.drawMesh(getModel(r, FLEX[this.weapon2.type].handleModel).mesh, WM, tint);
       }
       if (k === 'handF' && HEAVY.has(this.carry?.kind)) {
         mat4.copy(WM, root);
