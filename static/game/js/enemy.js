@@ -1,6 +1,6 @@
 // 적 — 외형(타입)마다 고유 AI. 부위가 파괴되면 행동이 바뀜 (팔 없음 → 발차기, 다리 없음 → 돌진 불가)
 import { Actor } from './actor.js';
-import { ENEMIES, ATTACKS, LANE, WEAPONS, LIMB_WEAPONS, HEAD_PICKUP, LIFT } from './config.js';
+import { ENEMIES, ATTACKS, LANE, WEAPONS, LIMB_WEAPONS, HEAD_PICKUP, LIFT, ONSCREEN } from './config.js';
 import { clamp, rand } from './math.js';
 import { weaponOk } from './game.js';
 import { butcherAI, butcherAttackTick, butcherAttackEnd, butcherSnip, butcherActive, butcherGuard } from './boss_butcher.js';   // 강철 가면 도살자 전용 AI
@@ -171,7 +171,7 @@ export class Enemy extends Actor {
       if (this.def.ai === 'queen') queenAttackTick(this, dt);   // [queen] 여왕: 철구 위치·내려찍기·엉덩이 찍기·사슬 감기 (boss_queen.js)
       if (this.attack?.def.rush && this.attackPhase() === 'active' && Math.random() < .5) { g.debris.sparks(this.x + this.facing * 1.6 * this.scale, this.y + 1.1 * this.scale, this.z + .2, 0xffd27a, 2, 3); }
       this.updateAttack(dt);
-      this.x = clamp(this.x, g.camX - g.viewHalf - 3, g.camX + g.viewHalf + 3);
+      this.screenLeash(dt, false);   // [onscreen]
       this.pose(dt); return;
     }
     this.cool -= dt; this.think -= dt;
@@ -198,7 +198,7 @@ export class Enemy extends Actor {
     if (ai === 'charger' && this.legCount() < 2) ai = 'brawler';
     this[ai](dt, t);
 
-    this.x = clamp(this.x, g.camX - g.viewHalf - 3, g.camX + g.viewHalf + 3);
+    this.screenLeash(dt, true);   // [onscreen] 화면에 들어온 적은 화면 안에, 아직 밖이면 빨리 걸어 들어옴
     if (this.state !== 'attack') {
       const moving = this.wantMove || Math.abs(this.vx) + Math.abs(this.vz) > 0.2;
       this.state = !this.grounded ? 'jump' : moving ? 'walk' : 'idle';
@@ -216,16 +216,43 @@ export class Enemy extends Actor {
 
   face(t) { this.facing = t.x > this.x ? 1 : -1; }
 
-  // 화면 안에 margin만큼 들어와 있는가
+  // 화면 안에 margin만큼 들어와 있는가 ([onscreen] 깊이마다 다른 화면 폭 — 앞쪽 라인일수록 좁음)
   onScreen(margin = 0.8) {
     const g = this.game;
-    return Math.abs(this.x - g.camX) < g.viewHalf - margin;
+    return Math.abs(this.x - g.camX) < (g.halfAt ? g.halfAt(this.z, this.y + .9 * this.scale) : g.viewHalf) - margin;
   }
 
-  // 목표 x를 화면 안쪽으로 제한 (화면 밖에서 맴돌며 공격하지 않도록)
-  inScreen(tx, margin = 1.0) {
+  // 목표 x를 화면 안쪽으로 제한 (화면 밖에서 맴돌며 공격하지 않도록). [onscreen] tz = 그 목표의 깊이(기본 지금 깊이), 큰 몸은 더 안쪽
+  inScreen(tx, margin = 1.0, tz = this.z) {
     const g = this.game;
-    return clamp(tx, g.camX - g.viewHalf + margin, g.camX + g.viewHalf - margin);
+    const hw = Math.max(.5, (g.halfAt ? g.halfAt(tz, this.y + .9 * this.scale) : g.viewHalf) - Math.max(margin, ONSCREEN.aiMargin) - (this.scale - 1) * .6);
+    return clamp(tx, g.camX - hw, g.camX + hw);
+  }
+  // [onscreen] 목표 깊이를 걷는 길 앞뒤 끝 안쪽으로
+  inLane(tz) { return clamp(tz, LANE.zMin + ONSCREEN.zMargin, LANE.zMax - ONSCREEN.zMargin); }
+
+  // [onscreen] 화면 안에 머물기 (수치 config.js ONSCREEN). 화면 끝에서 나타난 적은 들어올 때까지 빨리 걸어 들어오고,
+  //  한 번 들어오면 보이지 않는 벽(game.screenBounds) 안에서만 움직임. 카메라가 움직여 밖에 남으면 안으로 끌려옴. 보너스·오토바이는 예전 그대로
+  screenLeash(dt, walk) {
+    const g = this.game, O = ONSCREEN;
+    if (g.bonus || this.mounted || !g.halfAt) { this.x = clamp(this.x, g.camX - g.viewHalf - 3, g.camX + g.viewHalf + 3); return; }
+    const h = g.halfAt(this.z, this.y + .9 * this.scale), d = Math.abs(this.x - g.camX);
+    if (!this.entered) {
+      if (d < h - O.enterIn) this.entered = true;
+      else {
+        if (walk && d < h + O.walkInFrom && this.grounded && !this.grabbedBy && !this.latchOn && !this.leash && ['idle', 'walk'].includes(this.state)) {
+          const dir = Math.sign(g.camX - this.x), sp = Math.max(O.walkInMin, this.def.speed * O.walkIn) * this.legFactor();
+          if (this.vx * dir < sp) this.vx = dir * sp;
+          this.wantMove = true; this.facing = dir;
+        }
+        this.x = clamp(this.x, g.camX - g.viewHalf - 3, g.camX + g.viewHalf + 3);
+        return;
+      }
+    }
+    const b = g.screenBounds(this);
+    if (!b) return;
+    if (this.x < b[0]) this.x = Math.min(b[0], this.x + O.pullIn * dt);
+    else if (this.x > b[1]) this.x = Math.max(b[1], this.x - O.pullIn * dt);
   }
 
   // 팔/다리가 없으면 쓸 수 있는 공격으로 대체

@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN } from './config.js';
 const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -295,7 +295,8 @@ export class Actor {
     const belt = this.grounded ? (g.stage.beltAt?.(this.x, this.z) ?? 0) : 0;
     if (belt && !g.wallAt(this.x + belt * dt, this.z, this.y)) this.x += belt * dt;
     // 좌우 이동 (벽에 막힘. 날아가던 몸은 벽에 튕김)
-    const nx = this.x + this.vx * dt;
+    let nx = this.x + this.vx * dt;
+    if (g.screenWall) nx = g.screenWall(this, nx);   // [onscreen] 화면 끝 보이지 않는 벽 (날아가던 살아 있는 몸은 튕겨 돌아옴)
     if (g.wallAt(nx, this.z, this.y)) {
       if (this.state === 'down' || this.state === 'dying') {
         if (this.flung && Math.abs(this.vx) > 5) g.wallSlam(this);
@@ -304,6 +305,8 @@ export class Actor {
     } else this.x = nx;
     const zr = g.stage.zRange?.(this.x);   // [stairs] 나이트클럽 계단탑: 좁은 계단 폭 안으로만
     const nz = zr ? clamp(this.z + this.vz * dt, Math.max(LANE.zMin, zr[0]), Math.min(LANE.zMax, zr[1])) : clamp(this.z + this.vz * dt, LANE.zMin, LANE.zMax);
+    // [onscreen] 걷는 길 앞뒤 끝도 벽: 날아가던 살아 있는 몸은 깊이 방향으로도 튕김
+    if (nz !== this.z + this.vz * dt && !this.dead && (this.state === 'down' || this.state === 'hurt') && Math.abs(this.vz) > ONSCREEN.bounceMin) this.vz = -this.vz * ONSCREEN.bounce;
     if (g.wallAt(this.x, nz, this.y)) this.vz = 0; else this.z = nz;
     // 바닥 (낭떠러지면 끝없이 떨어짐)
     const fl = g.floorAt(this.x, this.z);
@@ -381,7 +384,7 @@ export class Actor {
           this.panicTurn = rand(P.turn[0], P.turn[1]);
           const a = Math.random() * Math.PI * 2; this.panicVx = Math.cos(a); this.panicVz = Math.sin(a) * .7;
         }
-        const lo = g.camX - g.viewHalf + .8, hi = g.camX + g.viewHalf - .8;
+        const hw = (g.halfAt?.(this.z) ?? g.viewHalf) - .8, lo = g.camX - hw, hi = g.camX + hw;   // [onscreen] 깊이마다 다른 화면 폭
         if (this.x < lo) this.panicVx = Math.abs(this.panicVx) + .3; else if (this.x > hi) this.panicVx = -Math.abs(this.panicVx) - .3;
         if (this.z < LANE.zMin + .15) this.panicVz = Math.abs(this.panicVz); else if (this.z > LANE.zMax - .15) this.panicVz = -Math.abs(this.panicVz);
         const ax = this.x + Math.sign(this.panicVx) * .6, az = this.z + Math.sign(this.panicVz) * .4, fh = g.floorAt(ax, az);

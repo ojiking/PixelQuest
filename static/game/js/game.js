@@ -26,6 +26,7 @@ import { labSpawnTrap } from './factory_traps.js';   // [traps] 무기방 U 키
 import { assembleNightclub } from './nightclub.js';   // [nightclub] 지옥 나이트클럽 시험 플레이 (무기방 O 키)
 import { spawnElectricZone } from './nightclub_lights.js';   // [nightclub] 전기 바닥 (무기방 시험)
 import { NIGHTCLUB_TRIAL } from './config.js';   // [nightclub]
+import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
 import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
 
@@ -433,6 +434,7 @@ export class Game {
 
   separate() {
     const list = this.actors;
+    const ramming = x => x.state === 'attack' && x.attack?.run && (x.attack.def.nc === 'ram' || x.attack.def.nc === 'pin');   // [onscreen]
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
       if (a.dead || a.state === 'down' || a.state === 'ko' || a.latchOn) continue;   // [foes] 매달린 인간돼지는 밀지 않음
@@ -441,6 +443,9 @@ export class Game {
         if (b.dead || b.state === 'down' || b.state === 'ko' || b.latchOn) continue;
         if (a.team === 'hero' && b.team === 'hero') continue; // 주인공 ↔ 볼트: 충돌 없음 (겹쳐 지나감)
         if (this.bonus && (a.team === 'hero' || b.team === 'hero')) continue;   // 보너스: 차에 탄 사람은 밀지 않음 (차가 직접 판정)
+        // [onscreen] 질주하는 황소 돼지는 주인공 편을 몸으로 밀지 않음 — 맞히거나(날림) 겹쳐 지나감. 예전엔 일어나는 중·무적일 때
+        //  판정은 건너뛰고 몸 밀어내기만 돼서 '맞았는데 날아가지 않고 그냥 밀려남'
+        if ((a.team === 'hero' && ramming(b)) || (b.team === 'hero' && ramming(a))) continue;
         const dx = b.x - a.x, dz = b.z - a.z;
         const minX = (a.radius + b.radius) * 0.9;
         if (Math.abs(dx) < minX && Math.abs(dz) < 0.32) {
@@ -469,10 +474,58 @@ export class Game {
     if (this.bonus) return;
     const L = this.stage.L;
     for (const h of [this.player, this.bot]) {
-      const lo = this.lock ? this.lock.cx - this.viewHalf + 0.4 : this.camX - this.viewHalf + 0.4;
-      const hi = this.lock ? this.lock.cx + this.viewHalf - 0.4 : L - 1;
+      // [onscreen] 깊이마다 다른 화면 폭 (예전: viewHalf 하나 — 앞쪽 라인에선 몸이 화면 밖으로 나갔음)
+      const b = this.screenBounds(h);
+      const lo = b ? b[0] : this.lock ? this.lock.cx - this.viewHalf + 0.4 : this.camX - this.viewHalf + 0.4;
+      const hi = b ? Math.min(b[1], L - 1) : this.lock ? this.lock.cx + this.viewHalf - 0.4 : L - 1;
       h.x = clamp(h.x, lo, hi);
     }
+  }
+
+  // ------------------------------------------------ [onscreen] 화면 안에서 싸우기 (수치 config.js ONSCREEN)
+  // 깊이 z(높이 y)에서 화면에 보이는 반폭(m). 원근 카메라라 앞쪽(z가 큼)일수록 좁음 — viewHalf는 z≈2 근처 값
+  halfAt(z, y = 0.9) {
+    const Z = CAMERA.zoom, ly = CAMERA.look[0], lz = CAMERA.look[1];
+    const hy = (CAMERA.eye[0] - ly) / Z, hz = (CAMERA.eye[1] - lz) / Z, n = Math.hypot(hy, hz);
+    const cy = this.stage?.elev ? (this.camY ?? 0) : 0;
+    const depth = ((cy + ly + hy - y) * hy + (lz + hz - z) * hz) / n;   // 카메라 앞 방향 거리
+    return Math.max(2, depth * Math.tan(CAMERA.fov * Math.PI / 360) * (this.aspect || 16 / 9));
+  }
+  // 몸 가운데가 화면 끝에서 margin 안쪽에 있나 (실제 카메라 기준)
+  onScreenAt(x, z, y = 0.9, margin = 0) { return Math.abs(x - this.camX) < this.halfAt(z, y) - margin; }
+  // 보이지 않는 벽: 살아 있는 캐릭터가 지날 수 없는 x 범위 [lo, hi] (null = 벽 없음)
+  //  주인공·펄리수 = 잠긴 구역(또는 화면) 끝, 적 = 한 번 화면에 들어온 뒤의 화면 끝. 낭떠러지·계단 허공은 그대로(바닥 판정은 손대지 않음)
+  screenBounds(a) {
+    if (this.bonus || !this.stage || !a || a.dead || a.remove || a.hidden || a.team === 'neutral') return null;
+    if (a.fellOut || a.impaled || a.grabbedBy || a.latchOn || a.ncHeldBy || a.mounted || a.y < (a.groundY ?? a.y) - .6) return null;   // 떨어지는 중·잡힘·매달림·오토바이는 벽 없음
+    const O = ONSCREEN, h = this.halfAt(a.z, (a.y || 0) + .9 * (a.scale || 1));
+    if (a.team === 'hero') {
+      if (a.state === 'ko') return null;
+      const c = this.lock ? this.lock.cx : this.camX, m = O.heroMargin;
+      if (a === this.player && !this.lock) return this.run?.lab ? null : [c - h + m, Infinity];   // 자유 스크롤: 카메라가 주인공을 따라감 (뒤로는 못 감)
+      return [c - h + m, c + h - m];
+    }
+    if (!a.entered) return null;
+    const m = O.foeMargin + (a.radius ?? .35);
+    return [this.camX - h + m, this.camX + h - m];
+  }
+  // 물리(actor.physics)에서 다음 x를 받아 벽에 막거나 튕김. 날아가던 몸(넘어짐·경직)은 수평 속도를 거꾸로 × bounce + 흙먼지·쿵
+  screenWall(a, nx) {
+    const b = this.screenBounds(a);
+    if (!b || (nx >= b[0] && nx <= b[1])) return nx;
+    const side = nx < b[0] ? -1 : 1, edge = side < 0 ? b[0] : b[1];
+    if ((nx - a.x) * side <= 0) return nx;                    // 밖에서 안쪽으로 들어오는 중이면 그대로
+    const O = ONSCREEN, fly = a.state === 'down' || a.state === 'hurt' || a.state === 'dying' || !a.grounded;
+    if (fly && Math.abs(a.vx) > O.bounceMin && a.vx * side > 0) {
+      a.vx = -a.vx * O.bounce;
+      if (this.time - (a.wallBumpT ?? -9) > .25) {             // 흙먼지 + 쿵 (한 번 튕길 때 한 번)
+        a.wallBumpT = this.time;
+        this.debris.puff(edge + side * .25, a.y + .7 * (a.scale || 1), a.z, [0xbdb6a6, 0x9c958a, 0x8a8478], 9, 1.8, .13, .4, 0.1);
+        this.sfx?.('thud'); this.shake(.06);
+        (this.onscreenLog ??= {}).bounce = (this.onscreenLog.bounce || 0) + 1;
+      }
+    } else if (a.vx * side > 0) a.vx = 0;
+    return (a.x - edge) * side > 0 ? a.x : edge;               // 이미 밖이면 더 나가지만 않게
   }
 
   updateCamera(dt) {

@@ -344,8 +344,10 @@ function buttTick(e, a, d, dt, tg) {
 function buttMark(e, tg) {
   const g = e.game;
   if (!tg) return [e.x, e.y, e.z];
-  const L = g.lock, hw = g.viewHalf - 1.2, cx = L ? L.cx : g.camX;
-  let x = clamp(tg.x, cx - hw, cx + hw), z = clamp(tg.z, LANE.zMin + .1, LANE.zMax - .1);
+  const L = g.lock, cx = L ? L.cx : g.camX;
+  let z = clamp(tg.z, LANE.zMin + .1, LANE.zMax - .1);
+  const hw = (g.halfAt?.(z) ?? g.viewHalf) - 1.2;   // [onscreen] 깊이마다 다른 화면 폭
+  let x = clamp(tg.x, cx - hw, cx + hw);
   const y0 = a0(e);
   if (Math.abs(fl(g, x, z, -99) - y0) > .45) { x = e.x; z = e.z; }   // 다른 높이(계단·런웨이·허공)로는 안 뜀
   return [x, fl(g, x, z, y0), z];
@@ -403,7 +405,7 @@ function grabTick(e, a, d, dt, tg) {
   const hx = e.x + S.dir * .8 * sc;
   if (S.phase === 'out') {
     S.dist += G.speed * dt;
-    const maxD = Math.min(G.range * sc, Math.abs((g.camX + S.dir * (g.viewHalf - .3)) - hx));
+    const maxD = Math.min(G.range * sc, Math.abs((g.camX + S.dir * ((g.halfAt?.(e.z) ?? g.viewHalf) - .3)) - hx));
     const bx = hx + S.dir * S.dist;
     moveBall(e, [bx, S.y, S.z], dt); zapBall(e, dt);
     for (const v of g.actors) {
@@ -649,7 +651,7 @@ export function drawQueenFx(r, g) {
         for (let i = 0; i < 3; i++) circle(m[0], m[1] + .04, m[2], Q.butt.crushR * sc * (.25 + i * .25), RG.dark, RG.size * 1.1);   // 그림자처럼 짙게
       } break;
       case 'qnGrab': if (S && u > .3) {   // 던질 라인: 점선
-        const range = Math.min(Q.grab.range * sc, Math.abs((g.camX + e.facing * (g.viewHalf - .3)) - e.x));
+        const range = Math.min(Q.grab.range * sc, Math.abs((g.camX + e.facing * ((g.halfAt?.(e.z) ?? g.viewHalf) - .3)) - e.x));
         for (let x = 1; x < range; x += .45) put(e.x + e.facing * x, fl(g, e.x + e.facing * x, e.z, e.y) + .05, e.z, RG.size * (.6 + .4 * u), (Math.floor(x / .45) + Math.floor(g.time * 10)) % 2 ? warnC : RG.dark);
       } break;
     }

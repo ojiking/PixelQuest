@@ -1,6 +1,6 @@
 // 동료 로봇 '볼트' — 전술(돌격/호위/협공)과 업그레이드로 행동이 달라짐
 import { Actor } from './actor.js';
-import { BOT, LANE } from './config.js';
+import { BOT, LANE, ONSCREEN } from './config.js';
 import { clamp } from './math.js';
 
 export class Companion extends Actor {
@@ -100,6 +100,11 @@ export class Companion extends Actor {
       tx = p.x - p.facing * 1.4;
       tz = clamp(p.z + 0.9, LANE.zMin, LANE.zMax);
     }
+    // [onscreen] 화면 밖으로는 쫓아가지 않음: 목표 자리를 화면 안쪽으로 (적이 화면 끝에 있으면 끝에서 기다림)
+    if (g.halfAt && !g.bonus) {
+      const hw = g.halfAt(tz, this.y + .9) - ONSCREEN.heroMargin - .3, c = g.lock ? g.lock.cx : g.camX;
+      tx = clamp(tx, c - hw, c + hw);
+    }
     const arrived = this.moveToward(tx, tz, this.speed);
     if (arrived) {
       this.state = 'idle';
@@ -120,7 +125,8 @@ export class Companion extends Actor {
 
   chooseTarget() {
     const g = this.game, p = g.player;
-    const list = g.enemies.filter(e => e.alive && Math.abs(e.x - g.camX) < g.viewHalf + 0.5);
+    // [onscreen] 화면 안(끝에서 botMargin 안쪽)에 보이는 적만 노림 — 화면 밖 적은 무시
+    const list = g.enemies.filter(e => e.alive && (g.onScreenAt ? g.onScreenAt(e.x, e.z, e.y + .9, ONSCREEN.botMargin) : Math.abs(e.x - g.camX) < g.viewHalf + 0.5));
     if (!list.length) return null;
     const latched = list.find(e => e.latchOn === p);   // [foes] 주인공에게 매달린 인간돼지를 먼저 떼어냄
     if (latched) return latched;

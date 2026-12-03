@@ -10,7 +10,7 @@
 //     · 톱모델(런웨이를 거닐며 핀 조명, 아주 긴 채찍) · 챔피언 애완돼지(가시 갑옷, 화면 끝까지 밀어붙여 짓이김) · 쌍채찍 모히칸(두 손 번갈아 연타) · 폭탄수 대장(연발, 넓은 감전)
 // 다른 파일과의 연결(작게, 모두 '[ncfoes]' 표시): enemy.js(AI 붙이기·손에 채찍), actor.js(채찍 자세·박치기 자세·왼손 채찍·flex),
 //  game.js(갱신·그리기·무기방 E 키), main.js(무기방 E 키·버튼), fx.js(이름표), models.js(떨어진 채찍 모습)
-import { NIGHTCLUB_FOES as F, NIGHTCLUB as N, ATTACKS, LANE, FLEX } from './config.js';
+import { NIGHTCLUB_FOES as F, NIGHTCLUB as N, ATTACKS, LANE, FLEX, ONSCREEN } from './config.js';
 import { clamp, rand, sign, mat4 } from './math.js';
 import { applyHit, tryHits } from './combat.js';
 import { getModel } from './models.js';
@@ -87,7 +87,7 @@ export const NC_AI = {
       const G = W.grab; this.grabCd = (this.grabCd ?? G.first) - dt;
       if (this.grabCd <= 0 && this.cool <= 0) {
         const d0 = nearestDancer(g, this, G.range * s);
-        if (d0) {
+        if (d0 && g.onScreenAt?.(d0.x, d0.z, d0.y + .9, ONSCREEN.aiMargin) !== false) {   // [onscreen] 화면 밖 관객은 잡으러 가지 않음
           const ddx = Math.abs(d0.x - this.x), ddz = Math.abs(d0.z - this.z);
           if (ddx < G.reach * s + .4 && ddz < .5) { this.facing = sign(d0.x - this.x) || this.facing; this.ncGrabTarget = d0; this.doAttack('ncGrab'); this.grabCd = rand(...G.cd); this.cool = rand(...W.cool); return; }
           this.moveToward(d0.x - sign(d0.x - this.x) * G.reach * s * .8, d0.z, this.def.speed * 1.2); this.facing = sign(d0.x - this.x) || this.facing;
@@ -115,8 +115,9 @@ export const NC_AI = {
     // 움직임: 선호 거리 유지, 너무 가까우면 뒷걸음질, 차례가 없으면 라인을 비켜 섬
     let tx = t.x + side * (lo + hi) / 2, tz = t.z, sp = this.def.speed;
     if (dx < W.back * s) { tx = this.x + side * 2; sp *= 1.2; }
-    if (!tok && this.cool > .4) tz = clamp(t.z + this.slot * 1.4, LANE.zMin + .2, LANE.zMax - .2);
-    this.moveToward(this.inScreen(tx, .8), tz, sp);
+    if (!tok && this.cool > .4) tz = t.z + this.slot * 1.4;
+    tz = this.inLane(tz);   // [onscreen] 목표 자리는 화면·걷는 길 안쪽
+    this.moveToward(this.inScreen(tx, .8, tz), tz, sp);
   },
 
   // ---------------- 전류 폭탄수 (폭탄수 대장 포함)
@@ -128,7 +129,7 @@ export const NC_AI = {
     this.bombCd = (this.bombCd ?? rand(...B.first)) - dt;
     if (B.volley) this.volleyCd = (this.volleyCd ?? rand(2, 3)) - dt;
     if (this.cool <= 0 && dx < 1.25 * s && dz < .45) { this.doAttack('ePunch'); this.cool = rand(1.1, 1.6); return; }   // 몰리면 밀쳐 냄
-    if (this.cool <= 0 && this.bombCd <= 0 && Math.hypot(dx, dz) < B.range && this.onScreen(.6)) {
+    if (this.cool <= 0 && this.bombCd <= 0 && Math.hypot(dx, dz) < B.range && this.onScreen(ONSCREEN.aiMargin)) {   // [onscreen] 화면 안에서만 던짐
       const volley = B.volley && this.volleyCd <= 0;
       this.doAttack(volley ? 'ncVolley' : 'ncBomb');
       this.bombCd = rand(...B.cd); if (volley) this.volleyCd = rand(...B.volley.cd);
@@ -137,7 +138,8 @@ export const NC_AI = {
     const pref = B.keep[0] + (this.slot + 1) / 2 * (B.keep[1] - B.keep[0]);   // 개체마다 선호 거리가 다름
     let tx = t.x + side * pref, sp = this.def.speed;
     if (dx < B.back) { tx = this.x + side * 3; sp *= 1.25; }
-    this.moveToward(this.inScreen(tx, 1.2), clamp(t.z + this.slot * 1.4, LANE.zMin + .2, LANE.zMax - .2), sp);
+    const tz = this.inLane(t.z + this.slot * 1.4);   // [onscreen] 거리 두기 자리도 화면 안 (그 깊이의 화면 폭으로)
+    this.moveToward(this.inScreen(tx, 1.2, tz), tz, sp);
   },
 
   // ---------------- 애완 인간돼지 (챔피언 포함)
@@ -179,7 +181,7 @@ export const NC_AI = {
     // 걸음: 돌진 준비가 되면 물러나 라인을 맞추고(앞발로 땅을 긁듯), 아니면 어슬렁 다가감 (광분하면 빠름)
     const sp = this.def.speed * (rage ? (champ ? F.champ.rage.speed : P.rage.speed) : 1);
     let tx = t.x + side * (ready ? P.backTo : busy ? 3 : 1.1 * s);
-    this.moveToward(this.inScreen(tx, .6), t.z, sp * (ready && dx < P.backTo ? .8 : 1));
+    this.moveToward(this.inScreen(tx, .6, t.z), this.inLane(t.z), sp * (ready && dx < P.backTo ? .8 : 1));   // [onscreen]
   },
 };
 
@@ -187,7 +189,7 @@ export const NC_AI = {
 function hitRun(e, dt, t, W) {
   const H = F.whip.hitRun, g = e.game, s = e.scale, side = e.x < t.x ? -1 : 1;
   if (e.ncHR === 'go') {   // 시작: 뒤로 깡충 (주인공 반대쪽)
-    e.ncHR = { ph: 'back', t: rand(...H.back.t), dir: side };
+    const bt = rand(...H.back.t); e.ncHR = { ph: 'back', t: bt, t0: bt, dir: side };
     e.vx = side * e.def.speed * H.back.speed; e.vz = 0;
     if (e.grounded) { e.vy = H.back.hop; e.grounded = false; }
     g.debris.puff(e.x, e.y + .05, e.z, [0xbdb6a6, 0x9c958a], 5, 1.4, .1, .35, -0.1);
@@ -198,16 +200,17 @@ function hitRun(e, dt, t, W) {
   e.face(t);
   if (R.ph === 'back') {
     const far = (W.keep[1] + H.back.far) * s;
-    if (e.grounded) e.moveToward(e.inScreen(t.x + R.dir * (far + .5), .8), e.z, e.def.speed * H.back.speed);
-    if (R.t <= 0 || Math.abs(t.x - e.x) >= far) {   // 채찍 거리 → 옆걸음 (깊이 쪽 넓은 쪽으로, 주인공 라인에서 비켜남)
+    const bx = e.inScreen(t.x + R.dir * (far + .5), .8);   // [onscreen] 물러나는 자리도 화면 안 — 화면 끝에 닿으면 바로 옆걸음으로
+    if (e.grounded) e.moveToward(bx, e.z, e.def.speed * H.back.speed);
+    if (R.t <= 0 || Math.abs(t.x - e.x) >= far || (Math.abs(bx - e.x) < .25 && (R.t0 ?? 0) - R.t > .2)) {   // 채찍 거리 → 옆걸음 (깊이 쪽 넓은 쪽으로, 주인공 라인에서 비켜남)
       const up = (LANE.zMax - e.z) > (e.z - LANE.zMin) ? 1 : -1;
-      R.ph = 'strafe'; R.t = rand(...H.strafe.t); R.tz = clamp(t.z + up * H.strafe.dz * (Math.random() < .75 ? 1 : -1), LANE.zMin + .2, LANE.zMax - .2); R.x = e.x;
+      R.ph = 'strafe'; R.t = rand(...H.strafe.t); R.tz = e.inLane(t.z + up * H.strafe.dz * (Math.random() < .75 ? 1 : -1)); R.x = e.x;
       log(g, 'strafe');
     }
     return true;
   }
   if (R.ph === 'strafe') {
-    e.moveToward(e.inScreen(R.x, .8), R.tz, e.def.speed * H.strafe.speed);
+    e.moveToward(e.inScreen(R.x, .8, R.tz), R.tz, e.def.speed * H.strafe.speed);   // [onscreen] 옆걸음 끝 자리의 화면 폭으로
     if (R.t <= 0 || Math.abs(e.z - R.tz) < .12) { e.ncHR = null; e.cool = Math.min(e.cool, .15); }   // 다시 들어옴
     return true;
   }
@@ -286,9 +289,9 @@ function strut(e, dt, S) {
   if (e.poseT > 0) { e.poseT -= dt; e.vx *= .7; e.vz *= .7; e.wantMove = false; return; }
   if (e.strutT <= 0) { e.strutT = rand(...S.every); e.poseT = rand(...S.pose); e.strutDir = -(e.strutDir ?? 1); log(g, 'pose'); return; }
   e.strutDir ??= 1;
-  const tx = clamp(cx + e.strutDir * S.span, g.camX - g.viewHalf + 1.5, g.camX + g.viewHalf - 1.5);
+  const tz = e.inLane(g.player.z), tx = e.inScreen(cx + e.strutDir * S.span, 1.5, tz);   // [onscreen] 깊이마다 다른 화면 폭
   if (Math.abs(tx - e.x) < .3) e.strutDir = -e.strutDir;
-  e.moveToward(tx, clamp(g.player.z, LANE.zMin + .3, LANE.zMax - .3), e.def.speed * S.speed);
+  e.moveToward(tx, tz, e.def.speed * S.speed);
   e.facing = sign(tx - e.x) || e.facing;
 }
 
@@ -442,7 +445,8 @@ function bullStep(e, a, dt, pin) {
   const g = e.game, d = a.def, B = F.bull, end = d.startup + d.active, p = g.player;
   if (!a.run) {
     const t = e.target ?? p;
-    a.run = { v: 2, t: 0, dir: e.facing, tx: t.x };
+    a.run = { v: 2, t: 0, dir: e.facing, tx: t.x, px: e.x };
+    e.armorAcc = -B.runArmor;   // [onscreen] 질주 중엔 주먹 한두 대로 안 끊김 (예전: 돼지 앞에서 잽을 치면 돌진이 끊겨 안 날아감)
     g.scream?.('squeal', e, true); g.sfx?.('heavy'); g.shake(B.rumble * 1.5); log(g, 'ram');
     dust(g, e, 10, 1.6);
   }
@@ -458,10 +462,13 @@ function bullStep(e, a, dt, pin) {
   bullHits(e, a, R.dir, pin);
   // 앞이 막힘: 벽·기둥·구덩이·잠긴 화면 끝 → 박고 멍함
   const ax = e.x + R.dir * 1.0 * e.scale;
-  const edge = g.lock && (ax - (g.lock.cx + R.dir * (g.viewHalf - .3))) * R.dir > 0;
-  if (g.wallAt(ax, e.z, e.y) || g.floorAt(ax, e.z) < -50 || edge) {
+  // [onscreen] 화면 끝(보이지 않는 벽, 깊이마다 다른 폭): 잠긴 구역이면 예전처럼 박고 멍함, 자유 스크롤이면 구덩이 앞처럼 급정거
+  const sb = g.screenBounds?.(e);
+  const scr = sb ? (R.dir > 0 ? e.x >= sb[1] - .05 : e.x <= sb[0] + .05) : false;
+  const edge = scr && !!g.lock;
+  if (g.wallAt(ax, e.z, e.y) || g.floorAt(ax, e.z) < -50 || scr) {
     e.vx = 0; a.t = end;
-    const pit = g.floorAt(ax, e.z) < -50 && !g.wallAt(ax, e.z, e.y) && !edge;
+    const pit = (g.floorAt(ax, e.z) < -50 && !g.wallAt(ax, e.z, e.y) && !edge) || (scr && !edge);
     if (pit) { bullStop(e, false); e.ncSkid = { v: 0, dir: R.dir }; log(g, 'pitStop'); return R; }   // 미끄러짐 0 → 곧바로 돌아섬·틈(광분이면 한 번 더)   // 구덩이 앞: 앞발로 버티며 급정거
     e.ncDaze = B.wall.daze; e.ncDazeWall = true; e.ncSkid = null; e.ncChain = 0;
     e.hp = Math.max(1, e.hp - B.wall.dmg); e.flash = .15; e.spasm = 1;
@@ -489,24 +496,28 @@ function bullStop(e, skid) {
   e.ncDazeWall = false;
 }
 function bullHits(e, a, dir, skipHero) {
-  const g = e.game, d = a.def, B = F.bull;
+  const g = e.game, d = a.def, B = F.bull, R = a.run;
+  // [onscreen] 쓸고 지나간 구간 전체로 판정 (지난 프레임 자리 → 지금 코끝): 빠른 질주가 프레임 사이로 몸을 건너뛰지 않게
+  const x0 = R?.px ?? e.x;
   for (const v of g.actors) {
     if (v === e || !live(v) || v.hidden || a.hit.has(v) || v.ncHeldBy || ['down', 'getup', 'ko', 'dying'].includes(v.state) || v.invuln > 0) continue;
     if (v.leash) continue;                                           // 묶인 돼지는 지나감
-    const rx = (v.x - e.x) * dir;
-    if (rx < -.3 || rx > d.range[1] * e.scale + v.radius || Math.abs(v.z - e.z) > d.depth || Math.abs(v.y - e.y) > 1.2) continue;
+    const rx = (v.x - e.x) * dir, rx0 = (v.x - x0) * dir;
+    if (rx0 < -.3 || rx > d.range[1] * e.scale + v.radius || Math.abs(v.z - e.z) > d.depth || Math.abs(v.y - e.y) > 1.2) continue;
     const hero = v.team === 'hero';
     if (hero && skipHero && v === g.player) continue;
-    a.hit.add(v);
     const H = hero ? B.hit : B.other;
     const ok = applyHit(g, v, { attacker: e, dmg: H.dmg * e.power, knock: H.knock, dir, zone: 'mid', mode: 'crush', knockdown: true, launch: H.launch, sever: .3, hitstop: H.hitstop, shake: H.shake });
-    if (!ok) continue;
+    // [onscreen] 맞힌 몸만 '맞음'으로 기록 (예전: 판정 전에 기록 → 숄더 태클 무적 등으로 한 번 안 맞으면 그 돌진 내내 다시 안 맞고 몸에 밀리기만 했음)
+    if (!ok) { if (!hero) a.hit.add(v); continue; }
+    a.hit.add(v);
     v.flung?.hit.add(e);   // 날려 보낸 몸이 돌진하는 돼지 자신을 다시 치지 않게 (돌진이 끊기지 않음)
     if (v.state === 'down') { v.vx = dir * H.knock; v.vy = H.launch; v.grounded = false; }   // 위로 크게 떠서 멀리 (applyHit은 높이 뜰 때 수평을 줄여서 다시 넣음)
     g.debris.puff(v.x, v.y + .8, v.z, DUST, 8, 2.2, .14, .4, 0);
     if (hero) { g.sfx?.('thud'); g.texts.add(v.x, v.y + 2.3, v.z, '들이받힘', 'back'); if (v === g.player) { log(g, 'ramHit'); g.ncLog.ramLaunchY = v.vy; } }
     else log(g, 'ramPlough');
   }
+  if (R) R.px = e.x;
 }
 // 미끄러짐·멍함 (ncpig 첫머리 — 공격이 끝난 뒤)
 function bullAfter(e, dt) {
@@ -516,6 +527,7 @@ function bullAfter(e, dt) {
     e.vx = sk.dir * sk.v; e.vz = 0; e.facing = sk.dir;
     const ax = e.x + sk.dir * 1.0 * e.scale;
     if (g.wallAt(ax, e.z, e.y) || g.floorAt(ax, e.z) < -50) sk.v = 0;
+    const sb = g.screenBounds?.(e); if (sb && (sk.dir > 0 ? e.x >= sb[1] - .05 : e.x <= sb[0] + .05)) sk.v = 0;   // [onscreen] 화면 끝(보이지 않는 벽)에서 멈춤
     if (Math.random() < .8) { g.debris.puff(e.x + sk.dir * .5 * e.scale, e.y + .05, e.z, DUST, 2, 2.0, .14, .5, -0.1); }
     if (sk.v <= 0) {   // 다 멈춤: 돌아섬 → 틈 (광분이면 바로 한 번 더)
       e.ncSkid = null; e.vx = 0; e.facing = -sk.dir; log(g, 'skidStop');
@@ -543,7 +555,7 @@ function pinActive(e, a, dt) {
     const rx = (p.x - e.x) * R.dir;
     if (live(p) && !['down', 'getup', 'ko'].includes(p.state) && p.invuln <= 0 && rx > -.2 && rx < d.range[1] * e.scale + p.radius && Math.abs(p.z - e.z) < d.depth) {
       const ok = applyHit(g, p, { attacker: e, dmg: d.dmg * e.power, knock: 0, dir: R.dir, zone: 'mid', sever: 0, hitstun: 9, hitstop: .1, shake: .25 });
-      if (ok && p.state === 'hurt') { a.pinned = p; a.pinT = 0; a.edgeX = (g.lock?.cx ?? g.camX) + R.dir * (g.viewHalf - C.edge);   // 받은 순간의 화면 끝 (카메라가 따라가도 그 자리)
+      if (ok && p.state === 'hurt') { a.pinned = p; a.pinT = 0; a.edgeX = (g.lock?.cx ?? g.camX) + R.dir * ((g.halfAt?.(p.z) ?? g.viewHalf) - C.edge);   // 받은 순간의 화면 끝 (카메라가 따라가도 그 자리)
         g.texts.add(p.x, p.y + 2.3, p.z, '밀려남', 'back'); g.sfx?.('thud'); log(g, 'pinHit'); }
     }
     return true;
@@ -580,7 +592,7 @@ function throwBomb(e, i) {
   const off = B.volley ? B.volley.off[i % B.volley.off.length] : [0, 0];
   let tx = t.x + (t.vx ?? 0) * B.lead + off[0] + rand(-B.spread, B.spread), tz = t.z + (t.vz ?? 0) * B.lead + off[1] + rand(-B.spread, B.spread) * .6;
   tz = clamp(tz, LANE.zMin + .2, LANE.zMax - .2);
-  tx = clamp(tx, g.camX - g.viewHalf + .5, g.camX + g.viewHalf - .5);
+  const hw = (g.halfAt?.(tz) ?? g.viewHalf) - .5; tx = clamp(tx, g.camX - hw, g.camX + hw);   // [onscreen] 떨어질 자리도 화면 안 (깊이마다 다른 폭)
   let ty = g.floorAt(tx, tz); if (ty < -50) ty = t.y ?? 0;
   const dist = Math.hypot(tx - hp[0], tz - hp[2]), T = clamp(dist / B.bomb.speed, ...B.bomb.t);
   (g.ncShots ??= []).push({ kind: 'bomb', x0: hp[0], y0: hp[1], z0: hp[2], x: hp[0], y: hp[1], z: hp[2], tx, ty, tz, T, t: 0, arc: B.bomb.arc[0] + dist * B.bomb.arc[1], owner: e, Z: B.zone, spin: 0, phase: 'fly' });

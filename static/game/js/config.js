@@ -604,6 +604,23 @@ export const CAMERA = {
   pixelScale: 1,          // 고품질 개편: 원래 해상도로 선명하게 (예전 도트 느낌은 3)
 };
 
+// [onscreen] 화면 안에서 싸우기 (2026-12-03 기획 "적들이 화면 바깥에서 노는 느낌 · 날려지면 보이지 않는 벽에 튕겨 들어오게 · 펄리수도 화면 밖에서 싸우지 않게")
+//  화면 폭은 원근 카메라라 깊이(z)마다 다름 — 앞쪽(z 4.7)은 반폭 약 7.5 m, 뒤쪽(z -3)은 약 11 m (game.halfAt)
+export const ONSCREEN = {
+  heroMargin: .45,     // 주인공·펄리수 보이지 않는 벽: 화면 끝에서 안쪽으로 이만큼(m, 몸 가운데 기준)
+  foeMargin: .55,      // 화면에 들어온 살아 있는 적의 벽: 화면 끝에서 안쪽으로(m) + 몸 반지름
+  aiMargin: 1.0,       // 적 AI가 고르는 자리(물러나기·옆걸음·거리 두기 목표)는 화면 끝에서 이만큼 안쪽으로(m)
+  enterIn: .9,         // 화면 끝에서 이만큼 안쪽으로 들어오면 '들어온 적'(그때부터 벽이 생김)
+  walkInFrom: 4,       // 화면 밖 이 거리(m) 안의 아직 안 들어온 적은 빨리 걸어 들어옴
+  walkIn: 1.35,        // 걸어 들어오는 속도 = 적 걸음 속도 × 이 값 (최소 walkInMin m/s)
+  walkInMin: 3.0,
+  pullIn: 6,           // 카메라가 움직여 화면 밖에 남은 '들어온 적'을 안으로 끌어오는 속도(m/s)
+  zMargin: .3,         // 적 AI 목표 깊이: 걷는 길 앞뒤 끝에서 이만큼 안쪽
+  bounce: .5,          // 벽에 튕김: 수평 속도를 거꾸로 × 이 값 (0.4~0.6)
+  bounceMin: 2.5,      // 이보다 빠르게(m/s) 날아가다 벽에 닿으면 튕김 (느리면 그냥 멈춤)
+  botMargin: .6,       // 펄리수가 노리는 적: 화면 끝에서 이만큼 안쪽에 있어야 함(m)
+};
+
 // ---------------- 고품질 렌더링 ----------------
 // 해 그림자(그림자 맵) · 다중 표본 계단 제거 · 윤곽선 · 빛 번짐 · 색 보정. 무기방 8번으로 켜고 끔
 export const RENDER = {
@@ -1764,7 +1781,8 @@ export const NIGHTCLUB_FOES = {
   //  chain: 광분(채찍질)한 돼지는 이만큼 더 이어 돌진 · chainGap 다음 돌진까지(초, 미끄러짐 뒤)
   bull: { snort: 7, rock: .09, rumble: .06, accel: 30, top: 12.5, rageTop: 1.15, champTop: .9, home: .2, homeRate: 3.5, overshoot: 3.2, maxT: 1.5, near: 5, nearShake: .045,
           hit: { dmg: 16, knock: 9, launch: 9.5, hitstop: .14, shake: .38 }, other: { dmg: 12, knock: 8, launch: 6, hitstop: .06, shake: .12 },
-          skid: { decel: 22, daze: 1.0 }, wall: { daze: 2.4, dmg: 8 }, chain: 1, chainGap: .3 },
+          skid: { decel: 22, daze: 1.0 }, wall: { daze: 2.4, dmg: 8 }, chain: 1, chainGap: .3,
+          runArmor: 30 },   // [onscreen] 질주 중 버티는 피해량(주먹 한두 대로는 돌진이 안 끊김 — 예전엔 돼지 앞에서 잽을 치면 돌진이 끊겨 안 날아갔음)
   leashBack: 1.9,      // 묶인 돼지(조련 대장): 대장 뒤로 줄 서는 거리(m)
   // 문지기가 던진 관객: 날아가는 세기·뜨는 세기 · 맞은 주인공 피해·넘어뜨림 세기
   throwBody: { knock: 11, launch: 4.5, dmg: 12, hitKnock: 7 },
