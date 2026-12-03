@@ -1,6 +1,6 @@
 // 적 — 외형(타입)마다 고유 AI. 부위가 파괴되면 행동이 바뀜 (팔 없음 → 발차기, 다리 없음 → 돌진 불가)
 import { Actor } from './actor.js';
-import { ENEMIES, ATTACKS, LANE, WEAPONS, LIMB_WEAPONS, HEAD_PICKUP, LIFT, ONSCREEN } from './config.js';
+import { ENEMIES, ATTACKS, LANE, WEAPONS, LIMB_WEAPONS, HEAD_PICKUP, LIFT, ONSCREEN, DASH_HIT } from './config.js';
 import { clamp, rand } from './math.js';
 import { weaponOk } from './game.js';
 import { butcherAI, butcherAttackTick, butcherAttackEnd, butcherSnip, butcherActive, butcherGuard } from './boss_butcher.js';   // 강철 가면 도살자 전용 AI
@@ -344,9 +344,10 @@ export class Enemy extends Actor {
       // 경로 위의 모두를 들이받음 (같은 편도 예외 없음)
       for (const a of g.actors) {
         if (a === this || !a.alive || this.chargeHit.has(a) || a.state === 'down' || a.y > this.y + 1.0) continue;
-        if (Math.abs(a.x - this.x) > 0.75 * this.scale + a.radius || Math.abs(a.z - this.z) > 0.45 * Math.sqrt(this.scale)) continue;
-        this.chargeHit.add(a);
-        g.bikeHit(this, a);
+        // [dashhit] 깊이: 몸 크기만큼 (예전 0.45×√scale — 쇠톱 1.7배는 0.59라 겹쳐 보이는 몸을 뚫고 지나감) — config.js DASH_HIT.bodyK
+        if (Math.abs(a.x - this.x) > 0.75 * this.scale + a.radius || Math.abs(a.z - this.z) > Math.max(0.45 * Math.sqrt(this.scale), DASH_HIT.bodyK * (this.radius + a.radius))) continue;
+        // [dashhit] 실제로 맞힌 몸만 기록 (예전: 먼저 기록 → 일어나는 중·대쉬 무적으로 한 번 안 맞으면 그 돌진 내내 다시 안 맞고 뚫고 지나감)
+        if (g.bikeHit(this, a) || !DASH_HIT.bikeRetry) this.chargeHit.add(a);
       }
       const ax = this.x + this.facing * 1.0;
       const car = g.carAt(ax, this.z, 0, this.y);

@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT } from './config.js';
 const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -148,6 +148,8 @@ export class Actor {
       this.activeFrame(a, dt);
     } else if (a.t >= e && !a.ended) {
       a.ended = true;
+      // [dashhit] 판정 구간이 끝나는 프레임의 마지막 이동도 판정 (예전: 마지막 한 걸음은 판정 없이 움직여서, 닿을 거리인데 바로 앞에서 멈춤)
+      if ((d.dash || d.rush) && this.team === 'enemy' && a.activated && !d.custom && DASH_HIT.sweep && this.state === 'attack') tryHits(this.game, this, a);
       if (d.dash || d.rush) this.vx = 0;
     }
     if (this.attack === a && a.t >= e + d.recovery) this.endAttack();

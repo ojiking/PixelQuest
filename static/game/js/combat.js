@@ -1,5 +1,5 @@
 // 판정 / 데미지 / 부위 파괴 규칙
-import { WEAPONS, FIST_SEVER, BLOOD, BERSERK, KIAI, SHIELD_GUARD } from './config.js';
+import { WEAPONS, FIST_SEVER, BLOOD, BERSERK, KIAI, SHIELD_GUARD, DASH_HIT } from './config.js';
 import { sign } from './math.js';
 
 // 공격 zone별로 맞는 부위 확률 (torso = 부위 피해 없음)
@@ -25,14 +25,24 @@ function pickPart(v, zone) {
   return null;
 }
 
-function inBox(att, v, d, r0, reach, isProp) {
-  if (Math.abs(v.z - att.z) > d.depth * (isProp ? 1.3 : 1)) return false;
+// depth: 깊이 허용(기본 d.depth) · back: 뒤쪽으로 더 넓히는 길이 — [dashhit] 돌진이 이번 프레임에 쓸고 지나간 거리
+function inBox(att, v, d, r0, reach, isProp, depth = d.depth, back = 0) {
+  if (Math.abs(v.z - att.z) > depth * (isProp ? 1.3 : 1)) return false;
   if (!isProp && Math.abs(v.y - att.y) > 1.3) return false;
   if (isProp && Math.abs((v.y ?? 0) - att.y) > 2) return false;   // 다른 층(육포 공장 1층↔2층) 소품은 안 맞음
   const rad = v.radius ?? 0.4;
   if (d.aoe) return Math.abs(v.x - att.x) <= reach + rad;
   const dx = (v.x - att.x) * att.facing;
-  return dx >= r0 - rad && dx <= reach + rad;
+  return dx >= r0 - rad - back && dx <= reach + rad;
+}
+
+// [dashhit] 적의 돌진(dash·rush) 공격인가 (config.js DASH_HIT)
+const enemyDash = (att, d) => att.team === 'enemy' && !!(d.dash || d.rush);
+// [dashhit] 돌진 판정 구간 동안 버티는 피해량 (덩치 armorScale배 이상만, 원래 poise가 더 크면 그 값)
+function poiseOf(v) {
+  const a = v.attack;
+  if (v.state === 'attack' && a && v.scale >= DASH_HIT.armorScale && enemyDash(v, a.def) && a.t >= a.def.startup && a.t < a.def.startup + a.def.active) return Math.max(v.poise || 0, DASH_HIT.armor);
+  return v.poise;
 }
 
 function buildHit(att, d, v) {
@@ -72,10 +82,17 @@ export function tryHits(game, att, a) {
   if (d.weapon && att.heldDef()) reach += att.heldDef().reach;
   reach *= att.scale;
   const r0 = d.range[0] * att.scale;
+  // [dashhit] 적 돌진: 지난 판정 자리부터 지금까지 쓸고 지나간 구간 + (덩치는) 몸 크기만큼의 깊이 (config.js DASH_HIT)
+  const dash = enemyDash(att, d), big = dash && att.scale >= DASH_HIT.armorScale;
+  let back = 0;
+  if (dash) {
+    if (DASH_HIT.sweep && a.sweepX != null) back = Math.min(3, Math.max(0, (att.x - a.sweepX) * att.facing));
+    a.sweepX = att.x;
+  }
   for (const v of game.actors) {
     const ff = att.isBoss && d.bossFF && v !== att && v.team === att.team;   // 보스 내려찍기: 졸개도 휘말림 (config.js BOSS_FF)
     if ((v.team === att.team && !ff) || a.hit.has(v)) continue;
-    if (!inBox(att, v, d, r0, reach, false)) continue;
+    if (!inBox(att, v, d, r0, reach, false, big ? Math.max(d.depth, DASH_HIT.bodyK * ((att.radius ?? .32) + (v.radius ?? .32))) : d.depth, back)) continue;
     const hit = buildHit(att, d, v);
     if (ff) hit.ff = att;
     if (d.shot) hit.dmg *= Math.max(0.68, 1 - Math.abs(v.x - att.x) / reach * 0.32); // 산탄: 멀수록 약함
@@ -177,9 +194,10 @@ export function applyHit(game, v, h) {
   if (v.hp <= 0) { game.kill(v, h); return true; }
 
   let armored = false;
-  if (v.poise && v.state === 'attack') {
-    v.armorAcc += dmg;
-    armored = v.armorAcc < v.poise;
+  const poise = poiseOf(v);   // [dashhit] 돌진 중엔 잽 한 대로 안 끊김
+  if (poise && v.state === 'attack') {
+    v.armorAcc = (v.armorAcc || 0) + dmg;
+    armored = v.armorAcc < poise;
   }
   let knockdown = h.knockdown;
   if (v.isBoss && knockdown && dmg < 20 && !h.explosion) knockdown = false;

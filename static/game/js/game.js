@@ -1826,9 +1826,9 @@ export class Game {
   // 오토바이 돌진에 치임
   bikeHit(b, a) {
     const saw = b.isBoss && b.weapon?.type === 'chainsaw';   // 보스: 전기톱 팔을 내밀고 지나감
-    applyHit(this, a, { attacker: b, dmg: (a.team === 'enemy' ? 14 : 16) * (b.isBoss ? 1.4 : 1), knock: b.isBoss ? 9 : 8, dir: b.facing, zone: saw ? 'mid' : 'low', knockdown: true, sever: saw ? 2.4 : 1.3, mode: saw ? 'saw' : 'knock', launch: 6.5, hitstop: .06, shake: .2 });
-    if (saw) this.bleed(a.x, a.y + 1.1 * a.scale, a.z + .2, b.facing, 14);
-
+    const ok = applyHit(this, a, { attacker: b, dmg: (a.team === 'enemy' ? 14 : 16) * (b.isBoss ? 1.4 : 1), knock: b.isBoss ? 9 : 8, dir: b.facing, zone: saw ? 'mid' : 'low', knockdown: true, sever: saw ? 2.4 : 1.3, mode: saw ? 'saw' : 'knock', launch: 6.5, hitstop: .06, shake: .2 });
+    if (saw && ok) this.bleed(a.x, a.y + 1.1 * a.scale, a.z + .2, b.facing, 14);
+    return ok;   // [dashhit] 맞혔는지 (enemy.js 오토바이 돌진이 무적에 막힌 몸을 다시 칠 수 있게)
   }
 
   // 폭주족이 오토바이에서 떨어짐 → 오토바이는 바닥 오브젝트(주워서 던지기 가능)

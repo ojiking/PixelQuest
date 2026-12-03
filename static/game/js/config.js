@@ -253,6 +253,17 @@ export const AGGRO = {
 // 대상: 보스의 내려찍기(ATTACKS.eSlam.bossFF) · 철거반장이 던진 폭탄 드럼통 폭발. 보스 자신은 안 다침
 // replace: 이렇게 죽은 졸개 수만큼 같은 종류가 다시 나옴(전투 구역 안에서만) · delay: 첫 보충까지 기다림(초) · maxQueue: 보충 대기열 최대 수
 export const BOSS_FF = { replace: true, delay: 1.2, maxQueue: 6 };
+// ---------------- [dashhit] 적 돌진 공격 판정 (2026-12-03 기획 '대형 적들이 대쉬 공격을 할 때 맞을 만한 위치에 있는데도 공격이 안 먹히고 그냥 뚫고 지나간다')
+// 대상: 적의 dash·rush 공격(eCharge·eBash·btLunge·eSawRush·eLunge·eBite·eLatch) — combat.js tryHits / applyHit
+// bodyK: 돌진 판정의 깊이(z) = max(공격 depth, bodyK × (적 몸 반지름 + 맞는 몸 반지름)). 예전엔 depth가 몸 크기와 상관없이 .45~.55 고정이라
+//        큰 몸(철거반장 1.55배·쇠톱 1.7배·도살자 1.7배)과 겹쳐 보이는데도 그냥 지나갔음. 1보다 작으니 두 몸이 확실히 비켜 서 있으면 안 맞음
+// sweep: 지난 판정 자리 → 지금 자리까지 쓸고 지나간 구간 전체로 판정 (낮은 프레임에서 빠른 몸이 프레임 사이로 건너뛰지 않게)
+// armor: 돌진(판정 구간) 중 버티는 피해량 — 잽 한 대(6)로는 돌진이 끊기지 않음 (예전: 주먹질만 하고 있으면 돌격 헬멧 돌진이 늘 맞기 전에 끊김). 원래 poise가 더 크면 그 값
+//        armorScale: 이 덩치(scale) 이상인 적만 armor와 bodyK 깊이를 씀 (돌격 헬멧 1.08·방패병 1.05·보스들). 작은 인간돼지 박치기는 예전 깊이 그대로, 주먹으로 쳐서 떨어뜨림
+//        예고(startup) 중엔 armor 없음 — 예고 동안 먼저 때려 돌진을 끊는 응징은 그대로
+// 판정 구간이 끝나는 프레임의 마지막 한 걸음도 판정 (actor.js updateAttack) — sweep이 켜져 있을 때
+// bikeRetry: 오토바이 돌진이 무적(일어남·대쉬)에 막힌 몸을 그 돌진 내내 다시 안 치던 것 → 무적이 끝나면 다시 칠 수 있음
+export const DASH_HIT = { bodyK: .9, sweep: true, armor: 12, armorScale: 1.05, bikeRetry: true };
 
 // ================= 강철 가면 도살자 전용 AI (boss_butcher.js, 2026-12-01 사용자: '육포 공장 적들의 공격 패턴에 개성이 없다') =================
 // 공격 판정 수치(range는 몸 크기 scale 1.7배가 곱해짐 — 칼이 키보다 길어 아주 멀리 닿음). 모든 공격은 긴 예고 + 응징 틈
