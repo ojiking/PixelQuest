@@ -201,6 +201,13 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
 - **돼지 돌진이 '그냥 밀기'만 하던 원인**: ① 주인공이 일어나는 중·무적(대쉬·숄더 태클)이면 판정은 건너뛰는데 몸 밀어내기(`game.separate`)는 그대로라 질주하는 돼지 몸에 끌려감, 게다가 무적으로 한 번 실패한 몸은 판정 전에 '맞음'으로 기록돼 그 돌진 내내 다시 안 맞음 ② 돼지 앞에서 잽을 치면 포이즈 6이 깨져 돌진이 끊김. 고침: 질주하는 돼지는 주인공 편을 밀지 않음(맞히거나 겹쳐 지나감) · 맞힌 몸만 기록 · 지난 프레임 자리부터 쓸고 지나간 구간으로 판정 · 질주 중 피해 30까지 버팀(`NIGHTCLUB_FOES.bull.runArmor`). 챔피언의 밀어붙이기(`ncPin`)는 원래 기획대로 밀기.
 - 수치 `config.js` `ONSCREEN`. 테스트 `tools/tests/onscreen.js`(`only=fight|ram|bounce`, `secs=60`; `GAME_ROOT=` 로 다른 폴더의 예전 판과 비교) — 60초 나이트클럽 싸움에서 화면에 들어온 적이 밖에 있던 시간 11.7% → 0%, 펄리수 0.1%(구역 시작 순간이동 때) · 박치기 18번(보통 상태 14번 모두 날아감, 대쉬·일어나기 4번 포함 밀리기만 0번) · 화면 끝 날림 5번 모두 튕겨 화면 안 착지. 스크린샷 `out/onscreen_{fight,ram_launch,bounce}.png`.
 
+## 9-7. 채찍 여전사 체술 '[acro]' (2026-12-03 — 기획 "닌자처럼 체술, 재주를 넘으면서 멀리서 채찍으로 재빨리 치는 캐릭, 얄밉게")
+- **파일** `js/nightclub_acro.js` — 매 프레임 `acroTick`(nightclub_foes.js `updateNcFoes`: 회피 판단·재주넘기 회전·공중 채찍 시작·꼭대기 멈춤·착지·잔상 기록·공격 뒤 응징 틈 `acroOpen`), AI `acroBusy`(진행 중이면 그것만, 착지 뒤 이어 칠 공격 then) · `acroOffense`(발차기·순간 돌진·공중 '딱'·앞 재주넘기·넘기) · `acroRetreat`/`acroStrafe`(치고 빠지기를 재주넘기·옆 공중제비로), 자세 `acroPose`.
+- **연결 '[acro]'**: nightclub_foes.js(`whipStrike`로 공격 고르기 묶음, hitRun 'open' 단계, `ncLanded` 맞힌 시각, 새 자세 'ncair'·'ncflip', 'kick' 처리, 채찍 예고 손 불꽃, E 순환 13번째 '여전사 셋 함께') · actor.js(체술 자세 훅, `roll` = 옆 공중제비 회전, `trail` 잔상 그리기) · game.js(`separate`가 `acro.pass` 몸은 안 밂) · main.js(Shift+E·버튼 `game.ncAcro`) · config.js(`NIGHTCLUB_FOES.whip.acro`, 새 공격 4개, 채찍 예고 단축, 체력).
+- 착지 자리는 `landOk`(화면 안 `inScreen`·걷는 길 `inLane`·계단 `zRange`·같은 높이 바닥·벽 없음, 돌진은 땅 길도) — 막히면 다른 기술 또는 안 함.
+- **테스트** `nightclub_foes.js acro`(체술만, 종류별 18초 싸움에서 재주넘기·회피·개성 기술·화면 밖 0 · 끄기 · Shift+E · 응징 틈/맞는 중 회피 없음 · 기술별 스크린샷 · 발차기 · 층 주인 이어 쓰기), 스크린샷 `out/ncfoes_acro_{aircrack_tele,aircrack,backflip,vault,dash,fliplash,roll}.png`, `hq` = `_hq` 3장.
+- **물어볼 것**: 잔상 색(분홍 반투명)·빈도가 얄밉게 느껴지는지, 회피가 너무 잦으면 `evadeP`·`evadeCd`만 조정 / 체술 전용 소리 없음(재주넘기는 'swing').
+
 ## 10. 세션에서 한 일 (요약)
 **2026-11-30**: 효과음 개편 시도 — 힉스필드 효과음 생성(Mirelo)으로 타격음·기합·비명·로봇 소리 28개를 만들어 무기방에서 시험 → 사용자 반려(싱크·노이즈) → 기존 합성음을 여러 겹으로 강화한 '강화 타격음'을 만들어 무기방에서 시험 → 사용자 '전보다 낫다' → 본 게임 기본값. 타이틀 음악이 첫 입력에 바로 나오게 수정, 음악만 끄는 버튼(타이틀 ♪·일시정지 메뉴·N 키).
 

@@ -1683,24 +1683,30 @@ Object.assign(WEAPONS, {
 // 공격 (nc: nightclub_foes.js가 처리하는 종류 · foe: 무기를 들고 있어도 eWeapon으로 바뀌지 않게 · flex: 휘두르는 동안 채찍을 곧게 폄)
 //  dmg는 그대로의 피해(무기 배율 아님). range는 채찍 길이만큼 길게 [시작, 끝](m, 배율 곱함). telegraph: 머리 위 '!' 예고
 Object.assign(ATTACKS, {
+  // [acro] 2026-12-03 '채찍질도 재빠르게': 여전사 채찍 예고를 줄임(내려치기 .36→.28 · 가로 .22→.19 · 멀리 딱 .46→.34 · 톱모델 .50→.40 · 레게 내려치기 .56→.44 · 감아 당기기 .42→.34 · 쌍채찍 .30→.24 · 돼지 채찍질 .40→.32) — 예고는 늘 .18초 이상 + 손 불꽃, 후딜(응징 틈)은 그대로
   // 채찍 내려치기(공용): 채찍을 머리 뒤로 젖혀 부들부들(예고) → 앞으로 내려침
-  ncLash:   { startup: .36, active: .10, recovery: .30, range: [.3, 2.3], depth: .5,  dmg: 7,  knock: 2.2, zone: 'arms', mode: 'cut', sever: 1.0, hitstop: .06, anim: 'nclash', needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  ncLash:   { startup: .28, active: .10, recovery: .30, range: [.3, 2.3], depth: .5,  dmg: 7,  knock: 2.2, zone: 'arms', mode: 'cut', sever: 1.0, hitstop: .06, anim: 'nclash', needArms: true, foe: 'nc', nc: 'lash', flex: true },
   // 모히칸 빠른 가로 채찍 (짧은 예고, 세 번 이어 침)
-  ncQuick:  { startup: .22, active: .08, recovery: .14, range: [.3, 2.1], depth: .5,  dmg: 5,  knock: 1.2, zone: 'arms', mode: 'cut', sever: .9, hitstop: .04, anim: 'ncside', needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  ncQuick:  { startup: .19, active: .08, recovery: .14, range: [.3, 2.1], depth: .5,  dmg: 5,  knock: 1.2, zone: 'arms', mode: 'cut', sever: .9, hitstop: .04, anim: 'ncside', needArms: true, foe: 'nc', nc: 'lash', flex: true },
   // 단발 긴 채찍: 길게 예고 → 멀리까지 '딱'
-  ncCrack:  { startup: .46, active: .10, recovery: .34, range: [.4, 3.0], depth: .55, dmg: 10, knock: 3.5, zone: 'arms', mode: 'cut', sever: 1.2, hitstop: .08, shake: .08, anim: 'nclash', telegraph: true, needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  ncCrack:  { startup: .34, active: .10, recovery: .34, range: [.4, 3.0], depth: .55, dmg: 10, knock: 3.5, zone: 'arms', mode: 'cut', sever: 1.2, hitstop: .08, shake: .08, anim: 'nclash', telegraph: true, needArms: true, foe: 'nc', nc: 'lash', flex: true },
   // 톱모델 아주 긴 채찍 (런웨이 위에서 멀리)
-  ncCrackLong: { startup: .50, active: .12, recovery: .38, range: [.5, 4.2], depth: .6, dmg: 11, knock: 3.5, zone: 'arms', mode: 'cut', sever: 1.2, hitstop: .08, shake: .08, anim: 'nclash', telegraph: true, needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  ncCrackLong: { startup: .40, active: .12, recovery: .38, range: [.5, 4.2], depth: .6, dmg: 11, knock: 3.5, zone: 'arms', mode: 'cut', sever: 1.2, hitstop: .08, shake: .08, anim: 'nclash', telegraph: true, needArms: true, foe: 'nc', nc: 'lash', flex: true },
   // 레게 무거운 내려치기: 두 팔로 크게 들어 올림(예고) → 바닥까지 내려침 (넘어뜨림)
-  ncHeavy:  { startup: .56, active: .12, recovery: .50, range: [.2, 2.4], depth: .7,  dmg: 14, knock: 5,   zone: 'high', mode: 'cut', sever: 1.3, hitstop: .11, shake: .2, anim: 'ncheavy', knockdown: true, telegraph: true, needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  ncHeavy:  { startup: .44, active: .12, recovery: .50, range: [.2, 2.4], depth: .7,  dmg: 14, knock: 5,   zone: 'high', mode: 'cut', sever: 1.3, hitstop: .11, shake: .2, anim: 'ncheavy', knockdown: true, telegraph: true, needArms: true, foe: 'nc', nc: 'lash', flex: true },
   // 레게 감아 당기기: 머리 위로 빙빙(예고) → 채찍을 던져 몸에 감음 → 끌어와 무거운 내려치기
-  ncWrap:   { startup: .42, active: .45, recovery: .35, range: [.3, 3.0], depth: .5,  dmg: 3,  anim: 'ncwrap', telegraph: true, needArms: true, foe: 'nc', nc: 'wrap', flex: true },
+  ncWrap:   { startup: .34, active: .45, recovery: .35, range: [.3, 3.0], depth: .5,  dmg: 3,  anim: 'ncwrap', telegraph: true, needArms: true, foe: 'nc', nc: 'wrap', flex: true },
   // 감전된 주인공 응징: 바짝 붙어 위아래로 마구 내려침 (tick마다 판정, 마지막 한 번은 넘어뜨림)
   ncPunish: { startup: .08, active: 1.6, recovery: .35, range: [.2, 2.4], depth: .65, dmg: 1.0, knock: .3, zone: 'arms', mode: 'cut', sever: .5, tick: .09, hitEvery: .3, hitstun: .3, hitstop: .03, anim: 'ncflurry', needArms: true, foe: 'nc', nc: 'flurry', flex: true },
   // 모히칸 쌍채찍(층 주인): 두 손 번갈아 빠른 연타
-  ncTwin:   { startup: .30, active: .84, recovery: .45, range: [.2, 2.3], depth: .6,  dmg: 4,  knock: .7, zone: 'arms', mode: 'cut', sever: .9, tick: .14, hitstun: .26, hitstop: .03, anim: 'nctwin', telegraph: true, needArms: true, foe: 'nc', nc: 'flurry', flex: true },
+  ncTwin:   { startup: .24, active: .84, recovery: .45, range: [.2, 2.3], depth: .6,  dmg: 4,  knock: .7, zone: 'arms', mode: 'cut', sever: .9, tick: .14, hitstun: .26, hitstop: .03, anim: 'nctwin', telegraph: true, needArms: true, foe: 'nc', nc: 'flurry', flex: true },
+  // [acro] 체술 공격 — 공중 채찍(hang: 예고·판정 동안 중력을 이만큼 덜 받아 꼭대기에 잠깐 머묾) · 앞으로 재주넘어 내려치기 · 바짝 붙었을 때 발차기
+  ncAirCrack:     { startup: .20, active: .10, recovery: .28, range: [.4, 3.2], depth: .6, dmg: 7, knock: 2.4, zone: 'arms', mode: 'cut', sever: 1.0, hitstop: .06, anim: 'ncair', hang: .6, needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  ncAirCrackLong: { startup: .22, active: .10, recovery: .30, range: [.5, 4.0], depth: .6, dmg: 8, knock: 2.8, zone: 'arms', mode: 'cut', sever: 1.1, hitstop: .07, anim: 'ncair', hang: .6, needArms: true, foe: 'nc', nc: 'lash', flex: true },   // 톱모델 (긴 채찍)
+  ncFlipLash:     { startup: .22, active: .10, recovery: .40, range: [.2, 2.5], depth: .65, dmg: 9, knock: 3.5, zone: 'high', mode: 'cut', sever: 1.1, hitstop: .08, shake: .08, anim: 'ncflip', hang: 0, needArms: true, foe: 'nc', nc: 'lash', flex: true },
+  ncKick:         { startup: .18, active: .10, recovery: .24, range: [.1, 1.35], depth: .5, dmg: 6, knock: 3.2, zone: 'mid', hitstop: .06, anim: 'kick', needLegs: true, foe: 'nc', nc: 'kick' },
   // 애완돼지 채찍질: 돼지 엉덩이를 내려침 → 광분 돌진
-  ncPigCrack: { startup: .40, active: .10, recovery: .35, range: [.3, 3.4], depth: 1.0, dmg: 0, anim: 'nclash', needArms: true, foe: 'nc', nc: 'pig', flex: true },
+  ncPigCrack: { startup: .32, active: .10, recovery: .35, range: [.3, 3.4], depth: 1.0, dmg: 0, anim: 'nclash', needArms: true, foe: 'nc', nc: 'pig', flex: true },
   // 조련 대장: 묶인 돼지들을 한꺼번에 풀며 채찍질 (연속 돌진)
   ncRelease: { startup: .70, active: .10, recovery: .60, range: [.3, 3.4], depth: 1.2, dmg: 0, anim: 'nclash', telegraph: true, needArms: true, foe: 'nc', nc: 'release', flex: true },
   // 문지기: 근처 관객을 머리 위로 들어(active 동안) 주인공에게 던짐
@@ -1716,9 +1722,9 @@ Object.assign(ATTACKS, {
 // 적 종류 (ai: nightclub_foes.js — ncwhip 채찍 여전사 / ncbomber 전류 폭탄수 / ncpig 애완 인간돼지)
 //  nc: 행동 종류(NIGHTCLUB_FOES.whip·bomber 등의 키) · ncWhip: 손에 든 채찍(FLEX) · ncWhip2: 왼손 채찍(쌍채찍) · master: 층 주인(머리 위 작은 이름표)
 Object.assign(ENEMIES, {
-  nc_mohawk:  { name: '모히칸 여전사', model: 'whip_mohawk', hp: 26, speed: 3.9, scale: 1,    ai: 'ncwhip', nc: 'mohawk', ncWhip: 'nc_whip', attacks: ['ePunch', 'ncQuick', 'ncLash', 'ncPunish', 'ncPigCrack'], scrap: [2, 3] },
-  nc_bob:     { name: '단발 여전사',   model: 'whip_bob',    hp: 34, speed: 3.4, scale: 1,    ai: 'ncwhip', nc: 'bob',    ncWhip: 'nc_whip', attacks: ['ePunch', 'ncCrack', 'ncLash', 'ncPunish', 'ncPigCrack'], scrap: [2, 3] },
-  nc_dreads:  { name: '레게 여전사',   model: 'whip_dreads', hp: 50, speed: 2.8, scale: 1.04, ai: 'ncwhip', nc: 'dreads', ncWhip: 'nc_whip', attacks: ['ePunch', 'ncHeavy', 'ncWrap', 'ncPunish', 'ncPigCrack'], scrap: [2, 4], poise: 8 },
+  nc_mohawk:  { name: '모히칸 여전사', model: 'whip_mohawk', hp: 24, speed: 4.0, scale: 1,    ai: 'ncwhip', nc: 'mohawk', ncWhip: 'nc_whip', attacks: ['ePunch', 'ncQuick', 'ncLash', 'ncPunish', 'ncPigCrack'], scrap: [2, 3] },
+  nc_bob:     { name: '단발 여전사',   model: 'whip_bob',    hp: 30, speed: 3.6, scale: 1,    ai: 'ncwhip', nc: 'bob',    ncWhip: 'nc_whip', attacks: ['ePunch', 'ncCrack', 'ncLash', 'ncPunish', 'ncPigCrack'], scrap: [2, 3] },
+  nc_dreads:  { name: '레게 여전사',   model: 'whip_dreads', hp: 46, speed: 3.0, scale: 1.04, ai: 'ncwhip', nc: 'dreads', ncWhip: 'nc_whip', attacks: ['ePunch', 'ncHeavy', 'ncWrap', 'ncPunish', 'ncPigCrack'], scrap: [2, 4], poise: 8 },
   nc_shocker: { name: '전류 폭탄수',   model: 'shocker',     hp: 25, speed: 3.4, scale: 1,    ai: 'ncbomber', nc: 'bomber', attacks: ['ePunch', 'ncBomb'], scrap: [2, 3] },
   nc_pig:     { name: '애완 인간돼지', model: 'bigpig',      hp: 46, speed: 2.4, scale: 1.12, ai: 'ncpig', nc: 'pig', attacks: ['ncChomp', 'ncRam'], scrap: [1, 2], poise: 6 },
   nc_pigring: { name: '코뚜레 인간돼지', model: 'bigpig_ring', hp: 46, speed: 2.5, scale: 1.12, ai: 'ncpig', nc: 'pig', attacks: ['ncChomp', 'ncRam'], scrap: [1, 2], poise: 6 },
@@ -1748,6 +1754,45 @@ export const NIGHTCLUB_FOES = {
     // [ncfoes] 치고 빠지기 (2026-12-03 사용자 "채찍 휘두르는 애들은 빠르게 공격하고 빠르게 도망가야"): 공격(연타면 마지막 한 대) 뒤 곧바로
     //  back: 뒤로 깡충 물러남(속도 배율 · 시간 · 뛰는 세기 vy · 채찍 거리 = keep 먼 쪽 + far m) → strafe: 깊이(z) 방향 옆걸음(시간 · 속도 배율 · 비키는 거리 m) → 다시 들어옴. skip: 안 하는 종류
     hitRun: { back: { speed: 2.3, t: [.38, .55], hop: 3.2, far: .6 }, strafe: { t: [.45, .8], speed: 1.5, dz: 1.5 }, skip: ['gate', 'topmodel'] },
+    // [acro] 체술 (2026-12-03 기획 "닌자처럼 체술 — 재주를 넘으면서 멀리서 채찍으로 재빨리 치는 캐릭", js/nightclub_acro.js). 무기방 Shift+E = 켜고 끄기
+    //  on: 켬 · open: 공격(맞힘·헛침)이 끝난 뒤 이 시간(초)은 피하지 않고 멈춰 있음 = 응징 틈 · evade: 주인공 공격을 보고 피하는 거리(range m)·라인 차(dz)·'다가옴'으로 보는 주인공 속도(approach m/s)·주인공 공격 예고 끝 뒤 이 시간(초)까지 알아챔(react — 느린 기기에서도 놓치지 않게)
+    //  ghost: 잔상(재주넘기 flip초·돌진 dash초 동안 · 기록 간격 gap초 이상 · 그리고 step m 이상 떨어져서 · 개수 n · 색 tint[r,g,b,물드는 정도] · 가장 가까운 불투명도 alpha · 하나마다 줄어듦 fade)
+    //  taunt: 맞힌 뒤 within초 안에 빠지면 laughP 확률로 '오호호호호!!'
+    //  move (m·m/s, 배율 곱함): back 뒤로 재주넘기(뛰는 세기 vy · 거리 · 무적 inv초) / roll 옆 공중제비(vy · 깊이 dz · 뒤로 dx · 무적) / vault 머리 위로 넘기(vy · 주인공 뒤 over m에 착지 · 쓰는 거리 range · 라인 차 dz)
+    //   air 뒤로 재주넘으며 꼭대기 '딱'(vy · 뒤로 거리 · 꼭대기까지의 at 비율에서 채찍 시작) / flip 앞으로 재주넘어 내려치기(vy · 주인공 앞 stop m에 착지 · 주인공이 max m 안일 때) / dash 순간 돌진(속도 · 쓰는 거리 min~max · 라인 차 dz · 최대 시간)
+    //  v (종류별): tryP 공격 차례에 체술로 들어갈 확률 · cd 체술 공격 재사용(초) · w 고르는 무게 · evadeP 주인공 공격을 보고 피할 확률 · evadeCd 회피 재사용 · near 이 거리(m) 안으로 다가오면 nearRate(1초당)로 피함
+    //   evade 회피 기술 무게 · kick 바짝 붙음(near m 안이면 p 확률로 n번 차고 빠짐, 다음 채찍 차례를 안 기다림 · 재사용 cd초) · rollP 빠진 뒤 옆걸음 대신 옆 공중제비 · airRetreatP 빠질 때 꼭대기 '딱'
+    //   dashThen/vaultThen 돌진·넘기 뒤 바로 치는 공격(combo = 연타 · quick · wrap · heavy · twin) · airKey 공중 채찍 · chain 공중 '딱' 이어서 더 · spd 층 주인 빠르기 배율(돌진 속도↑ 재사용↓)
+    acro: {
+      on: true, open: .32, evade: { range: 2.6, dz: .7, approach: 1.2, react: .14 },
+      ghost: { flip: .55, dash: .4, gap: .04, step: .5, n: 4, tint: [1, .62, .9, .45], alpha: .4, fade: .09 },
+      taunt: { laughP: .55, within: 1.5 },
+      move: {
+        back:  { vy: 7.0, dist: [2.3, 3.0], inv: .22 },
+        roll:  { vy: 4.6, dz: 1.5, dx: .7, inv: .16 },
+        vault: { vy: 8.6, over: 1.5, range: [1.0, 3.8], dz: .8, inv: .2 },
+        air:   { vy: 7.4, dist: [1.4, 2.0], at: .8 },
+        flip:  { vy: 6.8, stop: 1.7, max: 5.5 },
+        dash:  { speed: 15, min: 2.4, max: 7.5, dz: 1.4, maxT: .45 },
+      },
+      v: {
+        // 모히칸: 순간 돌진으로 파고들어 연타 (공격적)
+        mohawk:   { tryP: .6, cd: [.9, 1.5], w: { dash: .55, flip: .2, vault: .15, air: .1 }, evadeP: .55, evadeCd: [1.0, 1.6], near: 1.3, nearRate: 1.8, evade: { back: .45, roll: .35, vault: .2 },
+                    kick: { near: 1.25, p: .8, n: [1, 2], cd: [1.4, 2.2] }, rollP: .6, airRetreatP: .15, dashThen: 'combo', vaultThen: 'quick' },
+        // 단발: 멀리서 — 뒤로 재주넘으며 '딱', 다가오면 재주넘어 거리를 벌림
+        bob:      { tryP: .6, cd: [.9, 1.4], w: { air: .6, flip: .15, vault: .1, dash: .15 }, evadeP: .6, evadeCd: [.9, 1.4], near: 1.8, nearRate: 2.2, evade: { back: .45, air: .4, roll: .15 },
+                    kick: { near: 1.25, p: .6, n: [1, 1], cd: [1.6, 2.4] }, rollP: .4, airRetreatP: .55, dashThen: 'quick', vaultThen: 'quick' },
+        // 레게: 머리 위로 넘어 뒤에서 감아 당기기
+        dreads:   { tryP: .6, cd: [1.2, 1.8], w: { vault: .7, flip: .3 }, evadeP: .35, evadeCd: [1.6, 2.4], near: 1.1, nearRate: 1.0, evade: { vault: .5, back: .3, roll: .2 },
+                    kick: { near: 1.2, p: .5, n: [1, 2], cd: [1.8, 2.6] }, rollP: .3, vaultThen: 'wrap' },
+        // 층 주인: 더 빠르고 이어서
+        twin:     { spd: 1.25, chain: 1, tryP: .65, cd: [.7, 1.1], w: { dash: .6, air: .2, vault: .2 }, evadeP: .6, evadeCd: [.9, 1.3], near: 1.3, nearRate: 2.0, evade: { back: .5, roll: .3, vault: .2 },
+                    kick: { near: 1.3, p: .7, n: [2, 2], cd: [1.2, 1.8] }, rollP: .6, airRetreatP: .5, dashThen: 'twin', vaultThen: 'quick' },
+        topmodel: { spd: 1.1, chain: 2, tryP: .45, cd: [1.2, 1.8], w: { air: .8, flip: .2 }, evadeP: .5, evadeCd: [1.1, 1.6], near: 1.6, nearRate: 1.8, evade: { air: .6, back: .4 }, airKey: 'ncAirCrackLong' },
+        tamer:    { tryP: .3, cd: [2.0, 3.0], w: { vault: 1 }, evadeP: .25, evadeCd: [2.0, 3.0], near: 1.0, nearRate: .6, evade: { back: .6, roll: .4 }, vaultThen: 'heavy' },
+        gate:     { tryP: 0, cd: [3, 4], w: {}, evadeP: .15, evadeCd: [3.0, 4.0], near: 0, nearRate: 0, evade: { back: 1 } },   // 덩치 문지기: 가끔 뒤로 재주넘기만
+      },
+    },
   },
   wrap: { cd: [4.5, 6.5], pull: 8.5, stunAfter: .35, maxT: 1.1 },
   // 애완돼지 채찍질: 이 범위(m) 안의 광분 안 한 돼지를 cd초마다 채찍질 (주인공이 sight m 안에 있을 때만) → 돼지 광분(pig.rage) + delay초 뒤 돌진

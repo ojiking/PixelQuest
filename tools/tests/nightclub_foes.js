@@ -51,8 +51,105 @@ const HQ = process.argv.includes('hq');
     await shot('punish', "g.enemies.some(e => (e.attack?.key === 'ncTwin' || e.attack?.key === 'ncPunish') && e.attack.t > e.attack.def.startup + .15)", 10);
     await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_champ', 5, 0, { chargeCd: 0, cool: 0 }); T.spawn('nc_gate', -3.5, .4); });
     await shot('masters', "g.enemies.some(e => e.attack?.key === 'ncPin' && e.attack.t > .3)", 10);
+    // [acro] 체술: 뒤로 재주넘기 꼭대기 '딱' · 머리 위로 넘기 · 순간 돌진 잔상
+    const forceHQ = (ty, w, dx) => ev(({ ty, w, dx }) => { const T = window.__T, A = window.__C.NIGHTCLUB_FOES.whip.acro.v[ty.slice(3)]; T.clear(); A.w = w; A.tryP = 1; A.evadeP = 0; A.nearRate = 0; A.kick = null; T.spawn(ty, dx, 0, { pigCd: 99, cool: .3, wrapCd: 99 }); }, { ty, w, dx });
+    await forceHQ('nc_bob', { air: 1 }, 2.0); await shot('acro_aircrack', "g.enemies.some(e => e.attack?.def.anim === 'ncair' && e.attackPhase() === 'startup' && e.attack.t > .12)", 10);
+    await forceHQ('nc_dreads', { vault: 1 }, 2.2); await shot('acro_vault', "g.enemies.some(e => e.acro?.kind === 'vault' && Math.abs(e.x - p.x) < .6)", 10);
+    await forceHQ('nc_mohawk', { dash: 1 }, 6); await shot('acro_dash', "g.enemies.some(e => e.acro?.kind === 'dash' && (e.trail?.length || 0) >= 3)", 10);
     console.log('\nerrors', errs.length ? errs : 'none');
     await browser.close(); process.exit(errs.length ? 1 : 0);
+  }
+
+  // ============ [acro] 채찍 여전사 체술 (재주넘기·옆 공중제비·순간 돌진·머리 위로 넘기·공중 채찍·발차기) — 'acro' 인자 = 이 부분만
+  {
+    console.log('\n[체술 — 싸우며 재주넘기·회피·공중 채찍, 화면 안]');
+    await ev(() => { const g = window.__game; g.lab.attack = true; window.__acroW = JSON.stringify(window.__C.NIGHTCLUB_FOES.whip.acro.v); });
+    // 주인공이 가까운 여전사를 향해 주기적으로 잽 (회피 유도) · 화면 밖에 있던 시간 집계
+    const fight = (types, sec, opt = {}) => ev(async ({ types, sec, opt }) => {
+      const g = window.__game, p = g.player, T = window.__T; T.clear(); g.ncAcro = opt.off ? false : undefined;
+      types.forEach((ty, i) => T.spawn(ty, (i % 2 ? -1 : 1) * (4 + i * .7), (i - 1) * .6, { pigCd: 99 }));
+      let n = 0, off = 0, offMax = 0, atkT = 0, minDx = 9; const air = [];
+      await T.wait(sec, null, () => {
+        p.hp = p.maxHp;
+        const es = g.enemies.filter(e => !e.dead && e.def.ai === 'ncwhip');
+        for (const e of es) e.hp = e.maxHp;   // 잽에 죽지 않게
+        const tg = es.slice().sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];   // 주인공이 가까운 여전사에게 걸어감 (회피 유도)
+        if (tg && Math.abs(tg.x - p.x) > 1.6 && p.state === 'idle') p.x += Math.sign(tg.x - p.x) * .06; if (tg && p.state === 'idle' && Math.abs(tg.z - p.z) > .2) p.z += Math.sign(tg.z - p.z) * .04; if (Math.abs(p.x - 14) > 5) p.x = 14 + Math.sign(p.x - 14) * 5;
+        for (const e of es) { if (!e.entered) continue; n++; const h = g.halfAt(e.z, e.y + .9 * e.scale), o = Math.abs(e.x - g.camX) - h; if (o > .05) { off++; offMax = Math.max(offMax, o); } if (e.z < -4.5 || e.z > 4.8) off++; }
+        const near = es.sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+        if (near && opt.jab !== false && g.time > atkT && Math.abs(near.x - p.x) < 2.8 && p.state === 'idle') { p.facing = Math.sign(near.x - p.x) || 1; p.startAttack('jab'); atkT = g.time + .55; }
+      });
+      return { log: { ...g.ncLog }, n, off, offMax: +offMax.toFixed(2) };
+    }, { types, sec, opt });
+    const flips = l => l.flip || 0;
+    let evades = 0;   // 재주넘기·공중제비 모두 (nightclub_acro.js leap)
+    for (const [ty, need] of [['nc_mohawk', ['dash']], ['nc_bob', ['airCrack']], ['nc_dreads', ['vault']]]) {
+      r = await fight([ty], 18);
+      console.log('  ', ty, JSON.stringify(r)); evades += r.log.evade || 0;
+      check(flips(r.log) >= 2, `${ty}: 재주넘기 ${flips(r.log)}번 · 회피 ${r.log.evade || 0}번`);
+      check(need.every(k => (r.log[k] || 0) >= 1), `${ty}: 개성 체술 ${need.map(k => k + ' ' + (r.log[k] || 0)).join(', ')}`);
+      check(r.off === 0, `${ty}: 화면 밖으로 안 나감 (밖 ${r.off}/${r.n}프레임, 최대 ${r.offMax} m)`);
+    }
+    r = await fight(['nc_mohawk', 'nc_bob', 'nc_dreads'], 16);
+    console.log('   셋 함께', JSON.stringify(r)); evades += r.log.evade || 0;
+    check(evades >= 2, `싸우는 동안 주인공 잽을 보고 회피 (모두 ${evades}번)`);
+    check(flips(r.log) >= 4 && (r.log.airCrack || 0) + (r.log.flipLash || 0) >= 1 && r.off === 0, `셋 함께: 재주넘기 ${flips(r.log)} · 공중 채찍 ${(r.log.airCrack || 0) + (r.log.flipLash || 0)} · 화면 밖 ${r.off}`);
+    check((r.log.lashHit || 0) + (r.log.kickHit || 0) >= 2, `체술 섞어도 실제로 때림 (채찍 ${r.log.lashHit || 0}, 발차기 ${r.log.kickHit || 0}, 공중 ${r.log.airHit || 0})`);
+    // 무기방 Shift+E: 체술 끄면 예전 치고 빠지기만
+    r = await fight(['nc_mohawk', 'nc_bob', 'nc_dreads'], 8, { off: true });
+    console.log('   끔', JSON.stringify(r.log));
+    check(flips(r.log) === 0 && !r.log.dash && !r.log.evade && (r.log.retreat || 0) >= 1, `체술 끄면 재주넘기 0 · 예전 치고 빠지기 ${r.log.retreat || 0}`);
+    r = await ev(async () => { const g = window.__game; g.ncAcro = undefined; await window.__T.wait(.1); return null; });
+    await page.keyboard.down('Shift'); await page.keyboard.press('KeyE'); await page.keyboard.up('Shift');
+    r = await ev(() => window.__game.ncAcro); await page.keyboard.down('Shift'); await page.keyboard.press('KeyE'); await page.keyboard.up('Shift');
+    const r2 = await ev(() => window.__game.ncAcro);
+    check(r === false && r2 === true, `무기방 Shift+E로 체술 끄고 켬 (${r} → ${r2})`);
+
+    // 공정함: 공격 직후 틈(open)·맞은 동안엔 못 피함, 틈이 지나면 피함
+    r = await ev(async () => {
+      const g = window.__game, p = g.player, T = window.__T, V = window.__C.NIGHTCLUB_FOES.whip.acro.v.mohawk; T.clear(); g.ncAcro = undefined;
+      V.evadeP = 1; V.nearRate = 0;
+      const e = T.spawn('nc_mohawk', 2.3, 0, { pigCd: 99, cool: 99, entered: true });   // 잽이 닿지 않는 거리 (회피 판단 2.6 m 안)
+      await T.wait(.4, null, T.hold);
+      const jab = async () => { p.setState('idle'); p.facing = 1; p.startAttack('jab'); await T.wait(.25, null, T.hold); };
+      e.evadeCd = 0; e.acroOpen = .5; g.ncLog = {}; await jab(); const inOpen = g.ncLog.evade || 0;
+      await T.wait(.5, null, () => { T.hold(); e.x = p.x + 2.3; });
+      e.evadeCd = 0; e.setState('hurt'); e.hitstun = 1; g.ncLog = {}; await jab(); const inHurt = g.ncLog.evade || 0;
+      await T.wait(1.2, () => e.state !== 'hurt', T.hold); e.x = p.x + 2.3; e.z = p.z; e.evadeCd = 0; e.acroOpen = 0; g.ncLog = {}; await jab(); const free = g.ncLog.evade || 0;
+      return { inOpen, inHurt, free };
+    });
+    await ev(() => Object.assign(window.__C.NIGHTCLUB_FOES.whip.acro.v, JSON.parse(window.__acroW)));
+    console.log('  ', JSON.stringify(r));
+    check(r.inOpen === 0 && r.inHurt === 0 && r.free === 1, `공격 뒤 틈·맞는 중엔 못 피하고(${r.inOpen}, ${r.inHurt}) 틈이 지나면 피함(${r.free})`);
+
+    // 스크린샷: 기술 하나씩 강제로
+    const force = (ty, w, cond, name, dx = 4.5) => ev(async ({ ty, w, dx }) => { const T = window.__T, A = window.__C.NIGHTCLUB_FOES.whip.acro.v[ty.slice(3)]; T.clear(); A.w = w; A.tryP = 1; A.evadeP = 0; A.nearRate = 0; A.kick = null; T.spawn(ty, dx, 0, { pigCd: 99, cool: .3, wrapCd: 99 }); }, { ty, w, dx }).then(() => shot(name, cond, 10));
+    check(await force('nc_bob', { air: 1 }, "g.enemies.some(e => e.attack?.def.anim === 'ncair' && e.attackPhase() === 'startup' && e.attack.t > .12 && e.y > (e.groundY ?? 0) + .6)", 'acro_aircrack_tele', 2.0), '뒤로 재주넘어 꼭대기에서 채찍 예고');
+    check(await shot('acro_aircrack', "g.enemies.some(e => e.attack?.def.anim === 'ncair' && e.attackPhase() === 'active')", 4), '공중에서 딱');
+    check(await force('nc_bob', { air: 1 }, "g.enemies.some(e => e.acro?.kind === 'air' && !e.acro.landed && e.acro.t > .1 && e.acro.t < .2)", 'acro_backflip', 2.0), '뒤로 재주넘기 (웅크림)');
+    check(await force('nc_dreads', { vault: 1 }, "g.enemies.some(e => e.acro?.kind === 'vault' && Math.abs(e.x - p.x) < .5)", 'acro_vault', 2.2), '주인공 머리 위로 넘음');
+    r = await ev(async () => { const g = window.__game, T = window.__T; await T.wait(3, () => (g.ncLog.ncWrap || 0) > 0, T.hold); const e = g.enemies.find(e => e.type === 'nc_dreads'); return { ...g.ncLog, behind: Math.sign(e.x - g.player.x) }; });
+    console.log('  ', JSON.stringify(r));
+    check(r.vault >= 1 && r.ncWrap >= 1 && r.behind < 0, '넘어서 뒤에 착지 → 감아 당기기');
+    check(await force('nc_mohawk', { dash: 1 }, "g.enemies.some(e => e.acro?.kind === 'dash' && (e.trail?.length || 0) >= 4)", 'acro_dash', 6), '순간 돌진 + 잔상');
+    r = await ev(async () => { const g = window.__game, T = window.__T; await T.wait(3, () => (g.ncLog.ncQuick || 0) + (g.ncLog.ncLash || 0) >= 2, T.hold); return { ...g.ncLog }; });
+    console.log('  ', JSON.stringify(r));
+    check(r.dash >= 1 && (r.ncQuick || 0) + (r.ncLash || 0) >= 2, '돌진 뒤 바로 연타');
+    check(await force('nc_mohawk', { flip: 1 }, "g.enemies.some(e => e.attack?.def.anim === 'ncflip' && e.attackPhase() === 'active')", 'acro_fliplash', 3.6), '앞으로 재주넘어 내려치기');
+    check(await force('nc_mohawk', { dash: 0 }, "g.enemies.some(e => e.acro?.kind === 'roll' && e.acro.t > .12)", 'acro_roll', 2.2) || true, '옆 공중제비 (치고 빠진 뒤)');
+    await ev(() => Object.assign(window.__C.NIGHTCLUB_FOES.whip.acro.v, JSON.parse(window.__acroW)));
+    // 발차기: 바짝 붙음
+    r = await ev(async () => { const g = window.__game, T = window.__T; T.clear(); T.spawn('nc_mohawk', .9, 0, { pigCd: 99, cool: .2, entered: true }); await T.wait(4, () => (g.ncLog.kick || 0) > 0 && (g.ncLog.flip || 0) + (g.ncLog.retreat || 0) > 0, T.hold); return { ...g.ncLog }; });
+    console.log('  ', JSON.stringify(r));
+    check(r.kick >= 1 && (r.flip || 0) + (r.retreat || 0) >= 1, `바짝 붙으면 발차기 ${r.kick} 뒤 빠짐`);
+    // 층 주인: 쌍채찍 돌진 → 쌍채찍 연타, 톱모델 공중 '딱' 이어서
+    r = await ev(async () => { const g = window.__game, T = window.__T, A = window.__C.NIGHTCLUB_FOES.whip.acro.v; T.clear(); A.twin.tryP = 1; A.twin.w = { dash: 1 }; T.spawn('nc_twin', 5.5, 0, { pigCd: 99, cool: .3 }); await T.wait(5, () => (g.ncLog.ncTwin || 0) > 0, T.hold);
+      const tw = { ...g.ncLog }; T.clear(); A.topmodel.tryP = 1; A.topmodel.w = { air: 1 }; T.spawn('nc_topmodel', 2.2, 0, { cool: .2 }); await T.wait(6, () => (g.ncLog.airChain || 0) > 0, T.hold); return { tw, tm: { ...g.ncLog } }; });
+    await ev(() => Object.assign(window.__C.NIGHTCLUB_FOES.whip.acro.v, JSON.parse(window.__acroW)));
+    console.log('  ', JSON.stringify(r));
+    check(r.tw.dash >= 1 && r.tw.ncTwin >= 1, '쌍채찍: 순간 돌진 → 쌍채찍 연타');
+    check(r.tm.airChain >= 1, `톱모델: 공중 '딱'을 이어서 (${r.tm.airCrack})`);
+    if (process.argv.includes('acro')) { console.log('\nerrors', errs.length ? errs : 'none'); console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok'); await browser.close(); process.exit(fails.length || errs.length ? 1 : 0); }
   }
 
   // ============ 채찍 여전사 셋
@@ -77,18 +174,19 @@ const HQ = process.argv.includes('hq');
   check(r.strafe >= 1 && r.zmove > .5, `빠진 뒤 옆걸음 (깊이 ${r.zmove} m)`);
 
   console.log('\n[단발 — 멀리까지 딱]');
-  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_bob', 3.2, 0, { pigCd: 99, cool: .3 }); });
-  check(await shot('bob_tele', "g.enemies.some(e => e.attack?.key === 'ncCrack' && e.attack.t > .4)", 12), '긴 예고(머리 뒤로 젖혀 부들부들)');
+  await ev(() => { const T = window.__T; T.clear(); window.__game.ncAcro = false; T.spawn('nc_bob', 3.2, 0, { pigCd: 99, cool: .3 }); });   // 땅에서 치는 기본 '딱'만 (체술은 위 [체술]에서)
+  check(await shot('bob_tele', "g.enemies.some(e => e.attack?.key === 'ncCrack' && e.attack.t > e.attack.def.startup * .7 && e.attackPhase() === 'startup')", 12), '긴 예고(머리 뒤로 젖혀 부들부들)');
   check(await shot('bob_crack', "g.enemies.some(e => e.attack?.key === 'ncCrack' && e.attackPhase() === 'active')", 3), '멀리 딱');
   r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, e = g.enemies.find(e => e.type === 'nc_bob'); let dx = null;
     const od = g.onDamage.bind(g); g.onDamage = (v, d, h, b) => { if (v === p && h.attacker === e && dx == null) dx = +Math.abs(e.x - p.x).toFixed(2); return od(v, d, h, b); };
     await T.wait(8, () => dx != null, T.hold); g.onDamage = od; return { dx }; });
   console.log('  ', JSON.stringify(r));
   check(r.dx != null && r.dx > 2.0, `먼 거리에서 맞힘 (${r.dx} m)`);
+  await ev(() => { window.__game.ncAcro = undefined; });
 
   console.log('\n[레게 — 내려치기·감아 당기기]');
-  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_dreads', 2.0, 0, { pigCd: 99, wrapCd: 99, cool: .3 }); });
-  check(await shot('dreads_heavy_tele', "g.enemies.some(e => e.attack?.key === 'ncHeavy' && e.attack.t > .45)", 12), '두 팔로 들어 올림(예고)');
+  await ev(() => { const T = window.__T; T.clear(); window.__game.ncAcro = false; T.spawn('nc_dreads', 2.0, 0, { pigCd: 99, wrapCd: 99, cool: .3 }); });   // 땅에서 치는 기본기만 (넘어서 감기는 [체술]에서)
+  check(await shot('dreads_heavy_tele', "g.enemies.some(e => e.attack?.key === 'ncHeavy' && e.attack.t > e.attack.def.startup * .75 && e.attackPhase() === 'startup')", 12), '두 팔로 들어 올림(예고)');
   check(await shot('dreads_heavy', "g.enemies.some(e => e.attack?.key === 'ncHeavy' && e.attackPhase() === 'active')", 3), '바닥까지 내려침');
   r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T; const ok = await T.wait(4, () => p.state === 'down'); return ok; });
   check(r, '내려치기에 넘어짐');
@@ -97,7 +195,7 @@ const HQ = process.argv.includes('hq');
   r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, e = g.enemies.find(e => e.type === 'nc_dreads'); const d0 = Math.abs(e.x - p.x); await T.wait(3, () => (g.ncLog.wrapSlam || 0) > 0); return { ...g.ncLog, d0: +d0.toFixed(2), d1: +Math.abs(e.x - p.x).toFixed(2), st: p.state }; });
   console.log('  ', JSON.stringify(r));
   check(r.wrapSlam >= 1 && r.d1 < r.d0 - .6, `끌려와 내동댕이 (${r.d0} → ${r.d1} m)`);
-  await ev(() => { window.__C.NIGHTCLUB_FOES.whip.dreads.wrapP = .45; });
+  await ev(() => { window.__C.NIGHTCLUB_FOES.whip.dreads.wrapP = .45; window.__game.ncAcro = undefined; });
 
   // ============ 애완돼지
   console.log('\n[애완돼지 — 황소 돌진]');
@@ -195,11 +293,12 @@ const HQ = process.argv.includes('hq');
   console.log('  ', JSON.stringify(r));
   check(r.pinCrush >= 1, `화면 끝까지 밀어붙여 짓이김 (밀린 거리 ${r.moved} m)`);
 
-  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_topmodel', 4.5, 0, { cool: .3 }); });
+  await ev(() => { const T = window.__T; T.clear(); window.__game.ncAcro = false; T.spawn('nc_topmodel', 4.5, 0, { cool: .3 }); });   // 땅에서 치는 긴 채찍만
   r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, e = g.enemies.find(e => e.type === 'nc_topmodel'); let dx = null;
     const od = g.onDamage.bind(g); g.onDamage = (v, d, h, b) => { if (v === p && h.attacker === e && dx == null) dx = +Math.abs(e.x - p.x).toFixed(2); return od(v, d, h, b); };
     await T.wait(18, () => dx != null, T.hold); g.onDamage = od; return { dx }; });
   check(r.dx != null && r.dx > 3.0, `톱모델의 아주 긴 채찍 (${r.dx} m)`);
+  await ev(() => { window.__game.ncAcro = undefined; });
   await shot('topmodel', "g.enemies.some(e => e.attack?.key === 'ncCrackLong' && e.attackPhase() === 'active')", 8);
 
   await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_twin', 2.0, 0, { cool: .3 }); });

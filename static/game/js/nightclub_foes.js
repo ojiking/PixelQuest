@@ -16,6 +16,7 @@ import { applyHit, tryHits } from './combat.js';
 import { getModel } from './models.js';
 import { FOE_AI } from './factory_foes.js';
 import { spawnElectricZone } from './nightclub_lights.js';
+import { acroOn, acroTick, acroBusy, acroOffense, acroRetreat, acroStrafe, setAcroHooks } from './nightclub_acro.js';   // [acro] 채찍 여전사 체술 (재주넘기·순간 돌진·공중 채찍)
 
 const M = mat4.create();
 const log = (g, k) => { g.ncLog ??= {}; g.ncLog[k] = (g.ncLog[k] || 0) + 1; };   // 테스트·확인용 횟수 (tools/tests/nightclub_foes.js)
@@ -47,6 +48,10 @@ export const NC_AI = {
     const g = this.game, k = this.def.nc, W = F.whip[k] ?? F.whip.bob, s = this.scale;
     if (!this.hasArms()) return this.brawler(dt, t);               // 팔을 잃으면 발차기
     if (!this.ncInit) initWhip(this);
+    // [acro] 재주넘기·순간 돌진 중이면 그것만 (몸 방향도 그대로), 착지하며 이어 칠 공격이 있으면 바로
+    const ab = acroBusy(this, dt, t);
+    if (ab === true) return;
+    if (ab) { whipStrike(this, W, k, ab); return; }
     const side = this.x < t.x ? -1 : 1, dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
     this.face(t);
     this.pigCd = (this.pigCd ?? rand(...F.pigCrack.first)) - dt;
@@ -101,15 +106,13 @@ export const NC_AI = {
     if (k === 'topmodel' && this.cool > .25 && dx > W.back * s) { strut(this, dt, W.strut); return; }
     // 보통 공격: 선호 거리 안 + 라인이 맞으면 (공격 차례가 없어도 멀리서는 침)
     const tok = g.requestToken(this, t);
+    // [acro] 체술로 들어가기: 바짝 붙으면 발차기 · 순간 돌진 · 뒤로 재주넘으며 '딱' · 앞으로 재주넘어 내려치기 · 머리 위로 넘기
+    if (acroOn(this) && acroOffense(this, dt, t, W, tok)) return;
     if (this.cool <= 0 && dz < .45 && dx < hi + .15 * s && dx > W.back * s * .6 && (tok || dx > 1.8 * s)) {
-      let key;
+      let key = null;
       if (this.comboLeft > 0) { key = this.comboKey; this.comboLeft--; }
       else if (W.wrapP && this.wrapCd <= 0 && dx > 2.0 * s && Math.random() < W.wrapP) { key = 'ncWrap'; this.wrapCd = rand(...F.wrap.cd); }
-      else { key = pickAtk(W.atk); if (W.combo && key !== 'ncTwin') { this.comboLeft = W.combo - 1; this.comboKey = key; if (Math.random() < F.laugh.combo) ncLaugh(this); } }
-      this.doAttack(key);
-      if (!(this.comboLeft > 0) && !F.whip.hitRun.skip.includes(k)) this.ncHR = 'go';   // 마지막 한 대 뒤 치고 빠지기
-      this.cool = this.comboLeft > 0 ? .06 : rand(...W.cool);
-      log(g, key);
+      whipStrike(this, W, k, key);
       return;
     }
     // 움직임: 선호 거리 유지, 너무 가까우면 뒷걸음질, 차례가 없으면 라인을 비켜 섬
@@ -185,9 +188,39 @@ export const NC_AI = {
   },
 };
 
+// 채찍 한 번 치기 (보통 공격 · 체술 착지 뒤 이어 치기). key: 정한 공격 / null·'combo' = 종류 목록에서 고름(연타면 연타 시작)
+//  [acro] 'quick'·'wrap'·'heavy'·'twin' = 머리 위로 넘은 뒤·순간 돌진 뒤 바로 치는 공격
+const THEN = { quick: 'ncQuick', wrap: 'ncWrap', heavy: 'ncHeavy', twin: 'ncTwin' };
+function whipStrike(e, W, k, key) {
+  const g = e.game;
+  key = THEN[key] ?? key;
+  if (key === 'ncWrap') e.wrapCd = rand(...F.wrap.cd);
+  if (!key || key === 'combo') { key = pickAtk(W.atk); if (W.combo && key !== 'ncTwin') { e.comboLeft = W.combo - 1; e.comboKey = key; if (Math.random() < F.laugh.combo) ncLaugh(e); } }
+  e.doAttack(key);
+  if (!(e.comboLeft > 0) && !F.whip.hitRun.skip.includes(k)) e.ncHR = 'go';   // 마지막 한 대 뒤 치고 빠지기
+  e.cool = e.comboLeft > 0 ? .06 : rand(...W.cool);
+  log(g, key);
+}
+
 // 치고 빠지기 (NIGHTCLUB_FOES.whip.hitRun). true = 이번 프레임 움직임을 했음
+//  [acro] 체술을 쓰면: 공격이 끝나고 acro.open초는 멈춰 있음(응징 틈) → 뒤로 재주넘어 빠짐(맞힌 직후면 깔깔) → 옆걸음 또는 옆 공중제비
 function hitRun(e, dt, t, W) {
   const H = F.whip.hitRun, g = e.game, s = e.scale, side = e.x < t.x ? -1 : 1;
+  if (e.ncHR === 'go' && acroOn(e)) { e.ncHR = { ph: 'open' }; }
+  if (e.ncHR?.ph === 'open') {   // [acro] 응징 틈: 그 자리에 멈춰 있음
+    e.vx *= .5; e.vz *= .5; e.face(t);
+    if (e.acroOpen > 0) return true;
+    if (acroRetreat(e, t)) { e.ncHR = { ph: 'back', acro: true }; log(g, 'retreat'); return true; }
+    e.ncHR = 'go';   // 뒤가 막힘 → 예전처럼 깡충
+  }
+  if (e.ncHR?.acro && e.ncHR.ph === 'back') {   // [acro] 재주넘기 착지 → 옆으로 (공중제비 또는 옆걸음)
+    const up = (LANE.zMax - e.z) > (e.z - LANE.zMin) ? 1 : -1, tz = e.inLane(t.z + up * H.strafe.dz * (Math.random() < .75 ? 1 : -1));
+    log(g, 'strafe');
+    if (acroStrafe(e, t, tz)) { e.ncHR = { ph: 'roll' }; return true; }
+    e.ncHR = { ph: 'strafe', t: rand(...H.strafe.t), tz, x: e.x };
+    return true;
+  }
+  if (e.ncHR?.ph === 'roll') { e.ncHR = null; e.cool = Math.min(e.cool, .15); return false; }   // [acro] 옆 공중제비 착지 → 다시 들어옴
   if (e.ncHR === 'go') {   // 시작: 뒤로 깡충 (주인공 반대쪽)
     const bt = rand(...H.back.t); e.ncHR = { ph: 'back', t: bt, t0: bt, dir: side };
     e.vx = side * e.def.speed * H.back.speed; e.vz = 0;
@@ -316,7 +349,7 @@ function ncActive(e, a, dt) {
       if (!a.cracked) { a.cracked = true; const tp = whipTip(e); crack(g, tp[0], tp[1], tp[2], d.knockdown ? 14 : 8); if (d.knockdown) g.shake(.12); }
       const had = a.hit.has(g.player);
       tryHits(g, e, a);
-      if (!had && a.hit.has(g.player)) log(g, 'lashHit');
+      if (!had && a.hit.has(g.player)) { log(g, 'lashHit'); e.ncLanded = g.time; if (d.hang != null) log(g, 'airHit'); }   // [acro] 맞힌 시각 (재주넘어 빠지며 깔깔)
       return true;
     }
     case 'flurry': {   // 응징·쌍채찍 연타: tick마다 판정을 새로, 마지막 한 번은 넘어뜨림
@@ -328,7 +361,13 @@ function ncActive(e, a, dt) {
       const tp = whipTip(e); crack(g, tp[0], tp[1], tp[2], 6);
       const had = a.hit.has(g.player);
       tryHits(g, e, last ? { def: { ...d, knockdown: true, knock: 4.5, dmg: d.dmg * 1.6, launch: 3.5 }, hit: a.hit } : a);
-      if (!had && a.hit.has(g.player)) log(g, 'flurryHit');
+      if (!had && a.hit.has(g.player)) { log(g, 'flurryHit'); e.ncLanded = g.time; }
+      return true;
+    }
+    case 'kick': {   // [acro] 발차기: 판정은 보통대로, 맞힌 시각만
+      const had = a.hit.has(g.player);
+      tryHits(g, e, a);
+      if (!had && a.hit.has(g.player)) { log(g, 'kickHit'); e.ncLanded = g.time; }
       return true;
     }
     case 'wrap': return wrapActive(e, a, dt);
@@ -619,6 +658,12 @@ export function updateNcFoes(g, dt) {
       }
     }
     if (e.ropeHide && !(e.state === 'attack' && e.attack?.def.nc === 'wrap')) e.ropeHide = false;
+    if (isWhip(e)) {
+      acroTick(g, e, dt);   // [acro] 재주넘기·순간 돌진·회피·잔상
+      if (e.state === 'attack' && e.attack?.def.flex && !e.attack.tellFx && e.parts.handF.alive) {   // [acro] 채찍 예고: 손에 작은 불꽃 (빨라진 예고를 눈으로 읽게)
+        e.attack.tellFx = true; const hp = handPos(e); g.debris.sparks(hp[0], hp[1] + .1, hp[2] + .05, 0xffd6f2, 4, 1.2);
+      }
+    }
     if (isWhip(e) && e.state === 'attack' && e.attack && !e.attack.whipSw && ['lash', 'flurry', 'wrap', 'pig', 'release'].includes(e.attack.def.nc) && e.attack.t >= e.attack.def.startup - (g.whipLead ?? .16)) { e.attack.whipSw = true; g.whip?.('swing'); }   // [whipsfx] 채찍 '휙' (예고 끝 직전)
     if (e.def.master && !e.dead && !e.remove && Math.abs(e.x - g.camX) < g.viewHalf + 1) tags.push({ id: e, x: e.x, y: e.y + F.tagY * e.scale, z: e.z, text: e.def.name });
     if (e.def.nc === 'topmodel' && !e.dead && g.stage?.nightclub) { const nc = g.stage.nightclub; nc.focusT = Math.max(nc.focusT ?? 0, N.master.focus - .4); nc.focusType = e.type; }   // 톱모델: 핀 조명이 계속 따라다님
@@ -733,6 +778,18 @@ export function ncPose(a, T, at, d, ph) {
       else { T.armF = big ? .55 : .9; T.handF = .3; T.grip = -1.3; T.armB = .35; T.handB = .8; T.torso = big ? -.3 : -.15; T.legF = .4; T.legB = -.35; a.poseRate = 12; }
       break;
     }
+    case 'ncair': {   // [acro] 재주넘기 꼭대기 '딱': 예고 = 공중에서 채찍을 머리 뒤로 (무릎은 반쯤 접음) → 앞으로 내려침, 다리를 펴며 내려옴
+      const j = Math.sin(t * 46) * .07;
+      if (S) { T.armF = 3.05 + j; T.handF = .45; T.grip = .2; T.armB = 1.7; T.handB = .3; T.torso = .28; T.head = -.2; T.legF = 1.35; T.shinF = -1.9; T.legB = 1.0; T.shinB = -1.7; a.poseRate = 30; }
+      else if (A) { T.armF = 2.8 - u * 2.0; T.handF = .1; T.grip = -1.25; T.armB = 1.3; T.handB = .4; T.torso = -.3; T.twist = .25; T.head = .1; T.legF = .85; T.shinF = -.9; T.legB = .2; T.shinB = -1.0; a.poseRate = 60; }
+      else { T.armF = .8; T.handF = .3; T.grip = -1.3; T.armB = 1.1; T.handB = .5; T.torso = -.2; T.legF = .75; T.shinF = -.9; T.legB = -.45; T.shinB = -.8; a.poseRate = 16; }   // 웅크려 착지 (틈)
+      break;
+    }
+    case 'ncflip':   // [acro] 앞으로 재주넘어 내려치기: 예고 = 두 팔을 머리 위로 (웅크린 다리) → 착지하며 바닥까지 내려침
+      if (S) { T.armF = 3.0; T.handF = .4; T.grip = .2; T.armB = 2.6; T.handB = .4; T.torso = .2; T.head = -.15; T.legF = 1.5; T.shinF = -2.0; T.legB = 1.1; T.shinB = -1.8; a.poseRate = 30; }
+      else if (A) { T.armF = 2.8 - u * 2.4; T.handF = .15; T.grip = -1.2; T.armB = 2.3 - u * 1.8; T.handB = .4; T.torso = -.42; T.head = .12; T.legF = .9; T.shinF = -.5; T.legB = -.55; T.shinB = -.4; a.poseRate = 60; }
+      else { T.armF = .5; T.handF = .3; T.grip = -1.3; T.armB = .4; T.handB = .7; T.torso = -.38; T.legF = .85; T.shinF = -.9; T.legB = -.55; T.shinB = -.6; a.poseRate = 12; }
+      break;
     case 'ncside':   // 빠른 가로 채찍: 몸을 비틀어 젖혔다가 휙
       T.armF = S ? 1.25 : 1.45; T.handF = .1; T.grip = -1.57; T.armB = .6; T.handB = .9;
       T.twist = S ? 1.1 + Math.sin(t * 40) * .05 : A ? 1.1 - u * 2.1 : -.5; T.torso = S ? .12 : -.18;
@@ -778,6 +835,7 @@ export const LAB_NC_SETS = [
   { name: '층 주인: 챔피언 애완돼지', list: ['nc_champ'] },
   { name: '층 주인: 모히칸 쌍채찍', list: ['nc_twin'] },
   { name: '층 주인: 폭탄수 대장', list: ['nc_captain'] },
+  { name: '여전사 셋 함께 (체술)', list: ['nc_mohawk', 'nc_bob', 'nc_dreads'] },   // [acro]
 ];
 export function labSpawnNcFoes(g, i = null) {
   const L = g.lab; if (!L) return null;
@@ -804,3 +862,5 @@ export function labSpawnNcFoes(g, i = null) {
   g.banner(`무기방: ${set.name} (E — 다음)`, 1.6);
   return set.name;
 }
+
+setAcroHooks({ log, laugh: ncLaugh });   // [acro] 체술 모듈에 횟수 기록·웃음을 넘김

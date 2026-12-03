@@ -9,6 +9,7 @@ import { tryHits } from './combat.js';
 import { butcherPose } from './boss_butcher.js';   // 강철 가면 도살자 공격 자세 (anim 'bt…')
 import { ncPose } from './nightclub_foes.js';   // [ncfoes] 나이트클럽 여전사 채찍 자세 (anim 'nc…') · 애완돼지 박치기 자세
 import { queenPose } from './boss_queen.js';   // [queen] 지옥 나이트클럽 여왕 공격 자세 (anim 'qn…')
+import { acroPose } from './nightclub_acro.js';   // [acro] 채찍 여전사 체술 자세 (재주넘기 웅크림·옆 공중제비·순간 돌진)
 
 const M = mat4.create(), PM = mat4.create(), WM = mat4.create(), RM = mat4.create(), RP = mat4.create();
 // 부모가 자식보다 먼저 (위팔→아래팔, 허벅지→정강이)
@@ -417,6 +418,7 @@ export class Actor {
     let fallT = 0, rate = 18, lift = 0, spread = 0;
     // 네 발 뼈대(인간돼지 — model.crawl): 사람 자세 대신 전용 자세. 다른 캐릭터는 아래 switch 그대로
     if (this.model.crawl) ({ fallT, rate, lift } = this.crawlPose(T, t));
+    else if (this.acro && (this.state === 'jump' || this.state === 'walk' || this.state === 'idle') && acroPose(this, T, t)) rate = this.poseRate || 30;   // [acro] 체술 중 (공격·맞음은 보통 자세)
     else switch (this.state) {
       case 'idle':
         if (this.team === 'hero' && this.modelKey.startsWith('player') && !this.weapon && !this.carry) {
@@ -930,6 +932,7 @@ export class Actor {
     if (this.hopLift || this.lean) { mat4.translate(m, 0, this.hopLift * this.scale, 0); mat4.rotateX(m, this.lean); }
     if (this.twist) mat4.rotateY(m, this.twist);
     if (this.flip) { const h = 0.9 * this.scale; mat4.translate(m, 0, h, 0); mat4.rotateZ(m, this.flip); mat4.translate(m, 0, -h, 0); }
+    if (this.roll) { const h = 0.9 * this.scale; mat4.translate(m, 0, h, 0); mat4.rotateX(m, this.roll); mat4.translate(m, 0, -h, 0); }   // [acro] 옆 공중제비 (깊이 방향으로 돎)
     const ff = this.fall / (Math.PI / 2);
     if (this.model.crawl) {   // 네 발 몸: 앞뒤로 넘기면 엉덩이로 서 버리므로 몸 가운데 높이(c)를 축으로 옆으로 눕힘 (배·웅크린 팔다리가 카메라 쪽)
       const c = this.model.crawl.c, sd = this.model.crawl.side;
@@ -1014,6 +1017,17 @@ export class Actor {
         for (const k of PART_ORDER) if (this.parts[k].alive) { this.partMatrix(k, gm, PM); r.drawMesh(this.model.parts[k].mesh, PM, tint, 0, alpha); }
       }
       this.x = x0;
+    }
+    // [acro] 채찍 여전사 체술 잔상: 지나온 자리(재주넘기 회전 포함)에 반투명한 몸 (nightclub_acro.js가 기록, 수치 NIGHTCLUB_FOES.whip.acro.ghost)
+    if (this.trail?.length && this.ghostT > 0) {
+      const s0 = [this.x, this.y, this.z, this.flip, this.roll, this.facing];
+      this.trail.forEach((q, i) => {
+        if (i === 0) return;   // 맨 앞은 지금 몸과 거의 겹침
+        this.x = q.x; this.y = q.y; this.z = q.z; this.flip = q.flip; this.roll = q.roll; this.facing = q.facing;
+        const gm = this.rootMatrix(M), alpha = Math.max(.05, (this.trailA ?? .5) - (i - 1) * (this.trailFade ?? .09));
+        for (const k of PART_ORDER) if (this.parts[k].alive) { this.partMatrix(k, gm, PM); r.drawMesh(this.model.parts[k].mesh, PM, this.trailTint ?? GHOST, 0, alpha); }
+      });
+      [this.x, this.y, this.z, this.flip, this.roll, this.facing] = s0;
     }
     const root = this.rootMatrix(M);
     const tint = this.tint();

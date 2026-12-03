@@ -446,6 +446,7 @@ export class Game {
         // [onscreen] 질주하는 황소 돼지는 주인공 편을 몸으로 밀지 않음 — 맞히거나(날림) 겹쳐 지나감. 예전엔 일어나는 중·무적일 때
         //  판정은 건너뛰고 몸 밀어내기만 돼서 '맞았는데 날아가지 않고 그냥 밀려남'
         if ((a.team === 'hero' && ramming(b)) || (b.team === 'hero' && ramming(a))) continue;
+        if (a.acro?.pass || b.acro?.pass) continue;   // [acro] 재주넘기·순간 돌진 중인 채찍 여전사는 몸으로 밀지 않음 (머리 위로 넘어감)
         const dx = b.x - a.x, dz = b.z - a.z;
         const minX = (a.radius + b.radius) * 0.9;
         if (Math.abs(dx) < minX && Math.abs(dz) < 0.32) {
