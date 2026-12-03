@@ -4,7 +4,7 @@
 import { Chunks, grid, box, cyl, line, h3, vnoise, mixC, shadeC, rgb } from './env.js';
 import { FACES } from './voxel.js';
 import { rand, randi, pick } from './math.js';
-import { BIOME_ENV } from './config.js';
+import { BIOME_ENV, HARBOR } from './config.js';
 
 const B = 0.2, F = 0.1;   // 건물 복셀 / 소품 복셀 (m)
 const CONC = [0x8e8a84, 0x7e7a74, 0x96928a, 0x86827c];
@@ -22,36 +22,61 @@ export function planBiome(key, L, seed) {
     desert: [['warehouse', 12, 18, 4], ['yard', 7, 12, 4]],
     snow: [['warehouse', 12, 16, 3], ['containers', 9, 14, 4], ['quay', 8, 13, 3]],
   }[key];
-  let x = -14, prev = null;
-  while (x < L + 16) {
-    let k; do { const tot = kinds.reduce((a, q) => a + q[3], 0); let r = Math.random() * tot; k = kinds.find(q => (r -= q[3]) < 0) ?? kinds[0]; } while (k[0] === prev && kinds.length > 1 && k[0] !== 'field' && k[0] !== 'yard');
-    const w = randi(k[1], k[2]);
-    lots.push({ type: k[0], x0: x, x1: x + w, seed: lots.length * 37 + seed });
-    prev = k[0]; x += w;
-  }
+  // [harbor] 항구: 시작·중반에 탁 트인 만 구획을 먼저 박아 두고, 그 사이를 무작위 구획으로 채움
+  const bays = key === 'snow' ? harborBays(L) : [];
+  let prev = null;
+  const fillLots = (x, xEnd) => {
+    while (x < xEnd - .01) {
+      let k; do { const tot = kinds.reduce((a, q) => a + q[3], 0); let r = Math.random() * tot; k = kinds.find(q => (r -= q[3]) < 0) ?? kinds[0]; } while (k[0] === prev && kinds.length > 1 && k[0] !== 'field' && k[0] !== 'yard');
+      let w = randi(k[1], k[2]);
+      if (xEnd - (x + w) < 5) w = xEnd - x;   // 다음 만 앞에 너무 좁은 조각이 남지 않게 마지막 구획을 늘림
+      lots.push({ type: k[0], x0: x, x1: x + w, seed: lots.length * 37 + seed });
+      prev = k[0]; x += w;
+    }
+  };
+  let x = -14;
+  for (const b of bays) { if (b.x0 > x) fillLots(x, b.x0); lots.push({ type: 'bay', x0: b.x0, x1: b.x1, bay: b, seed: lots.length * 37 + seed }); prev = 'bay'; x = b.x1; }
+  fillLots(x, L + 16);
   const lotAt = x => lots.find(l => x >= l.x0 && x < l.x1);
+  // 원경 언덕이 시작하는 깊이: 만 안쪽은 더 멀리 (바다가 넓게 보이게), 가장자리는 경사로 이음
+  const baseHillZ = { plains: -11, desert: -13, snow: -27 }[key];
+  const hillZAt = x => {
+    let z = baseHillZ;
+    for (const b of bays) { const t = Math.min(x - b.x0, b.x1 - x) / HARBOR.hillRamp; if (t > 0) z = Math.min(z, baseHillZ + (HARBOR.hillZ - baseHillZ) * Math.min(1, t)); }
+    return z;
+  };
+  const hillZ = baseHillZ;
   // 원경 언덕 높이 (m, 0.25 단위로 끊음): 0.5m 격자 메시로 그림 (1m 블록 계단이 보이지 않게)
-  const hillZ = { plains: -11, desert: -13, snow: -27 }[key];
   const hillH = (x, z) => {
-    if (z >= hillZ) return 0;
+    const hz = hillZAt(x);
+    if (z >= hz) return 0;
     let h;
     if (key === 'plains') {
-      h = (-z + hillZ) * 0.2 + vnoise(x * .07, z * .09, seed) * 2.4 - 0.5;
+      h = (-z + hz) * 0.2 + vnoise(x * .07, z * .09, seed) * 2.4 - 0.5;
       if (z < -22) h += (-z - 22) * 0.3 + vnoise(x * .05, z * .05, seed + 7) * 3;
-    } else if (key === 'desert') h = (-z + hillZ) * 0.22 + vnoise(x * .06, z * .14, seed) * 2.6 + Math.sin(x * .09 + z * .2) * .8 - .6;
-    else h = (-z + hillZ) * 0.55 + vnoise(x * .06, z * .1, seed) * 4 - 1;
+    } else if (key === 'desert') h = (-z + hz) * 0.22 + vnoise(x * .06, z * .14, seed) * 2.6 + Math.sin(x * .09 + z * .2) * .8 - .6;
+    else h = (-z + hz) * 0.55 + vnoise(x * .06, z * .1, seed) * 4 - 1;
     return Math.max(0, Math.round(h * 4) / 4);
   };
   // 1m 블록 지형 높이 (null = 물: 블록 없음). 언덕 자리는 높이 0 바닥만 깔고 그 위에 언덕 메시
   const groundH = (x, z) => {
     if (z >= -5 || key !== 'snow') return 0;
-    if (z < hillZ) return 0;
+    if (z < hillZAt(x)) return 0;
     const lot = lotAt(x);
     if (z >= -7) return 0;
+    if (lot?.type === 'bay') { const b = lot.bay; return x < b.pierA ? (z >= b.depthA ? 0 : null) : x >= b.pierB ? (z >= b.depthB ? 0 : null) : null; }   // [harbor] 양옆 부두만 땅, 가운데는 바다
     if (lot && lot.type !== 'quay' && z >= -17) return 0;
     return null;
   };
-  return { key, L, seed, lots, groundH, hillH, hillZ };
+  return { key, L, seed, lots, bays, groundH, hillH, hillZ, hillZAt };
+}
+// [harbor] 스테이지 길이 L에서 탁 트인 만 두 곳 (시작·중반): level.js도 이것으로 시야를 막는 구간을 피함
+export function harborBays(L) {
+  const S = HARBOR.start, M = HARBOR.mid, c = Math.round(L * M.at), x0 = c - M.w / 2, x1 = c + M.w / 2;
+  return [
+    { x0: S.x0, x1: S.x1, pierA: S.pierA, pierB: S.pierB, depthA: S.depthA, depthB: S.depthB, ship: S.ship, start: true },
+    { x0, x1, pierA: x0 + M.pierA, pierB: x1 - M.pierB, depthA: M.depthA, depthB: M.depthB, ship: M.ship, start: false },
+  ];
 }
 
 // ================================================================ 건물·구조물 (0.2m)
@@ -557,10 +582,243 @@ function fillDesert(near, far, plan) {
     far.add(g, .3, x, 0, -14, { seed: x | 0 });
   }
 }
+// ================================================================ [harbor] 탁 트인 만 (기준: docs/art/ref_frozen_harbor_start.webp)
+// 모두 near 청크에 넣음: 그래픽카드 없는 가벼운 화면(원경 생략)에서도 바다·배·얼음이 보이게
+const HV = 0.25;   // 배·부두 건물 복셀 (m)
+// 윗면·앞면·옆면만 있는 상자 (물 위 얼음판용 — 뒤·아랫면은 카메라에서 안 보임)
+function slab(mb, x, y, z, w, h, d, top, side, sideL = side) {
+  mb.quad(FACES[2], x, y, z, w, h, d, top);
+  if (h > .001) { mb.quad(FACES[4], x, y, z, w, h, d, side); mb.quad(FACES[1], x, y, z, w, h, d, sideL); mb.quad(FACES[0], x, y, z, w, h, d, sideL); }
+}
+// 떠다니는 얼음판: 0.25m 칸으로 울퉁불퉁한 덩어리 → 줄마다 이어진 칸을 한 상자로
+function floe(ch, cx, cz, w, d, seed, clip) {
+  const n = Math.ceil(w / HV), m = Math.ceil(d / HV), x0 = cx - w / 2, z0 = cz - d / 2, wy = BIOME_ENV.snow.waterY;
+  const th = rand(.12, .3), mb = ch.mb(x0, x0 + w, z0);
+  const side = rgb(HARBOR.floeSide[0]), sideL = rgb(HARBOR.floeSide[1]);
+  for (let j = 0; j < m; j++) {
+    let run = -1;
+    const top = rgb(HARBOR.floeTop[(h3(j, 3, seed) * 3) | 0]);
+    for (let i = 0; i <= n; i++) {
+      const u = (i + .5) / n * 2 - 1, v = (j + .5) / m * 2 - 1, r = u * u + v * v, nz = vnoise(i * .45, j * .45, seed) * .75;
+      const inside = i < n && r < .55 + nz && !(clip && clip(x0 + (i + .5) * HV, z0 + (j + .5) * HV));
+      if (inside && run < 0) run = i;
+      if (!inside && run >= 0) { slab(mb, x0 + run * HV, wy - .05, z0 + j * HV, (i - run) * HV, th, HV, top, side, sideL); run = -1; }
+    }
+  }
+}
+// 물빛 얼룩 (짙은 물길·살얼음) + 살얼음 금: 물 위에 얇게
+function bayWater(ch, b, clip) {
+  const wy = BIOME_ENV.snow.waterY, c = .5;
+  for (let z = -36; z < -7; z += c) {
+    let run = null;
+    const flush = () => { if (run) ch.mb(run.x0, run.x1, z).quad(FACES[2], run.x0, wy - 1 + .004, z, run.x1 - run.x0, 1, c, rgb(run.col)); run = null; };
+    for (let x = b.pierA; x < b.pierB; x += c) {
+      const n = vnoise(x * .18, z * .25, b.x0 * 7 + 3);
+      const col = n < .3 ? HARBOR.waterDark : n > .66 ? HARBOR.waterLight : null;
+      if (run && (col !== run.col || run.x1 - run.x0 >= 4 || clip(x, z))) flush();
+      if (col !== null && !clip(x, z)) { if (!run) run = { x0: x, x1: x + c, col }; else run.x1 = x + c; }
+    }
+    flush();
+  }
+  // 살얼음 금: 이리저리 꺾이는 가는 흰 줄
+  for (let k = 0; k < 14; k++) {
+    let x = rand(b.pierA + 1, b.pierB - 1), z = rand(-30, -9), a = rand(0, 6.3);
+    for (let i = 0, n = randi(10, 24); i < n; i++) {
+      a += rand(-.7, .7); const nx = x + Math.cos(a) * .3, nz = z + Math.sin(a) * .3;
+      if (nx < b.pierA || nx > b.pierB || nz > -7.2 || clip(nx, nz)) break;
+      ch.mb(x, nx, z).quad(FACES[2], Math.min(x, nx), wy - 1 + .008, Math.min(z, nz), Math.abs(nx - x) + .05, 1, Math.abs(nz - z) + .05, rgb(HARBOR.iceLine));
+      x = nx; z = nz;
+    }
+  }
+}
+// 쇄빙선: 붉은 물띠·회색 선체·둥근 창·흰 선교 3층·굴뚝·돛대·앞 갑판 해치. 배 좌표(뱃머리 +x)로 칠한 뒤 비스듬히 돌려 놓음
+// (cx, cz) = 배 가운데, (ux, uz) = 뱃머리 방향 단위 벡터 (기준 그림처럼 뱃머리가 카메라·만 가운데 쪽을 향해 비스듬히)
+const SHIP_LEN = 46 * 0.25, SHIP_BEAM = 18 * 0.25;
+function icebreaker(ch, cx, cz, seed, ux, uz) {
+  const L = 46, W = 18, Hh = 8, g = grid(L, 44, W), H = HARBOR;
+  const S = (k, y, xx, c) => g.set(k, y, xx, c);
+  const B = (k0, k1, x0, x1, y0, y1, f) => { for (let k = k0; k <= k1; k++) for (let y = y0; y <= y1; y++) for (let xx = x0; xx <= x1; xx++) { const c = typeof f === 'function' ? f(k, y, xx) : f; if (c !== -2) S(k, y, xx, c); } };
+  const hw = k => k < L - 14 ? 9 : 9 * Math.sqrt(Math.max(0, 1 - ((k - (L - 14)) / 14.5) ** 2));   // 뱃머리는 둥글게 좁아짐
+  const dk = k => Hh + (k > L - 12 ? Math.round((k - (L - 12)) * .3) : 0);                          // 뱃머리 쪽이 살짝 들림
+  for (let k = 0; k < L; k++) {
+    const r = Math.max(k === 0 ? 8 : 0, hw(k)), top = dk(k);
+    for (let xx = 0; xx < W; xx++) {
+      const dx = Math.abs(xx + .5 - 9); if (dx > r) continue;
+      for (let y = 0; y <= top; y++) {
+        let c = y <= 2 ? H.shipRed : y === top ? 0x56534e : H.shipHull;
+        if (y > 2 && y < top - 1 && vnoise(k * .25, y * .6, seed) > .72) c = mixC(c, RUST[(k + y) % 4], .45);   // 녹 줄기
+        if (y === top - 1 && y > 2) c = shadeC(H.shipHull, 1.3);                                                // 갑판 테두리 띠
+        if (y === 5 && k % 4 === 1 && k > 3 && k < L - 8 && dx > r - 1) c = 0x1e2226;                          // 둥근 창
+        if (y === top && vnoise(xx * .3, k * .3, seed + 1) > .42) c = SNOW[(xx + k) % 3];
+        S(k, y, xx, c);
+      }
+      if (dx > r - 1.2 && (k + xx) % 2 === 0) S(k, top + 1, xx, H.shipWhite);   // 난간
+    }
+  }
+  // 선교 3층 (뒤쪽): 창 줄은 앞(+z)·옆으로
+  const deck = Hh + 1;
+  const tier = (k0, k1, x0, x1, y0, y1, winRow) => B(k0, k1, x0, x1, y0, y1, (k, y, xx) => {
+    if (y === y1) return vnoise(xx * .4, k * .4, seed + 2) > .3 ? SNOW[(xx + k) % 3] : 0x8e908e;
+    if (winRow && (y - y0) % 3 === 1 && (xx === x0 || xx === x1 || k === k0 || k === k1) && (k + xx) % 3 !== 0) return 0x22282c;
+    return y === y0 ? shadeC(H.shipWhite, .8) : H.shipWhite;
+  });
+  tier(4, 19, 2, 15, deck, deck + 4, true);
+  tier(6, 17, 3, 14, deck + 5, deck + 7, true);
+  tier(10, 17, 1, 16, deck + 8, deck + 10, false);
+  for (let xx = 2; xx <= 15; xx++) if (xx % 2) S(17, deck + 9, xx, 0x22282c);        // 선교 앞 창 (뱃머리 쪽)
+  for (let k = 10; k <= 17; k++) if (k % 2) { S(k, deck + 9, 16, 0x22282c); S(k, deck + 9, 1, 0x22282c); }   // 선교 옆 창
+  B(6, 9, 7, 10, deck + 8, deck + 14, (k, y) => y >= deck + 12 ? (y === deck + 14 ? 0x2a2a2a : H.shipRed) : 0x3e4044);   // 굴뚝
+  for (let y = deck + 11; y < 44; y++) S(15, y, 8, 0x3a3a38);                        // 돛대 + 활대·레이더
+  for (let xx = 4; xx <= 12; xx++) S(15, deck + 21, xx, 0x3a3a38);
+  B(14, 16, 7, 9, deck + 15, deck + 16, 0x5a5a58);
+  // 앞 갑판: 해치 둘 + 짐, 뒤 갑판 짐
+  for (const k0 of [24, 31]) B(k0, k0 + 4, 4, 13, deck, deck + 1, (k, y, xx) => y === deck + 1 && vnoise(xx * .5, k * .5, seed + 3) > .35 ? SNOW[(xx + k) % 3] : 0x4e5650);
+  B(37, 38, 6, 7, deck, deck + 1, WOOD[1]); B(1, 2, 3, 5, deck, deck + 1, WOOD[0]); B(1, 2, 11, 13, deck, deck + 1, WOOD[2]);
+  // 비스듬히 돌리기: 월드 칸 가운데를 배 좌표로 되돌려 가장 가까운 칸을 가져옴
+  const vx = -uz, vz = ux, R = Math.ceil(Math.hypot(L, W) / 2) + 1, N = R * 2, out = grid(N, g.h, N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const px = i + .5 - R, pz = j + .5 - R, k = Math.floor(px * ux + pz * uz + L / 2), xx = Math.floor(px * vx + pz * vz + W / 2);
+    if (k < 0 || k >= L || xx < 0 || xx >= W) continue;
+    for (let y = 0; y < g.h; y++) { const c = g.get(k, y, xx); if (c >= 0) out.set(i, y, j, c); }
+  }
+  emitTurned(ch, out, g, HV, cx - R * HV, BIOME_ENV.snow.waterY - .5, cz - R * HV, R, ux, uz, seed);
+}
+// 비스듬히 돌린 복셀 그리기: 계단진 옆면을 배 표면 방향(배 좌표에서 비어 있는 이웃 쪽)의 법선으로 칠해
+// +x·+z 면이 번갈아 밝고 어두운 줄무늬가 생기지 않게 함 (옆면은 틈새 그늘 없음). 뒷면·아랫면은 emitGrid처럼 뺌
+function emitTurned(ch, g, src, s, ox, oy, oz, R, ux, uz, seed) {
+  const vx = -uz, vz = ux, L = src.w, W = src.d, mb = ch.at(ox + g.w * s / 2).mb, faceCache = new Map();
+  const loc = (i, j) => { const px = i + .5 - R, pz = j + .5 - R; return [Math.floor(px * ux + pz * uz + L / 2), Math.floor(px * vx + pz * vz + W / 2)]; };
+  const AX = [[1, 0, ux, uz], [-1, 0, -ux, -uz], [0, 1, vx, vz], [0, -1, -vx, -vz]];   // 배 좌표 이웃 (dk, dxx) → 월드 법선
+  let n = 0;
+  for (let j = 0; j < g.d; j++) for (let i = 0; i < g.w; i++) {
+    const [k, xx] = loc(i, j);
+    for (let y = 0; y < g.h; y++) {
+      const c = g.get(i, y, j); if (c < 0) continue;
+      const kk = 1 - .04 + h3(i + seed, y, j - seed) * .08, b = rgb(c), col = [Math.min(1, b[0] * kk), Math.min(1, b[1] * kk), Math.min(1, b[2] * kk)];
+      for (let fi = 0; fi < 5; fi++) {
+        const f = FACES[fi];
+        if (fi === 3 || g.get(i + f.n[0], y + f.n[1], j + f.n[2]) >= 0) continue;   // 아랫면 생략
+        if (f.n[1] !== 0) { mb.quad(f, ox + i * s, oy + y * s, oz + j * s, s, s, s, col); n++; continue; }
+        let nx = 0, nz = 0;
+        for (const [dk, dx, wx, wz] of AX) if (src.get(k + dk, y, xx + dx) < 0 && wx * f.n[0] + wz * f.n[2] > .01) { nx += wx; nz += wz; }
+        if (!nx && !nz) { nx = f.n[0]; nz = f.n[2]; }
+        const ln = Math.hypot(nx, nz); nx /= ln; nz /= ln;
+        if (nz < -.2) continue;                                                  // 카메라 반대쪽 표면
+        const key = fi * 1000 + Math.round(nx * 20) * 41 + Math.round(nz * 20);
+        let tf = faceCache.get(key); if (!tf) { tf = { n: [nx, 0, nz], c: f.c }; faceCache.set(key, tf); }
+        mb.quad(tf, ox + i * s, oy + y * s, oz + j * s, s, s, s, col); n++;
+      }
+    }
+  }
+  const c = ch.at(ox + g.w * s / 2); c.x0 = Math.min(c.x0, ox); c.x1 = Math.max(c.x1, ox + g.w * s); c.zMin = Math.min(c.zMin, oz); ch.faces += n;
+}
+// 작은 화물선 (옆모습, 뱃머리 dir 쪽): 붉은 잿빛 선체·뒤쪽 흰 조타실·짐칸
+function coaster(ch, x, z, seed, dir) {
+  const L = 36, W = 12, g = grid(L, 30, W), H = HARBOR;
+  for (let i = 0; i < L; i++) {
+    const k = dir > 0 ? i : L - 1 - i, taper = k > L - 8 ? Math.round((k - (L - 8)) * .7) : 0, top = 6 + (k > L - 6 ? 1 : 0);
+    for (let zz = taper; zz < W - taper; zz++) for (let y = 0; y <= top; y++) g.set(i, y, zz, y <= 1 ? H.shipRed : y === top ? (vnoise(i * .3, zz * .3, seed) > .4 ? SNOW[(i + zz) % 3] : 0x4e4a46) : (y === top - 1 ? 0x6a5a54 : 0x5a4a46));
+  }
+  const ax = dir > 0 ? 2 : L - 11;                       // 조타실 (뒤쪽)
+  box(g, ax, 7, 2, ax + 8, 13, 9, (xx, y, zz) => y === 13 ? SNOW[(xx + zz) % 3] : y === 11 && (xx + zz) % 2 ? 0x22282c : H.shipWhite);
+  box(g, ax + 2, 14, 4, ax + 4, 18, 6, 0x3e4044);
+  const mx = dir > 0 ? 22 : L - 23; for (let y = 7; y < 30; y++) g.set(mx, y, 6, 0x3a3a38);
+  for (let i = 0; i < 2; i++) box(g, (dir > 0 ? 12 : 10) + i * 8, 7, 3, (dir > 0 ? 17 : 15) + i * 8, 8, 8, (xx, y, zz) => y === 8 ? SNOW[(xx + zz) % 3] : 0x4e5650);   // 짐칸 해치
+  ch.add(g, HV, x, BIOME_ENV.snow.waterY - .3, z, { seed, jitter: .08 });
+}
+// 부두 창고·사무실 (눈 덮인 지붕·고드름·어두운 창·문)
+function dockHouse(ch, x, z, w, d, h, seed) {
+  const W = Math.round(w / HV), D = Math.round(d / HV), Hn = Math.round(h / HV), g = grid(W + 2, Hn + 3, D + 2), base = HARBOR.house[(h3(seed, 1, 1) * HARBOR.house.length) | 0];
+  const door = randi(2, Math.max(2, W - 6));
+  box(g, 1, 0, 1, W, Hn - 1, D, (xx, y, zz) => {
+    if (zz === D && y < 7 && xx >= door && xx < door + 4) return y === 6 ? 0x3a3632 : 0x2e2c2a;                            // 문
+    if ((zz === D || xx === 1 || xx === W) && y >= 4 && y < Hn - 2 && (y - 4) % 5 < 2 && (xx + zz) % 5 > 1 && (xx + zz) % 5 < 4) return h3(xx, y, seed) < .2 ? 0x4a5256 : 0x23292c;   // 창
+    let c = y === 0 ? shadeC(base, .7) : (xx + y * 3) % 11 === 0 ? shadeC(base, .88) : base;
+    if (vnoise(xx * .2, y * .25, seed) > .66) c = mixC(c, RUST[(xx + y) % 4], .45);
+    return c;
+  });
+  box(g, 0, Hn, 0, W + 1, Hn + 1, D + 1, (xx, y, zz) => y === Hn ? 0x55524e : SNOW[(xx + zz) % 3]);                     // 눈 지붕 (처마)
+  for (let xx = 0; xx < W + 2; xx++) if (h3(xx, 2, seed) < .45) for (let k = 1, n = randi(1, 3); k <= n; k++) g.set(xx, Hn - k, D + 1, 0xb4c2c8);   // 고드름
+  for (let xx = 0; xx < W + 2; xx++) { const hh = Math.floor(vnoise(xx * .3, 1, seed) * 3); for (let y = 0; y < hh; y++) g.set(xx, y, D + 1, SNOW[(xx + y) % 3]); }   // 벽 밑 눈 더미
+  ch.add(g, HV, x - HV, 0, z - HV, { seed, jitter: .08 });
+}
+// 부두 가로등 (어두운 기둥 + 등갓). dir: 등갓이 뻗는 쪽
+function dockLamp(ch, x, z, seed, dir) {
+  const g = grid(8, 34, 3);
+  for (let y = 0; y < 32; y++) g.set(3, y, 1, y < 2 ? 0x2a2a28 : 0x3a3a38);
+  for (let i = 0; i < 4; i++) g.set(3 + i * dir, 32, 1, 0x3a3a38);
+  box(g, dir > 0 ? 5 : 0, 30, 0, dir > 0 ? 7 : 2, 31, 2, (xx, y) => y === 31 ? SNOW[xx % 3] : 0x8a8676);
+  ch.add(g, F, x - .3, 0, z - .1, { seed });
+}
+// 쌍다리 항만 크레인 (0.3m): 문 모양 다리 둘 + 기계실 + 바다 쪽으로 뻗은 지브. dir: 지브 방향 (+1 오른쪽)
+function harborCrane(ch, x, z, seed, dir) {
+  const g = grid(44, 48, 12), C = 0x8a8a84, C2 = 0x6a6a66, X = i => dir > 0 ? i : 43 - i;
+  for (const lz of [1, 10]) for (let y = 0; y < 24; y++) { const sp = Math.round((24 - y) * .2); g.set(X(2 + sp), y, lz, C); g.set(X(14 - sp), y, lz, C); if (y % 6 === 0) for (let i = 2 + sp; i <= 14 - sp; i++) g.set(X(i), y, lz, C2); }
+  for (let zz = 1; zz <= 10; zz++) { g.set(X(8), 24, zz, C2); g.set(X(4), 12, zz, C2); g.set(X(12), 12, zz, C2); }
+  box(g, Math.min(X(4), X(13)), 24, 2, Math.max(X(4), X(13)), 30, 9, (xx, y, zz) => y === 30 ? SNOW[(xx + zz) % 3] : y === 27 && (xx + zz) % 3 === 0 ? 0x23292c : 0x9a948a);   // 기계실
+  for (let i = 0; i < 30; i++) { const y = 27 + Math.round(i * .62); g.set(X(13 + i), y, 4, C); g.set(X(13 + i), y, 7, C); if (i % 3 === 0) for (let zz = 4; zz <= 7; zz++) g.set(X(13 + i), y - 1, zz, C2); }   // 지브
+  for (let y = 14; y < 45; y++) g.set(X(42), y, 5, 0x2e2a26);
+  box(g, Math.min(X(41), X(43)), 12, 4, Math.max(X(41), X(43)), 14, 7, 0x4a3a2e);
+  ch.add(g, .3, x, 0, z, { seed, jitter: .06 });
+}
+// 밧줄 사리 (0.1m)
+function ropeCoil(ch, x, z, seed) {
+  const g = grid(8, 3, 8);
+  for (let y = 0; y < 3; y++) for (let xx = 0; xx < 8; xx++) for (let zz = 0; zz < 8; zz++) { const d = Math.hypot(xx + .5 - 4, zz + .5 - 4); if (d < 4 - y * .5 && d > 1.6) g.set(xx, y, zz, (xx + zz + y) % 3 ? 0x8a7a5a : 0x76684c); }
+  ch.add(g, F, x - .4, 0, z - .4, { seed });
+}
+// 만 하나 채우기: 물빛·쇄빙선·작은 화물선·얼음판·물가 말뚝과 사슬·양옆 부두(건물·가로등·말뚝·크레인)
+function bayScene(near, plan, lot) {
+  const b = lot.bay, s = lot.seed;
+  // 쇄빙선: 쇄빙선 쪽 부두 곁에 비스듬히 (고물은 부두 뒤쪽, 뱃머리는 물가 말뚝 앞까지 만 가운데로) — 길이 11.5m, 폭 4.5m
+  const ux = -b.ship * HARBOR.shipAngle[0], uz = HARBOR.shipAngle[1];
+  const shipCX = (b.ship < 0 ? b.pierA : b.pierB) + ux * SHIP_LEN / 2 - b.ship * HARBOR.shipGap, shipCZ = HARBOR.shipBowZ - uz * SHIP_LEN / 2;
+  const tugX = b.ship < 0 ? b.pierB - 10.5 : b.pierA + 1.5, tugZ = -29;
+  const inShip = (x, z) => { const px = x - shipCX, pz = z - shipCZ; return Math.abs(px * ux + pz * uz) < SHIP_LEN / 2 + .3 && Math.abs(-px * uz + pz * ux) < SHIP_BEAM / 2 + .3; };
+  const inTug = (x, z) => x > tugX - .4 && x < tugX + 9.4 && z > tugZ - .3 && z < tugZ + 3.3;
+  const clip = (x, z) => x < b.pierA + .05 || x > b.pierB - .05 || z > -7.05 || inShip(x, z) || inTug(x, z);
+  bayWater(near, b, (x, z) => inShip(x, z));
+  icebreaker(near, shipCX, shipCZ, s, ux, uz);
+  coaster(near, tugX, tugZ, s + 5, b.ship < 0 ? -1 : 1);
+  // 얼음판: 큰 판은 가운데·뒤쪽, 부두 벽과 뱃전에는 부서진 얼음 조각이 몰림
+  for (let i = 0; i < HARBOR.floes; i++) {
+    const w = rand(1.2, 4.2), d = rand(.8, 2.6), cx = rand(b.pierA + 1, b.pierB - 1), cz = rand(-33, -8.5);
+    if (inShip(cx, cz) || inTug(cx, cz)) continue;
+    floe(near, cx, cz, w, d, s + i * 13, clip);
+  }
+  for (let i = 0; i < 30; i++) {
+    const along = Math.random() < .5, cx = along ? rand(b.pierA + .3, b.pierB - .3) : (Math.random() < .5 ? b.pierA + rand(.3, 1) : b.pierB - rand(.3, 1)), cz = along ? rand(-8.4, -7.3) : rand(-30, -8);
+    if (inShip(cx, cz)) continue;
+    floe(near, cx, cz, rand(.4, 1.2), rand(.3, .8), s + 300 + i, clip);
+  }
+  // 물가 말뚝 + 늘어진 사슬 (뒤 가장자리), 부두 끝에 팔레트·드럼통·밧줄
+  const xs = []; for (let x = b.pierA + .8; x < b.pierB - .5; x += rand(2.6, 3.2)) { xs.push(x); bollard(near, x, -6.6, s + xs.length); }
+  for (let i = 0; i + 1 < xs.length; i++) chainBetween(near, xs[i] + .2, xs[i + 1] - .2, -6.55, 0.05, s + i, 0x3a302a);
+  pallets(near, b.pierA - rand(1.6, 3), -6.5, 'snow', s + 21, randi(3, 6));
+  drumCluster(near, b.pierB + rand(.5, 2), -6.2, 'snow', s + 22);
+  ropeCoil(near, b.pierA + rand(1.5, 4), -6.15, s + 23);
+  // 양옆 부두: 물 쪽 가장자리 말뚝·가로등, 건물 줄, 쇄빙선 쪽 부두 뒤에 크레인
+  const pier = (xa, xb, depth, side, crane) => {   // side: 바다가 있는 쪽 (+1 오른쪽)
+    const edgeX = side > 0 ? xb - .5 : xa + .5;
+    for (let z = -9; z > depth + .8; z -= rand(2.5, 3.5)) bollard(near, edgeX, z, s + (z * 7 | 0));
+    for (let z = -10.5; z > depth + 1; z -= rand(5, 7)) dockLamp(near, edgeX - side * .7, z, s + (z * 3 | 0), side);
+    let z = -9.6;
+    while (z > depth + 2.5) {
+      const d = rand(3, 4.4), w = Math.min(rand(4, 6.5), xb - xa - 1.8), h = rand(2.6, 4.2), hx = side > 0 ? xb - 1.4 - w : xa + 1.4;
+      if (w > 2) dockHouse(near, hx, z - d, w, d, h, s + (z * 11 | 0));
+      if (Math.random() < .5) pallets(near, hx + rand(0, Math.max(0, w - 1.2)), z + .1, 'snow', s + (z * 5 | 0));
+      z -= d + rand(1.2, 2.4);
+    }
+    if (crane) harborCrane(near, side > 0 ? xb - 1.2 - 13 * .3 : xa + 1.2 - 30 * .3, depth + 1.4, s + 77, side);
+  };
+  pier(lot.x0, b.pierA, b.depthA, 1, b.ship < 0);
+  pier(b.pierB, lot.x1, b.depthB, -1, b.ship > 0);
+}
 function fillSnow(near, far, plan) {
   const { lots, L } = plan;
   for (const lot of lots) {
     const s = lot.seed;
+    if (lot.type === 'bay') { bayScene(near, plan, lot); continue; }   // [harbor] 탁 트인 만
     if (lot.type === 'warehouse') {
       warehouse(near, lot, 'snow');
       for (let i = 0; i < 2; i++) pallets(near, lot.x0 + rand(.5, lot.x1 - lot.x0 - 2), -6.15 - rand(0, .3), 'snow', s + i);
@@ -580,15 +838,17 @@ function fillSnow(near, far, plan) {
     }
   }
   // 물 (부두 뒤 전체: 블록이 없는 곳에 보임) + 떠다니는 얼음
-  const top = FACES[2];
+  // [harbor] 물은 near에: 가벼운 화면(원경 생략)에서도 검은 구멍 대신 바다가 보이게. 만 안은 bayScene이 큰 얼음판을 띄움
+  const top = FACES[2], inBay = (x, m = 0) => plan.bays.some(b => x > b.x0 - m && x < b.x1 + m);
   for (let x = -14; x < L + 16; x += 4) {
-    const mb = far.mb(x, x + 4, -40);
-    mb.quad(top, x, BIOME_ENV.snow.waterY - 1, -40, 4, 1, 33, rgb(0x263234));
-    for (let i = 0; i < 6; i++) { const w = rand(.4, 2.2), d = rand(.3, 1.4), px = x + rand(0, 4), pz = rand(-24, -7.6); for (const f of FACES) if (f.n[1] !== -1) mb.quad(f, px, BIOME_ENV.snow.waterY - .04, pz, w, .1, d, rgb(pick([0xa8b4b8, 0x98a6ac, 0xb8c2c4]))); }
+    const mb = near.mb(x, x + 4, -48);
+    mb.quad(top, x, BIOME_ENV.snow.waterY - 1, -48, 4, 1, 41, rgb(HARBOR.water));
+    if (inBay(x + 2)) continue;
+    for (let i = 0; i < 6; i++) { const w = rand(.4, 2.2), d = rand(.3, 1.4), px = x + rand(0, 4), pz = rand(-24, -7.6); slab(far.mb(px, px + w, pz), px, BIOME_ENV.snow.waterY - .04, pz, w, .1, d, rgb(pick(HARBOR.floeTop)), rgb(HARBOR.floeSide[0]), rgb(HARBOR.floeSide[1])); }
   }
   const quays = lots.filter(l => l.type === 'quay');
-  for (let i = 0; i < quays.length; i += 3) sunkenShip(far, quays[i].x0 - 4, -24, quays[i].seed);
-  for (let x = rand(5, 20); x < L + 10; x += rand(35, 50)) crane(far, x, 0, rand(-17, -15), x | 0, 'snow');
+  for (let i = 0; i < quays.length; i += 3) if (!inBay(quays[i].x0 - 4, 8)) sunkenShip(far, quays[i].x0 - 4, -24, quays[i].seed);
+  for (let x = rand(5, 20); x < L + 10; x += rand(35, 50)) if (!inBay(x + 10, 12)) crane(far, x, 0, rand(-17, -15), x | 0, 'snow');   // 만 앞은 시야를 막지 않게 건너뜀
 }
 
 // ================================================================ 원경 언덕 (0.5m 격자, 0.25m 높이 계단)

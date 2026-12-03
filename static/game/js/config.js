@@ -1217,7 +1217,25 @@ export const BIOME_ENV = {
     fog: [[-30, [[0, 12, .42], [12, 10, .22]]], [-20, [[0, 8, .34], [8, 6, .16]]], [-12, [[0, 4, .24], [4, 5, .1]]], [-5.4, [[0, 1.4, .18], [1.4, 3, .09]]]] },
   snow: { slab: 3, cracks: .3, joint: 0x45433f, crack: 0x3a3836, lane: 0x7a6e46, patch: [0xa4a9ac, 0xacb1b4, 0xb4b9bc], patchF: .45, patchT: .8, edgeBoost: .55, patch2: [0x4e5052, 0x55575a], patch2T: .74,
     waterY: -0.7,
-    fog: [[-32, [[0, 10, .3], [10, 8, .15]]], [-20, [[-1, 7, .2], [6, 6, .1]]], [-11, [[-1, 4, .12], [3, 5, .06]]], [-5.4, [[0, 1.3, .1], [1.3, 2.6, .05]]]] },
+    fog: [[-34, [[0, 10, .26], [10, 8, .12]]], [-22, [[-1, 7, .12], [6, 6, .06]]], [-12, [[-1, 4, .06], [3, 5, .03]]], [-5.4, [[0, 1.3, .05], [1.3, 2.6, .03]]]] },   // [harbor] 안개막 옅게 (만이 또렷하게)
+};
+// [harbor] 얼어붙은 항구의 탁 트인 만 (기준: docs/art/ref_frozen_harbor_start.webp, 2026-12-03 기획 "얼어붙은 항구 시작지점을 이렇게 고쳐라" · "스테이지 중반에도 이렇게 확트인 풍경을")
+// 길 뒤를 막는 창고·컨테이너 대신 얼음 뜬 바다가 탁 트임: 양옆 눈 덮인 부두(건물·가로등·크레인), 한쪽 부두에 쇄빙선, 멀리 작은 화물선, 그 뒤 눈 덮인 산.
+// start: 시작 지점 만 (x 범위 고정), mid: 스테이지 중반 만 (at = 스테이지 길이 비율 중심, w = 폭 m). 둘 사이는 예전처럼 창고·컨테이너가 이어져 다시 트일 때 '확 열리는' 느낌
+// pierA/pierB: 왼쪽 부두 끝 / 오른쪽 부두 시작 x (start는 절대값, mid는 만 가장자리에서 안쪽으로 m), depthA/depthB: 왼·오른 부두가 뻗는 깊이(z), ship: 쇄빙선을 댄 쪽(-1 왼쪽 부두, 1 오른쪽)
+// clearSeg: 이 범위(만 x 범위에서 양끝 margin m 안쪽)와 겹치는 전투 구간은 '좁은 골목'(뒤를 막는 2m 컨테이너 벽)을 뽑지 않음 — 시야를 막지 않게
+export const HARBOR = {
+  start: { x0: -14, x1: 22, pierA: 1, pierB: 17, depthA: -22, depthB: -30, ship: -1 },
+  mid:   { at: .5, w: 28, pierA: 5, pierB: 5, depthA: -30, depthB: -21, ship: 1 },
+  clearMargin: 4,
+  hillZ: -36, hillRamp: 5,          // 만 안쪽 먼 산이 시작하는 깊이(z) / 다른 구획(z -27)과 이어지는 경사 폭(m)
+  water: 0x2e4852,                  // 바닷물 (어두운 청회색 — 예전 0x263234는 거의 검정)
+  waterDark: 0x253d47, waterLight: 0x3c5862, iceLine: 0x8aa2aa,   // 만 안 물빛 얼룩(짙은 물길·살얼음) / 살얼음 금
+  floeTop: [0xdce1e3, 0xd4dadc, 0xccd3d6], floeSide: [0x8aa4ac, 0x7e98a2],   // 떠다니는 얼음: 눈 덮인 윗면 / 푸르스름한 얼음 옆면
+  floes: 34,                        // 만 하나에 띄우는 큰 얼음판 수 (작은 조각은 따로)
+  shipAngle: [.7071, .7071], shipBowZ: -9.4, shipGap: 2,   // 쇄빙선 뱃머리 방향(만 가운데 쪽 x, 카메라 쪽 z — 45° 비스듬히: 복셀 계단이 고르게) / 뱃머리 끝 z / 고물과 부두 사이 틈(m, 배가 부두 너머로 겹치지 않게)
+  shipHull: 0x3a3e44, shipRed: 0x7a3630, shipWhite: 0xc2c4c0,       // 쇄빙선: 회색 선체 · 물에 닿는 붉은 띠(채도 낮게) · 흰 선교
+  house: [0x6a7074, 0x7a6c60, 0x5e676c, 0x857a6e, 0x6e5e52],          // 부두 건물 벽 (흙빛·잿빛)
 };
 // 장애물(높이 맵 벽·잔해·바리케이드) / 항구 낭떠러지 아래 바닷물
 export const OBSTACLE = { water: 0x2a3436, waterY: -2.2 };
@@ -1260,9 +1278,10 @@ export const BIOMES = {
   snow: {
     puddles: { per10m: 1.1, size: [.5, 1.6], tint: [.3, .33, .37], rim: [.3, .31, .32], alpha: .5, ripple: 0, refl: .25 },   // 살얼음 (물결 없음)
     // 얼어붙은 항구 (docs/art/ref/biome_snow.webp): 차가운 잿빛, 더러운 눈과 진창, 녹슨 컨테이너, 얼음 낀 바다
-    name: '얼어붙은 항구', sky: [0.58, 0.6, 0.62], fog: [0.56, 0.58, 0.6],
-    fogNear: 18, fogFar: 70, hfog: [0.4, 2.6],
-    light: { sky: [.5, .53, .58], ground: [.34, .34, .35], sun: [.5, .5, .52] },     // 눈 오는 흐린 날: 해가 거의 없음
+    // [harbor] 2026-12-03: 더 맑고 밝게 (탁한 안개 → 차갑고 밝은 흐린 날 연무, 먼 만이 보이게)
+    name: '얼어붙은 항구', sky: [0.7, 0.74, 0.78], fog: [0.68, 0.72, 0.76],
+    fogNear: 24, fogFar: 96, hfog: [0.28, 2.2],
+    light: { sky: [.56, .6, .66], ground: [.36, .37, .39], sun: [.6, .6, .63] },     // 눈 오는 밝은 흐린 날: 그림자가 보일 만큼만 해
     grass: 0xb4b9bc, dirt: 0x4e4c48, lane: 0x5e5d5a, stone: 0x4e4c48, edge: 0x5a5854, hillSide: 0x8e9294,
     wall: 0x6e6c68, wall2: 0x4e4c48, glass: 0x1e2024, wood: 0x4b3a2a, leaves: 0x4a5048, flora: 'none',
     heroLight: .5,

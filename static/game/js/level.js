@@ -1,13 +1,13 @@
 // 블록 지형 생성 + 스테이지 구성(전투 구역, 오브젝트, 함정 배치)
 import { FACTORY_BIOME, NIGHTCLUB_BIOME } from './config.js';   // [devch] NIGHTCLUB_BIOME   // 챕터 3 육포 공장
-import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY, FACTORY_FINALE } from './config.js';
+import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY, FACTORY_FINALE, HARBOR } from './config.js';
 import { hash3, hexToRgb, FACES, MeshBuilder, faceAO } from './voxel.js';
 import { rand, randi, weightedPick } from './math.js';
 import { Prop, SpikeTrap, Item } from './props.js';
 import { rollWeapon } from './game.js';
 import { buildCityBlocks, makeSigns, buildRoadMarks, buildPoles } from './city.js';
 import { buildNYCBlocks, makeFacades, makeNYCSigns, buildNYCRoad, buildNYCDecor, buildFogCards } from './nyc.js';
-import { planBiome, buildBiome } from './biomes.js';
+import { planBiome, buildBiome, harborBays } from './biomes.js';
 import { buildObstacles } from './obstacles.js';
 import { makeElev, buildFactoryMesh, BeltReverser } from './factory.js';
 import { buildFactoryProps, jerkyRackSpots } from './factory_props.js';
@@ -238,6 +238,7 @@ export class Stage {
     if (this.bonus) this.placeWrecks();
     const seed = randi(1, 9999);
     const plan = this.biome.city ? null : planBiome(biomeKey, this.L, seed);   // 초원·사막·항구 배경 구획
+    this.harborBays = plan?.bays?.length ? plan.bays : null;   // [harbor] 탁 트인 만 위치 (테스트 확인용)
     const t0 = performance.now();
     const deck = new Set();   // 외나무 다리 상판 칸 (밑을 비워 다리처럼 보이게)
     for (const sg of this.segments) if (sg.type === 'bridge') for (let x = sg.a; x < sg.b; x++) for (let z = -3; z <= 2; z++) if (this.hmap.get(x + ',' + z) !== PIT) deck.add(x + ',' + z);
@@ -333,6 +334,9 @@ export class Stage {
 
   addSeg(type, a, b) {
     a = Math.floor(a); b = Math.floor(b);
+    // [harbor] 얼어붙은 항구의 탁 트인 만 앞에서는 뒤를 막는 2m 벽('좁은 골목')을 1m 발판 더미로 바꿈 (바다 풍경이 가려지지 않게)
+    if (type === 'walls' && this.biomeKey === 'snow' && !this.lab && !this.bonus
+      && harborBays(this.L).some(bay => a < bay.x1 - HARBOR.clearMargin && b > bay.x0 + HARBOR.clearMargin)) type = 'platforms';
     SEG[type](this.hmap, a, b);
     this.segments.push({ type, a, b });
   }
