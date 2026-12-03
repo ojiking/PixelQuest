@@ -131,9 +131,11 @@ const PRE = process.env.HQ ? 'queen_hq_' : 'queen_';
       e.target = p; Q.queenStart(e, 'qnGrab'); e.cool = 99; let wrapped = false, hitstun = 0; const t0 = g.time;
       while (g.time - t0 < 3 && !wrapped) { if (e.attack?.qThrow?.phase === 'pull') { wrapped = true; hitstun = p.hitstun; } await new Promise(r => setTimeout(r, 16)); }
       const x1 = p.x; await window.__wait(.3); const pulled = Math.abs(p.x - x1);
-      let presses = 0; while (e.attack?.qThrow?.phase === 'pull' && presses < 30) { g.input.just.add('KeyJ'); presses++; await window.__wait(.06); }
+      let presses = 0, lastP = -9; const w0 = g.time;   // 사람 연타 속도: 게임 시간 초당 약 8번 (프레임마다 최대 한 번)
+      while (e.attack?.qThrow?.phase === 'pull' && presses < 30) { if (g.time - lastP >= .12) { lastP = g.time; g.input.just.add('KeyJ'); presses++; } await new Promise(r => setTimeout(r, 8)); }
+      const mashSec = +(g.time - w0).toFixed(2);
       await window.__wait(.05);
-      return { wrapped, hitstun: +hitstun.toFixed(1), pulled: +pulled.toFixed(2), presses, freed: p.state !== 'hurt' && p.state !== 'down', stagger: !!e.attack?.qStagger, mul: e.dmgTakenMul, state: p.state, dmg: Math.round(window.__heroDmg) }; });
+      return { wrapped, hitstun: +hitstun.toFixed(1), pulled: +pulled.toFixed(2), presses, mashSec, freed: p.state !== 'hurt' && p.state !== 'down', stagger: !!e.attack?.qStagger, mul: e.dmgTakenMul, state: p.state, dmg: Math.round(window.__heroDmg) }; });
     console.log('사슬 감기 (연타로 풀기):', JSON.stringify(gr));
     if (!gr.wrapped) fails.push('사슬 감기에 주인공이 안 감김');
     if (!(gr.pulled > .3)) fails.push('감긴 주인공이 끌려오지 않음');
@@ -142,6 +144,14 @@ const PRE = process.env.HQ ? 'queen_hq_' : 'queen_';
     const gr2 = await run('qnGrab', { dx: 6, teleAt: .7, hitAt: .4, after: 3 });
     console.log('사슬 감기 (안 풀면):', JSON.stringify(gr2));
     if (!(gr2.dmg >= 15 && gr2.down)) fails.push('사슬에 끌려간 주인공이 박치기에 안 맞음');
+    // 가까이(3.2 m)서 감겨도 박치기까지 연타할 틈이 있는지 (게임 시간)
+    await prep({ dx: 3.2 });
+    const grWin = await ev(async () => { const g = window.__game, p = g.player, e = window.__q; const Q = await import('./js/boss_queen.js');
+      e.target = p; Q.queenStart(e, 'qnGrab'); e.cool = 99; const t0 = g.time; let tw = null;
+      while (g.time - t0 < 6 && e.attack) { const ph = e.attack?.qThrow?.phase; if (ph === 'pull' && tw == null) tw = g.time; if (tw != null && ph !== 'pull') break; await new Promise(r => setTimeout(r, 8)); }
+      return { wrapped: tw != null, window: tw == null ? 0 : +(g.time - tw).toFixed(2) }; });
+    console.log('사슬 감기 (가까이 — 연타 틈):', JSON.stringify(grWin));
+    if (grWin.wrapped && grWin.window < 1.5) fails.push('가까이서 감기면 J 연타할 틈이 너무 짧음 ' + grWin.window + '초');
     // ⑥ 격노
     await prep({ dx: 4 });
     const rage = await ev(async () => { const g = window.__game, e = window.__q; const msgs = []; const ob = g.banner.bind(g); g.banner = (t, d) => { msgs.push(t); return ob(t, d); };

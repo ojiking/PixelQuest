@@ -1549,7 +1549,7 @@ Object.assign(ATTACKS, QUEEN_ATTACKS);
 // slam: min/max 내려찍는 자리까지 거리 · hitR 철구 충격 반지름 · zone 전기 바닥(r 반지름 · dur 시간 · dmg 주인공 피해 · stun 경직) · stuck 박힌 철구를 빼는 시간(응징 틈) · stuckMul 그동안 받는 피해 배수
 // spin: reach 도는 반지름 · band 판정 띠 두께(안쪽으로, 그 안쪽은 안전) · rps 초당 바퀴 · walk 걸어오는 속도 · hitGap 같은 몸을 다시 칠 간격 · hitMax 최대 · dizzyMul 끝난 뒤 받는 피해 배수
 // butt: crouch 웅크림(초) · height 뛰어오르는 높이 · follow 공중에서 주인공을 따라오는 속도(m/s) · lockAt 착지 자리를 굳히는 시점(예고 비율) · crushR 엉덩이 아래(납작) · waveR 충격파(넘어짐) · waveDmg · sit 앉아 있는 시간 · sitMul
-// grab: speed 던진 철구 속도 · range 최대 거리 · pull 끌어오는 속도 · mash J 연타 수(격노 rageMash) · mashDecay 연타 하나가 사라지는 시간 · tick/tickDmg 감긴 동안 감전 피해 · botEscape 펄리수가 스스로 풀리는 시간 · staggerMul 풀린 뒤 여왕이 받는 피해 배수
+// grab: speed 던진 철구 속도 · range 최대 거리 · pull 끌어오는 최대 속도 · window 감긴 뒤 박치기까지 최소 시간(초 — 가까이서 감겨도 이만큼은 J 연타 틈, 7번이면 초당 4.4번) · mash J 연타 수(격노 rageMash) · mashDecay 연타 하나가 사라지는 시간 · tick/tickDmg 감긴 동안 감전 피해 · botEscape 펄리수가 스스로 풀리는 시간 · staggerMul 풀린 뒤 여왕이 받는 피해 배수
 // rage: hp 이 비율 아래 격노 · atkSpeed · speed · cool · chain 이어 쓸 확률 · next 이어 쓰는 공격 · swatEvery 길 막는 관객·졸개를 치는 간격 · swatR 그 거리
 //       minions 부를 졸개(없는 종류면 fallback — 나이트클럽 적이 합쳐지면 채찍 여전사가 나옴) · first 격노 순간 수 · summon/summonEvery 그 뒤 · maxMinions
 // ring: 바닥 예고 표시 색(0~1) — warn 청록, bolt 전기 흰청, dark 바깥 검은 테, mark 착지·내려찍기 자리
@@ -1568,7 +1568,7 @@ export const QUEEN = {
   slam: { min: 1.6, max: 4.8, hitR: 1.15, zone: { r: 1.7, dur: 1.8, dmg: 6, stun: 1.0 }, stuck: 1.0, stuckMul: 1.35, stuckText: '철구가 박혔다' },
   spin: { reach: 2.9, band: 1.1, rps: 1.5, walk: 1.5, hitGap: .6, hitMax: 2, dizzyMul: 1.25, dizzyText: '휘청' },
   butt: { crouch: .45, height: 4.2, follow: 4.2, lockAt: .75, crushR: 1.5, waveR: 3.6, waveDmg: 5, sit: 1.25, sitMul: 1.4, sitText: '주저앉음' },
-  grab: { speed: 15, range: 8.5, pull: 4.6, mash: 7, rageMash: 9, mashDecay: .4, tick: .5, tickDmg: 2, botEscape: 1.0, staggerMul: 1.3, text: 'J 연타로 풀기', freeText: '풀려남' },
+  grab: { speed: 15, range: 8.5, pull: 4.6, window: 1.6, mash: 7, rageMash: 9, mashDecay: .4, tick: .5, tickDmg: 2, botEscape: 1.0, staggerMul: 1.3, text: 'J 연타로 풀기', freeText: '풀려남' },
   rage: { hp: .5, atkSpeed: 1.2, speed: 1.3, cool: .6, chain: .7, next: { qnSwing: 'qnSlam', qnSlam: 'qnButt', qnButt: 'qnButt', qnSpin: 'qnSlam' },
           swatEvery: 2.5, swatR: 2.4, minions: ['nc_mohawk', 'nc_dreads'], fallback: ['humanpig', 'charger'], first: 2, summon: 2, summonEvery: 11, maxMinions: 3,
           banner: '지옥 나이트클럽 여왕 격노 — 배터리 과부하', summonText: '여왕이 부름' },

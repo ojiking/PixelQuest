@@ -414,6 +414,8 @@ function grabTick(e, a, d, dt, tg) {
       const ok = applyHit(g, v, { attacker: e, dmg: 4 * e.power, knock: 0, dir: S.dir, zone: 'mid', knockdown: false, sever: 0, mode: 'crush', hitstun: 99, hitstop: .08, shake: .15, shock: true });
       if (!ok || v.state !== 'hurt') continue;
       S.phase = 'pull'; S.victim = v; S.t = 0; v.shockT = .6;
+      // 끌려오는 시간이 거리와 상관없이 window초 이상 → 가까이서 감겨도 사람이 J 연타로 풀 틈이 있음
+      S.pullV = Math.min(G.pull, Math.max(.6, Math.abs(e.x + S.dir * 1.35 * sc - v.x) / G.window));
       g.sfx?.('clang'); g.debris.sparks(v.x, v.y + 1.2, v.z + .2, Q.ball.arcs[1], 16, 5);
       if (v === g.player) g.texts.add(v.x, v.y + 2.5, v.z, G.text, 'item');
       break;
@@ -425,7 +427,7 @@ function grabTick(e, a, d, dt, tg) {
     const lost = v.dead || v.state !== 'hurt' || v.remove;
     if (lost) { S.phase = 'back'; return; }
     // 끌어옴 (벽·허공 앞에서 멈춤) — 감긴 동안 감전
-    const step = Math.min(Math.abs(tx - v.x), G.pull * dt) * sign(tx - v.x), nx = v.x + step;
+    const step = Math.min(Math.abs(tx - v.x), (S.pullV ?? G.pull) * dt) * sign(tx - v.x), nx = v.x + step;
     if (!g.wallAt(nx, v.z, v.y) && g.floorAt(nx, v.z) > -50) v.x = nx;
     v.z += (e.z - v.z) * Math.min(1, dt * 5); v.vx = v.vz = 0; v.hitstun = v.st + 1; v.shockT = .4;
     moveBall(e, [v.x, v.y + 1.0 * v.scale, v.z + .15], dt);
@@ -444,7 +446,7 @@ function grabTick(e, a, d, dt, tg) {
       S.phase = 'back'; a.qStagger = true; a.t = Math.max(a.t, end); e.qGrabs = (e.qGrabs ?? 0) + 1; e.qEscapes = (e.qEscapes ?? 0) + 1;
       return;
     }
-    if (Math.abs(tx - v.x) < .15 || S.t > 2.2) {   // 다 끌려옴 → 전기 박치기
+    if ((Math.abs(tx - v.x) < .15 && S.t >= G.window) || S.t > G.window + .6) {   // 다 끌려와도 window초는 버틸 틈   // 다 끌려옴 → 전기 박치기
       v.hitstun = 0;
       e.facing = sign(v.x - e.x) || e.facing;
       hit(e, v, d, { dir: e.facing, launch: 6.5 });
