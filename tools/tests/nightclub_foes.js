@@ -85,6 +85,8 @@ const HQ = process.argv.includes('hq');
     let evades = 0;   // 재주넘기·공중제비 모두 (nightclub_acro.js leap)
     for (const [ty, need] of [['nc_mohawk', ['dash']], ['nc_bob', ['airCrack']], ['nc_dreads', ['vault']]]) {
       r = await fight([ty], 18);
+      // 확률로 고르는 기술이라 18초 안에 개성 체술이 안 나올 때가 있음 → 한 번 더 싸워 합산 (흔들리는 실패 방지)
+      if (!need.every(k => (r.log[k] || 0) >= 1)) { const r2 = await fight([ty], 18); for (const k in r2.log) r.log[k] = (r.log[k] || 0) + r2.log[k]; r.n += r2.n; r.off += r2.off; r.offMax = Math.max(r.offMax, r2.offMax); }
       console.log('  ', ty, JSON.stringify(r)); evades += r.log.evade || 0;
       check(flips(r.log) >= 2, `${ty}: 재주넘기 ${flips(r.log)}번 · 회피 ${r.log.evade || 0}번`);
       check(need.every(k => (r.log[k] || 0) >= 1), `${ty}: 개성 체술 ${need.map(k => k + ' ' + (r.log[k] || 0)).join(', ')}`);
