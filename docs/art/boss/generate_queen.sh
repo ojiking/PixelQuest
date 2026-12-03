@@ -1,0 +1,12 @@
+#!/bin/bash
+# 지옥 나이트클럽 여왕 등장 소개 일러스트 (2026-12-03): 다른 보스와 같은 16비트 컷신 그림체
+# 구도: 보스는 오른쪽, 왼쪽은 어두워 큰 이름 자리. 참고: 확정 시안 v2_boss_d(용접 마스크 철모·붉은 유리창·빨간 머리·가시 어깨·등 배터리·쇠사슬 전기 철구)
+cd /home/user/pixelquest
+D=${OUT:-docs/art/boss/out}; mkdir -p $D
+S="Authentic early-1990s 16-bit console / arcade game intro cutscene screen, true low-resolution pixel art drawn at a native 320x180 resolution and upscaled with nearest-neighbor so every pixel is a big crisp visible square. Flat cel-shaded colors with only 2-3 shades per color, hard dark outlines, limited palette of about 32 colors, simple checkerboard dithering, no painterly texture, no blur, no gradients, no noise, no film grain. B-movie action horror, brutal and gory. No text, no letters, no logos, no UI, no borders."
+P="Boss reveal splash screen: a gigantic hulking muscular woman boss, the hellish nightclub queen, looming over the viewer in a low-angle shot, placed on the RIGHT two-thirds of the frame; the LEFT third is very dark (deep shadow, almost black purple) leaving empty space for a big title. She wears a rusty riveted welding-mask helmet that hides her face completely, with a glowing red glass visor slit and a crown of steel spikes and a small skull on top, red rubber cables running from the helmet to a big battery pack on her back with glowing blue cells. A huge wild mane of curly blood-red hair bursts out behind the helmet. Massive spiked rusty shoulder pauldrons, spiked steel bra cups joined by chains, a skull belt buckle with red eyes, leather straps and chains on her bodybuilder physique with huge thighs and scars, spiked bracers, heavy riveted platform boots. In one raised fist she swings a long heavy chain ending in a giant spiked iron wrecking ball crackling with bright blue electric lightning. Behind her a gothic cathedral turned into a hell nightclub: a giant pipe organ glowing white, stained glass windows, magenta and cyan club spotlight beams cutting through thick fog, a dark crowd in black latex below, sparks raining down. At her feet electrocuted smoking bodies and blood. Deep purple, magenta and electric blue palette with blood red accents."
+gen() { name=$1; shift
+  higgsfield generate create gpt_image_2_6 --prompt "$P $S" --aspect_ratio 16:9 --resolution 2k --quality high --image docs/art/nightclub/v2_boss_d.webp "$@" --wait --wait-timeout 20m --json > $D/$name.json 2> $D/$name.err; echo "$name done $?"; }
+gen queen_1 &
+gen queen_2 &
+wait
