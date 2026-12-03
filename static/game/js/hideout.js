@@ -10,7 +10,9 @@ import { Actor, PART_ORDER } from './actor.js';
 
 // 아지트(실내): 흐린 환경광 + 천장 전등 세 개의 따뜻한 불빛
 // 환경광은 낮게 → 전등 아래만 밝고 구석·윗벽·천장은 어둡게
-const HIDEOUT_LIGHT = { sky: [.17, .16, .17], ground: [.11, .09, .08], sun: [.13, .11, .1] };
+const HIDEOUT_LIGHT = { sky: [.19, .175, .175], ground: [.13, .105, .085], sun: [.14, .115, .1] };   // [nycvis] 구석이 새까맣게 묻히지 않게 조금 밝고 따뜻하게 (참고 그림 hideout_garage)
+// [nycvis] 바닥 물웅덩이: 노이즈 크기·문턱, 젖은 색, 전등 아래 비치는 빛 색·범위(m)
+const HIDEOUT_FLOOR = { puddleK: .07, puddle: .7, wet: 0x262a2e, glint: 0xd8a868, glintR: 2.2 };
 const LAMP_X = [-5.0, 1.0, 5.2], LAMP_Y = 3.5, LAMP_Z = -1.0;
 const LAMP_LIGHT = { r: 4.6, k: 3.4, c: [1, .72, .42] };   // 전등 불빛 (반경 m, 세기, 색): 좁고 강하게
 const MID_LAMP = { z: 0.3, k: 2.0, r: 4.0 };                // 가운데 전등만: 빛 중심을 앞으로, 세기 낮춤 (현상수배 게시판이 덜 밝게)
@@ -163,7 +165,14 @@ export class Hideout {
         if (edge && y === 4) continue;
         let c = y === 4 ? jit(vnoise(x * .12, z * .12, 3) > .55 ? CONC[0] : CONC[1], .025, x, z, 1) : (y % 2 ? 0x5e5852 : (x >> 2) % 3 === 0 ? 0x6e4a3a : 0x66605a);
         if (y === 4 && vnoise(x * .25, z * .25, 8) > .76) c = mixC(c, 0x2a2622, .45);                                  // 기름 얼룩
-        
+        if (y === 4) {                                                                                                 // [nycvis] 물웅덩이: 짙은 젖은 면 + 전등 아래는 따뜻한 빛이 비침 (참고 그림의 반짝이는 웅덩이)
+          const p = vnoise(x * HIDEOUT_FLOOR.puddleK, z * HIDEOUT_FLOOR.puddleK * 1.4, 21);
+          if (p > HIDEOUT_FLOOR.puddle && z > 6 && z < FD - 4) {
+            const wx = R.x0 - .2 + x / 10, lit = Math.max(0, 1 - Math.min(...LAMP_X.map(lx => Math.abs(wx - lx))) / HIDEOUT_FLOOR.glintR);
+            c = mixC(c, HIDEOUT_FLOOR.wet, p > HIDEOUT_FLOOR.puddle + .03 ? .62 : .35);
+            if (lit > 0 && p > HIDEOUT_FLOOR.puddle + .05 && h3(x, z, 41) < .35 + lit * .4) c = mixC(c, HIDEOUT_FLOOR.glint, lit * .55);
+          }
+        }
         fl.set(x, y, z, c);
       }
     }

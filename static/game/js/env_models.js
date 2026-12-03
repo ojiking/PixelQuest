@@ -340,3 +340,47 @@ function paintCadSaw(g) {
 ENV_BUILDERS.cadSaw = r => model(r, 30, 30, 3, [15, 15, 1.5], paintCadSaw, 1);
 // 톱날 받침대: 범퍼에서 톱날 축까지 뻗은 강철 각재
 ENV_BUILDERS.cadSawArm = r => model(r, 22, 3, 3, [0, 1.5, 1.5], g => { for (let x = 0; x < 22; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < 3; z++) g.set(x, y, z, y === 2 ? 0x5c5f63 : (x % 6 === 0 ? 0xd9c21c : 0x3c3f43)); }, 1);
+
+// ---------------------------------------------------------------- [nycvis] 2026-12-03 폐허 뉴욕 거리 이야기 소품 (판정 없음, 인도 위 장식)
+// 마른 잡초 덤불: 보도 틈·벽 밑에서 자란 바랜 풀 (폭 0.7m)
+ENV_BUILDERS.weeds = r => model(r, 16, 12, 16, [8, 0, 8], g => {
+  const G = [0x6a6646, 0x5a5a3c, 0x7a7050, 0x8a7c58, 0x4e5236];
+  for (let n = 0; n < 22; n++) {
+    const a = hash3(n, 1, 9) * 6.28, rr = hash3(n, 2, 9) * 5.5, x = 8 + Math.cos(a) * rr, z = 8 + Math.sin(a) * rr;
+    const h = 3 + (hash3(n, 3, 9) * 8 | 0), lean = (hash3(n, 4, 9) - .5) * .5, c = G[n % G.length];
+    for (let y = 0; y < h; y++) g.set(Math.round(x + lean * y), y, Math.round(z + lean * y * .5), y > h - 3 && n % 3 === 0 ? 0x9a8a62 : c);
+  }
+}, 1);
+// 젖어 찌그러진 종이 상자 더미 (테이프 줄, 꺼진 뚜껑, 쏟아진 쓰레기)
+ENV_BUILDERS.cardboard = r => model(r, 30, 16, 22, [15, 0, 11], g => {
+  const B = [0x8a7050, 0x7a6244, 0x947a58];
+  const crate = (x0, y0, z0, w, h, d, c, sag) => box(g, x0, y0, z0, x0 + w - 1, y0 + h - 1, z0 + d - 1, (x, y, z) => {
+    if (y === y0 + h - 1 && sag && Math.abs(x - x0 - w / 2) < w / 3 && Math.abs(z - z0 - d / 2) < d / 3) return -2;   // 꺼진 뚜껑
+    let k = c;
+    if (Math.abs(x - x0 - (w >> 1)) < 1 && y === y0 + h - 1) k = 0xa89a7a;   // 테이프
+    if (y < y0 + 3) k = mixC(k, 0x3a3026, .4);                           // 바닥에서 스민 물
+    if (n2(x * .4, y * .4 + z * .3, 6) > .72) k = shadeC(k, .8);
+    return k;
+  });
+  crate(2, 0, 3, 12, 9, 11, B[0], true); crate(14, 0, 8, 13, 7, 12, B[1], false); crate(6, 9, 5, 9, 6, 8, B[2], false);
+  for (let n = 0; n < 14; n++) g.set(20 + (hash3(n, 5, 1) * 9 | 0), 0, 2 + (hash3(n, 6, 1) * 6 | 0), [0xb8b09a, 0x3a3a3c, 0x6a5a4a][n % 3]);   // 쏟아진 쓰레기
+}, 1);
+// 폐타이어 더미: 셋을 쌓고 하나는 기대어 섬
+ENV_BUILDERS.tires = r => model(r, 32, 22, 20, [16, 0, 10], g => {
+  const T = (x, y, z) => (x + y + z) % 4 ? 0x1e1d1c : 0x2a2826;
+  for (let i = 0; i < 3; i++) { const cx = 10 + (i % 2), cz = 10 - (i % 2), y0 = i * 4; cyl(g, 'y', cx, cz, 7.5, y0, y0 + 3, (x, y, z) => Math.hypot(x + .5 - cx, z + .5 - cz) < 3.6 ? -2 : T(x, y, z)); }
+  cyl(g, 'z', 24, 8, 7.5, 6, 9, (x, y, z) => Math.hypot(x + .5 - 24, y + .5 - 8) < 3.6 ? (z === 8 ? 0x5a5650 : -2) : T(x, y, z));   // 기댄 타이어 (녹슨 휠)
+}, 1);
+// 길가에 버린 매트리스: 누렇게 바래고 얼룩진 천, 누빔 점, 한쪽이 접혀 올라감 (2 × 1m)
+ENV_BUILDERS.mattress = r => model(r, 44, 9, 22, [22, 0, 11], g => {
+  box(g, 0, 0, 0, 43, 3, 21, (x, y, z) => {
+    let c = (y === 1) ? 0x8a8070 : 0xa89a84;                            // 옆 띠
+    if (y === 3 && x % 4 === 2 && z % 4 === 2) c = 0x8a7e6a;            // 누빔
+    const s = n2(x * .18, z * .18, 12);
+    if (s > .62) c = mixC(c, 0x6a5638, Math.min(1, (s - .62) * 2.6));    // 누런 얼룩
+    if (n2(x * .3, z * .3, 31) > .8) c = mixC(c, 0x3a3228, .5);          // 더러운 자국
+    return c;
+  });
+  for (let x = 34; x < 44; x++) for (let z = 0; z < 22; z++) { const y = 4 + Math.round((x - 34) * .5); g.set(x, y, z, 0xa09280); g.set(x, y - 1, z, 0x8a8070); }   // 접혀 올라간 끝
+  for (const [x, z] of [[12, 21], [26, 21], [33, 21]]) for (let y = 0; y < 3; y++) g.set(x, y, z, 0x6a6a64);   // 튀어나온 스프링
+}, 1);
