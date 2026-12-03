@@ -542,6 +542,7 @@
   - 확인 스크린샷: `tools/tests/indoorvis_factory_shots.js [tag=] [lite=1]`(무기방 F 층 시험장) → `out/indoorvis_fac_*`, 나이트클럽 `cathedral_shots.js tag=iva1` → `out/cathedral_iva1_*` (예전 = `cathedral_ivbefore_*`, `indoorvis_before_factory_hq_*`)
   - 성능(같은 기계, 76da3a6과 번갈아 두 번씩 평균): 가벼운 화면 `nightclub_perf.js` 나이트클럽 9장면 합 522.8 → 524.3 ms(+0.3%), 육포 공장 시험 장면 65.6 → 65.4 ms · 휴대폰 고품질 흉내(844×390, DPR 3, `club_prof` QUICK) 신랑 499 → 505 ms(+1.2%), 바 481 → 468 ms (흔들림 범위 — 휴대폰 성능 모드 그대로)
   - 테스트: `full_run.js`·`nightclub_foes.js`·`factory_assembly.js`·`chapter3.js` 통과
+- **[nofreeze] 플레이 중 멈춤 방지 (2026-12-03)** — 기획: "나이트클럽의 경우 계속 플레이도중에 게임이 멈춰버려". 메인 루프(`main.js` `frame`)가 한 프레임 오류에 끊겨 게임이 영원히 멈추던 구조 → 다음 프레임을 먼저 예약하고 오류는 잡아서 기록(localStorage `pq_last_errors` 최근 5개, 개발자 모드는 작은 알림). WebGL 화면을 잃는 경우(휴대폰 그래픽 메모리 부족)도 같은 곳에 기록하고 새로 고침 안내.
 - **[mobsharp] 휴대폰 해상도 되돌림 (2026-12-03)** — 기획: "모바일 환경에서는 그래픽이 더 흐릿해보여". 원인은 셰이더가 아니라 [mobperf]에서 나이트클럽 때문에 휴대폰 해상도 상한을 모든 스테이지에서 1.5 → 1.25로 낮춘 것(픽셀 수 약 30% 감소). 상한을 1.5로 되돌리고 나이트클럽만 `RENDER.mobile.dprClub` 1.25 (`gl.js` `resize(club)`, `game.render`).
 - **[voxshade] 고급 복셀 셰이딩 + 셰이더 최적화 (2026-12-03)** — 기획: "쉐이더를 최적화 하면서 사용해서 고급스러운 복셀 그래픽을 구현하라" · "게임 전체적으로 비주얼을 개선하라". (`gl.js`, `voxel.js`, `env.js`, 수치 `config.js` `RENDER`)
   - **해 그림자 최적화**: 측정해 보니 고품질 화면에서 가장 비싼 것은 해 그림자(PC 4096 맵 + 픽셀마다 25번 비교). 비교 텍스처의 하드웨어 2×2 거르기를 쓰는 **엇갈린 4점**으로 바꾸고(25번 → 4번, 가장자리는 더 부드럽게), 맵을 PC 4096 → 2048(그리기 4배 값쌈)·휴대폰 2048 → 1536. 퍼짐 `RENDER.shadowSoft`.

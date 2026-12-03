@@ -789,6 +789,13 @@ export class Renderer {
     this.gl = gl;
     this.max3D = gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) || 2048;   // [carpet] 3D 텍스처 한 변 최대 (핏자국 맵이 이보다 길면 창 모드 — fx.js Stains.init)
     this.canvas = canvas;
+    // [nofreeze] 그래픽 메모리 부족 등으로 WebGL 화면을 잃으면 화면이 그대로 굳음 → 기록해 두고(pq_last_errors) 알림 (원인 구분용)
+    canvas.addEventListener('webglcontextlost', ev => {
+      ev.preventDefault(); this.lost = true;
+      console.error('[nofreeze] WebGL 화면 잃음');
+      try { const L = JSON.parse(localStorage.getItem('pq_last_errors') || '[]'); L.push({ t: new Date().toISOString(), msg: 'webglcontextlost' }); localStorage.setItem('pq_last_errors', JSON.stringify(L.slice(-5))); } catch {}
+      window.dispatchEvent(new CustomEvent('pq-context-lost'));
+    });
     this.cfg = { ...RENDER, ...(IS_MOBILE ? RENDER.mobile : {}) };
     // [voxshade] 셰이더 갈래: 그래픽카드가 있으면 모서리 깎임(BEVEL)이 든 판, 소프트웨어(가벼운 화면)는 예전 그대로의 판 (정점 출력 9개를 덜 보간 → 느려지지 않게)
     const bevelOK = !this._isSoftware(gl), def = src => bevelOK ? src.replace('#version 300 es', '#version 300 es\n#define BEVEL 1') : src;

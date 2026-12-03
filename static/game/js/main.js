@@ -845,7 +845,24 @@ function placeHubButtons() {
 
 // ------------------------------------------------------------ 루프
 let last = performance.now();
+// [nofreeze] 한 프레임에서 오류가 나도 루프가 끊기지 않게: 다음 프레임을 먼저 예약하고, 오류는 콘솔·localStorage(pq_last_errors, 최근 5개)에 남김.
+//  같은 오류가 매 프레임 반복돼도 기록은 한 번만. 개발자 모드면 화면 아래 작은 글씨로 알림
+const errSeen = new Set();
+function reportFrameError(e) {
+  const msg = String(e?.stack || e).split('\n').slice(0, 4).join(' | ');
+  if (errSeen.has(msg)) return;
+  errSeen.add(msg);
+  console.error('[nofreeze] 프레임 오류', e);
+  try { const L = JSON.parse(localStorage.getItem('pq_last_errors') || '[]'); L.push({ t: new Date().toISOString(), mode, msg }); localStorage.setItem('pq_last_errors', JSON.stringify(L.slice(-5))); } catch {}
+  if (DEV) showBanner('오류 기록됨: ' + String(e?.message || e).slice(0, 60), 3);
+}
+// 화면을 잃었으면 (휴대폰 그래픽 메모리 부족) 알림: 새로 고침해야 다시 그려짐
+window.addEventListener('pq-context-lost', () => showBanner('그래픽 메모리가 부족해 화면이 멈췄습니다 — 새로 고침해 주세요', 30));
 function frame(now) {
+  requestAnimationFrame(frame);
+  try { frameBody(now); } catch (e) { reportFrameError(e); try { input.endFrame(); } catch {} }
+}
+function frameBody(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   // 전기톱을 돌리는 동안 엔진 소리 / 화염 스프레이를 쏘는 동안 '쏴아아' 반복음 (예전엔 화염 스프레이에도 전기톱 엔진 소리가 났음)
@@ -878,9 +895,8 @@ function frame(now) {
     texts.update(mode === 'run' ? dt : 0, game.vp);
     placeLabTags();
   }
-  renderer.end();   // 모아 둔 그리기 명령 실행: 그림자 → 장면 → 후처리
-  updateHud(dt);
-  requestAnimationFrame(frame);
+  try { renderer.end(); }   // 모아 둔 그리기 명령 실행: 그림자 → 장면 → 후처리
+  finally { updateHud(dt); }
 }
 
 preview();
