@@ -635,7 +635,8 @@ export class ElectricField {
       if (zn.t >= zn.warn + zn.dur) { zn.done = true; continue; }
       if (zn.t < zn.warn) continue;
       for (const a of game.actors) {
-        if (a.dead || a.remove || a.hidden || a.state === 'ko' || (zn.spare && a.team === zn.spare) || a === zn.owner) continue;
+        if (a.dead || a.remove || a.hidden || a.state === 'ko' || (zn.spare && a.team === zn.spare) || a === zn.owner
+          || a.ncPunishing || a.attack?.key === 'ncPunish' || a.attack?.key === 'ncTwin') continue;   // [bombr] 감전된 주인공을 응징하러 뛰어든 여전사는 감전 안 됨 (범위가 넓어져 응징이 막히지 않게)
         if (!inElectric(zn, a.x, a.z) || a.y - (a.floor ?? zn.y) > Z.hitY) continue;
         const last = zn.hitT.get(a); if (last != null && zn.t - last < zn.tick) continue;
         zn.hitT.set(a, zn.t);
