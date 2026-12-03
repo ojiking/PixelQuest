@@ -236,13 +236,14 @@ export class ClubLights {
   // [keylight] 방 가운데 주 조명: 잠긴 전투 구역 가운데(아니면 지금 방 구역 가운데 — 카메라 쪽으로 follow m까지) 위로 부드럽게 따라감, 방 종류·분위기별 세기·색
   updateKey(dt, game) {
     const KY = N.clublight.key, K = this.k, cx = game.camX, part = partAt(this.lay, cx);
-    const z = this.lay.zones.find(q => q.part === part.key);
-    const tx = game.lock ? game.lock.cx : z ? Math.max(z.cx - KY.follow, Math.min(z.cx + KY.follow, cx)) : cx;
+    const z = this.lay.zones.find(q => q.part === part.key) ?? this.lay.zones.reduce((b, q) => !b || Math.abs(q.cx - cx) < Math.abs(b.cx - cx) ? q : b, null);   // [keyfix] 구역 없는 방이면 가장 가까운 구역
+    // [keyfix] 기구는 천장에 매단 고정물 — 카메라·주인공을 따라 움직이지 않음 (2026-12-03 사용자 "샹들리에 비슷한 게 나를 따라온다")
+    //  잠긴 구역 가운데, 아니면 지금 방 구역 가운데에 고정. 방이 바뀌면 그 자리로 옮겨 다시 서서히 켜짐 (미끄러지듯 날아가지 않게)
+    const tx = z ? z.cx : game.lock ? game.lock.cx : (this.key?.x ?? cx);
     const tk = KY.rooms[part.room] ?? 1, f = Math.min(1, dt * KY.speed);
     const ky = this.key ??= { x: tx, y: this.stage.floorBase(tx), k: tk };
-    if (Math.abs(tx - ky.x) > 10) ky.x = tx;   // 순간 이동(시험 배치 바꾸기·무기방 위치 옮김 등)
-    ky.x += (tx - ky.x) * f; ky.k += (tk - ky.k) * f;
-    ky.y += (this.stage.floorBase(ky.x) - ky.y) * Math.min(1, dt * 4);
+    if (Math.abs(tx - ky.x) > .01) { ky.x = tx; ky.y = this.stage.floorBase(tx); ky.k = 0; }
+    ky.k += (tk - ky.k) * f;
   }
   // [keylight] 지금 분위기의 주 조명 색 (세기 없이, 기구 렌즈·빛기둥용)
   keyCol() { const C = N.clublight.key.c, K = this.k, o = this.keyC ??= [0, 0, 0]; for (let i = 0; i < 3; i++) o[i] = C.party[i] * K.party + C.alarm[i] * K.alarm + C.boss[i] * K.boss; return o; }
