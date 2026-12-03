@@ -6,6 +6,7 @@ import { Game } from './game.js';
 import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, WHIP_SFX, BOSS_INTRO, BONUS_ROAD } from './config.js';   // [whipsfx] WHIP_SFX
 import { BUTCHER } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
 import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
+import { DEV_CHAPTERS } from './config.js';   // [devch] 개발자 챕터 선택
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT, stageCount } from './level.js';
@@ -120,6 +121,7 @@ function showTitle() {
       </div>
       ${DEV ? `<div class="tmenu">
         <div class="row"><button class="btn ghost small" data-act="lab">🔧 무기방 (개발자 전용)</button></div>
+        ${devChapterRow()}
       </div>` : ''}
       <div class="tmusicbox"><button class="btn small tmusic" data-act="music">${musicLabel()}</button>
       </div>
@@ -215,7 +217,7 @@ function showHub(msg = '') {
     <button class="hbtn" data-open="trophy" data-anchor="trophy">🏆 전리품 진열대</button>
     <button class="hbtn" data-open="region" data-anchor="door">🗺 지역 해금</button>
     <button class="btn primary hgo" data-act="start">${hubCont ? `다음 스테이지로 ▶ CHAPTER ${ch + 1}` : '새 게임 시작'} (Enter)</button>
-    <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>`;
+    <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${DEV && !hubCont ? `<div class="hdevch">${devChapterRow()}</div>` : ''}`;   // [devch] 개발자 챕터 선택 (새 게임일 때만)
   if (IS_MOBILE) hubUI.innerHTML = hubUI.innerHTML.replace(/ \((Enter|Esc)\)/g, '');
   hubUI.classList.remove('hidden');
   if (panel) setScreen(panelHtml(panel, msg), 'wide hubpanel');
@@ -443,6 +445,25 @@ function startRun() {
   helpT = meta.runs < 3 ? 75 : 0; // 처음 세 판은 75초 동안 조작법 표시
 }
 
+// [devch] 개발자 챕터 선택 (?dev=1 일 때만 — 2026-12-03 기획: '일단은 개발자모드로 진행하고, 챕터를 자유롭게 고를지 여부는 좀 있다가 정하자')
+//  타이틀(무기방 버튼 아래)·아지트(새 게임일 때 왼쪽 아래)에 [챕터 1~4] 버튼. 건너뛴 챕터 보상은 game.startDevChapter (config.js DEV_CHAPTERS)
+function devChapterRow() {
+  return `<div class="row devch"><span class="dim">챕터 선택 (개발자)</span>${DEV_CHAPTERS.list.map(c => `<button class="btn ghost small" data-act="devch${c.ch}" title="${c.desc}">${c.ch}</button>`).join('')}</div>`;
+}
+const devSkipped = r => DEV && (r?.dev?.chapter ?? 1) > 1;   // 챕터 2 이상을 골라 앞 챕터를 건너뛴 판
+function startDevChapter(ch) {
+  if (!DEV) return;
+  if (game.run?.lab) leaveLab();
+  stopMusic();
+  leaveHub(); hubCont = false; panel = null;
+  mode = 'run';
+  game.startDevChapter(computeStats(meta), ch);
+  setScreen('');
+  hud.classList.remove('hidden');
+  helpT = 0;
+  if (!game.bonus) showBanner(`CHAPTER ${game.run.chapter} — ${game.stage.biome.name} (개발자 챕터 선택)`, 2.6);
+}
+
 // 화면 아래 조작법 안내
 const HELP_DESKTOP = `<b>이동</b> WASD · <b>공격</b> J · <b>점프</b> K · <b>대쉬</b> Shift · <b>줍기·잡기/던지기</b> L · <b>전술</b> T · <b>도움말 끄기</b> H`;
 const HELP_MOBILE = `적에게 붙어 <b>줍기</b> = 번쩍 들기 → <b>공격</b> 내동댕이 / <b>줍기</b> 던지기`;
@@ -582,7 +603,7 @@ function finishChapter() {
   const bonus = r.bonusResult; r.bonusResult = null;
   const gained = bankRun(25);
   meta.wins++;
-  meta.bestChapter = Math.max(meta.bestChapter || 0, r.chapter);
+  if (!devSkipped(r)) meta.bestChapter = Math.max(meta.bestChapter || 0, r.chapter);   // [devch]
   const got = mergeRunStats(meta, r);
   saveMeta(meta);
   hubCont = true;
@@ -608,7 +629,7 @@ function finishRun(win) {
   const gained = bankRun(0);
   meta.runs++;
   meta.bestStage = Math.max(meta.bestStage, r.stage + 1);
-  meta.bestChapter = Math.max(meta.bestChapter || 0, (r.chapter || 1) - 1);
+  if (!devSkipped(r)) meta.bestChapter = Math.max(meta.bestChapter || 0, (r.chapter || 1) - 1);   // [devch] 개발자 챕터 선택으로 건너뛴 판은 최고 챕터를 올리지 않음
   const got = mergeRunStats(meta, r);
   saveMeta(meta);
   hubCont = false;
@@ -622,7 +643,7 @@ function finishRun(win) {
       </div>
       ${trophyLine(got)}
       <p class="dim">죽어도 골드는 남습니다. 아지트에서 골든 드래곤과 펄리수를 강화하고 처음부터 다시.</p>
-      <button class="btn primary" data-act="hub">아지트로 (Enter)</button>
+      <button class="btn primary" data-act="hub">아지트로 (Enter)</button>${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}
     </div>`);
 }
 
@@ -676,6 +697,8 @@ hubUI.addEventListener('click', e => {
 
 function act(a) {
   if (a !== 'reset') resetArmed = false;
+  if (/^devch\d$/.test(a)) { startDevChapter(+a.slice(5)); return; }   // [devch] 개발자 챕터 선택 버튼
+  if (a === 'devretry') { startDevChapter(game.run?.dev?.chapter ?? game.run?.chapter ?? 1); return; }   // [devch] 쓰러짐 화면 '이 챕터부터 다시'
   switch (a) {
     case 'hub': panel = null; showHub(); break;
     case 'close': panel = null; showHub(); break;

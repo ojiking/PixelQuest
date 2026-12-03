@@ -14,6 +14,7 @@ import { Companion } from './companion.js';
 import { Enemy } from './enemy.js';
 import { Stage, stageCount, PIT, SEG_HINTS } from './level.js';
 import { FACTORY_CHAPTER } from './config.js';
+import { NIGHTCLUB_CHAPTER, DEV_CHAPTERS, PERKS } from './config.js';   // [devch] 개발자 챕터 선택
 import { chunkVisible } from './env.js';
 import { drawFactoryVista } from './factory_vista.js';   // [vista] 육포 공장 먼 풍경
 import { drawFactoryFloor } from './factory_floor.js';   // [floor] 육포 공장 바닥 장식
@@ -101,6 +102,23 @@ export class Game {
     const fx = this.stats.player.fx;
     if (fx?.has('startSaw')) this.player.weapon = { type: 'chainsaw', dur: Math.round(WEAPONS.chainsaw.dur / 2) };
     else if (fx?.has('startLid')) this.player.weapon = { type: 'manhole', dur: WEAPONS.manhole.dur };
+    else if (this.run?.devWeapon) this.player.weapon = { type: this.run.devWeapon, dur: WEAPONS[this.run.devWeapon].dur };   // [devch] 개발자 챕터 선택: 건너뛴 챕터 보상 시작 무기
+  }
+  // [devch] 개발자 챕터 선택 (main.js — ?dev=1 일 때만): 챕터 ch부터 새 판. 건너뛴 챕터 보상 = 특성 무작위 + 시작 무기 + 그 챕터 적 강화 (config.js DEV_CHAPTERS)
+  //  챕터 1 = 그냥 새 판 / 2 = 보너스 스테이지부터 (본 게임 챕터 2 시작과 같음) / 3 = 육포 공장 (해금 여부 무시) / 4 = 지옥 나이트클럽
+  startDevChapter(stats, ch) {
+    ch = Math.max(1, Math.min(DEV_CHAPTERS.list.length, ch | 0));
+    this.startRun(stats);
+    const r = this.run;
+    r.dev = { chapter: ch };   // '이 챕터부터 다시'·기록(최고 챕터 안 올림)용
+    if (ch <= 1) return r;
+    // 건너뛴 챕터마다 보스 전 스테이지 수만큼 특성 (육포 공장·나이트클럽은 스테이지 하나라 0개)
+    let n = 0;
+    for (let c = 1; c < ch; c++) n += c === FACTORY_CHAPTER.chapter || c === NIGHTCLUB_CHAPTER.chapter ? 0 : stageCount({}) - 1;
+    for (const p of shuffle([...PERKS]).slice(0, n)) r.perks.add(p.id);   // 즉시 효과(강인함 등)는 continueRun의 applyPerks가 새 주인공에 적용
+    r.chapter = ch - 1;
+    this.continueRun(stats, { factory: ch === FACTORY_CHAPTER.chapter, nightclub: ch === NIGHTCLUB_CHAPTER.chapter, devWeapon: DEV_CHAPTERS.weapon[ch] });
+    return r;
   }
   // ------------------------------------------------ 무기방 (개발자 전용 실험실)
   // 모든 무기를 위쪽 라인에 일렬로 진열. 버리거나 던지거나 부서지면 사라지고 제자리에 다시 생김.
@@ -231,8 +249,11 @@ export class Game {
     const r = this.run;
     const bosses = U.bosses.length > 1 ? U.bosses.filter(b => b !== r.boss) : U.bosses;
     Object.assign(r, { chapter: r.chapter + 1, stage: 0, scrap: 0, biomes: shuffle([...U.biomes]).slice(0, 2), boss: pick(bosses), rescueUsed: false, fallSaved: false });
+    r.devWeapon = force.devWeapon || null;   // [devch] 개발자 챕터 선택 시작 무기 (다음 챕터부터는 없음)
     r.factory = r.chapter === FACTORY_CHAPTER.chapter && !!(U.factory || force.factory);   // 아지트 '지역 해금'에서 육포 공장을 샀을 때만 (무기방 챕터 3 버튼은 강제)   // 챕터 3: 육포 공장 (긴 스테이지 하나 + 강철 가면 도살자)
     if (r.factory) { r.biomes = ['factory']; r.boss = 'butcher'; }
+    r.nightclub = r.chapter === NIGHTCLUB_CHAPTER.chapter && !!force.nightclub;   // [devch] 챕터 4 지옥 나이트클럽 (지금은 개발자 챕터 선택으로만 — 보통 판은 force가 없어 그대로)
+    if (r.nightclub) { r.biomes = ['nightclub']; r.boss = 'queen'; }
     this.player = new Player(this, stats.player);
     this.bot = new Companion(this, stats.bot);
     this.applyPerks();
@@ -272,7 +293,8 @@ export class Game {
   }
 
   loadStage(i, opts = {}) {
-    if (this.run?.factory && !this.run.lab && !opts.factory) opts = { ...opts, factory: assembleFactory((Math.random() * 1e9) | 0), zones: true };   // 챕터 3 육포 공장: 매번 파트를 무작위로 조립 (구역·탈출 우리·붕괴 피날레는 시험 플레이와 같음)
+    if (this.run?.factory && !this.run.lab && !opts.factory) opts = { ...opts, factory: assembleFactory((Math.random() * 1e9) | 0), zones: true };
+    if (this.run?.nightclub && !this.run.lab && !opts.nightclub) { const seed = (Math.random() * 1e9) | 0; if (typeof window !== 'undefined') window.__clubSeed = seed; opts = { ...opts, nightclub: assembleNightclub(seed) }; }   // [devch] 챕터 4 지옥 나이트클럽: 매번 방 무작위 조립 (구역·앱스 여왕은 시험 플레이와 같음)   // 챕터 3 육포 공장: 매번 파트를 무작위로 조립 (구역·탈출 우리·붕괴 피날레는 시험 플레이와 같음)
     if (this.stage) this.stage.dispose(this.r);
     this.bonus = null;
     this.hooks.onStageStart?.(i, opts);   // 스테이지 음악 (main.js) — opts.nightclub이면 나이트클럽 곡
@@ -935,7 +957,7 @@ export class Game {
     let spot = this.stage.safeSpot(cx + side * (this.viewHalf + 1.2), rand(LANE.zMin + 0.2, LANE.zMax - 0.2));
     // 플레이어 쪽으로 걸어올 길이 낭떠러지로 끊겨 있으면 화면 가장자리 안쪽에서 등장
     if (!this.reachable(spot.x, cx, spot.z)) spot = this.stage.safeSpot(cx + side * (this.viewHalf - 1.2), spot.z);
-    const ch = this.run.factory ? FACTORY_CHAPTER.chMul : (this.run.chapter || 1) - 1;   // 육포 공장은 시험 플레이로 맞춘 난이도 근처로
+    const ch = this.run.factory ? FACTORY_CHAPTER.chMul : this.run.nightclub ? NIGHTCLUB_CHAPTER.chMul : (this.run.chapter || 1) - 1;   // [devch] 나이트클럽도 정한 배율   // 육포 공장은 시험 플레이로 맞춘 난이도 근처로
     const e = new Enemy(this, type, spot.x, spot.z, (1 + this.run.stage * 0.15) * (1 + HEAT.enemyHp * this.heat) * (1 + CHAPTER.enemyHp * ch));
     e.power *= (1 + HEAT.enemyPow * this.heat) * (1 + CHAPTER.enemyPow * ch);   // 난이도 · 챕터
     if (this.stage.elev) { const fy = this.floorAt(spot.x, spot.z); if (fy > -50) { e.y = fy; e.groundY = fy; } }   // 층(육포 공장): 그 자리 바닥 높이에서 시작 (깊은 시체 구덩이에서 '떨어져 죽지' 않게)

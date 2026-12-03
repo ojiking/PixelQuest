@@ -1408,6 +1408,26 @@ export const FACTORY_FOES = {
 export const FACTORY_CHAPTER = { chapter: 3, chMul: 1 };
 // 육포 공장 바이옴 정보 (안개·입자·빛 — 시험 플레이에서 쓰던 초원 값 그대로 + 이름). BIOMES에는 넣지 않음 (평범한 지역 무작위 목록에 섞이지 않게)
 export const FACTORY_BIOME = { ...BIOMES.plains, name: '육포 공장' };
+// [devch] 챕터 4 = 지옥 나이트클럽 (지금은 개발자 챕터 선택으로만 들어감 — 본 게임 챕터 흐름에 넣을지는 기획 결정 대기)
+//  chapter: 몇 번째 챕터 · chMul: 이 챕터 적 강화에 쓰는 챕터 배율(일반 챕터 4면 3 — 무기방 시험 플레이로 맞춘 난이도에서 너무 멀지 않게 공장보다 한 단계만 위)
+//  run.nightclub이면 방 무작위 조립(assembleNightclub) 긴 스테이지 하나 → 꼭대기 앱스 여왕 → BOSS DOWN!! → 챕터 클리어
+export const NIGHTCLUB_CHAPTER = { chapter: 4, chMul: 2 };
+export const NIGHTCLUB_BIOME = { ...BIOMES.plains, name: '지옥 나이트클럽' };   // [devch] 스테이지 정보·결과 화면 이름 (안개·빛은 nightclub_stage.js가 NIGHTCLUB.env로 덮음)
+// [devch] 개발자 챕터 선택 (2026-12-03 기획: '일단은 개발자모드로 진행하고, 챕터를 자유롭게 고를지 여부는 좀 있다가 정하자')
+//  ?dev=1 일 때만 타이틀·아지트에 [챕터 1~4] 버튼, 쓰러지면 '이 챕터부터 다시'. 일반 플레이어·테스터는 아무 변화 없음
+//  건너뛴 챕터 보상 (신 모드 없이 시험할 수 있게, 보통 판이 그 챕터까지 모았을 만큼):
+//   특성 = 건너뛴 챕터마다 (그 챕터 스테이지 수 - 1)개를 무작위로 바로 줌 (보통은 보스 전 스테이지를 깰 때마다 하나 고름 — 챕터 1·2는 1개씩, 육포 공장은 스테이지 하나라 0개)
+//   시작 무기 = weapon[챕터] (내구도 가득) · 적 강화 = 그 챕터 번호 그대로(CHAPTER 배율, 육포 공장·나이트클럽은 chMul)
+//   기록: 챕터 2 이상을 고른 판은 최고 챕터(bestChapter — 육포 공장 해금 조건)를 올리지 않음. 골드는 그대로 쌓임
+export const DEV_CHAPTERS = {
+  list: [
+    { ch: 1, name: '챕터 1', desc: '평범한 지역' },
+    { ch: 2, name: '챕터 2', desc: '보너스 스테이지부터' },
+    { ch: 3, name: '챕터 3', desc: '육포 공장 · 도살자' },
+    { ch: 4, name: '챕터 4', desc: '지옥 나이트클럽 · 여왕' },
+  ],
+  weapon: { 1: null, 2: 'bat', 3: 'machete', 4: 'katana' },   // 고른 챕터 시작 무기 (BASE_UNLOCKS 안에서)
+};
 
 // ================= [nightclub] 지옥 나이트클럽 (다음 스테이지, 무기방 O 키 = 시험 플레이) =================
 // 거대한 고딕 성당을 개조한 나이트클럽. 방(파트)마다 테마·조명이 다름 — 나르텍스(입구) → 신랑(댄스 플로어) → … → 앱스(오르간 DJ 제단 = 보스 방)
