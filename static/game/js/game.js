@@ -451,8 +451,10 @@ export class Game {
         if (Math.abs(dx) < minX && Math.abs(dz) < 0.32) {
           const push = (minX - Math.abs(dx)) * 0.5;
           const s = dx === 0 ? (Math.random() < .5 ? -1 : 1) : sign(dx);
-          if (a.state !== 'attack') a.x -= s * push;
-          if (b.state !== 'attack') b.x += s * push;
+          // [dashpush] 대쉬 중인 주인공은 밀리지 않음 (사용자 2026-12-03 "대쉬중에는 안밀려야해") — 상대만 밀려남
+          const aFix = a.state === 'attack' || a.state === 'dash', bFix = b.state === 'attack' || b.state === 'dash';
+          if (!aFix) a.x -= s * push * (bFix ? 2 : 1);
+          if (!bFix) b.x += s * push * (aFix ? 2 : 1);
         }
       }
       for (const p of this.props) {
