@@ -4,7 +4,7 @@
 import { Chunks, grid, box, cyl, line, h3, vnoise, mixC, shadeC, rgb } from './env.js';
 import { FACES } from './voxel.js';
 import { rand, randi, pick } from './math.js';
-import { BIOME_ENV, HARBOR } from './config.js';
+import { BIOME_ENV, HARBOR, BIOMES } from './config.js';
 
 const B = 0.2, F = 0.1;   // 건물 복셀 / 소품 복셀 (m)
 const CONC = [0x8e8a84, 0x7e7a74, 0x96928a, 0x86827c];
@@ -312,13 +312,13 @@ function bush(ch, x, y, z, seed, rr = rand(4, 8), vs = F) {
   ch.add(g, vs, x - n * vs / 2, y, z - n * vs / 2, { seed });
 }
 // 마른 풀 무더기: 가는 풀잎이 제각각 높이로 기울어짐 (막대 다발처럼 보이지 않게 듬성듬성)
-function grassClump(ch, x, y, z, seed, rr = 4, tall = 6, vs = F) {
+function grassClump(ch, x, y, z, seed, rr = 4, tall = 6, vs = F, pal = DRY) {
   // 촘촘한 덤불: 가운데가 높고 바깥 풀잎일수록 낮고 많이 눕는다 (마른 풀 더미)
   const n = rr * 2 + 7, g = grid(n, tall + 2, n), c0 = n / 2 - .5;
   for (let xx = 3; xx < n - 3; xx++) for (let zz = 3; zz < n - 3; zz++) {
     const d = Math.hypot(xx - c0, zz - c0) / (rr + .3);
     if (d > 1 || h3(xx, zz, seed) < .3) continue;
-    const hgt = Math.max(1, Math.round(tall * (1 - d * .55) * (.6 + h3(xx, zz, seed + 1) * .4))), c = DRY[(h3(xx, zz, seed + 2) * DRY.length) | 0];
+    const hgt = Math.max(1, Math.round(tall * (1 - d * .55) * (.6 + h3(xx, zz, seed + 1) * .4))), c = pal[(h3(xx, zz, seed + 2) * pal.length) | 0];
     const dx = xx - c0, dz = zz - c0, len = Math.hypot(dx, dz) || 1, lean = 1 + d * 2.2 + h3(xx, zz, seed + 3);   // 바깥으로 눕는 정도
     for (let yy = 0; yy < hgt; yy++) { const t = (yy / hgt) ** 1.6; g.set(Math.round(xx + dx / len * lean * t), yy, Math.round(zz + dz / len * lean * t), yy === hgt - 1 ? shadeC(c, 1.12) : yy < 2 ? shadeC(c, .82) : c); }
   }
@@ -375,6 +375,78 @@ function frontRubble(ch, x, z, key, seed) {
   if (key === 'desert') for (let xx = 0; xx < g.w; xx++) for (let zz = 0; zz < g.d; zz++) if (g.get(xx, 0, zz) < 0 && h3(xx, zz, seed) < .6) g.set(xx, 0, zz, SAND[(xx + zz) % 3]);
   ch.add(g, F, x, 0, z, { seed });
 }
+// ---------------------------------------------------------------- [biomevis] 지역 분위기 소품
+// 바람에 쌓인 모래·눈 더미 (0.1m): 바람 불어오는 쪽(-x)은 완만, 반대쪽은 가파름. 모래는 물결 띠, 눈은 위가 밝고 옆이 푸르스름
+function drift(ch, x, z, w, d, hmax, key, seed) {
+  const n = Math.max(3, Math.round(w / F)), m = Math.max(3, Math.round(d / F)), H = Math.max(1, Math.round(hmax / F)), g = grid(n, H + 1, m), V = BIOMES[key].vis.drift;
+  const peak = .62 + h3(seed, 1, 2) * .2;   // 꼭대기 위치 (바람 방향으로 치우침)
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    const u = (i + .5) / n, v = Math.abs((j + .5) / m * 2 - 1), prof = u < peak ? u / peak : Math.max(0, 1 - (u - peak) / (1 - peak) * 1.6);
+    const hh = Math.round(H * prof * (1 - v * v) * (.75 + vnoise(i * .3, j * .3, seed) * .35));
+    for (let y = 0; y < hh; y++) {
+      let c;
+      if (key === 'snow') c = y === hh - 1 ? V.top[(i + j) % V.top.length] : V.side[(i + y) % V.side.length];
+      else { c = V.top[(i * 3 + j) % V.top.length]; if (y === hh - 1 && Math.sin(i * V.ripF + j * .5) > .4) c = shadeC(c, 1.07); if (y < hh - 1) c = shadeC(c, .93); }
+      g.set(i, y, j, c);
+    }
+  }
+  ch.add(g, F, x - w / 2, 0, z - d / 2, { seed, jitter: .05, bottom: false });
+}
+// 사막 앞 가장자리: 모래에 반쯤 묻힌 녹슨 굵은 관 (테두리 쇠 + 볼트)
+function rustPipe(ch, x, z, seed) {
+  const len = randi(18, 30), g = grid(len, 9, 9), V = BIOMES.desert.vis;
+  cyl(g, 'x', 4.5, 4.5, 3.6, 0, len - 1, (xx, y, zz) => {
+    const fl = xx % 12 < 2;                                                   // 이음 테두리
+    let c = fl ? shadeC(RUST[2], .8) : vnoise(xx * .2, y * .4 + zz * .2, seed) > .5 ? RUST[(xx + y) % 4] : V.pipe;
+    if (fl && (y + zz) % 3 === 0) c = 0x3a3028;                              // 볼트
+    return c;
+  });
+  cyl(g, 'x', 4.5, 4.5, 2.2, 0, 0, -1);                                       // 끝은 뚫린 관 (안쪽 어둡게)
+  cyl(g, 'x', 4.5, 4.5, 2.2, 1, 1, 0x1e1a16);
+  for (let xx = 0; xx < len; xx++) for (let zz = 0; zz < 9; zz++) { const hh = Math.floor(2 + vnoise(xx * .25, zz * .3, seed + 1) * 3); for (let y = 0; y < hh; y++) if (g.get(xx, y, zz) < 0 || y < 2) g.set(xx, y, zz, SAND[(xx + zz + y) % 3]); }   // 모래에 묻힘
+  ch.add(g, F, x, -.15, z - .45, { seed });
+}
+// 사막 앞 가장자리: 경고 줄무늬 콘크리트 블록 (바랜 노랑·검정) + 들어 올리는 고리
+function hazardBlock(ch, x, z, seed) {
+  const w = randi(14, 20), g = grid(w, 9, 7), V = BIOMES.desert.vis;
+  box(g, 0, 0, 0, w - 1, 6, 6, (xx, y, zz) => {
+    let c = CONC[(vnoise(xx * .3, y * .3, seed) * 3.99) | 0];
+    if (y >= 1 && y <= 5 && zz === 6 && xx > 0 && xx < w - 1) c = ((xx + y) % 8 < 4) ? V.hazard[0] : V.hazard[1];
+    if (vnoise(xx * .4, y * .4, seed + 2) > .7) c = mixC(c, CONC[1], .6);     // 벗겨진 칠
+    if (h3(xx, y, seed) < .06 && (xx === 0 || xx === w - 1 || y === 6)) return -1;   // 깨진 모서리
+    return c;
+  });
+  for (const lx of [3, w - 4]) { g.set(lx, 7, 3, RUST[1]); g.set(lx + 1, 8, 3, RUST[2]); g.set(lx + 2, 7, 3, RUST[1]); }
+  for (let xx = 0; xx < w; xx++) if (h3(xx, 9, seed) < .5) g.set(xx, 0, 6, SAND[xx % 3]);
+  ch.add(g, F, x, 0, z - .3, { seed });
+}
+// 길 위 자잘한 잔해 (0.1m, 0.2m 이하): 콘크리트 조각·벽돌·철근 토막 / 녹슨 함석 조각·볼트 / 눈 얹은 조각·부러진 판자
+function litter(ch, plan, isPit) {
+  const { key, L } = plan, V = BIOMES[key].vis?.litter; if (!V) return;
+  for (let k = 0; k < L * V.per10m / 10; k++) {
+    const x = rand(-12, L + 14), z = rand(V.z[0], V.z[1]); if (isPit(x, z) || isPit(x + .3, z)) continue;
+    let kind = pick(V.kinds); const sd = k * 31 + 7;
+    if ((kind === 'rebar' || kind === 'plank' || kind === 'sheet') && z > V.longZ[0] && z < V.longZ[1]) kind = 'concrete';   // 길쭉한 조각은 길 가장자리에만 (주울 수 있는 무기와 헷갈리지 않게)
+    if (kind === 'rebar' || kind === 'plank') {                                // 길쭉한 것: 철근 토막·판자
+      const n = randi(4, 9), g = grid(n, 1, 2);
+      for (let i = 0; i < n; i++) { g.set(i, 0, 0, kind === 'rebar' ? RUST[i % 4] : WOOD[(i >> 1) % 4]); if (kind === 'plank') g.set(i, 0, 1, shadeC(WOOD[(i >> 1) % 4], .9)); }
+      if (kind === 'plank' && key === 'snow') for (let i = 1; i < n - 1; i++) if (h3(i, 2, sd) < .6) g.set(i, 0, 1, SNOW[i % 3]);
+      ch.add(g, F, x, 0, z, { seed: sd, bottom: false });
+      continue;
+    }
+    if (kind === 'sheet') {                                                     // 녹슨 함석 조각 (납작)
+      const g = grid(randi(3, 5), 1, randi(2, 4)); box(g, 0, 0, 0, g.w - 1, 0, g.d - 1, (xx, y, zz) => (xx % 2 ? RUST[(xx + zz) % 4] : shadeC(RUST[1], .85)));
+      ch.add(g, F, x, -.05, z, { seed: sd, bottom: false });
+      continue;
+    }
+    const n = randi(1, 3), g = grid(n + 1, 2, n + 1);                           // 덩어리: 콘크리트·벽돌
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) if (h3(i, j, sd) < .7) {
+      const c = kind === 'brick' ? V.brick[(i + j) % V.brick.length] : CONC[(i + j) % 4];
+      g.set(i, 0, j, shadeC(c, .9)); if (h3(i, j, sd + 1) < .35) g.set(i, 1, j, key === 'snow' ? SNOW[(i + j) % 3] : key === 'desert' && h3(i, j, sd + 2) < .5 ? SAND[i % 3] : c);
+    }
+    ch.add(g, F, x, 0, z, { seed: sd, bottom: false });
+  }
+}
 // 항구 앞 가장자리: 말뚝과 감긴 밧줄
 function frontBollard(ch, x, z, seed) {
   bollard(ch, x, z, seed);
@@ -384,16 +456,26 @@ function frontBollard(ch, x, z, seed) {
 }
 
 // 언덕 위 먼 폐허 (0.3m): 창 구멍 난 콘크리트 덩어리, 윗부분이 무너짐
+// [biomevis] 층 띠(슬래브가 앞으로 삐죽), 뚫린 벽 구멍, 빗물 자국·이끼, 무너진 윗단의 철근, 덩굴 줄기 — 회색 상자처럼 보이지 않게
 function farRuin(ch, x, y, z, seed) {
-  const W = randi(14, 26), H = randi(10, 22), D = randi(8, 14), g = grid(W, H, D);
+  const W = randi(14, 26), H = randi(10, 22), D = randi(8, 14), g = grid(W, H + 3, D + 1), fz = D - 1;
+  const hole = (xx, yy) => vnoise(xx * .22, yy * .22, seed + 3) > .72 && yy > 2;   // 크게 무너져 뚫린 자리
+  const tops = [];
   for (let xx = 0; xx < W; xx++) {
-    const top = H - 1 - Math.floor(vnoise(xx * .2, 0, seed) * H * .45);
+    const top = H - 1 - Math.floor(vnoise(xx * .2, 0, seed) * H * .45); tops.push(top);
     for (let yy = 0; yy <= top; yy++) for (let zz = 0; zz < D; zz++) {
-      const win = zz === D - 1 && yy % 7 >= 3 && yy % 7 <= 5 && xx % 5 >= 1 && xx % 5 <= 3 && yy > 2;
-      g.set(xx, yy, zz, win ? 0x2a2a28 : yy % 7 === 0 ? shadeC(CONC[1], .85) : CONC[(xx + zz) % 4]);
+      if (zz >= fz - 1 && hole(xx, yy)) { if (zz === fz - 1) g.set(xx, yy, zz - 1, 0x2a2a28); continue; }
+      const win = zz === fz && yy % 7 >= 3 && yy % 7 <= 5 && xx % 5 >= 1 && xx % 5 <= 3 && yy > 2;
+      let c = win ? 0x2a2a28 : yy % 7 === 0 ? shadeC(CONC[1], .85) : CONC[(xx + zz) % 4];
+      if (!win && h3(xx, 0, seed) < .3 && top - yy < 3 + h3(xx, 1, seed) * 8) c = shadeC(c, .82);   // 빗물 자국
+      if (!win && vnoise(xx * .3, yy * .3, seed + 4) > .7) c = mixC(c, 0x5e6040, .45);               // 이끼
+      g.set(xx, yy, zz, c);
     }
+    for (let yy = 7; yy <= top; yy += 7) if (!hole(xx, yy)) g.set(xx, yy, D, shadeC(CONC[2], .9));   // 층 슬래브 끝
+    if (top < H - 3 && h3(xx, 5, seed) < .45) for (let yy = top + 1; yy < top + randi(1, 3); yy++) g.set(xx, yy, fz - 1, RUST[yy % 4]);   // 철근
+    if (vnoise(xx * .3, 2, seed) > .6 && h3(xx, 6, seed) < .6) for (let yy = top; yy > top - randi(2, 8) && yy > 0; yy--) g.set(xx, yy, D, VINE[(xx + yy) % 4]);   // 덩굴
   }
-  ch.add(g, .3, x, y - .2, z, { seed, jitter: .06 });
+  ch.add(g, .3, x, y - .2, z, { seed, jitter: .08 });
 }
 
 // ================================================================ 원경 (0.25~0.4m, 그림자 안 드리움)
@@ -506,29 +588,49 @@ function groundDecals(ch, plan, isPit) {
     }
   };
   for (let n = 0; n < L * (E.cracks ?? .3); n++) crack(rand(-10, L + 12), rand(-4, 4.6), rand(0, Math.PI * 2), randi(8, 22), 0);
+  // 5) [biomevis] 바퀴 자국 (사막: 모래가 눌린 두 줄 / 항구: 진창 두 줄) — 트럭이 지나간 흔적, 무늬 마디가 끊어짐
+  const T = BIOMES[key].vis?.tracks;
+  if (T) for (let k = 0; k < L * T.per10m / 10; k++) {
+    let x = rand(-10, L + 6); const len = rand(T.len[0], T.len[1]), z0 = rand(-3.4, 3.6), amp = rand(.3, 1.1), fr = rand(.08, .2), ph = rand(0, 6.3);
+    for (let t = 0; t < len; t += .125) {
+      const zc = Math.max(-3.9, Math.min(4.2, z0 + Math.sin((x + t) * fr + ph) * amp));
+      if ((t * 8 | 0) % T.tread === T.tread - 1) continue;                       // 바퀴 무늬 마디
+      for (const off of [-T.gauge / 2, T.gauge / 2]) if (h3((x + t) * 8, off * 9, seed) < T.keep) q(x + t, zc + off - T.w / 2, .13, T.w, T.col[(h3((x + t) * 3, off, seed) * T.col.length) | 0], .011);
+    }
+  }
+  // 6) [biomevis] 발자국 (항구: 눈 위에 누군가 걸어간 줄) — 왼발·오른발이 번갈아 비켜남
+  const P = BIOMES[key].vis?.prints;
+  if (P) for (let k = 0; k < L * P.per10m / 10; k++) {
+    let x = rand(-10, L + 10), z = rand(-3.6, 4), a = rand(-.5, .5) + (Math.random() < .5 ? 0 : Math.PI);
+    for (let i = 0, n = randi(8, 22); i < n; i++) {
+      a += rand(-.25, .25); x += Math.cos(a) * P.step; z = Math.max(-4, Math.min(4.4, z + Math.sin(a) * P.step));
+      const side = i % 2 ? 1 : -1, px = x - Math.sin(a) * side * .09, pz = z + Math.cos(a) * side * .09;
+      q(px - .06, pz - .05, .14, .1, P.col, .0115);
+    }
+  }
 }
 // 길 위 작은 풀 포기 (균열 사이) / 모래 둔덕 / 눈 더미: 0.1m 복셀
+// [biomevis] 초원은 누런 마른 풀(짚빛)을 섞고, 사막·항구는 바람에 쌓인 더미(drift)를 길 가장자리에 크게
 function groundBits(ch, plan, isPit) {
-  const { key, L } = plan;
+  const { key, L } = plan, V = BIOMES[key].vis;
   for (let n = 0; n < L * (key === 'plains' ? 3.4 : 1.2); n++) {
     const x = rand(-12, L + 14), edge = Math.random() < .55, z = edge ? (Math.random() < .5 ? rand(-5, -4.2) : rand(4.7, 7)) : rand(-4, 4.6);
     if (isPit(x, z)) continue;
-    if (key === 'plains') { if (edge) { grassClump(ch, x, 0, z, n, randi(3, 6), randi(5, 10)); if (Math.random() < .6) grassClump(ch, x + rand(-.6, .6), 0, z + rand(-.3, .3), n + 1, randi(2, 4), randi(4, 8)); } }
-    else if (key === 'desert') {
+    if (key === 'plains') { if (edge) { const pal = Math.random() < V.strawMix ? V.straw : DRY; grassClump(ch, x, 0, z, n, randi(3, 6), randi(5, 10), F, pal); if (Math.random() < .6) grassClump(ch, x + rand(-.6, .6), 0, z + rand(-.3, .3), n + 1, randi(2, 4), randi(4, 8), F, pal); } }
+    else {
       if (!edge) continue;
-      const g = grid(randi(6, 14), 3, randi(4, 9)); for (let xx = 0; xx < g.w; xx++) for (let zz = 0; zz < g.d; zz++) { const d = Math.hypot((xx + .5) / g.w - .5, (zz + .5) / g.d - .5) * 2; const hgt = Math.floor((1 - d) * 3.4); for (let y = 0; y < hgt; y++) g.set(xx, y, zz, SAND[(xx + zz + y) % 3]); }
-      ch.add(g, F, x, 0, z, { seed: n });
-    } else {
-      if (!edge) continue;
-      const g = grid(randi(5, 12), 3, randi(4, 8)); for (let xx = 0; xx < g.w; xx++) for (let zz = 0; zz < g.d; zz++) { const d = Math.hypot((xx + .5) / g.w - .5, (zz + .5) / g.d - .5) * 2; const hgt = Math.floor((1 - d) * 3.2); for (let y = 0; y < hgt; y++) g.set(xx, y, zz, SNOW[(xx + zz + y) % 3]); }
-      ch.add(g, F, x, 0, z, { seed: n });
+      const front = z > 0, D = V.drift;
+      if (isPit(x + D.w[1] / 2, z) || isPit(x - D.w[1] / 2, z)) continue;
+      drift(ch, x, front ? Math.max(z, 5) : z, rand(D.w[0], D.w[1]), rand(D.d[0], D.d[1]), front ? D.hFront : rand(D.h[0], D.h[1]), key, n);
+      if (key === 'desert' && Math.random() < V.scrubP) grassClump(ch, x + rand(-.4, .4), 0, z + rand(-.2, .2), n + 3, randi(2, 3), randi(3, 6), F, V.scrub);   // 모래에 박힌 마른 덤불
     }
   }
+  litter(ch, plan, isPit);
 }
 
 // ================================================================ 구획별 배경 채우기
 function fillPlains(near, far, plan) {
-  const { lots, L, hillH } = plan, groundH = hillH;
+  const { lots, L, hillH } = plan, groundH = hillH, V = BIOMES.plains.vis;
   for (const lot of lots) {
     const s = lot.seed;
     if (lot.type === 'apt') apartment(near, lot, false);
@@ -542,11 +644,12 @@ function fillPlains(near, far, plan) {
       for (let i = 0; i < 3; i++) bush(near, rand(lot.x0, lot.x1), 0, rand(-11, -7.5), s + i);
       if (h3(s, 2, 0) < .7) deadTree(near, rand(lot.x0 + 1, lot.x1 - 1), 0, rand(-12, -9), s);
       for (let i = 0; i < 8; i++) grassClump(near, rand(lot.x0, lot.x1), 0, rand(-11, -6.9), s + i, randi(3, 5), randi(5, 9));
+      for (let i = 0; i < V.fieldStraw; i++) grassClump(near, rand(lot.x0, lot.x1), 0, rand(-11, -6.9), s + 60 + i, randi(3, 5), randi(8, 12), F, V.straw);   // [biomevis] 키 큰 누런 풀밭
     }
-    for (let i = 0; i < 5; i++) grassClump(near, rand(lot.x0, lot.x1), 0, rand(-6.1, -5.1), s + 40 + i, randi(2, 4), randi(4, 8));
+    for (let i = 0; i < 5; i++) grassClump(near, rand(lot.x0, lot.x1), 0, rand(-6.1, -5.1), s + 40 + i, randi(2, 4), randi(4, 8), F, h3(s, i, 3) < V.strawMix ? V.straw : DRY);
   }
   // 언덕: 덤불·마른 나무·작은 폐허
-  for (let n = 0; n < L * .7; n++) { const x = rand(-14, L + 16), z = rand(-22, -11.5); grassClump(far, x, groundH(x, z), z, n, randi(2, 4), randi(3, 5), B); }
+  for (let n = 0; n < L * .7; n++) { const x = rand(-14, L + 16), z = rand(-22, -11.5); grassClump(far, x, groundH(x, z), z, n, randi(2, 4), randi(3, 5), B, Math.random() < V.strawMix ? V.straw : DRY); }
   for (let x = -14; x < L + 16; x += rand(2, 5)) { const z = rand(-24, -12), y = groundH(x, z); if (Math.random() < .2) deadTree(far, x, y, z, x | 0, B * .75); else bush(far, x, y, z, x | 0, rand(3, 6), B); }
   for (let x = rand(-14, 0); x < L + 16; x += rand(9, 18)) { const z = rand(-21, -13); farRuin(far, x, groundH(x + 3, z + 2), z, x | 0); }
   for (let n = 0; n < L * .5; n++) { const x = rand(-14, L + 16), z = rand(-11.5, -9); bush(near, x, 0, z, n + 500, rand(4, 8)); }
@@ -554,7 +657,7 @@ function fillPlains(near, far, plan) {
   for (let x = rand(0, 20); x < L + 10; x += rand(40, 60)) overpass(far, x, x + rand(24, 34), Math.max(0, groundH(x + 12, -26) - 1), -30, x | 0);
 }
 function fillDesert(near, far, plan) {
-  const { lots, L } = plan;
+  const { lots, L } = plan, V = BIOMES.desert.vis;
   for (const lot of lots) {
     const s = lot.seed;
     if (lot.type === 'warehouse') { warehouse(near, lot, 'desert'); continue; }
@@ -570,7 +673,8 @@ function fillDesert(near, far, plan) {
     }
     if (h3(s, 4, 0) < .5) container(near, lot.x0 + rand(0, Math.max(0, lot.x1 - lot.x0 - 6)), 0, -12.6, 'desert', s);
     for (let i = 0; i < 2; i++) drumCluster(near, rand(lot.x0, lot.x1 - 2), rand(-8.2, -7.2), 'desert', s + i * 9);
-    for (let i = 0; i < 4; i++) grassClump(near, rand(lot.x0, lot.x1), 0, rand(-9, -6), s + i, 2, 4);
+    for (let i = 0; i < 4; i++) grassClump(near, rand(lot.x0, lot.x1), 0, rand(-9, -6), s + i, 2, 4, F, V.scrub);
+    for (let i = 0; i < V.fenceDrifts; i++) drift(near, rand(lot.x0 + 1, lot.x1 - 1), rand(-6.5, -5.9), rand(1.6, 3.6), rand(.8, 1.4), rand(.3, .6), 'desert', s + 70 + i);   // [biomevis] 철망 밑에 쌓인 모래
   }
   for (let x = rand(-8, 6); x < L + 16; x += rand(14, 24)) smokestack(far, x, 0, rand(-21, -16), x | 0, randi(3, 5), randi(50, 70), Math.random() < .7);
   for (let x = rand(0, 14); x < L + 16; x += rand(30, 45)) smokestack(far, x, 0, rand(-17, -15), x | 0, 7, 26, false);   // 저장탑
@@ -794,6 +898,7 @@ function bayScene(near, plan, lot) {
   // 물가 말뚝 + 늘어진 사슬 (뒤 가장자리), 부두 끝에 팔레트·드럼통·밧줄
   const xs = []; for (let x = b.pierA + .8; x < b.pierB - .5; x += rand(2.6, 3.2)) { xs.push(x); bollard(near, x, -6.6, s + xs.length); }
   for (let i = 0; i + 1 < xs.length; i++) chainBetween(near, xs[i] + .2, xs[i + 1] - .2, -6.55, 0.05, s + i, 0x3a302a);
+  for (const x of xs) drift(near, x + rand(-.3, .2), -6.25, rand(.7, 1.3), rand(.4, .6), rand(.15, .28), 'snow', s + (x * 7 | 0));   // [biomevis] 말뚝 밑동에 쌓인 눈
   pallets(near, b.pierA - rand(1.6, 3), -6.5, 'snow', s + 21, randi(3, 6));
   drumCluster(near, b.pierB + rand(.5, 2), -6.2, 'snow', s + 22);
   ropeCoil(near, b.pierA + rand(1.5, 4), -6.15, s + 23);
@@ -852,22 +957,48 @@ function fillSnow(near, far, plan) {
 }
 
 // ================================================================ 원경 언덕 (0.5m 격자, 0.25m 높이 계단)
+// [biomevis] 언덕 표면: 칸마다 색 흔들림 + 지역별 무늬 (초원: 마른 풀빛 얼룩·흙 드러난 자리 + 짧은 풀잎 기둥 / 사막: 바람 물결 띠 / 항구: 비탈에 드러난 바위·눈 바람 자국)
 function hills(far, plan) {
-  const { key, L, seed, hillH, hillZ } = plan, S2 = .5, top = FACES[2];
+  const { key, L, seed, hillH, hillZ } = plan, S2 = .5, top = FACES[2], V = BIOMES[key].vis?.hill ?? {};
   const C = { plains: [0x8a8060, 0x7e7656, 0x948a66, 0x7a744e], desert: [0xb09a72, 0xa89268, 0xb8a27a, 0xa08a62], snow: [0xc4c8ca, 0xb4b8ba, 0xd0d4d5, 0x9ea2a4] }[key];
   const SIDE = { plains: 0x6e6648, desert: 0x9a845e, snow: 0x8e9294 }[key];
+  const bladeS = [.7, .7, 1.08, 1.08];   // 풀잎 기둥 앞·옆면: 아래 어둡고 위 밝게
   for (let x = -14; x < L + 16; x += S2) for (let z = -44; z < hillZ; z += S2) {
     const h = hillH(x, z); if (h <= 0) continue;
     const mb = far.mb(x, x + S2, z);
-    const n = vnoise(x * .4, z * .4, seed + 2), c = rgb(C[(n * 3.99) | 0]);
-    mb.quad(top, x, h - 1, z, S2, 1, S2, c);
-    const sc = rgb(shadeC(SIDE, .9 + n * .2));
-    const hz = hillH(x, z + S2), hl = hillH(x - S2, z), hr = hillH(x + S2, z);
+    const n = vnoise(x * .4, z * .4, seed + 2), j = h3(x * 2, z * 2, seed);
+    const hz = hillH(x, z + S2), hl = hillH(x - S2, z), hr = hillH(x + S2, z), steep = Math.max(h - hz, h - hl, h - hr);
+    let c = C[(n * 3.99) | 0];
+    if (key === 'plains') {
+      const m = vnoise(x * .13, z * .17, seed + 11);
+      if (m > V.strawT) c = mixC(c, pick2(V.straw, j), .55);                               // 누렇게 마른 풀밭 얼룩
+      else if (m < V.dirtT) c = mixC(c, V.dirt, .5);                                     // 흙이 드러난 자리
+    } else if (key === 'desert') {
+      const rip = Math.sin((x * V.ripF + z * V.ripF * .45) + vnoise(x * .2, z * .2, seed + 5) * 4);
+      if (rip > .55) c = shadeC(c, V.ripLight); else if (rip < -.6) c = shadeC(c, V.ripDark); // 모래 물결 (밝은 마루·어두운 골)
+    } else {
+      if (steep >= V.rockStep) c = pick2(V.rock, j);                                     // 비탈: 눈이 못 붙은 바위
+      else if (vnoise(x * .25, z * .9, seed + 6) > V.streakT) c = shadeC(c, .9);          // 눈 바람 자국
+    }
+    c = shadeC(c, 1 - (V.jit ?? .06) / 2 + j * (V.jit ?? .06));
+    mb.quad(top, x, h - 1, z, S2, 1, S2, rgb(c));
+    const sc = rgb(key === 'snow' && steep >= V.rockStep ? shadeC(V.rock[0], .85) : V.sideMix ? mixC(shadeC(c, .86), SIDE, V.sideMix) : shadeC(SIDE, .9 + n * .2));   // 초원: 옆면을 윗면 색에 가깝게 (계단밭 줄무늬 완화)
     if (hz < h) mb.quad(FACES[4], x, hz, z, S2, h - hz, S2, sc);
     if (hl < h) mb.quad(FACES[1], x, hl, z, S2, h - hl, S2, sc);
     if (hr < h) mb.quad(FACES[0], x, hr, z, S2, h - hr, S2, sc);
+    // 초원: 가까운 언덕에 짧은 마른 풀잎 기둥 (0.1m 폭) — 평평한 계단밭처럼 보이지 않게
+    if (V.blades && z > V.bladeZ && j < V.blades) {
+      for (let k = 0, nb = 1 + (h3(x * 2, z * 2, seed + 1) < .5); k < nb; k++) {
+        const bx = x + h3(x * 2 + k, z * 2, seed + 2) * .4, bz = z + h3(x * 2, z * 2 + k, seed + 3) * .4, bh = V.bladeH[0] + h3(x * 2 + k, z * 2 + k, seed + 4) * (V.bladeH[1] - V.bladeH[0]);
+        const bc = rgb(pick2(V.straw, h3(bx * 10, bz * 10, seed))), side = h3(bx * 10, 1, seed) < .5 ? FACES[0] : FACES[1];
+        mb.quad(top, bx, h - 1 + bh, bz, .1, 1, .1, bc);
+        mb.quad(FACES[4], bx, h, bz, .1, bh, .1, bc, bc, 0, bladeS);
+        mb.quad(side, bx, h, bz, .1, bh, .1, bc, bc, 0, bladeS);
+      }
+    }
   }
 }
+const pick2 = (arr, t) => arr[Math.min(arr.length - 1, (t * arr.length) | 0)];   // [biomevis] 0~1 값으로 배열 고르기 (무작위 순서에 안 흔들림)
 
 // ================================================================ 안개막·입자
 function fogCards(r, L, layers) {
@@ -890,7 +1021,11 @@ export function buildBiome(r, plan, isPit) {
   for (let x = -12 + rand(0, 4); x < plan.L + 14; x += rand(3.5, 7)) {   // 화면 맨 앞 테두리
     const z = rand(5.5, 6.2);
     if (isPit(x, z) || isPit(x + 1, z)) continue;
-    if (plan.key === 'snow' && Math.random() < .6) frontBollard(near, x, z + .3, x | 0); else frontRubble(near, x, z, plan.key, x | 0);
+    const fr = Math.random();
+    if (plan.key === 'snow' && fr < .6) frontBollard(near, x, z + .3, x | 0);
+    else if (plan.key === 'desert' && fr < BIOMES.desert.vis.frontPipe) { if (!isPit(x + 3, z)) rustPipe(near, x, z + .2, x | 0); }   // [biomevis] 모래에 묻힌 관
+    else if (plan.key === 'desert' && fr < BIOMES.desert.vis.frontBlock) { if (!isPit(x + 2, z)) hazardBlock(near, x, z + .1, x | 0); }   // [biomevis] 경고 줄무늬 블록
+    else frontRubble(near, x, z, plan.key, x | 0);
   }
   groundDecals(ground, plan, isPit);
   groundBits(ground, plan, isPit);

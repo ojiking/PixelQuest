@@ -1263,6 +1263,15 @@ export const BIOMES = {
     grass: 0x86805e, dirt: 0x5e5040, lane: 0x5e5c58, stone: 0x5e5a54, edge: 0x5a5650, hillSide: 0x766c4e,
     wall: 0x7e7a74, wall2: 0x5e5a54, glass: 0x1e2024, wood: 0x4e4034, leaves: 0x5e6040, flora: 'none',
     particles: { kind: 'dust', n: 50, size: .026, color: [.56, .53, .46], speed: .3, alpha: .35 },
+    // [biomevis] 2026-12-03 비주얼 개선 (biomes.js): 언덕 표면 무늬·짧은 풀잎, 누런 마른 풀(짚빛), 길 위 잔해
+    vis: {
+      hill: { straw: [0xa4966a, 0x9c8c5e, 0xae9e70, 0x93865a], strawT: .56, dirt: 0x6a5a44, dirtT: .3, jit: .1,   // 언덕 칸 색: 짚빛 얼룩(노이즈 > strawT) · 흙 자리(< dirtT) · 칸마다 밝기 흔들림
+              blades: .3, bladeZ: -24, bladeH: [.18, .5], sideMix: .35 },   // 풀잎 기둥: 칸당 확률 · 이보다 가까운(z) 언덕만 · 높이 범위(m) · 계단 옆면을 윗면 색 쪽으로 섞는 비율(줄무늬 완화)
+      straw: [0xa8986a, 0x9e8e60, 0xb2a274, 0x928458, 0xbaa87a],   // 누런 마른 풀잎 (참고 그림의 키 큰 마른 풀 — 채도 낮게)
+      strawMix: .5,                                                // 길가·언덕 풀 무더기 중 짚빛 비율
+      fieldStraw: 4,                                               // 빈 터(철망 뒤) 구획마다 더 심는 키 큰 짚빛 풀 무더기 수
+      litter: { per10m: 9, z: [-4.2, 4.6], longZ: [-3.4, 4.5], kinds: ['concrete', 'concrete', 'brick', 'rebar'], brick: [0x7a5444, 0x6e4a3c, 0x845e4a] },   // 길 위 자잘한 잔해: 10m당 개수 · z 범위 · 길쭉한 조각(철근·판자·함석)이 못 들어가는 z 범위 · 종류
+    },
   },
   desert: {
     puddles: { per10m: .35, size: [.35, 1.0], tint: [.04, .035, .04], alpha: .6, ripple: .25, refl: .25 },   // 드물게 기름 웅덩이 (번들번들)
@@ -1274,6 +1283,16 @@ export const BIOMES = {
     wall: 0x8a7e6e, wall2: 0x6a5e50, glass: 0x1e1c1a, wood: 0x5a4a3a, leaves: 0x6a6a46, flora: 'none',
     heroLight: .5,                                  // 주인공 따라다니는 빛 (밝은 바닥이 하얗게 날아가지 않게)
     particles: { kind: 'sand', n: 110, size: .028, color: [.66, .54, .38], speed: 1.6, alpha: .45 },
+    // [biomevis] 2026-12-03 비주얼 개선 (biomes.js): 바람 물결 언덕, 쌓인 모래 더미, 마른 덤불, 바퀴 자국, 앞 가장자리 관·경고 블록, 잔해
+    vis: {
+      hill: { ripF: 1.4, ripLight: 1.06, ripDark: .9, jit: .06 },        // 언덕 모래 물결: 빈도 · 마루 밝기 · 골 밝기
+      drift: { top: [0xb4a07a, 0xac9870, 0xbaa680], ripF: 1.1, w: [1.2, 3.2], d: [.5, 1.0], h: [.2, .45], hFront: .3 },   // 길 가장자리 모래 더미: 색 · 물결 · 폭·깊이·높이(m), 앞쪽은 낮게(캐릭터 발을 가리지 않게)
+      fenceDrifts: 3,                                                    // 철망 밑 모래 더미 (구획마다)
+      scrub: [0x9a8a62, 0x8a7e58, 0xa69468, 0x7e7452], scrubP: .3,       // 마른 덤불 색 · 모래 더미에 덤불이 박힐 확률
+      tracks: { per10m: .5, len: [8, 20], gauge: 1.7, w: .26, tread: 4, keep: .9, col: [0x857458, 0x7c6c50] },   // 바퀴 자국: 10m당 줄 수 · 길이 · 두 바퀴 간격 · 바퀴 폭 · 무늬 마디 · 남는 비율 · 색(눌린 모래)
+      frontPipe: .25, frontBlock: .5, pipe: 0x7a6a52, hazard: [0x8e8048, 0x34302a],   // 앞 가장자리: 관(누적 확률) · 경고 블록 · 관 색 · 바랜 노랑/검정
+      litter: { per10m: 7, z: [-4.2, 4.6], longZ: [-3.4, 4.5], kinds: ['sheet', 'concrete', 'concrete', 'rebar'], brick: [0x8a6a4a] },
+    },
   },
   snow: {
     puddles: { per10m: 1.1, size: [.5, 1.6], tint: [.3, .33, .37], rim: [.3, .31, .32], alpha: .5, ripple: 0, refl: .25 },   // 살얼음 (물결 없음)
@@ -1286,6 +1305,14 @@ export const BIOMES = {
     wall: 0x6e6c68, wall2: 0x4e4c48, glass: 0x1e2024, wood: 0x4b3a2a, leaves: 0x4a5048, flora: 'none',
     heroLight: .5,
     particles: { kind: 'snow', n: 150, size: .045, color: [.9, .92, .94], speed: .9, alpha: .85 },
+    // [biomevis] 2026-12-03 비주얼 개선 (biomes.js): 비탈 바위·바람 자국, 길가 눈 더미, 진창 바퀴 자국, 발자국, 만 물가 벽 타이어·고드름, 잔해
+    vis: {
+      hill: { rock: [0x6e7072, 0x5e6264, 0x7a7c7c], rockStep: .75, streakT: .7, jit: .05 },   // 언덕: 비탈 바위색(높이 차 rockStep m 이상) · 바람 자국 문턱
+      drift: { top: [0xc8cdd0, 0xc0c5c8, 0xccd1d3], side: [0xa8b2b8, 0xa0aab0], w: [1.0, 2.8], d: [.5, 1.0], h: [.2, .45], hFront: .3 },   // 길가 눈 더미: 윗면·푸르스름한 옆면 · 크기(m)
+      tracks: { per10m: .7, len: [8, 22], gauge: 1.7, w: .28, tread: 5, keep: .92, col: [0x3e3e3c, 0x464542, 0x4a4844] },   // 진창 바퀴 자국 (어둡고 젖은 회색)
+      prints: { per10m: .5, step: .34, col: 0x8a9298 },                // 발자국: 10m당 줄 수 · 보폭(m) · 색(눌린 눈)
+      litter: { per10m: 5, z: [-4.2, 4.6], longZ: [-3.4, 4.5], kinds: ['concrete', 'concrete', 'plank'], brick: [0x6e6c68] },
+    },
   },
 };
 
