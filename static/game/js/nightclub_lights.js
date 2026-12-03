@@ -231,7 +231,7 @@ export class ClubLights {
     else if (game.r.software) { const LT = N.clublight.lite; for (const s of list.slice(0, LT.poolLights)) out.push({ x: s.tx, y: s.ty + LT.poolLightY, z: s.tz, r: LT.poolLightR, k: LT.poolLightK * s.int, c: s.c }); }   // [clublight] 고품질은 셰이더 스포트라이트(shaderEnv)가 대신 · [clublight-lite] 가벼운 화면은 빛 웅덩이 위 색 점광원 (캐릭터가 조명 색을 받음)
     if (this.k.boss > .05 && this.mesh.organ && Math.abs(this.mesh.organ.x - cx) < 16) { const og = this.mesh.organ, OL = game.r.software ? N.organ.light.lite : N.organ.light.hq; out.push({ x: og.x, y: og.y + OL[0], z: OL[1], r: OL[2], k: OL[3] * this.k.boss, c: [1, .97, .92] }); }   // [organ] 보스 오르간 역광 점광원 (예전엔 층 높이 og.y를 빼먹어 바닥 한참 아래에 있었음)
     for (const v of this.mesh.views) if (cx > v.a - 9 && cx < v.b + 9) { const O = N.outside.light, py = game.player?.y ?? v.y; out.push({ x: Math.max(v.a + 1, Math.min(v.b - 1, game.player?.x ?? cx)) - 1.5, y: py + 3.5, z: -6.2, r: O.r, k: O.k, c: O.c }); }   // 깨진 창으로 드는 달빛 (주인공 윤곽에 차가운 빛)
-    for (const g of this.gates) if (g.cueT > 0 || (g.open > .5 && Math.abs(g.x - cx) < 14)) out.push({ x: g.x + 1.6, y: g.y + 2.2, z: .4, r: 6, k: 1.4, c: [1, .9, .7] });   // 열린 계단 입구를 비춤
+    for (const g of this.gates) if (g.cueT > 0 || (g.open > .5 && Math.abs(g.x - cx) < 14)) out.push({ x: g.x + 1.6, y: g.y + 2.2, z: N.stairs.z0 - .5, r: 6, k: 1.4, c: [1, .9, .7] });   // 열린 계단 입구를 비춤 ([stairs] 좁은 계단 뒤 난간 쪽 — 주인공이 하얗게 날아가지 않게)
     for (const l of this.lamps) if (Math.abs(l.x - cx) < (game.viewHalf ?? 9)) out.push({ x: l.x, y: l.y, z: l.z, r: 4, k: .9 * this.k.party + .3, c: col('amber') });
   }
 
@@ -398,9 +398,10 @@ export class ClubLights {
     for (const g of this.gates) {
       if (g.open <= 0 || Math.abs(g.x - cx) > (game.viewHalf ?? 9) + 8) continue;
       const k = Math.min(1, g.open * 1.5) * (g.cueT > 0 ? 1.4 : .8);
-      aim(M, g.x + .6, g.y + N.portal.rib[0] - .1, -1.2, 1.4, -(N.portal.rib[0] - .1), 1.8, Math.hypot(1.4, N.portal.rib[0] - .1, 1.8), 1.1);
+      const sz = (N.stairs.z0 + N.stairs.z1) / 2;   // [stairs] 좁은 계단 가운데로
+      aim(M, g.x + .6, g.y + N.portal.rib[0] - .1, sz - 1.8, 1.4, -(N.portal.rib[0] - .1), 1.8, Math.hypot(1.4, N.portal.rib[0] - .1, 1.8), 1.1);
       r.drawMesh(sh.cone, M, [1, .92, .75, 1], 0, .22 * k);
-      mat4.identity(M); mat4.translate(M, g.x + 2, g.y + .02, .6); mat4.scale(M, 1.3, 1, 1.1); r.drawMesh(sh.disc, M, [1, .92, .75, 1], 0, .3 * k);
+      mat4.identity(M); mat4.translate(M, g.x + 2, g.stairB ? g.y + .02 + (g.y1 - g.y) * (2 - .9 + N.stairs.gateX) / (g.stairB - g.stairA - 1.8) : g.y + .02, sz); mat4.scale(M, 1.3, 1, 1.1); r.drawMesh(sh.disc, M, [1, .92, .75, 1], 0, .3 * k);
     }
     // 무빙 라이트 빛줄기
     for (const s of this.cur) {
@@ -472,7 +473,8 @@ export class ClubLights {
     for (const g of this.gates) {
       if (g.open <= 0 || Math.abs(g.x - cx) > (game.viewHalf ?? 9) + 8) continue;
       const k = Math.min(1, g.open * 1.5) * (g.cueT > 0 ? 1.4 : .8), ty = g.y + N.portal.rib[0] - .1;
-      bill(M, g.x + .6, ty, -1.2, g.x + 2, g.y, .6, 1.2, eye); r.beam = [1, g.y, .3, .7];
+      const sz = (N.stairs.z0 + N.stairs.z1) / 2;   // [stairs] 좁은 계단 가운데로
+      bill(M, g.x + .6, ty, sz - 1.8, g.x + 2, g.y + (g.y1 - g.y) * (1.1 + N.stairs.gateX) / (g.stairB - g.stairA - 1.8), sz, 1.2, eye); r.beam = [1, g.y, .3, .7];
       r.drawMesh(sh.beam, M, [1, .92, .75, 1], 0, .3 * k);
     }
     // 무빙 라이트: 빛줄기 판 + 렌즈 빛망울 + 빛 속 먼지

@@ -119,6 +119,7 @@ export class Gibs {
         g.vel[1] -= 22 * dt;
         g.pos[0] += g.vel[0] * dt; g.pos[1] += g.vel[1] * dt; g.pos[2] += g.vel[2] * dt;
         g.pos[2] = Math.max(-4, Math.min(5.5, g.pos[2]));
+        const zr = st.zRange?.(g.pos[0]); if (zr) g.pos[2] = Math.max(zr[0], Math.min(zr[1], g.pos[2]));   // [stairs] 계단탑: 조각도 좁은 계단 위로
         g.ax += g.wx * dt; g.az += g.wz * dt;
         if (g.thrown) this.hitCheck(g);
         const fl = this.game.floorAt(g.pos[0], g.pos[2]);

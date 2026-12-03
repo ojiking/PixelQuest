@@ -390,6 +390,7 @@ export class Stage {
 
   // 셀 높이: PIT / 0 / 1 / 2 (+ 층 높이: 육포 공장)
   heightAt(x, z) {
+    if (this.voidAt?.(x, z)) return PIT;   // [stairs] 나이트클럽 계단탑의 계단 옆 허공
     const k = Math.floor(x) + ',' + Math.floor(z);
     const v = this.hmap.get(k);
     if (v === PIT) return PIT;

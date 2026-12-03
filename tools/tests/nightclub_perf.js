@@ -27,7 +27,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.evaluate(() => window.__game.labTrial(4)); await page.waitForTimeout(800);
   out.push(await measure('육포 공장 시험 #4 (x 20)', 20));
   await page.evaluate(() => window.__game.labClub(2)); await page.waitForTimeout(800);
-  const spots = await page.evaluate(() => { const c = window.__game.stage.club; return [...c.zones.map(z => ['나이트클럽 ' + z.room + ' 층', z.cx]), ...c.stairs.filter(t => t.view).map(t => ['나이트클럽 바깥 풍경 계단', t.a + 7])]; });
+  const spots = await page.evaluate(() => { const c = window.__game.stage.club; return [...c.zones.map(z => ['나이트클럽 ' + z.room + ' 층', z.cx]), ...c.stairs.filter(t => t.view).map(t => ['나이트클럽 바깥 풍경 계단', t.a + 7]), ...c.stairs.filter(t => !t.view).slice(0, 1).map(t => ['나이트클럽 계단 (풍경 없음)', t.a + 7])]; });
   for (const [n, x] of spots) out.push(await measure(n, x));
   await page.evaluate(() => { const nc = window.__game.stage.nightclub; nc.setMood('boss'); });
   out.push(await measure('나이트클럽 앱스 (보스 분위기·불꽃)', spots.find(q => q[0].includes('apse'))[1]));

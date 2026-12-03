@@ -10,8 +10,9 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pq_club_'));
 for (const f of fs.readdirSync(SRC)) if (f.endsWith('.js')) fs.copyFileSync(path.join(SRC, f), path.join(TMP, f));
 fs.writeFileSync(path.join(TMP, 'package.json'), '{"type":"module"}');
 (async () => {
-  const { assembleNightclub, makeElev } = await import(path.join(TMP, 'nightclub.js'));
-  const { NIGHTCLUB_PARTS: P, NIGHTCLUB_ASSEMBLY: A, NIGHTCLUB: NC } = await import(path.join(TMP, 'config.js'));
+  const { assembleNightclub, makeElev, makeZRange, makeVoid } = await import(path.join(TMP, 'nightclub.js'));
+    const { NIGHTCLUB_PARTS: P, NIGHTCLUB_ASSEMBLY: A, NIGHTCLUB: NC } = await import(path.join(TMP, 'config.js'));
+  const { LANE } = await import(path.join(TMP, 'config.js')); LANE.zMin = NC.laneZMin;   // [stairs] 나이트클럽 스테이지 동안의 걷는 길
   const viol = {}, bad = (k, s) => { (viol[k] ??= []).push(s); };
   const lens = [], arenaN = {}, use = {}, grates = {};
   const HALF = 8.8;
@@ -43,7 +44,7 @@ fs.writeFileSync(path.join(TMP, 'package.json'), '{"type":"module"}');
       if (!z.waves.length || z.waves.some(w => !w.length)) bad('빈 웨이브', seed);
       const M = W.masters[p.room];
       if (!z.boss && M && (z.master !== M.type || z.waves[z.waves.length - 1].join() !== M.type)) bad('층 주인이 마지막 웨이브가 아님', seed);
-      if (!z.boss) { const st = L.stairs.find(s => s.zone === i); if (!st) bad('층 위 계단 없음', seed); else if (st.a + .45 - z.cx > 10.9) bad('잠긴 화면에서 계단 철문이 안 보임 ' + (st.a - z.cx).toFixed(1), seed); }
+      if (!z.boss) { const st = L.stairs.find(s => s.zone === i); if (!st) bad('층 위 계단 없음', seed); else if (st.a + NC.stairs.gateX - z.cx > 10.9) bad('잠긴 화면에서 계단 철문이 안 보임 ' + (st.a - z.cx).toFixed(1), seed); }
     });
     const tiers = L.zones.filter(z => !z.boss).map(z => z.tier);
     for (let i = 1; i < tiers.length; i++) if (tiers[i] < tiers[i - 1]) bad('난이도 단계가 줄어듦', seed);
@@ -52,6 +53,19 @@ fs.writeFileSync(path.join(TMP, 'package.json'), '{"type":"module"}');
     grates[L.grates.length] = (grates[L.grates.length] ?? 0) + 1;
     for (const g of L.grates) if (!L.zones.some(z => !z.boss && Math.abs(z.cx - g.x) < 12)) bad('쇠창살이 전투 층 밖', seed);
     if (L.portals.length !== seq.length - 1) bad('아치 수', seed);
+    // [stairs] 좁은 계단: 걷는 폭이 끊기지 않고(한 걸음에 확 밀리지 않음) · 걷는 폭 안에 허공이 없고 · 계단 위(층계참 사이)는 좁은 폭 그대로
+    const zr = makeZRange(L), vd = makeVoid(L), S = NC.stairs;
+    let prev = null;
+    for (let x = -5; x < L.L + 5; x += .05) {
+      const r = zr(x), lo = r ? r[0] : LANE.zMin, hi = r ? r[1] : LANE.zMax;
+      if (prev && (Math.abs(lo - prev[0]) > .2 || Math.abs(hi - prev[1]) > .2)) { bad('걷는 폭이 갑자기 바뀜 x=' + x.toFixed(2), seed); break; }
+      prev = [lo, hi];
+      if ([lo, (lo + hi) / 2, hi].some(z => vd(x, z))) { bad('걷는 폭 안에 허공 x=' + x.toFixed(2), seed); break; }
+    }
+    for (const st of L.stairs) {
+      for (let x = st.a + 1; x < st.b - 1; x += .5) { const r = zr(x); if (!r || r[0] < S.z0 || r[1] > S.z1) { bad('계단 위 걷는 폭이 계단보다 넓음', seed); break; } }
+      if (!vd((st.a + st.b) / 2, S.z0 - .5) || !vd((st.a + st.b) / 2, S.z1 + .5)) bad('계단 옆이 허공이 아님', seed);
+    }
   }
   lens.sort((a, b) => a - b);
   console.log(`시드 ${N}개: 길이 ${lens[0]}~${lens[lens.length - 1]} m (중간 ${lens[lens.length >> 1]}), 가운데 층 수 ${JSON.stringify(arenaN)}, 쇠창살 수 ${JSON.stringify(grates)}`);

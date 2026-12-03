@@ -2,7 +2,7 @@
 //  배치(assembleNightclub) → 바닥 높이 함수 · 구조물 메시 · 조명(stage.nightclub) · 관객 · 전기 쇠창살 · 전투 구역
 //  이 스테이지 동안 걷는 길이 뒤로 넓어짐 (LANE.zMin = NIGHTCLUB.laneZMin) — 스테이지를 떠나면(dispose) 되돌림
 import { NIGHTCLUB as N, LANE } from './config.js';
-import { makeElev, buildNightclubMesh, disposeNightclubMesh } from './nightclub.js';
+import { makeElev, makeZRange, makeVoid, buildNightclubMesh, disposeNightclubMesh } from './nightclub.js';
 import { ClubLights, ShockGrate } from './nightclub_lights.js';
 import { ClubCrowd } from './nightclub_crowd.js';
 
@@ -12,6 +12,8 @@ export function initNightclubStage(stage, game, lay) {
   stage.club = lay;
   stage.L = lay.L;
   stage.elev = makeElev(lay);
+  stage.zRange = makeZRange(lay);   // [stairs] 계단탑에선 좁은 계단 폭만 걸음 (actor.js가 z를 이 안으로)
+  stage.voidAt = makeVoid(lay);     // [stairs] 계단 옆 허공 (level.js heightAt → 낭떠러지)
   stage.solid = new Map(); stage.solids = [];
   stage.biome = { ...stage.biome, ...N.env, light: JSON.parse(JSON.stringify(N.env.light)) };   // 아주 어두운 성당 (조명이 분위기마다 환경광을 바꿈)
   const m = buildNightclubMesh(game.r, lay, stage.elev);

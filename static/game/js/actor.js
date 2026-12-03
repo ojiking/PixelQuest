@@ -300,7 +300,8 @@ export class Actor {
         this.vx *= -0.3;
       } else this.vx = 0;
     } else this.x = nx;
-    const nz = clamp(this.z + this.vz * dt, LANE.zMin, LANE.zMax);
+    const zr = g.stage.zRange?.(this.x);   // [stairs] 나이트클럽 계단탑: 좁은 계단 폭 안으로만
+    const nz = zr ? clamp(this.z + this.vz * dt, Math.max(LANE.zMin, zr[0]), Math.min(LANE.zMax, zr[1])) : clamp(this.z + this.vz * dt, LANE.zMin, LANE.zMax);
     if (g.wallAt(this.x, nz, this.y)) this.vz = 0; else this.z = nz;
     // 바닥 (낭떠러지면 끝없이 떨어짐)
     const fl = g.floorAt(this.x, this.z);
