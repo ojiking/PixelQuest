@@ -909,6 +909,7 @@ export const MUSIC = {
     snow: { src: 'audio/bgm/snow.mp3', vol: .53, loop: true },     // 얼어붙은 항구
     boss_demolition: { src: 'audio/bgm/boss_demolition.mp3', vol: .46, loop: true },   // 보스전: 철거반장 굴삭
     boss_cyborg: { src: 'audio/bgm/boss_cyborg.mp3', vol: .47, loop: true },           // 보스전: 사이보그 폭주왕 쇠톱
+    boss_queen: { src: 'audio/bgm/boss_queen.mp3', vol: .38, loop: true },   // 보스전: 지옥 나이트클럽 여왕 (2026-12-03 사용자 Suno — 하드 인더스트리얼 테크노, -13.5 LUFS, 142.7 BPM 118마디 198.5초로 잘라 반복, 원본 docs/audio_src/music_boss_queen_suno.mp3)
     nightclub: { src: 'audio/bgm/nightclub.mp3', vol: .42, loop: true },   // 지옥 나이트클럽 스테이지 (2026-12-03 사용자 Suno — 세기말 인더스트리얼 테크노·EBM, -14.3 LUFS, 137 BPM 108마디 189.2초로 잘라 반복, 원본 docs/audio_src/music_nightclub_suno.mp3)
     factory: { src: 'audio/bgm/factory.mp3', vol: .48, loop: true },              // 육포 공장 'Jerky Line' (2026-12-02 사용자 Suno, 빅비트+글리치, -15.6 LUFS, 끝 페이드를 잘라 132 BPM 70마디 127.27초로 반복)
     boss_butcher: { src: 'audio/bgm/boss_butcher.mp3', vol: .45, loop: true },     // 보스전: 강철 가면 도살자 'Steel Mask Butcher' (-14.9 LUFS, 145 BPM 91마디 150.62초)
@@ -1661,7 +1662,7 @@ export const QUEEN = {
   death: { shards: 46, zone: { r: 2.6, dur: 1.2 } },   // 죽을 때: 투구 유리 조각 수 · 배터리 과부하 전기 바닥(주인공 편은 안전)
 };
 GORE_BONUS.pancake = { label: '납작', v: 3 };   // [queen] 여왕 엉덩이에 깔려 납작해진 적·관객 — 작은 노란 골드 글씨
-MUSIC.boss.queen = 'boss_butcher';   // [queen] 전용 곡이 생길 때까지 도살자 보스 곡
+MUSIC.boss.queen = 'boss_queen';   // [queen] 여왕 전용 곡 (2026-12-03 사용자 Suno)
 SCREAM.voice.queen = .8;             // [queen] 비명 목소리 높낮이 (여자지만 거구 — 조금 낮게)
 BOSS_INTRO.queen = { img: null, tag: '성당 꼭대기 오르간 제단의 주인 — 전기 철구와 거대한 엉덩이' };   // [queen] 일러스트가 생기기 전: 그림 없이 이름만 (main.js showBossIntro)
 // 전기 쇠창살 함정 + 전기 바닥 (nightclub_lights.js spawnElectricZone — 다음 작업의 전류 폭탄도 이 함수를 씀)
