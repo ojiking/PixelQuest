@@ -5,6 +5,7 @@ import { Texts } from './fx.js';
 import { Game } from './game.js';
 import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, BOSS_INTRO, BONUS_ROAD } from './config.js';
 import { BUTCHER } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
+import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT, stageCount } from './level.js';
@@ -258,7 +259,7 @@ function renderLabUI() {
       B('ch3', '본 게임 챕터 3(육포 공장)부터 시작 — 기록은 남음')]],
     ['나이트클럽', [B('club', '지옥 나이트클럽 시험 플레이 — 무작위 방 조립 (O)'), B('clubMood', `조명 분위기: <b>${({ party: '파티', alarm: '경보', boss: '보스' })[game.stage?.nightclub?.forced] ?? '자동'}</b>`),   // [nightclub]
       B('shock', '전기 바닥 시험 (주인공 앞)'), B('ncfoes', `나이트클럽 적 소환: <b>${game.labNcNext()}</b> (E)`)]],   // [ncfoes]
-    ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
+    ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('queen', '지옥 나이트클럽 여왕 소환 (Q)'), B('qnrage', '여왕 바로 격노 (R)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
     ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
@@ -279,6 +280,7 @@ function labOption(k) {
   if (!game.run?.lab || !L) return;
   if (/^tab\d$/.test(k)) { L.tab = +k.slice(3); try { localStorage.setItem('pq_lab_tab', String(L.tab)); } catch {} renderLabUI(); return; }   // 옵션 탭 고르기 (브라우저에 저장)
   if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock', 'ncfoes'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
+  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'queen', 'qnrage', 'foes', 'traps', 'floors', 'shock'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (k === 'toggle') { L.open = !L.open; if (!IS_MOBILE) try { localStorage.setItem('pq_lab_open', L.open ? '1' : '0'); } catch {} }   // 옵션 패널 펼치기/접기 (PC는 저장)
   if (k === 'attack') L.attack = !L.attack;
   if (k === 'count') { L.count = L.count === 1 ? 3 : L.count === 3 ? 0 : 1; for (const e of game.enemies.filter(e => !e.dead).slice(L.count)) { e.dead = true; e.remove = true; game.releaseToken(e); } }
@@ -291,6 +293,11 @@ function labOption(k) {
     let e = game.enemies.find(b => b.type === 'butcher' && !b.dead);
     if (!e) { e = game.spawnEnemy('butcher', 1); e.x = game.player.x + 5; e.z = game.player.z; }
     e.hp = Math.min(e.hp, Math.floor(e.maxHp * BUTCHER.rage.hp) - 1);
+  }
+  if (k === 'queen' || k === 'qnrage') {   // [queen] 지옥 나이트클럽 여왕: 주인공 앞에 세움(등장 소개 포함) / 바로 격노(체력 50%↓ — 없으면 세우고)
+    let e = game.enemies.find(b => b.type === 'queen' && !b.dead);
+    if (!e || k === 'queen') { e = game.spawnEnemy('queen', 1); e.x = game.player.x + 5; e.z = game.player.z; if (k === 'queen') setTimeout(() => showBossIntro('queen'), 0); }
+    if (k === 'qnrage') e.hp = Math.min(e.hp, Math.floor(e.maxHp * QUEEN.rage.hp) - 1);
   }
   if (k === 'floors') game.labFloors();
   if (k === 'traps') game.labTraps();   // [traps] 육포 공장 함정 세우기 순환: 분쇄기 해치 → 고기 압착기 → 바닥 원형 톱 (주인공 앞)
@@ -393,7 +400,8 @@ function showBossIntro(type) {
   const B = BOSS_INTRO[type];
   if (!B || game.bonus || mode !== 'run' || bossIntro) return;
   mode = 'bossintro';
-  setScreen(`<div class="bimg" style="background-image:url(${B.img})"></div><div class="bshade"></div><div class="ibar top"></div><div class="ibar bot"></div>
+  // [queen] 일러스트가 없는 보스(BOSS_INTRO.queen.img = null)는 그림 없이 이름·소개 글만
+  setScreen(`${B.img ?`<div class="bimg" style="background-image:url(${B.img})"></div>` : ''}<div class="bshade"></div><div class="ibar top"></div><div class="ibar bot"></div>
     <div class="bwrap"><div class="bwarn">WARNING · BOSS</div><div class="bname" style="font-size:min(10.5vw, ${(90 / [...ENEMIES[type].name].length).toFixed(1)}vw, 170px)">${ENEMIES[type].name}</div><div class="btag">${B.tag}</div></div><div class="bflash"></div><div class="crt"></div>`, 'bossintro');
   playSfx('boom'); game.fileSfx?.('explode', 1.1); game.shake(.6);
   const t0 = performance.now();
@@ -700,6 +708,8 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Period') labOption('aggro');
   if (mode === 'run' && game.run?.lab && e.code === 'KeyF') labOption('floors');
   if (mode === 'run' && game.run?.lab && e.code === 'KeyY') labOption('btrage');   // 강철 가면 도살자 바로 격노
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyQ') labOption('queen');   // [queen] 지옥 나이트클럽 여왕 소환
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyR') labOption('qnrage');   // [queen] 여왕 바로 격노
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyO') labOption('club');   // [nightclub] 지옥 나이트클럽 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환

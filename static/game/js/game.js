@@ -26,6 +26,7 @@ import { labSpawnTrap } from './factory_traps.js';   // [traps] 무기방 U 키
 import { assembleNightclub } from './nightclub.js';   // [nightclub] 지옥 나이트클럽 시험 플레이 (무기방 O 키)
 import { spawnElectricZone } from './nightclub_lights.js';   // [nightclub] 전기 바닥 (무기방 시험)
 import { NIGHTCLUB_TRIAL } from './config.js';   // [nightclub]
+import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
 import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
 
 export const PART_NAME = { head: '머리', armF: '팔', armB: '팔', handF: '아래팔', handB: '아래팔', legF: '다리', legB: '다리', shinF: '정강이', shinB: '정강이', torso: '몸통', upper: '상반신', lower: '하반신' };
@@ -2201,6 +2202,7 @@ export class Game {
       drawFoeShots(this, r);   // [foes] 날아가는 식칼
       drawNcFoes(this, r);   // [ncfoes] 전류 폭탄
       drawButcherFx(r, this);   // [bossfix] 회전 베기 예고 고리·궤적
+      drawQueenFx(r, this);   // [queen] 여왕 철구·사슬 + 바닥 예고
       this.gibs.draw(r);
       this.drawDust(r);
       let rn = 0;

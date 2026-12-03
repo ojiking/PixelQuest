@@ -280,6 +280,9 @@ export class Stage {
       if (isBoss && bossType === 'cyborg') {
         waves.push(['grunt', 'biker', 'thrower', 'grunt']);
         waves.push(['cyborg']);
+      } else if (isBoss && bossType === 'queen') {   // [queen] 지옥 나이트클럽 여왕 (보통 판에선 해금 전 — 개발·시험용)
+        waves.push(['grunt', 'thrower', 'grunt']);
+        waves.push(['queen']);
       } else if (isBoss) {
         waves.push(['grunt', 'thrower', 'grunt']);
         waves.push(['boss', 'grunt']);

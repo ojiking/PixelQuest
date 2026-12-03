@@ -8,6 +8,7 @@ import { getModel, WEAPON_MODEL } from './models.js';
 import { tryHits } from './combat.js';
 import { butcherPose } from './boss_butcher.js';   // 강철 가면 도살자 공격 자세 (anim 'bt…')
 import { ncPose } from './nightclub_foes.js';   // [ncfoes] 나이트클럽 여전사 채찍 자세 (anim 'nc…') · 애완돼지 박치기 자세
+import { queenPose } from './boss_queen.js';   // [queen] 지옥 나이트클럽 여왕 공격 자세 (anim 'qn…')
 
 const M = mat4.create(), PM = mat4.create(), WM = mat4.create(), RM = mat4.create(), RP = mat4.create();
 // 부모가 자식보다 먼저 (위팔→아래팔, 허벅지→정강이)
@@ -907,6 +908,7 @@ export class Actor {
       default:   // 강철 가면 도살자 전용 공격 자세 (btChop·btSpin·btLunge·btScissor·btHurl — boss_butcher.js)
         if (d.anim?.startsWith('bt')) butcherPose(this, T, a, d, ph);
         else if (d.anim?.startsWith('nc')) ncPose(this, T, a, d, ph);   // [ncfoes] 나이트클럽 여전사 채찍·폭탄·관객 던지기 자세
+        else if (d.anim?.startsWith('qn')) queenPose(this, T, a, d, ph);   // [queen]
     }
   }
 

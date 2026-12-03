@@ -45,6 +45,8 @@ node full_run.js
 | `head_pickup.js` | 깡패가 잘린 머리를 주워 휘두름 |
 | `boss_death.js` / `boss_idle.js` | 보스 슬로 모션 산산조각 / 오래 싸워도 보스가 사라지지 않음 |
 | `car_scale.js` | 주차 차량 크기 고품질 스크린샷 |
+| `queen_boss.js` | 지옥 나이트클럽 여왕(`boss_queen.js`): 무기방에서 공격마다(휘두르기 부채꼴 안/밖 · 내려찍기 전기 바닥·박힌 철구 응징 · 돌리기 띠/안쪽 · 엉덩이 찍기 깔아뭉갬·납작 골드·주저앉음 · 사슬 감기 J 연타 풀기/안 풀면 박치기) + 격노·AI 공격 고르기·Q/R 키, 나이트클럽 꼭대기 앱스 층 바닥 위에서 싸우고 처치 → 시험 클리어, 본 게임 등장 소개 → BOSS DOWN!! (`ONLY=lab\|apse\|run`, `HQ=1` 고품질 스크린샷 `out/queen_*.png`) |
+| `queen_fight.js` | 여왕 실제 싸움 90초(키보드, 예고 보고 피하기): 공격별 받은 피해·분당 피해·넘어짐·감전·감기·풀기·보스 초당 피해·격노 시각·이상 동작 (`sec=90 seed=5`) |
 | `lab_mobile.js` | 휴대폰에서 무기방 메뉴(접기) |
 | `char_lineup.js` / `biome_shots.js` / `nyc_stage.js` / `puddle_shots.js` / `puddle_reflect.js` / `blood_biomes.js` | 고품질 그래픽 확인용 스크린샷 (캐릭터 줄 세우기, 바이옴, 뉴욕 거리, 물웅덩이, 바이옴별 피) |
 | `punchy_lab.js` | 강화 합성 타격음: 무기방이 '강화'로 시작, 맨주먹·쇠파이프·마체테로 싸우며 hit/blunt/cut 소리, 처치·내동댕이 소리, 출력이 찢어지지 않음(최대 < 1), [ 키로 예전 소리, 무기방 밖도 강화 타격음(기본값) |

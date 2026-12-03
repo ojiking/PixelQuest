@@ -49,6 +49,7 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 | `fx.js` | 파편/피 입자(Debris), 핏자국 맵(Stains), 떠오르는 글씨(Texts) |
 | `bonus.js` | 보너스 스테이지 '캐딜락 돌진'(챕터 2 시작 때·무기방 = 키, 결과 화면 GOOD JOB!!은 main.js `showBonusResult`): 코스 배치, 운전·충돌(깔아뭉갬·상자·드럼통), 길 위 적 행동, 결승 직전 폭주족 추격(`BikerChase` — 나중에 쉬운 보스전으로 교체할 자리), HUD 정보. 캐딜락 모델은 `env_models.js` `cadBody`/`cadNose`/`cadWheel` |
 | `boss_butcher.js` | 강철 가면 도살자(챕터 3 보스) 전용 AI: 쌍칼 내려찍기(칼 박힘 응징 틈)·회전 베기·끌며 찌르기·가위 자르기(졸개 두 동강)·시체 던지기, 체력 50% 격노(이어 쓰기·인간돼지 소환). 수치 `config.js` `BUTCHER`·`BUTCHER_ATTACKS`(`bt*`), 무기방 Y 키 = 즉시 격노 |
+| `boss_queen.js` | 지옥 나이트클럽 여왕(나이트클럽 꼭대기 앱스 보스) 전용 AI: 전기 철구 휘두르기(바닥 부채꼴 예고)·내려찍기(표시 자리 + 전기 바닥, 박힌 철구 응징 틈)·돌리기(전기 고리 띠, 안쪽은 안전, 끝나고 어지러움)·엉덩이 찍기(공중에서 그림자가 따라옴 → 깔아뭉갬·납작 골드·충격파, 주저앉음 응징)·사슬 감기(J 연타로 풀기), 체력 50% 격노(배터리 과부하·이어 쓰기·두 번 엉덩이·관객 쳐내기·졸개 호출), 죽음(투구 유리 깨짐·철구 유물). 철구·사슬은 `drawQueenFx`(game.render). 수치 `config.js` `QUEEN`·`QUEEN_ATTACKS`(`qn*`), 무기방 Q 키 = 소환, R 키 = 즉시 격노, 테스트 `queen_boss.js`·`queen_fight.js` |
 | `gibs.js` | 떨어진 부위 조각(통통 튀기, 들기, 던지기, 골프 샷) |
 | `hideout.js` | 아지트(정비소) 3D 장면 |
 | `meta.js` | 영구 진행 저장(localStorage `pixelquest_meta_v1`), 업그레이드, 해금, 전리품 |

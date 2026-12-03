@@ -73,7 +73,7 @@ const SEEDS = (process.argv.find(a => a.startsWith('seeds=')) ?? 'seeds=2,5,7').
       if (!r.boss && r.gateAfter < .99) fails.push(`#${seed}: 층 ${zi + 1}을 깬 뒤 철문이 안 열림`);
       if (r.master && (!r.types.includes(r.master) || !r.focus)) fails.push(`#${seed}: 층 ${zi + 1} 층 주인(${r.master}) 등장·조명 모임 없음`);
       if (r.boss !== (zi === st0.zones - 1) || (r.boss && r.room !== 'apse')) fails.push(`#${seed}: 꼭대기 층이 보스 방이 아님`);
-      if (r.boss && !r.types.includes('boss')) fails.push(`#${seed}: 보스 층에 보스가 안 나옴`);
+      if (r.boss && !r.types.includes('queen')) fails.push(`#${seed}: 보스 층에 보스(여왕)가 안 나옴`);   // [queen]
       if (zi === 0 && r.dancers < 1) fails.push(`#${seed}: 1층에 관객이 없음`);
       if (zi === 0) await page.screenshot({ path: `${SP}/club_trial_${seed}_f1.png` });
     }

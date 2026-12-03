@@ -1502,9 +1502,63 @@ export const NIGHTCLUB_WAVES = {
     cloister: { type: 'nc_twin',     plan: '모히칸 쌍채찍 — 두 손에 채찍, 빠른 연타' },
     vip:      { type: 'nc_captain',  plan: '폭탄수 대장 — 전기 폭탄 연발, 바닥 넓게 감전' },
   },
-  boss: [['grunt', 'thrower'], ['boss']],   // 임시: 철거반장 자리 (보스 여왕이 생기면 'queen' 등으로)
+  boss: [['grunt', 'thrower'], ['queen']],   // [queen] 호위 한 무리 → 보스 '지옥 나이트클럽 여왕' (boss_queen.js)
 };
-export const NIGHTCLUB_TRIAL = { start: 'bat', boss: 'boss' };   // 시험 플레이 시작 무기 · 보스 종류(run.boss — 보스 곡·소개 화면)
+export const NIGHTCLUB_TRIAL = { start: 'bat', boss: 'queen' };   // 시험 플레이 시작 무기 · 보스 종류(run.boss — 보스 곡·소개 화면)   // [queen]
+
+// ================= [queen] 지옥 나이트클럽 여왕 (boss_queen.js, 2026-12-03 기획: '전류가 흐르는 쇠사슬 철구 → 감전 경직 / 점프해서 엉덩이로 깔아뭉개기') =================
+// 거대한 근육질 여자(엉덩이가 유독 큼) + 긴 쇠사슬 끝의 가시 철구(등 배터리 전기가 흐름). 모든 공격은 예고(청록 깜빡 + 바닥 표시)와 응징 틈이 있음
+// 모델 키 'queen'(chars_nightclub.js, 키 3.06 m × scale) — 도살자(2.52 m × 1.7 ≈ 4.3 m)와 비슷한 크기가 되게 1.45
+ENEMIES.queen = { name: '지옥 나이트클럽 여왕', model: 'queen', hp: 950, speed: 2.0, scale: 1.45, ai: 'queen', attacks: ['qnSwing', 'qnSlam', 'qnSpin', 'qnButt', 'qnGrab', 'qnSwat'], scrap: [50, 50], poise: 34, boss: true };
+// 공격 시간(초). 판정은 모두 boss_queen.js가 철구·엉덩이 위치로 직접 함(custom) — range/depth는 쓰지 않음
+//  qnSwing 철구 휘두르기(앞쪽 넓은 부채꼴 — 물러나거나 등 뒤로) / qnSlam 머리 위 내려찍기(표시된 자리 + 전기 바닥, 철구가 박혀 응징 틈)
+//  qnSpin 철구 돌리기(몸 둘레 고리 — 고리 안쪽 가까이는 안전, 걸어오며 몇 초) / qnButt 엉덩이 찍기(높이 뛰어 주인공을 따라오다 쿵 — 아래 몸은 납작, 충격파, 앉아서 응징 틈)
+//  qnGrab 사슬 감기(철구를 라인으로 던져 감아 끌어옴 — J 연타로 풀림) / qnSwat 격노 때 길을 막는 관객·졸개를 철구로 쳐냄(주인공은 안 맞음)
+export const QUEEN_ATTACKS = {
+  qnSwing: { startup: 1.0,  active: .42, recovery: .85, dmg: 14, knock: 8,  anim: 'qnSwing', telegraph: true, custom: 'queen', bossFF: true, hitstop: .1,  shake: .2 },
+  qnSlam:  { startup: 1.05, active: .16, recovery: 1.5, dmg: 17, knock: 7,  anim: 'qnSlam',  telegraph: true, custom: 'queen', bossFF: true, hitstop: .14, shake: .2 },
+  qnSpin:  { startup: .85,  active: 3.0, recovery: 1.1, dmg: 6,  knock: 5,  anim: 'qnSpin',  telegraph: true, custom: 'queen', bossFF: true, hitstop: .05, shake: .1 },
+  qnButt:  { startup: 1.75, active: .1,  recovery: 1.6, dmg: 20, knock: 9,  anim: 'qnButt',  telegraph: true, custom: 'queen', bossFF: true, hitstop: .16, shake: .3 },
+  qnGrab:  { startup: .75,  active: 3.2, recovery: .7,  dmg: 15, knock: 8,  anim: 'qnGrab',  telegraph: true, custom: 'queen', hitstop: .1,  shake: .2 },
+  qnSwat:  { startup: .3,   active: .14, recovery: .35, dmg: 40, knock: 9,  anim: 'qnSwat',  custom: 'queen' },
+};
+Object.assign(ATTACKS, QUEEN_ATTACKS);
+// 거리·크기는 m (여왕 scale 1.45 기준 — 다른 배율이면 scale/1.45배)
+// keep: 유지하는 거리 · turn: 뒤돌기 시간(초, 격노 땐 절반) · chainGap: 이어 쓰는 공격 사이 틈 · cool: 공격 뒤 다음 공격까지(초, 격노 땐 rage.cool배)
+// pick: 공격 고르는 거리 near 이 안 = 엉덩이·돌리기 / mid 이 안 = 휘두르기·내려찍기 / grab 이보다 멀면 사슬 감기 / surround 이 안에 적대 둘 이상이면 돌리기
+// armor·punish·track: 도살자와 같은 뜻 (BUTCHER 설명) — 예고 동안 버티는 피해, 연타 응징, 가만히 선 주인공 응징, 예고 동안 라인을 따라오는 속도
+// ball: 철구 r 판정 반지름 · shockStun 철구에 맞은 주인공·펄리수가 감전돼 굳는 시간(초) · arcs 전기 불꽃 색
+// swing: reach 철구가 그리는 원 반지름(= 바닥 부채꼴) · arc 부채꼴 반각(rad, 앞 = 0) · inner 이보다 가까운 몸은 안 맞음 · y 철구 높이
+// slam: min/max 내려찍는 자리까지 거리 · hitR 철구 충격 반지름 · zone 전기 바닥(r 반지름 · dur 시간 · dmg 주인공 피해 · stun 경직) · stuck 박힌 철구를 빼는 시간(응징 틈) · stuckMul 그동안 받는 피해 배수
+// spin: reach 도는 반지름 · band 판정 띠 두께(안쪽으로, 그 안쪽은 안전) · rps 초당 바퀴 · walk 걸어오는 속도 · hitGap 같은 몸을 다시 칠 간격 · hitMax 최대 · dizzyMul 끝난 뒤 받는 피해 배수
+// butt: crouch 웅크림(초) · height 뛰어오르는 높이 · follow 공중에서 주인공을 따라오는 속도(m/s) · lockAt 착지 자리를 굳히는 시점(예고 비율) · crushR 엉덩이 아래(납작) · waveR 충격파(넘어짐) · waveDmg · sit 앉아 있는 시간 · sitMul
+// grab: speed 던진 철구 속도 · range 최대 거리 · pull 끌어오는 속도 · mash J 연타 수(격노 rageMash) · mashDecay 연타 하나가 사라지는 시간 · tick/tickDmg 감긴 동안 감전 피해 · botEscape 펄리수가 스스로 풀리는 시간 · staggerMul 풀린 뒤 여왕이 받는 피해 배수
+// rage: hp 이 비율 아래 격노 · atkSpeed · speed · cool · chain 이어 쓸 확률 · next 이어 쓰는 공격 · swatEvery 길 막는 관객·졸개를 치는 간격 · swatR 그 거리
+//       minions 부를 졸개(없는 종류면 fallback — 나이트클럽 적이 합쳐지면 채찍 여전사가 나옴) · first 격노 순간 수 · summon/summonEvery 그 뒤 · maxMinions
+// ring: 바닥 예고 표시 색(0~1) — warn 청록, bolt 전기 흰청, dark 바깥 검은 테, mark 착지·내려찍기 자리
+export const QUEEN = {
+  keep: 3.0, turn: .35, chainGap: .15,
+  pick: { near: 2.3, mid: 4.4, grab: 4.6, surround: 2.6 },
+  cool: { qnSwing: [.6, 1.0], qnSlam: [.7, 1.1], qnSpin: [.9, 1.4], qnButt: [.8, 1.2], qnGrab: [.9, 1.3], qnSwat: [.3, .5] },
+  armor: { windup: 70, flinchGap: 1.5, burst: 44, burstWin: 1.8, flinchCool: .3 },
+  punish: { still: .9, near: 6 },
+  track: { speed: 1.4, until: .7 },
+  ball: { r: .55, shockStun: .7, arcs: [0x9fe8ff, 0xd8f6ff, 0x5ab8ff] },
+  swing: { reach: 3.7, arc: 1.95, inner: .5, y: 1.0, overY: .9 },
+  slam: { min: 1.6, max: 4.8, hitR: 1.15, zone: { r: 1.7, dur: 1.8, dmg: 6, stun: 1.0 }, stuck: 1.0, stuckMul: 1.35, stuckText: '철구가 박혔다' },
+  spin: { reach: 2.9, band: 1.1, rps: 1.5, walk: 1.5, hitGap: .6, hitMax: 2, dizzyMul: 1.25, dizzyText: '휘청' },
+  butt: { crouch: .45, height: 4.2, follow: 4.2, lockAt: .75, crushR: 1.5, waveR: 3.6, waveDmg: 5, sit: 1.25, sitMul: 1.4, sitText: '주저앉음' },
+  grab: { speed: 15, range: 8.5, pull: 4.6, mash: 7, rageMash: 9, mashDecay: .4, tick: .5, tickDmg: 2, botEscape: 1.0, staggerMul: 1.3, text: 'J 연타로 풀기', freeText: '풀려남' },
+  rage: { hp: .5, atkSpeed: 1.2, speed: 1.3, cool: .6, chain: .7, next: { qnSwing: 'qnSlam', qnSlam: 'qnButt', qnButt: 'qnButt', qnSpin: 'qnSlam' },
+          swatEvery: 2.5, swatR: 2.4, minions: ['nc_mohawk', 'nc_dreads'], fallback: ['humanpig', 'charger'], first: 2, summon: 2, summonEvery: 11, maxMinions: 3,
+          banner: '지옥 나이트클럽 여왕 격노 — 배터리 과부하', summonText: '여왕이 부름' },
+  ring: { n: 84, size: .12, warn: [.5, .95, 1], bolt: [.82, .95, 1], dark: [.04, .03, .05], mark: [1, .9, .55] },
+  death: { shards: 46, zone: { r: 2.6, dur: 1.2 } },   // 죽을 때: 투구 유리 조각 수 · 배터리 과부하 전기 바닥(주인공 편은 안전)
+};
+GORE_BONUS.pancake = { label: '납작', v: 3 };   // [queen] 여왕 엉덩이에 깔려 납작해진 적·관객 — 작은 노란 골드 글씨
+MUSIC.boss.queen = 'boss_butcher';   // [queen] 전용 곡이 생길 때까지 도살자 보스 곡
+SCREAM.voice.queen = .8;             // [queen] 비명 목소리 높낮이 (여자지만 거구 — 조금 낮게)
+BOSS_INTRO.queen = { img: null, tag: '성당 꼭대기 오르간 제단의 주인 — 전기 철구와 거대한 엉덩이' };   // [queen] 일러스트가 생기기 전: 그림 없이 이름만 (main.js showBossIntro)
 // 전기 쇠창살 함정 + 전기 바닥 (nightclub_lights.js spawnElectricZone — 다음 작업의 전류 폭탄도 이 함수를 씀)
 //  grate: w×d 쇠창살, idle 쉼 → warn 예고(파란 불꽃·지지직) → shock 감전(그 위에 선 몸 경직) · 수치는 초·m
 //  zone: 전기 바닥 기본값 — warn 예고 시간, stun 경직 시간(주인공·펄리수), dmg 주인공 피해, enemyDmg 적 피해, crowdDmg 관객 피해, tick 다시 감전시키는 간격, hitY 이보다 높이 뜬 몸은 안전
