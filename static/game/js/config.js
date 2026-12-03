@@ -1632,8 +1632,8 @@ Object.assign(ATTACKS, {
   ncVolley: { startup: .70, active: .60, recovery: .60, anim: 'ncbomb', telegraph: true, needArms: true, foe: 'nc', nc: 'volley' },
   // 애완돼지: 덮쳐 물기(짧은 돌진) / 몸통 박치기 돌진(앞발로 바닥 긁기 예고 → 머리를 숙이고 질주, 길 위 모두를 치고 넘어뜨림) / 챔피언: 벽까지 밀어붙이기
   ncChomp:  { startup: .30, active: .25, recovery: .60, range: [-.1, 1.1], depth: .5,  dmg: 9,  knock: 3,  zone: 'mid', hitstop: .06, anim: 'pounce', dash: 5, needLegs: true },
-  ncRam:    { startup: .55, active: .90, recovery: .80, range: [-.2, 1.15], depth: .6, dmg: 12, knock: 9,  zone: 'mid', hitstop: .1, shake: .2, anim: 'ncram', knockdown: true, launch: 4.5, dash: 9, telegraph: true, needLegs: true, foe: 'nc', nc: 'ram' },
-  ncPin:    { startup: .70, active: 1.1, recovery: 1.3, range: [-.2, 1.2], depth: .65, dmg: 4, knock: 0, zone: 'mid', hitstop: .08, anim: 'ncram', telegraph: true, dash: 8.5, needLegs: true, foe: 'nc', nc: 'pin' },
+  ncRam:    { startup: .80, active: 3.0, recovery: .15, range: [-.2, 1.2], depth: .65, dmg: 16, knock: 9,  zone: 'mid', hitstop: .14, shake: .35, anim: 'ncram', knockdown: true, launch: 7.5, telegraph: true, needLegs: true, foe: 'nc', nc: 'ram' },   // [ncfoes] 황소 돌진 — 속도·맞은 몸 날리기·미끄러짐은 NIGHTCLUB_FOES.bull (active는 최대치, 실제로는 목표를 지나치면 끝)
+  ncPin:    { startup: .80, active: 3.0, recovery: .15, range: [-.2, 1.2], depth: .65, dmg: 4, knock: 0, zone: 'mid', hitstop: .08, anim: 'ncram', telegraph: true, needLegs: true, foe: 'nc', nc: 'pin' },   // [ncfoes] 챔피언: 같은 황소 돌진, 주인공을 받으면 밀어붙임
 });
 // 적 종류 (ai: nightclub_foes.js — ncwhip 채찍 여전사 / ncbomber 전류 폭탄수 / ncpig 애완 인간돼지)
 //  nc: 행동 종류(NIGHTCLUB_FOES.whip·bomber 등의 키) · ncWhip: 손에 든 채찍(FLEX) · ncWhip2: 왼손 채찍(쌍채찍) · master: 층 주인(머리 위 작은 이름표)
@@ -1685,6 +1685,16 @@ export const NIGHTCLUB_FOES = {
   pig:   { sight: 11, bite: 1.5, cool: [1.0, 1.6], charge: { min: 2.8, max: 8.5, dz: .55, cd: [3.5, 5.5], first: [1.5, 3] }, rage: { time: 4, speed: 1.7, cd: .35 }, tokens: 2, backTo: 4.6 },
   // 챔피언 애완돼지: 벽까지 밀어붙이기 — 화면 끝(edge m 안쪽)이나 벽에 닿으면 crush 피해(넘어뜨림), 최대 maxT초 · 끝나면 숨 고르기(공격 후딜이 김)
   champ: { charge: { min: 2.6, max: 9, dz: .6, cd: [3.2, 4.5], first: [1.2, 2] }, edge: .8, maxT: 1.6, crush: { dmg: 18, knock: 3, launch: 4 }, rage: { time: 4, speed: 1.4, cd: .5 } },
+  // [ncfoes] 황소 돌진 (애완돼지·챔피언·풀려난 돼지, 2026-12-03 사용자 "미친듯이 황소처럼 돌진, 부딪히면 주인공이 날아가면서 피해")
+  //  예고: snort 콧김 초당 횟수 · rock 몸 흔들림 · rumble 예고 끝 화면 떨림
+  //  질주: accel 가속(m/s²) · top 최고 속도(m/s, 광분 ×rageTop, 챔피언 ×champTop) · home 처음 이 시간(초)만 라인을 따라 휨(homeRate) → 그 뒤엔 곧은 줄(옆으로 피할 수 있음)
+  //   overshoot: 출발할 때의 목표 x를 이만큼(m) 지나치면 멈춤 · maxT 최대 질주 시간 · near 주인공과 이 거리(m) 안이면 화면이 살짝 떨림(nearShake)
+  //  hit: 주인공·펄리수 (피해 · 수평 날림 m/s · 위로 뜨는 속도 · 멈칫 · 화면 떨림) / other: 적·관객 (같은 항목)
+  //  skid: 지나치면 미끄러지며 멈춤(감속 m/s² · 멈춘 뒤 돌아서서 헐떡이는 틈 초) / wall: 벽·기둥·구덩이·잠긴 화면 끝에 박음(멍한 시간 초 · 자기 피해)
+  //  chain: 광분(채찍질)한 돼지는 이만큼 더 이어 돌진 · chainGap 다음 돌진까지(초, 미끄러짐 뒤)
+  bull: { snort: 7, rock: .09, rumble: .06, accel: 30, top: 12.5, rageTop: 1.15, champTop: .9, home: .2, homeRate: 3.5, overshoot: 3.2, maxT: 1.5, near: 5, nearShake: .045,
+          hit: { dmg: 16, knock: 9, launch: 9.5, hitstop: .14, shake: .38 }, other: { dmg: 12, knock: 8, launch: 6, hitstop: .06, shake: .12 },
+          skid: { decel: 22, daze: 1.0 }, wall: { daze: 2.4, dmg: 8 }, chain: 1, chainGap: .3 },
   leashBack: 1.9,      // 묶인 돼지(조련 대장): 대장 뒤로 줄 서는 거리(m)
   // 문지기가 던진 관객: 날아가는 세기·뜨는 세기 · 맞은 주인공 피해·넘어뜨림 세기
   throwBody: { knock: 11, launch: 4.5, dmg: 12, hitKnock: 7 },

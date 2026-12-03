@@ -561,8 +561,8 @@ export class Actor {
         const a = this.attack; if (!a) break;
         const d = a.def, ph = this.attackPhase(), P = C.pounce;
         if (d.anim === 'ncram') {   // [ncfoes] 애완돼지 몸통 박치기: 예고 = 머리를 낮추고 앞발로 바닥을 긁으며 부들부들 / 돌진 = 머리를 숙이고 전력 질주 / 끝 = 헐떡이며 고개를 흔듦
-          if (ph === 'startup') { const sc = Math.max(0, Math.sin(t * 16)); aF = C.arm + sc * .55; T.handF = C.elbow + sc * .8; T.legF = T.legB = C.thigh + .3; T.shinF = T.shinB = C.knee - .35; pitch -= .2; head -= .3; lift = -.03; rate = 28; this.spasm = Math.max(this.spasm ?? 0, .5); }
-          else if (ph === 'active') { run(t * 24, 1.25); pitch -= .14; head -= .32; rate = 36; }
+          if (ph === 'startup') { const sc = Math.max(0, Math.sin(t * 16)), rk = Math.sin(t * 7.5); aF = C.arm + sc * .55; T.handF = C.elbow + sc * .8; T.legF = T.legB = C.thigh + .3 + rk * .12; T.shinF = T.shinB = C.knee - .35; pitch -= .24 - rk * .09; head -= .36; lift = -.03 + rk * .02; rate = 28; this.spasm = Math.max(this.spasm ?? 0, .5); }   // [ncfoes] 황소 예고: 몸을 앞뒤로 흔들며 땅 긁기
+          else if (ph === 'active') { const sp = Math.min(1, Math.abs(this.vx) / 12); run(t * (22 + sp * 14), 1.25 + sp * .35); pitch -= .18; head -= .4; lift += Math.abs(Math.sin(t * (11 + sp * 7))) * .07 * sp; rate = 40; }   // [ncfoes] 황소 질주: 빠를수록 다리가 빨라지고 등이 들썩
           else { const b = Math.sin(t * 9); pitch += b * .03; head = C.head - .35 + Math.sin(t * 13) * .18; rate = 16; }
           break;
         }

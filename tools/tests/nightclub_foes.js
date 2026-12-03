@@ -87,13 +87,40 @@ const HQ = process.argv.includes('hq');
   await ev(() => { window.__C.NIGHTCLUB_FOES.whip.dreads.wrapP = .45; });
 
   // ============ 애완돼지
-  console.log('\n[애완돼지 — 박치기 돌진]');
-  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_pig', 5.5, 0, { chargeCd: 0, cool: 0, mad: true }); });
-  check(await shot('pig_ram_tele', "g.enemies.some(e => e.attack?.key === 'ncRam' && e.attack.t > .3 && e.attackPhase() === 'startup')", 10), '박치기 예고(앞발로 땅 긁기)');
-  check(await shot('pig_ram', "g.enemies.some(e => e.attack?.key === 'ncRam' && e.attack.t > e.attack.def.startup + .1)", 3), '돌진');
-  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T; const ok = await T.wait(3, () => (g.ncLog.ramHit || 0) > 0); return { ok, st: p.state, ...g.ncLog }; });
+  console.log('\n[애완돼지 — 황소 돌진]');
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_pig', 6.5, 0, { chargeCd: 0, cool: 0, mad: true }); });
+  check(await shot('pig_ram_tele', "g.enemies.some(e => e.attack?.key === 'ncRam' && e.attack.t > .4 && e.attackPhase() === 'startup')", 10), '예고(머리 숙여 몸을 흔들며 앞발로 땅 긁기·콧김)');
+  check(await shot('pig_ram', "g.enemies.some(e => e.attack?.key === 'ncRam' && e.attack.run && Math.abs(e.vx) > 8)", 3), '흙먼지를 차며 질주');
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, e = g.enemies.find(e => e.type === 'nc_pig');
+    let dmg = 0, vmax = 0; const y0 = p.y; let ymax = y0;
+    const od = g.onDamage.bind(g); g.onDamage = (v, d, h, b) => { if (v === p && h.attacker === e) dmg += d; return od(v, d, h, b); };
+    await T.wait(3, () => { vmax = Math.max(vmax, Math.abs(e.vx)); return (g.ncLog.ramHit || 0) > 0; });
+    g.onDamage = od; g.running = false; return { dmg, vmax: +vmax.toFixed(1), y0, ...g.ncLog }; });
+  await page.waitForTimeout(60); await page.screenshot({ path: `${SP}/ncfoes_pig_ram_impact.png` }); await ev(() => { window.__game.running = true; });
+  const air = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, y0 = p.groundY ?? 0; let ymax = p.y, st = [];
+    await T.wait(2.5, () => { ymax = Math.max(ymax, p.y); if (!st.includes(p.state)) st.push(p.state); return p.state === 'down' && p.grounded && ymax - y0 > 1; });
+    return { rise: +(ymax - y0).toFixed(2), st }; });
+  console.log('  ', JSON.stringify(r), JSON.stringify(air));
+  check(r.ramHit >= 1 && r.dmg >= 10, `들이받혀 피해 (${r.dmg})`);
+  check(r.vmax > 10, `황소처럼 빠름 (최고 ${r.vmax} m/s)`);
+  check(air.rise > 1 && air.st.includes('down'), `주인공이 높이 떠서 날아가 넘어짐 (최고 ${air.rise} m, ${air.st.join('→')})`);
+  check(await shot('pig_skid', "(g.ncLog.skidStop || 0) > 0 || g.enemies.some(e => e.ncSkid)", 4), '지나쳐 미끄러짐');
+  // 빗나감: 주인공이 무적이면 그대로 지나쳐 미끄러지며 멈추고 돌아섬
+  await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_pig', 6, 0, { chargeCd: 0, cool: 0, mad: true }); });
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, e = g.enemies.find(e => e.type === 'nc_pig'); const x0 = e.x;
+    await T.wait(6, () => (g.ncLog.skidStop || 0) > 0, () => { p.invuln = 1; T.hold(); });
+    return { ...g.ncLog, past: +((p.x - e.x) * Math.sign(p.x - x0)).toFixed(2), daze: +(e.ncDaze ?? 0).toFixed(2), faceBack: e.facing === Math.sign(p.x - e.x) }; });
   console.log('  ', JSON.stringify(r));
-  check(r.ramHit >= 1, '돌진에 맞아 넘어짐');
+  check(r.overshoot >= 1 && r.skidStop >= 1 && r.past < -1 && r.faceBack && r.daze > 0, `빗나가면 지나쳐 미끄러지고 돌아서서 헐떡임 (지나친 거리 ${-r.past} m)`);
+  // 벽에 박음: 주인공 뒤 3 m에 보이지 않는 벽
+  await ev(() => { const T = window.__T, g = window.__game; T.clear(); T.spawn('nc_pig', -5, 0, { chargeCd: 0, cool: 0, mad: true }); const wx = g.player.x + 3; g.__ow = g.wallAt; g.wallAt = function (x, z, y) { return x > wx || g.__ow.call(this, x, z, y); }; });
+  r = await ev(async () => { const g = window.__game, p = g.player, T = window.__T, e = g.enemies.find(e => e.type === 'nc_pig');
+    await T.wait(6, () => (g.ncLog.wallStun || 0) > 0, () => { p.invuln = 1; T.hold(); });
+    g.running = false; return { ...g.ncLog, daze: +(e.ncDaze ?? 0).toFixed(2) }; });
+  await page.waitForTimeout(60); await page.screenshot({ path: `${SP}/ncfoes_pig_wall.png` });
+  await ev(() => { const g = window.__game; g.wallAt = g.__ow; g.running = true; });
+  console.log('  ', JSON.stringify(r));
+  check(r.wallStun >= 1 && r.daze > 1.5, `벽에 박으면 오래 멍함 (${r.daze}초)`);
 
   console.log('\n[채찍질 → 광분 돌진]');
   await ev(() => { const T = window.__T; T.clear(); T.spawn('nc_bob', 4.5, .2, { pigCd: 0, cool: .2 }); T.spawn('nc_pig', 6.0, .0, { cool: 99, chargeCd: 99 }); });
@@ -101,6 +128,9 @@ const HQ = process.argv.includes('hq');
   r = await ev(async () => { const g = window.__game, T = window.__T; const pig = g.enemies.find(e => e.type === 'nc_pig'); const en = pig.enraged; await T.wait(2, () => (g.ncLog.whippedCharge || 0) > 0); return { en: +en.toFixed(2), ...g.ncLog }; });
   console.log('  ', JSON.stringify(r));
   check(r.en > 0 && r.whippedCharge >= 1, '맞은 돼지가 광분해 바로 돌진');
+  r = await ev(async () => { const g = window.__game, T = window.__T; await T.wait(6, () => (g.ncLog.chain || 0) > 0 && (g.ncLog.ram || 0) >= 2, () => { g.player.invuln = 1; }); return { ...g.ncLog }; });
+  console.log('  ', JSON.stringify(r), JSON.stringify(await ev(() => window.__game.enemies.filter(e => e.type === 'nc_pig').map(e => ({ st: e.state, en: +(e.enraged ?? 0).toFixed(2), daze: e.ncDaze, skid: !!e.ncSkid, ch: e.ncChain, at: e.ncChargeAt, dead: e.dead })))));
+  check(r.chain >= 1 && r.ram >= 2, `광분한 돼지는 두 번 이어 돌진 (돌진 ${r.ram})`);
   await shot('pig_whipped_charge', "g.enemies.some(e => e.attack?.key === 'ncRam' && e.attackPhase() === 'active')", 2);
 
   // ============ 전류 폭탄 → 전기 바닥 → 감전 응징
