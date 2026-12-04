@@ -57,7 +57,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     sweep: `(t, C) => { const S = C.ROBOTPARK_TRAPS.sweep; t.t = S.idle + S.warn - .05; return () => t.body(); }`,
     press: `(t, C) => { const P = C.FACTORY_TRAPS.press; t.t = P.move + .2; return () => [t.x, t.cz]; }`,
     drop: `(t, C) => { const D = C.ROBOTPARK_TRAPS.drop; t.st = 'fall'; t.t = D.fall; t.y = D.railY - 1.4; t.gx = t.ax = t.xc; t.tz = t.az = 0; t.hit.clear(); return () => [t.gx, t.tz]; }`,
-    train: `(t, C) => { const Tr = C.ROBOTPARK_TRAPS.train; t.st = 'run'; t.dir = 1; t.tz = Tr.z0; t.hit.clear(); return () => [Tr.x, 0]; }`,
+    train: `(t, C) => { const Tr = C.ROBOTPARK_TRAPS.train; t.go(); return () => [Tr.x, 0]; }`,   // [dragoncoaster] 꼭대기에서 바로 내리꽂힘
     gondola: `(t, C) => { const Gd = C.ROBOTPARK_TRAPS.gondola; t.st = 'fall'; t.t = Gd.fall; t.y = 12; t.ox = 117; t.oz = 0; t.kindObj = 'barrel'; t.hit.clear(); return () => [t.ox, t.oz]; }`,
     bumper: `(t, C) => { const B = C.ROBOTPARK_TRAPS.bumper, c = t.cars[0]; for (const o of t.cars) { o.st = 'park'; o.t = 99; } c.st = 'run'; c.dir = 1; c.x = B.a + .9; c.z = 0; c.hit.clear(); return () => [B.a + 4, 0]; }`,
   };

@@ -47,24 +47,72 @@ function mesh(r, key) {
   return m.get(key);
 }
 const hz = k => (k % 2 ? C.haz : C.hazDark);
+// [dragoncoaster] 청룡열차 색 — 햇볕에 바랜 청록 비늘 (네온 금지, 흙빛 안의 탁한 청록)
+const DC = { scale: [0x3e5a52, 0x466258, 0x36504a], belly: PC.cream, seat: PC.red, gold: PC.yellow, horn: 0x8a7e66, tooth: 0xc4b89c, mouth: 0x3a1c18 };
+const scaleC = (x, y, z) => DC.scale[((x >> 1) + (y >> 1) * 2 + ((z + (y & 2)) >> 1)) % 3];
+function carFill(g, isHead) {
+  const W = Math.round(T.train.w / .1), D = Math.round(T.train.carLen / .1), w1 = W - 1, d1 = D - 1;
+  box(g, 1, 0, 1, w1 - 1, 2, d1 - 1, C.dark);                                                // 바퀴 틀
+  for (const z of [2, d1 - 3]) for (const x of [0, w1]) box(g, x, 0, z, x, 2, z + 2, 0x24201e); // 바퀴
+  box(g, 0, 3, 0, w1, 9, d1, (x, y, z) => (y <= 4 ? DC.belly[(x + z) % 3] : y === 9 ? DC.gold[(x + z) % 2] : scaleC(x, y, z)));   // 차체 (배 띠 · 비늘 · 금테)
+  box(g, 2, 6, 2, w1 - 2, 9, d1 - 2, -1);                                                    // 좌석 자리 파냄
+  box(g, 2, 5, 2, w1 - 2, 5, d1 - 2, DC.seat[2]);                                            // 바닥
+  for (const z0 of [Math.round(D * .18), Math.round(D * .58)]) {                              // 두 줄 좌석
+    box(g, 3, 6, z0, w1 - 3, 7, z0 + 3, DC.seat[0]); box(g, 3, 8, z0, w1 - 3, 13, z0 + 1, (x, y) => (y === 13 ? DC.seat[2] : DC.seat[1]));
+    box(g, 2, 14, z0 + 5, w1 - 2, 14, z0 + 5, C.steel);                                      // 안전바
+  }
+  if (!isHead) { box(g, 0, 9, d1, w1, 12, d1, (x, y) => scaleC(x, y, 0)); for (let x = 2; x < w1; x += 4) box(g, x, 13, d1 - 1, x + 1, 15, d1, DC.gold[0]); }   // 앞 등받이 + 등지느러미
+  for (let z = 1; z < d1; z += 2) { g.set(0, 6 + (z % 4 ? 0 : 1), z, DC.gold[1]); g.set(w1, 6 + (z % 4 ? 0 : 1), z, DC.gold[1]); }   // 옆 금 비늘점
+}
+// 용머리: 칸 앞에서 목이 솟고(높이 ~3 m), 머리는 앞(+z)을 봄 — 두개골·눈썹뼈·뿔(뒤로 휨)·주둥이(콧구멍)·벌린 아래턱(이빨·붉은 입속)·금 갈기·늘어진 수염
+//  (위에서 내려다보는 카메라라 앞에서 아가리·이빨이 보이게 머리를 높이 세움). 눈은 따로 빛나게 그림 (CoasterTrain.draw — HEAD_EYE)
+function dragonHead(g) {
+  const D = Math.round(T.train.carLen / .1), c = Math.round(T.train.w / .2) - .5;   // c = 가운데 x
+  const X = (dx0, dx1) => [Math.round(c + dx0), Math.round(c + dx1)];
+  const bx = (dx0, y0, z0, dx1, y1, z1, col) => { const [x0, x1] = X(dx0, dx1); box(g, x0, y0, D + z0, x1, y1, D + z1, col); };
+  bx(-5.5, 9, -6, 5.5, 22, 0, scaleC);                                     // 목 (칸 앞에서 솟음)
+  bx(-4.5, 9, 0, 4.5, 21, 2, (x, y, z) => DC.belly[(y + z) % 3]);          // 목 앞 배 비늘 (크림)
+  bx(-6.5, 21, -3, 6.5, 29, 6, scaleC);                                    // 두개골
+  bx(-6.5, 28, 3, -3.5, 30, 6, C.rust); bx(3.5, 28, 3, 6.5, 30, 6, C.rust); // 눈썹뼈 (녹)
+  for (let z = 7; z <= 16; z++) { const k = (z - 7) / 9, hw = 5.5 - k * 1.5, top = Math.round(27 - k * 3);   // 주둥이 (앞으로 가늘어짐)
+    bx(-hw, 20, z, hw, top, z, (x, y) => (y === top && (x + z) % 3 === 0 ? C.rust : scaleC(x, y, z))); }
+  bx(-3, 23, 16, -1.5, 24, 16, DC.mouth); bx(1.5, 23, 16, 3, 24, 16, DC.mouth);   // 콧구멍
+  bx(-5.5, 16, 6, 5.5, 19, 16, DC.mouth);                                  // 벌린 입속 (어둡고 붉음)
+  for (let z = 4; z <= 15; z++) { const y = Math.round(16 - (z - 4) * .35);   // 아래턱 (앞으로 처짐 = 아가리를 벌림)
+    bx(-5, y - 2, z, 5, y, z, (x, yy) => (yy === y - 2 ? DC.scale[2] : DC.belly[(x + z) % 3])); }
+  for (let z = 7; z <= 16; z += 2) for (const sx of [-5, 5]) { bx(sx, 18, z, sx, 19, z, DC.tooth); }    // 위 이빨
+  for (let z = 8; z <= 15; z += 2) for (const sx of [-4.5, 4.5]) { const y = Math.round(16 - (z - 4) * .35); bx(sx, y + 1, z, sx, y + 2, z, DC.tooth); }   // 아래 이빨
+  bx(-1, 17, 15, 1, 19, 16, DC.tooth);                                     // 앞 송곳니
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < 9; i++) bx(sx * (4.5 + i * .2), 29 + i, -2 - i, sx * (4.5 + i * .2) + 1, 30 + i, -1 - i, i > 6 ? C.rust : DC.horn);   // 뿔 (위·뒤로 휨)
+    for (let i = 0; i < 10; i++) bx(sx * 6.5, 21 - i, 13 - i * .3, sx * 6.5, 22 - i, 14 - i * .3, DC.gold[i % 2]);   // 늘어진 수염
+    bx(sx * 7, 22, -2, sx * 7, 27, 4, DC.gold[1]);                            // 볼 갈기판
+  }
+  for (let y = 10; y < 30; y += 3) bx(-1, y, -7 + (y - 10) * .25, 1, y + 2, -6 + (y - 10) * .25, DC.gold[(y / 3) % 2 | 0]);   // 목 뒤 금 갈기
+}
+const HEAD_EYE = { x: .62, y: 2.55, z: .55 };   // 눈 자리 (칸 앞 끝에서, m)
 const BUILD = {
   boom: r => vox(r, .3, .3, 1, [.15, .15, 0], g => box(g, 0, 0, 0, 2, 2, 9, (x, y, z) => (z % 3 === 0 ? PC.yellow[1] : C.rust))),   // 길이 1 m (z) → 늘려 그림
   rope: r => vox(r, .1, 1, .1, [.05, 1, .05], g => { for (let y = 0; y < 10; y++) g.set(0, y, 0, y % 2 ? C.chain : C.dark); }),   // 길이 1 m (아래로) → 늘려 그림
   shadow: r => vox(r, 1, .02, 1, [.5, 0, .5], g => cyl(g, 'y', 5, 5, 5, 0, 0, 0x000000), .1, { jitter: 0 }),   // 반지름 .5 m → 늘려 그림
   mark: r => vox(r, 1, .02, 1, [.5, 0, .5], g => { for (let i = 0; i < 10; i++) for (let k = 0; k < 10; k++) { const d = Math.hypot(i - 4.5, k - 4.5); if (d > 4.2 && d < 5.1 && (i + k) % 2) g.set(i, 0, k, 0xffffff); } }, .1, { jitter: 0 }),
   gantry: r => vox(r, .4, .4, 12, [.2, .2, 6.4], g => { box(g, 0, 0, 0, 3, 3, 119, (x, y, z) => (y === 1 || y === 2) && x > 0 && x < 3 ? -2 : (z % 9 === 0 ? C.dark : C.rust)); }),
-  // 코스터 바닥 레일 (z 방향, 경고 줄 침목) — x 원점 = 레일 가운데
-  rails: r => { const L = T.train.z1 - T.train.z0 + 4; return vox(r, 1.8, .2, L, [.9, .08, -T.train.z0 + 2], g => {
-    for (let z = 0; z < g.d; z++) { for (const x of [2, 15]) box(g, x, 1, z, x + 1, 1, z, C.steel); if (z % 4 === 0) box(g, 0, 0, z, 17, 0, z, z % 8 === 0 ? C.rust : C.dark); }
+  // [dragoncoaster] 청룡열차 레일 한 토막 (길이 .6 m, z 방향 — 경사 따라 기울여 여러 번 그림). 원점 = 토막 가운데 바닥
+  track: r => { const W = T.train.gauge; return vox(r, W + .6, .3, .6, [(W + .6) / 2, .1, .3], g => {
+    const L = Math.round((W / 2 + .3 - W / 2) / .1), R = g.w - 1 - L;
+    for (let z = 0; z < g.d; z++) {
+      for (const x of [L, R]) { box(g, x - 1, 1, z, x + 1, 2, z, C.steel); g.set(x, 2, z, 0x8a847c); }   // 두 레일 (윗면 닳아 밝음)
+      box(g, Math.floor(g.w / 2) - 1, 0, z, Math.floor(g.w / 2) + 1, 1, z, z % 3 ? C.dark : C.haz);    // 가운데 등뼈 (체인 홈)
+    }
+    for (const z of [1, 4]) box(g, 0, 0, z, g.w - 1, 0, z, z === 1 ? C.rust : C.dark);   // 침목
   }, .1); },
-  // 녹슨 코스터 열차 한 칸 (햇살 무늬 바랜 차체) — 원점 = 바닥 가운데, 길이 방향 z
-  car: r => vox(r, 1.7, 1.2, 1.4, [.85, 0, .7], g => {
-    box(g, 1, 1, 0, 15, 2, 13, C.dark);
-    box(g, 0, 3, 0, 16, 7, 13, (x, y, z) => (Math.floor(Math.atan2(y - 3, x - 8) * 4) % 2 ? PC.red[0] : PC.yellow[1]));
-    box(g, 2, 5, 2, 14, 7, 11, -1); box(g, 2, 3, 2, 14, 4, 11, PC.red[2]);
-    box(g, 0, 8, 0, 16, 11, 2, (x, y) => (y === 11 ? PC.yellow[0] : PC.red[1]));   // 앞 등받이
-    for (const z of [2, 11]) for (const x of [1, 15]) box(g, x, 0, z, x, 1, z + 1, C.dark);   // 바퀴
-  }),
+  // 레일 받침 기둥 (높이 1 m → 늘려 그림, 녹슨 격자)
+  post: r => vox(r, .4, 1, .4, [.2, 0, .2], g => { box(g, 0, 0, 0, 3, 9, 3, (x, y, z) => ((x === 0 || x === 3) && (z === 0 || z === 3) ? C.rust : (y + x + z) % 4 ? -1 : C.dark)); }),
+  // 청룡열차 한 칸 (바랜 청록 비늘 차체, 크림 배 띠, 붉은 좌석, 앞 등받이·안전바) — 원점 = 바닥 가운데, 앞 = +z
+  car: r => { const Tr = T.train; return vox(r, Tr.w, 1.7, Tr.carLen, [Tr.w / 2, 0, Tr.carLen / 2], g => carFill(g, false)); },
+  // 맨 앞 칸 = 용머리 (녹슨 뿔·이빨, 아가리 벌림) — 칸 앞(+z)으로 머리가 튀어나옴
+  head: r => { const Tr = T.train; return vox(r, Tr.w, 4.0, Tr.carLen + 1.8, [Tr.w / 2, 0, Tr.carLen / 2], g => { carFill(g, true); dragonHead(g); }); },
+  eye: r => vox(r, .2, .2, .1, [.1, .1, .05], g => { g.set(0, 0, 0, 0xffffff); g.set(1, 0, 0, 0xffffff); g.set(0, 1, 0, 0xffffff); g.set(1, 1, 0, 0xffffff); }),
   // 범퍼카 (바랜 빨강·크림, 검은 고무 테, 뒤에 전기 막대) — 원점 = 바닥 가운데, 앞 = +x
   bump: r => vox(r, 1.6, 2.2, 1.2, [.8, 0, .6], g => {
     box(g, 0, 0, 0, 15, 2, 11, (x, y) => (y === 1 ? 0x1e1c1a : 0x2c2a28));
@@ -168,34 +216,82 @@ export class RailDrop {
   }
 }
 
-// ================================================================ 코스터 열차
+// ================================================================ 코스터 열차 → [dragoncoaster] 청룡열차
+// 사용자 2026-12-04 "이런 이상한 열차 말고, 청룡열차 같은게 막 내려와서 지나가면 더 멋질거 같은데 철로도 더 넓고 열차도 더 컸으면 해"
+// 뒤쪽 높은 언덕 레일(꼭대기 y = H) → 꼭대기에서 덜컹덜컹 기어 넘다가(warn) → 내리꽂혀(run, 내려갈수록 빨라짐) 길을 가로질러 앞으로 빠져나감 → 화면 밖에서 다시 꼭대기 뒤로
+// 레일은 z 방향, 높이 yAt(z). 칸 위치는 레일 길이(s)로 — 경사에서도 칸 간격이 그대로
+const trackY = z => { const Tr = T.train; if (z <= Tr.crest) return Tr.H; if (z >= Tr.foot) return 0; return Tr.H * (1 + Math.cos(Math.PI * (z - Tr.crest) / (Tr.foot - Tr.crest))) / 2; };
+let SZ = null;   // 레일 길이 표: [z, s]
+function sTable() {
+  if (SZ) return SZ; const Tr = T.train; SZ = []; let sAcc = 0, pz = Tr.z0, py = trackY(Tr.z0);
+  for (let z = Tr.z0; z <= Tr.z1 + 6; z += .05) { const y = trackY(z); sAcc += Math.hypot(z - pz, y - py); SZ.push([z, sAcc]); pz = z; py = y; }
+  return SZ;
+}
+const zOfS = s => { const t = sTable(); if (s <= 0) return t[0][0] + s; let lo = 0, hi = t.length - 1; if (s >= t[hi][1]) return t[hi][0] + (s - t[hi][1]); while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m][1] < s) lo = m; else hi = m; } const [z0, s0] = t[lo], [z1, s1] = t[hi]; return z0 + (z1 - z0) * (s - s0) / (s1 - s0 || 1); };
+const sOfZ = z => { const t = sTable(); const i = Math.max(0, Math.min(t.length - 1, Math.round((z - t[0][0]) / .05))); return t[i][1]; };
+const pitchAt = z => -Math.atan2(trackY(z + .05) - trackY(z - .05), .1);
+// [dragoncoaster] 사용자 "철로도 위에서 아래로 내려오는 연출이 필요해" — 내리막 토막(crest~foot)은 꼭대기를 축으로 평소엔 위로 들려 있다가(ramp = 1, 끝이 수평) 열차가 오기 전에 쾅 내려옴(ramp = 0)
+const rampMax = () => { const Tr = T.train; return Math.atan2(Tr.H, Tr.foot - Tr.crest); };
+function rampPt(z, ramp) {   // 내리막 위 점 z의 (z, y, pitch) — 들린 각도만큼 꼭대기 축으로 돌림
+  const Tr = T.train, y = trackY(z), p = pitchAt(z);
+  if (z <= Tr.crest || z >= Tr.foot || ramp <= 0) return [z, y, p];
+  const a = rampMax() * ramp, dz = z - Tr.crest, dy = y - Tr.H, c = Math.cos(a), sn = Math.sin(a);
+  return [Tr.crest + dz * c - dy * sn, Tr.H + dz * sn + dy * c, p - a];
+}
 export class CoasterTrain {
-  constructor(o = {}) { const Tr = T.train; this.kind = 'train'; this.x = Tr.x; this.z = 0; this.t = o.t ?? Tr.idle * .5; this.st = 'idle'; this.dir = 1; this.tz = Tr.z0; this.hit = new Set(); this.shake = 0; }
+  constructor(o = {}) { const Tr = T.train; this.kind = 'train'; this.x = Tr.x; this.z = 0; this.t = o.t ?? Tr.idle * .5; this.st = 'idle'; this.hit = new Set(); this.shake = 0; this.ramp = 1; this.landed = false; this.park(); }
+  park() { const Tr = T.train; this.s = sOfZ(Tr.crest) - Tr.crawl * Tr.warn - .5; this.v = 0; }   // 머리 = 꼭대기 바로 뒤 (화면 위 밖)
+  go() { const Tr = T.train; this.st = 'run'; this.ramp = 0; this.landed = true; this.s = sOfZ(Tr.crest); this.v = Tr.crawl; this.hit.clear(); }   // 테스트·무기방: 바로 내리꽂힘
+  get tz() { return zOfS(this.s); }
+  cars() { const Tr = T.train, out = []; for (let i = 0; i < Tr.cars; i++) { const z = zOfS(this.s - i * (Tr.carLen + Tr.gap)); out.push({ z, y: trackY(z), p: pitchAt(z), head: i === 0 }); } return out; }
   update(dt, g) {
     const Tr = T.train, vis = onScreen(g, Tr.x, 2);
     this.t -= dt;
-    if (this.st === 'idle') { if (this.t <= 0 && vis) { this.st = 'warn'; this.t = Tr.warn; g.sfx?.('alarm'); log(g, 'trainWarn'); warnText(g, this, Tr.x + 1.5, 2.4, 1, '열차'); } else if (this.t <= 0) this.t = .5; }
-    else if (this.st === 'warn') { this.shake = (Math.random() - .5) * .05; if (Math.random() < dt * 12) g.debris.sparks(Tr.x + rand(-.7, .7), .1, rand(-3, 4.5), 0xfff0b0, 1, 1.5); if (this.t <= 0) { this.st = 'run'; this.hit.clear(); g.sfx?.('engine'); g.sfx?.('boom'); } }
-    else {
+    if (this.st === 'idle') this.ramp = Math.min(1, this.ramp + dt / Tr.raise);   // 열차가 지나가면 다시 천천히 들어 올림
+    if (this.st === 'idle') { if (this.ramp < 1) { /* 아직 들어 올리는 중 */ } else if (this.t <= 0 && vis) { this.st = 'warn'; this.t = Tr.warn; this.park(); this.landed = false; g.sfx?.('alarm'); log(g, 'trainWarn'); warnText(g, this, Tr.x + 2, 2.6, 1, '열차'); } else if (this.t <= 0) this.t = .5; }
+    else if (this.st === 'warn') {   // 꼭대기를 덜컹덜컹 기어 넘음 (체인 소리 · 레일 떨림 · 불꽃)
+      const k = Math.min(1, (Tr.warn - this.t) / Tr.lower); this.ramp = 1 - k * k;   // 떨어지듯 빨라지며 내려옴
+      if (k >= 1 && !this.landed) { this.landed = true; g.sfx?.('crush'); g.sfx?.('clang'); if (vis) g.shake(.25); g.debris.puff(Tr.x, .1, Tr.foot, [0xbdb6a6, 0x9c958a], 16, 3, .14, .5, -0.2); g.debris.sparks(Tr.x, .2, Tr.foot, 0xfff0b0, 10, 4); log(g, 'trainRamp'); }
+      this.s += Tr.crawl * dt; this.shake = this.landed ? (Math.random() - .5) * .05 : 0;
+      if (Math.random() < dt * 6) g.sfx?.('clang');
+      if (Math.random() < dt * 12) g.debris.sparks(Tr.x + rand(-1, 1), .1, rand(-4, 4.5), 0xfff0b0, 1, 1.5);
+      if (this.t <= 0) { this.st = 'run'; this.v = Tr.crawl; this.hit.clear(); g.sfx?.('engine'); g.sfx?.('boom'); }
+    } else {
       this.shake = 0;
-      this.tz += this.dir * Tr.speed * dt;
-      if (vis && Math.random() < dt * 30) g.debris.sparks(Tr.x + (Math.random() < .5 ? -.6 : .6), .1, this.tz - this.dir * Tr.len / 2, 0xffd890, 2, 3);
+      const hz = this.tz, y = trackY(hz);
+      this.v = Math.min(Tr.speed, this.v + (Tr.accel + (y > .05 ? Tr.dropAccel : 0)) * dt);   // 내리막에서 확 빨라짐
+      this.s += this.v * dt;
+      const cs = this.cars();
+      if (vis && Math.random() < dt * 40) { const c = cs[(Math.random() * cs.length) | 0]; g.debris.sparks(Tr.x + (Math.random() < .5 ? -1 : 1) * Tr.gauge / 2, c.y + .1, c.z, 0xffd890, 2, 3); }
       for (const a of g.actors) {
-        if (!canHit(a) || this.hit.has(a) || a.y > Tr.hitY || Math.abs(a.x - Tr.x) > Tr.w / 2 + .3 || Math.abs(a.z - this.tz) > Tr.len / 2 + .3) continue;
+        if (!canHit(a) || this.hit.has(a) || Math.abs(a.x - Tr.x) > Tr.w / 2 + .3) continue;
+        if (!cs.some(c => c.y < Tr.hitY && a.y < c.y + Tr.hitY && Math.abs(a.z - c.z) < Tr.carLen / 2 + (c.head ? 1.2 : .3))) continue;
         this.hit.add(a);
         const dir = a.x >= Tr.x ? 1 : -1;   // 옆으로 날려 버림
-        if (trapHit(g, this, a, Tr, dir, 'rpDerail')) { g.sfx?.('heavy'); if (vis) g.shake(.3); }
+        if (trapHit(g, this, a, Tr, dir, 'rpDerail')) { g.sfx?.('heavy'); if (vis) g.shake(.35); }
       }
-      if ((this.dir > 0 && this.tz > Tr.z1) || (this.dir < 0 && this.tz < Tr.z0)) { this.tz = this.dir > 0 ? Tr.z1 : Tr.z0; this.dir = -this.dir; this.st = 'idle'; this.t = Tr.idle; log(g, 'trainRun'); }
+      if (zOfS(this.s - (Tr.cars - 1) * (Tr.carLen + Tr.gap)) > Tr.z1) { this.st = 'idle'; this.t = Tr.idle; this.park(); log(g, 'trainRun'); }   // 꼬리까지 앞으로 빠져나감
     }
   }
   draw(r, g) {
     const Tr = T.train;
     if (!onScreen(g, Tr.x, 6)) return;
-    mat4.identity(M); mat4.translate(M, Tr.x + this.shake, 0, 0); r.drawMesh(mesh(r, 'rails'), M, null, 0, 1, null, true);
-    for (let i = 0; i < 3; i++) { mat4.identity(M); mat4.translate(M, Tr.x, .02, this.tz + (i - 1) * 1.42); if (this.dir < 0) mat4.rotateY(M, Math.PI); r.drawMesh(mesh(r, 'car'), M); }
+    for (let z = Tr.z0; z < Tr.z1 + 1; z += .5) {   // 레일 (경사 따라 토막, 내리막은 들렸다 내려옴) + 받침 기둥
+      const y = trackY(z), [rz, ry, rp] = rampPt(z, this.ramp);
+      mat4.identity(M); mat4.translate(M, Tr.x + this.shake, ry, rz); mat4.rotateX(M, rp); r.drawMesh(mesh(r, 'track'), M, null, 0, 1, null, ry < .05);
+      if (z <= Tr.crest && y > .6 && Math.abs(z * 2 % 4) < .01) for (const dx of [-1, 1]) { mat4.identity(M); mat4.translate(M, Tr.x + dx * (Tr.gauge / 2 + .1), 0, z); mat4.scale(M, 1, y, 1); r.drawMesh(mesh(r, 'post'), M); }
+    }
+    { const [ez, ey] = rampPt(Tr.foot - .01, this.ramp); for (const dx of [-1, 1]) {   // 들린 내리막 끝을 매단 사슬 (꼭대기 탑 위에서)
+      const x = Tr.x + dx * (Tr.gauge / 2 + .2), top = Tr.H + Tr.towerH, len = Math.hypot(ez - Tr.crest, top - ey), ang = Math.atan2(ez - Tr.crest, top - ey);
+      if (this.ramp > .02) { mat4.identity(M); mat4.translate(M, x, top, Tr.crest); mat4.rotateX(M, -ang); mat4.scale(M, 1, len, 1); r.drawMesh(mesh(r, 'rope'), M); }
+      mat4.identity(M); mat4.translate(M, x + dx * .3, 0, Tr.crest); mat4.scale(M, 1, top, 1); r.drawMesh(mesh(r, 'post'), M); } }
+    if (this.st !== 'idle') for (const c of this.cars()) {
+      if (c.z < Tr.z0 - 1) continue;
+      mat4.identity(M); mat4.translate(M, Tr.x, c.y + .02, c.z); mat4.rotateX(M, c.p); r.drawMesh(mesh(r, c.head ? 'head' : 'car'), M);
+      if (c.head) { for (const s of [-1, 1]) { mat4.identity(M); mat4.translate(M, Tr.x, c.y, c.z); mat4.rotateX(M, c.p); mat4.translate(M, s * HEAD_EYE.x, HEAD_EYE.y, Tr.carLen / 2 + HEAD_EYE.z); r.drawMesh(mesh(r, 'eye'), M, [2.2, .35, .12, -1]); } }
+    }
     const f = this.st === 'warn' || this.st === 'run' ? (Math.floor(g.time * 10) % 2 ? 1 : .2) : .15;
-    for (const dx of [-1.6, 1.6]) for (const z of [-4.5]) { mat4.identity(M); mat4.translate(M, Tr.x + dx, 2.3, z); r.drawMesh(mesh(r, 'beacon'), M, flashTint(f)); }
+    for (const dx of [-1, 1]) { const x = Tr.x + dx * (Tr.gauge / 2 + .9); mat4.identity(M); mat4.translate(M, x, 0, Tr.foot); r.drawMesh(mesh(r, 'pole'), M); mat4.identity(M); mat4.translate(M, x, 2.3, Tr.foot); r.drawMesh(mesh(r, 'beacon'), M, flashTint(f)); }
   }
 }
 

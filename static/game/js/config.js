@@ -2246,8 +2246,13 @@ export const ROBOTPARK_TRAPS = {
   press: { x: 60.4 },
   // 레일 낙하: 머리 위 코스터 레일에 걸린 몸통이 주인공 근처를 겨눠(그림자 aim초) 떨어짐 → 바닥에 박힘(lie초) → 감겨 올라감(up초)
   drop: { xs: [69, 76, 83], railY: 4.4, range: 3.5, wait: [1.4, 2.6], aim: 1.1, fall: .28, lie: 1.3, up: 1.0, r: .85, dmg: 22, enemyDmg: 70, bossDmg: 35, knock: 4, launch: 3 },
-  // 코스터 열차: 바닥을 가로지르는 레일(z 방향)을 녹슨 열차(len × w)가 질주. idle → warn(경광등·레일 떨림) → run(z0 → z1, speed m/s) — 다음엔 반대로
-  train: { x: 97, z0: -15, z1: 12, idle: 3.0, warn: 1.5, speed: 16, len: 4.2, w: 1.7, hitY: 1.4, dmg: 26, enemyDmg: 90, bossDmg: 40, knock: 11, launch: 7 },
+  // 코스터 열차 → [dragoncoaster] 청룡열차 (사용자 2026-12-04 "청룡열차 같은게 막 내려와서 지나가면 더 멋질거 같은데 철로도 더 넓고 열차도 더 컸으면 해")
+  //  레일(z 방향): z0(뒤 끝) ~ crest까지 높이 H(m)의 언덕 → crest~foot 내리막 → foot~z1 바닥으로 길을 가로질러 앞으로
+  //  idle 쉼(초) → warn(초): 꼭대기를 crawl(m/s)로 덜컹덜컹 기어 넘음 → run: accel(+ 내리막 dropAccel) m/s²로 빨라져 최고 speed(m/s), 꼬리까지 z1을 넘으면 끝 (늘 뒤 → 앞 한 방향)
+  //  gauge 레일 폭(m, 예전 1.6) · w 칸 폭(m, 예전 1.7) · carLen 칸 길이(m, 예전 1.4) · gap 칸 사이 · cars 칸 수(맨 앞 = 용머리) · hitY 칸 바닥이 이보다 높으면 안 맞음 (언덕 위)
+  //  [사용자 "철로도 위에서 아래로 내려오는 연출"] 내리막 토막은 평소 꼭대기 축으로 들려 있다가(사슬·탑 towerH m) warn 처음 lower초에 쾅 내려옴, 지나가면 raise초에 다시 들림
+  train: { x: 97, z0: -28, crest: -9, foot: -4.6, z1: 13, H: 3.4, towerH: 2.2, lower: .55, raise: 1.6, idle: 3.2, warn: 2.0, crawl: 2.2, accel: 6, dropAccel: 22, speed: 24,
+           gauge: 2.6, w: 3.0, carLen: 2.4, gap: .25, cars: 5, hitY: 1.6, dmg: 26, enemyDmg: 90, bossDmg: 40, knock: 12, launch: 8 },
   // 곤돌라 낙하: 관람차 곤돌라에서 부품·드럼통이 떨어짐 — 주인공 근처를 겨눠 그림자(aim초) → 낙하(fall초) → 굴러 멈췄다 사라짐(rest초)
   gondola: { x0: 107, x1: 127, wait: [1.4, 2.4], aim: 1.0, fall: .5, rest: 2.2, r: .75, dmg: 18, enemyDmg: 60, bossDmg: 25, knock: 4, launch: 4, range: 4 },
   // 무인 범퍼카: 울타리(a~b) 안에서 n대가 차례로 돌진 — park 쉼 → rev 예고(전조등·불꽃·덜컹) → run 돌진(speed) → 벽에 쾅 → 다음
