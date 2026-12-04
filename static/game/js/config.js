@@ -1173,10 +1173,11 @@ FILE_SFX.whipFiles = { files: [...new Set(Object.values(WHIP_SFX.sets).flatMap(s
 // 종류마다 후보를 무기방 소리 탭에서 고름(Shift+1~4, 들어 보기 Shift+5, 저장 pq_gunsfx → 본 게임에도). 'old' = 예전 소리(리벳·기관총 '쨍' 합성, 보스 'shot' 합성, 벽 맞음 무음),
 // 'f1'~ = 생성 녹음 후보(힉스필드 Seed Audio 1.0, 프롬프트·편집은 docs/SOUND_AND_ART.md), 'synth' = 새 합성음. 연사는 한 발 소리를 탄마다 틂(음 높이·크기 흔들기) 또는 연사 고리(loop)
 // gameDefault: 사용자 승인 전 본 게임 기본 — 리벳·기관총은 예전 소리가 총소리가 아니어서(쇳소리 '쨍', 기관총은 30%만) 최소 합성음, 보스 회전포·탄 맞음은 예전 그대로
+// [soundpick] 2026-12-04 사용자 선택: 리벳총 2번 · 기관총 3번 · 주인공 감전 3번 · 전류 폭탄 1번 ("리벳총 2번. 총소리 3번 주인공감전 3번 … 전류폭탄 1번")
 export const GUN_SFX = {
   kinds: {
-    rivet:  { name: '리벳총',     modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'synth', labDefault: 'f1' },
-    mg:     { name: '해골 기관총', modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'synth', labDefault: 'f1' },
+    rivet:  { name: '리벳총',     modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'f2', labDefault: 'f2' },
+    mg:     { name: '해골 기관총', modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'f3', labDefault: 'f3' },
     cannon: { name: '보스 회전포', modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'old',   labDefault: 'f1' },
     impact: { name: '탄 맞음',     modes: ['old', 'f1', 'f2', 'synth'],            gameDefault: 'old',   labDefault: 'f1' },
   },
@@ -1220,8 +1221,8 @@ export const GUN_SFX = {
 export const ELEC_SFX = {
   kinds: {
     floor: { name: '전기 바닥',   modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'synth', labDefault: 'f1' },   // 생길 때 '파직' + 남아 있는 동안 '지지직' 고리 + 사라질 때 '픽' (쇠창살 예고 '틱틱'도)
-    bomb:  { name: '전류 폭탄',   modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'synth', labDefault: 'f1' },   // 착지해 터질 때 '빠직'
-    hero:  { name: '주인공 감전', modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'synth', labDefault: 'f1' },   // 감전 순간 '빠지지직!' + 경직 동안 지글 고리 + 떨리는 신음 (적 감전은 작게 '파직')
+    bomb:  { name: '전류 폭탄',   modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'f1', labDefault: 'f1' },   // 착지해 터질 때 '빠직'
+    hero:  { name: '주인공 감전', modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'f3', labDefault: 'f3' },   // 감전 순간 '빠지지직!' + 경직 동안 지글 고리 + 떨리는 신음 (적 감전은 작게 '파직')
     flail: { name: '여왕 전기 철구', modes: ['old', 'f1', 'f2', 'synth'],     gameDefault: 'synth', labDefault: 'f1' },   // 휘두름·던지기 '부웅-지직', 돌리기 고리, 내려찍기 전기 바닥 '콰직', 격노 배터리 과부하
   },
   sets: {
