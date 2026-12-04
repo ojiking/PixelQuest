@@ -663,9 +663,10 @@ function togglePause() {
   }
 }
 
-function showBanner(text, dur) {
+function showBanner(text, dur, err = false) {
   const b = $('banner');
   b.textContent = text;
+  b.classList.toggle('err', err);   // 오류 알림: 작은 글씨·줄바꿈 (화면 밖으로 잘리지 않게)
   b.classList.remove('hidden');
   bannerT = dur;
 }
@@ -854,10 +855,13 @@ function reportFrameError(e) {
   errSeen.add(msg);
   console.error('[nofreeze] 프레임 오류', e);
   try { const L = JSON.parse(localStorage.getItem('pq_last_errors') || '[]'); L.push({ t: new Date().toISOString(), mode, msg }); localStorage.setItem('pq_last_errors', JSON.stringify(L.slice(-5))); } catch {}
-  if (DEV) showBanner('오류 기록됨: ' + String(e?.message || e).slice(0, 60), 3);
+  if (DEV) {   // 개발자 모드: 오류 내용 + 처음 난 파일:줄 (스크린샷으로 원인을 바로 찾게)
+    const at = (String(e?.stack || '').match(/\/js\/([\w.]+\.js):(\d+)/) || []).slice(1).join(':');
+    showBanner('오류 기록됨: ' + String(e?.message || e).slice(0, 70) + (at ? ' @ ' + at : ''), 6, true);
+  }
 }
 // 화면을 잃었으면 (휴대폰 그래픽 메모리 부족) 알림: 새로 고침해야 다시 그려짐
-window.addEventListener('pq-context-lost', () => showBanner('그래픽 메모리가 부족해 화면이 멈췄습니다 — 새로 고침해 주세요', 30));
+window.addEventListener('pq-context-lost', () => showBanner('그래픽 메모리가 부족해 화면이 멈췄습니다 — 새로 고침해 주세요', 30, true));
 function frame(now) {
   requestAnimationFrame(frame);
   try { frameBody(now); } catch (e) { reportFrameError(e); try { input.endFrame(); } catch {} }

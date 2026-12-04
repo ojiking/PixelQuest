@@ -176,6 +176,7 @@ h3 small { color: var(--bot); }
 .mobile #combo { top: 14cqh; font-size: 22px; }
 .mobile #boss { bottom: auto; top: 18cqh; width: 46cqw; }
 .mobile #banner { font-size: 18px; }
+#banner.err { font-size: 14px; white-space: normal; max-width: 90vw; text-align: center; color: #ffb0a0; }   /* [nofreeze] 오류 알림 */
 @media (max-height: 520px) {
   .panel { padding: 12px 18px; max-height: 96vh; }
   h1 { font-size: 19px; margin-bottom: 6px; }
