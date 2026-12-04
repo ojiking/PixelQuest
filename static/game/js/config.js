@@ -1221,7 +1221,7 @@ export const GUN_SFX = {
 // 예전엔 전기 전용 소리가 없었음(맞는 타격음뿐) → 사용자 승인 전 본 게임 기본 = 최소 합성음 'synth'
 export const ELEC_SFX = {
   kinds: {
-    floor: { name: '전기 바닥',   modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'f4', labDefault: 'f4' },   // 생길 때 '파직' + 남아 있는 동안 '지지직' 고리 + 사라질 때 '픽' (쇠창살 예고 '틱틱'도)
+    floor: { name: '전기 바닥',   modes: ['old', 'f1', 'f2', 'f3', 'f4', 'f5', 'synth'], gameDefault: 'f5', labDefault: 'f5' },   // 생길 때 '파직' + 남아 있는 동안 '지지직' 고리 + 사라질 때 '픽' (쇠창살 예고 '틱틱'도)
     bomb:  { name: '전류 폭탄',   modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'f1', labDefault: 'f1' },   // 착지해 터질 때 '빠직'
     hero:  { name: '주인공 감전', modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'f3', labDefault: 'f3' },   // 감전 순간 '빠지지직!' + 경직 동안 지글 고리 + 떨리는 신음 (적 감전은 작게 '파직')
     flail: { name: '여왕 전기 철구', modes: ['old', 'f1', 'f2', 'synth'],     gameDefault: 'synth', labDefault: 'synth' },   // 휘두름·던지기 '부웅-지직', 돌리기 고리, 내려찍기 전기 바닥 '콰직', 격노 배터리 과부하
@@ -1234,6 +1234,10 @@ export const ELEC_SFX = {
       // [floorzap] 2026-12-04 사용자 "빠지직 하는 소리여야 할거 같은데 뿌우우우 하는 소리 같아" — 웅 고리 없이 전류 폭탄 1번 '빠직'(burst)을 끊지 않고 띄엄띄엄 겹쳐 터뜨림
       // tickDur: '지직' 한 번 길이(초) · tickVol: 크기 · tickRate: 재생 속도 범위 · crackle: 간격(초, 기본 E.crackle 대신)
       f4: { name: '후보4 빠지직 연발 (웅 소리 없음)', zap: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), loop: null, vol: .8, tickDur: .32, tickVol: .55, tickRate: [.9, 1.2], crackle: [.16, .42] },
+      // [floorzap] 사용자 "elec_bomb_1.mp3 1번 그냥 이걸 써" + "다른 음과 너무 비슷하면 네가 약간 변조를 줘" + "나머지는 전기 빠지직이 아니라 그냥 노이즈 같아"
+      //   → 전류 폭탄 1번 '빠직'(burst)만 씀. 웅·지지직 고리와 잘게 자른 '지직'은 뺌. 폭탄과 구별되게 음을 조금 높임(rate 1.12)
+      //   tick = '빠지직' 연발 파일(끊지 않음, tickDur 0) · tickRate: 연발 음 높이 범위 · crackle: 연발 간격(초)
+      f5: { name: '후보5 폭탄 1번 빠직만 (조금 높게, 노이즈 없음)', zap: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), loop: null, vol: .85, rate: 1.12, tickDur: 0, tickVol: .6, tickRate: [.95, 1.2], crackle: [.35, .7] },
     },
     bomb: {
       f1: { name: '후보1 퓨즈 터짐 빠직', zap: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), vol: .9 },

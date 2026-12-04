@@ -263,8 +263,8 @@ function playElec(e, kind, k0, m, k, t) {
   }
   const s = E.sets[k0][m], rate = (s.rate ?? 1) * rate0;
   if (kind === 'zap') e.file(pick(s.zap), { t, vol: s.vol * k, rate, group: 'elec', max: E.maxVoices, bus });
-  else if (kind === 'off') e.file(pick(s.zap), { t, vol: s.vol * .35 * k, rate: rate * 1.25, dur: .08, group: 'elec', max: E.maxVoices, bus });
-  else if (kind === 'tick') e.file(pick(s.zap), { t, vol: s.vol * (s.tickVol ?? .45) * k, rate: rate * rnd(...(s.tickRate ?? [1.1, 1.5])), dur: s.tickDur ?? .06, group: 'crk', max: 3, bus });
+  else if (kind === 'off') e.file(pick(s.tick ?? s.zap), { t, vol: s.vol * (s.tickVolMul ?? 1) * .35 * k, rate: rate * 1.25, dur: .08, group: 'elec', max: E.maxVoices, bus });
+  else if (kind === 'tick') e.file(pick(s.tick ?? s.zap), { t, vol: s.vol * (s.tickVolMul ?? 1) * (s.tickVol ?? .45) * k, rate: rate * rnd(...(s.tickRate ?? [1.1, 1.5])), dur: s.tickDur ?? .06, group: 'crk', max: 3, bus });
   else if (kind === 'bomb') { e.file(pick(s.zap), { t, vol: s.vol * k, rate, group: 'elec', max: E.maxVoices, bus }); if (s.thump) e.tone(t, .18, { f0: 95, f1: 32, peak: .7 * s.thump * k, dest: V(.25) }); }
   else if (kind === 'heroHit' || kind === 'enemyHit') e.file(pick(s.hit), { t, vol: s.vol * k * (kind === 'enemyHit' ? E.enemyVol : 1), rate: kind === 'enemyHit' ? rate * 1.15 : rate, dur: kind === 'enemyHit' ? .3 : 0, group: 'elec', max: E.maxVoices, bus });
   else if (kind === 'swing') e.file(pick(s.swing), { t, vol: s.vol * k, rate, group: 'elec', max: E.maxVoices, bus, dur: .9 });
