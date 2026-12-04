@@ -2,7 +2,7 @@
 // 부위 모양(머리·몸통·팔·다리)을 만드는 기본 틀 + 재질 칠하기 도우미 + 조립기.
 // 각 캐릭터는 chars_enemies.js 에서 이 틀에 고유한 옷·장비·실루엣 장식을 얹는다.
 import { V } from './config.js';
-import { VoxGrid, meshGrid, hash3 } from './voxel.js';
+import { VoxGrid, meshGrid, meshGridGreedy, downsampleGrid, hash3 } from './voxel.js';
 
 export const H = V / 2;                       // 4.5cm
 const WOUND = [0xc81e24, 0x9e1219, 0xe0382c, 0xb3161d];
@@ -219,17 +219,19 @@ export function legShape(P, paint) {
 //      leg (격자), LU, LL, legO:[ox,oz], hipZ(m), shZ(복셀), shUp(몸통 위로 솟은 어깨 칸), THn, opts }
 export function assemble(r, s) {
   const opt = { ao: true };
+  const LOD = s.opts?.lod, K = LOD?.down ?? 1;   // [crowdlod] 가벼운 메시(관객): K배 굵은 복셀 + 같은 색 면 합치기
+  const mg = LOD ? (rr, g, sz, o) => meshGridGreedy(rr, K > 1 ? downsampleGrid(g, K, LOD.min ?? 3) : g, sz * K, K > 1 ? o.map(v => v / K) : o, LOD.quant ?? 0) : meshGrid;   // [crowdlod] 가벼운 메시(관객)
   const mk = (grid, origin, joint, far = null) => {
     const paint = (g, y) => { for (let z = 0; z < grid.d; z++) for (let x = 0; x < grid.w; x++) if (grid.get(x, y, z) >= 0) g.set(x, y, z, WOUND[(x * 7 + z * 3 + y) % WOUND.length]); };
     const copy = () => { const g = new VoxGrid(grid.w, grid.h, grid.d); g.data.set(grid.data); return g; };
     const cut = copy(); paint(cut, joint);
     const stump = new VoxGrid(grid.w, grid.h, grid.d); paint(stump, joint);
-    const out = { ...meshGrid(r, grid, H, origin, opt), cut: meshGrid(r, cut, H, origin, opt), stump: meshGrid(r, stump, H, origin).mesh };
+    const out = { ...mg(r, grid, H, origin, opt), cut: mg(r, cut, H, origin, opt), stump: mg(r, stump, H, origin).mesh };
     if (far != null) {
       const tb = copy(); paint(tb, joint); paint(tb, far);
       const b = copy(); paint(b, far);
-      out.cutTB = meshGrid(r, tb, H, origin, opt);
-      out.cutB = meshGrid(r, b, H, origin, opt);
+      out.cutTB = mg(r, tb, H, origin, opt);
+      out.cutB = mg(r, b, H, origin, opt);
     }
     return out;
   };

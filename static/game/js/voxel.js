@@ -121,3 +121,53 @@ export function meshGrid(renderer, grid, size, origin = [0, 0, 0], opts = null) 
   }
   return { mesh: mb.build(renderer), voxels: new Float32Array(voxels) };
 }
+
+// [crowdlod] 가벼운 메시: 같은 색으로 이어진 면을 큰 직사각형 하나로 합침 (모양·색은 그대로, 면 수가 크게 줆).
+//  복셀마다의 밝기 흔들림·틈새 그늘(AO)·모서리 깎임은 없음 → 멀리 있거나 많이 그리는 것(관객)용
+export function meshGridGreedy(renderer, grid, size, origin = [0, 0, 0], quant = 0) {
+  const mb = new MeshBuilder(), voxels = [], dims = [grid.w, grid.h, grid.d];
+  // quant > 0: 비슷한 색을 한 색으로 묶어 더 크게 합침 (채널마다 quant 단계 — 작을수록 면이 더 줆)
+  const Q = c => { if (!quant || c < 0) return c; const k = 255 / quant, f = v => Math.min(255, Math.round(Math.round(v / k) * k)); return (f((c >> 16) & 255) << 16) | (f((c >> 8) & 255) << 8) | f(c & 255); };
+  const at = p => Q(grid.get(p[0], p[1], p[2]));
+  for (const f of FACES) {
+    const d = f.n[0] ? 0 : f.n[1] ? 1 : 2, sg = f.n[d], u = (d + 1) % 3, v = (d + 2) % 3, U = dims[u], V = dims[v];
+    const mask = new Int32Array(U * V), p = [0, 0, 0], q = [0, 0, 0];
+    for (let i = 0; i < dims[d]; i++) {
+      for (let b = 0; b < V; b++) for (let a = 0; a < U; a++) {
+        p[d] = i; p[u] = a; p[v] = b; const c = at(p);
+        q[0] = p[0]; q[1] = p[1]; q[2] = p[2]; q[d] += sg;
+        mask[a + b * U] = c >= 0 && at(q) < 0 ? c : -1;
+      }
+      for (let b = 0; b < V; b++) for (let a = 0; a < U;) {
+        const c = mask[a + b * U];
+        if (c < 0) { a++; continue; }
+        let w = 1; while (a + w < U && mask[a + w + b * U] === c) w++;
+        let h = 1;
+        grow: while (b + h < V) { for (let k = 0; k < w; k++) if (mask[a + k + (b + h) * U] !== c) break grow; h++; }
+        for (let y = 0; y < h; y++) for (let k = 0; k < w; k++) mask[a + k + (b + y) * U] = -1;
+        const o = [0, 0, 0], s = [0, 0, 0]; o[d] = i; o[u] = a; o[v] = b; s[d] = 1; s[u] = w; s[v] = h;
+        mb.quad(f, (o[0] - origin[0]) * size, (o[1] - origin[1]) * size, (o[2] - origin[2]) * size, s[0] * size, s[1] * size, s[2] * size, hexToRgb(c));
+        a += w;
+      }
+    }
+  }
+  // 터질 때 흩어질 복셀(겉면만, meshGrid와 같은 형식)
+  for (let z = 0; z < grid.d; z++) for (let y = 0; y < grid.h; y++) for (let x = 0; x < grid.w; x++) {
+    const c = grid.get(x, y, z); if (c < 0) continue;
+    if (FACES.some(f => grid.get(x + f.n[0], y + f.n[1], z + f.n[2]) < 0)) { const rgb = hexToRgb(c); voxels.push((x - origin[0] + .5) * size, (y - origin[1] + .5) * size, (z - origin[2] + .5) * size, rgb[0], rgb[1], rgb[2]); }
+  }
+  return { mesh: mb.build(renderer), voxels: new Float32Array(voxels) };
+}
+
+// [crowdlod] 그리드를 k배 굵은 복셀로 (k×k×k 칸 중 min개 이상 차 있으면 칸을 채우고, 가장 많은 색으로)
+export function downsampleGrid(grid, k = 2, min = 3) {
+  const W = Math.ceil(grid.w / k), Hh = Math.ceil(grid.h / k), D = Math.ceil(grid.d / k), g = new VoxGrid(W, Hh, D), cnt = new Map();
+  for (let z = 0; z < D; z++) for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+    cnt.clear(); let n = 0;
+    for (let c = 0; c < k; c++) for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) { const v = grid.get(x * k + a, y * k + b, z * k + c); if (v >= 0) { n++; cnt.set(v, (cnt.get(v) || 0) + 1); } }
+    if (n < min) continue;
+    let best = -1, bn = 0; for (const [v, m] of cnt) if (m > bn) { bn = m; best = v; }
+    g.set(x, y, z, best);
+  }
+  return g;
+}

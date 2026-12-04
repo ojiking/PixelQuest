@@ -18,6 +18,7 @@ import { VoxGrid, meshGrid, hash3 } from './voxel.js';
 import { mat4 } from './math.js';
 import { H, shade, pick, tone, grime, mul, recolor, Sub, ell, rbox, faceBase, torsoShape, armShape, legShape, assemble } from './chars_hd.js';
 import { buildHumanpig } from './chars_humanpig.js';
+import { NIGHTCLUB_CROWD } from './config.js';
 
 // ---------------------------------------------------------------- 공통 색
 const LEA = 0x2a2426, LEA_D = 0x1a1618, LEA_L = 0x433a3c;          // 검은 가죽
@@ -743,7 +744,7 @@ function dancer(r, female) {
   const leg = legShape(LP, (rg, x, y, z) => rg === 'sole' ? 0x0a080c : latex(x, y, z));
   for (const y of [LP.boot1 - 1, LP.boot1 + 2]) band(leg, y, 0, LP.Wx, 0, LP.D - 1);   // 장화 버클 띠 두 줄
   return assemble(r, { ...SK, head: hd, torso: tg, armF, armB, leg, legO: [(LP.px0 + LP.px1) / 2 + .5, LP.D / 2],
-    opts: { brawl: { arm: .1, hand: .4, leg: .15 }, armSpread: .2, legSpread: .08, female, crowd: true } });
+    opts: { brawl: { arm: .1, hand: .4, leg: .15 }, armSpread: .2, legSpread: .08, female, crowd: true, lod: NIGHTCLUB_CROWD.lowPoly } });
 }
 
 // 채찍 손잡이 (검은 가죽 감은 손잡이 + 쇠 머리·고리): w_whip_handle과 같은 크기·원점
