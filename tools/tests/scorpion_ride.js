@@ -66,6 +66,21 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   r = await ev(async () => { const g = window.__game, T = window.__T; T.clear(); const p = g.player; const s = T.spawn('rb_scorpion', 1.2, 0); s.rpRiderInit = true; for (const e of g.enemies) if (e.rpSaddle === s) { e.dead = e.remove = true; } s.rpRider = null; s.rpEmpty = true; s.team = 'neutral';
     p.x = s.x - .1; p.z = s.z; p.y = 2.2; p.vy = 0; p.grounded = false; p.setState('jump'); await T.wait(1.2, () => p.rpRide === s); return { ride: p.rpRide === s, log: g.rpLog.jumpMount || 0 }; });
   check(r.ride && r.log > 0, '점프해서 내려앉으면 올라탐');
+  console.log('\n[동료 전갈은 적이 뺏어 타지 못함]');
+  await page.keyboard.press('KeyZ'); await page.waitForTimeout(600);   // 무기방 Z = 동료 바꾸기 (앞에서 빈 전갈에 올라타 해금됨)
+  r = await ev(async () => { const g = window.__game, T = window.__T, p = g.player, { applyHit } = await import('./js/combat.js');
+    T.clear(); for (const o of g.enemies) { o.dead = o.remove = true; }
+    if (!g.bot?.rpMate) return { skip: true };
+    const b = g.bot; b.hp = b.maxHp; b.invuln = 0; b.interrupt?.(); b.setState('idle');
+    p.x = b.x - .8; p.z = b.z; p.setState('idle'); await T.wait(.05); g.input.just.add('KeyL'); const rode = await T.wait(1, () => p.rpRide === b);
+    const e = T.spawn('rp_brawler', 0, 0, { cool: 9 }); e.x = b.x + 3; e.z = b.z;
+    applyHit(g, b, { attacker: e, dmg: 4, knock: 5, dir: -1, zone: 'mid', knockdown: true, hitstop: 0 }); await T.wait(.4);
+    const off = !p.rpRide; p.x = b.x - 8; p.invuln = 99;
+    await T.wait(4, () => b.rpRider, () => { e.hp = e.maxHp; });
+    return { rode, off, stolen: !!b.rpRider, empty: !!b.rpEmpty, team: b.team }; });
+  console.log('  ', JSON.stringify(r));
+  check(!r.skip, '무기방 Z로 동료 전갈로 바꿈');
+  if (!r.skip) { check(r.rode && r.off, '동료 전갈을 타다 낙마'); check(!r.stolen && !r.empty && r.team === 'hero', '동료 전갈은 빈 전갈이 되지 않고 적이 올라타지 못함'); }
   await page.screenshot({ path: `${SP}/scorpion_ride.jpg`, type: 'jpeg', quality: 80 });
   console.log('\nerrors', errs.length ? errs : 'none');
   console.log(fails.length ? 'FAILS: ' + fails.join(' / ') : 'ALL OK');
