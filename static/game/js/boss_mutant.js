@@ -554,7 +554,7 @@ function gunTick(e, a, d, dt, ph, s, end, sc) {
   if (ph === 'startup') {
     e.vx = 0;
     if (a.t < s * G.lockAt || a.rpLineZ == null) a.rpLineZ = clamp(m[2], LANE.zMin - .3, LANE.zMax + .3);
-    if (Math.floor(a.rpSpin / 2) !== Math.floor((a.rpSpin - dt * 30) / 2) && Math.random() < .5) g.sfx?.('clang', .3);
+    if (!g.gunOn?.('cannon') && Math.floor(a.rpSpin / 2) !== Math.floor((a.rpSpin - dt * 30) / 2) && Math.random() < .5) g.sfx?.('clang', .3);   // [gunsfx] 새 총소리면 총열 '위잉'(gunsfx.js)이 맡음
     return;
   }
   if (ph === 'active') {
@@ -565,7 +565,7 @@ function gunTick(e, a, d, dt, ph, s, end, sc) {
     a.rpTick = (a.rpTick ?? 0) - dt;
     if (a.rpTick > 0) return;
     a.rpTick = G.tick;
-    if (Math.floor(a.t / .14) !== Math.floor((a.t - G.tick) / .14)) g.sfx?.('shot', .35);
+    if (!g.gunSfx?.('cannon', { x: m[0], owner: e }) && Math.floor(a.t / .14) !== Math.floor((a.t - G.tick) / .14)) g.sfx?.('shot', .35);   // [gunsfx] 회전포 (config.js GUN_SFX.cannon, 예전 모드면 합성 'shot')
     const z = a.rpLineZ, hw = (g.halfAt?.(z) ?? g.viewHalf) + 1, x1 = g.camX + e.facing * hw;
     // 탄이 닿는 곳: 라인 위 가장 가까운 몸 (없으면 바닥에 튐)
     let best = null, bd = Math.min(G.range, Math.abs(x1 - m[0]));
@@ -589,7 +589,8 @@ function gunTick(e, a, d, dt, ph, s, end, sc) {
         g.debris.sparks(best.x, best.y + 1.0 * best.scale, best.z + .2, 0xfff0c0, 4, 3);
         if (ff && best.dead) g.goreBonus(best, 'rpShred');
       }
-    } else { g.debris.puff(hx, fl(g, hx, z, e.y) + .05, z, [0x9a9284, 0x7a7266], 3, 1.6, .1, .3, .5); g.debris.sparks(hx, fl(g, hx, z, e.y) + .1, z + .1, 0xffd27a, 3, 3); }
+    } else { g.gunSfx?.('ground', { x: hx });   // [gunsfx] 바닥에 튐
+      g.debris.puff(hx, fl(g, hx, z, e.y) + .05, z, [0x9a9284, 0x7a7266], 3, 1.6, .1, .3, .5); g.debris.sparks(hx, fl(g, hx, z, e.y) + .1, z + .1, 0xffd27a, 3, 3); }
     return;
   }
   // 포신 과열: 연기 + 응징 틈

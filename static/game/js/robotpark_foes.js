@@ -378,7 +378,7 @@ function fireShot(g, e, kind, B, tip) {
     vx: dir * B.speed, vz: kind === 'bullet' ? rand(-B.spread, B.spread) : 0, life: B.life, owner: e, team: e.team, dmg: B.dmg * (e.power ?? 1), knock: B.knock });
   g.debris.sparks(tip[0] + dir * .1, tip[1], tip[2], kind === 'bullet' ? 0xfff0a0 : 0xffd27a, kind === 'bullet' ? 3 : 5, 2.5);
   if (kind === 'rivet' || Math.random() < .35) g.flashLight?.(tip[0] + dir * .2, tip[1], tip[2], LIGHT.muzzle);
-  if (kind === 'rivet' || Math.random() < .3) g.sfx?.('clang');
+  if (!g.gunSfx?.(kind === 'rivet' ? 'rivet' : 'mg', { x: tip[0], owner: e }) && (kind === 'rivet' || Math.random() < .3)) g.sfx?.('clang');   // [gunsfx] 총소리 (config.js GUN_SFX, 예전 모드면 쇳소리 '쨍')
 }
 function flameTick(g, e, a, dt, key, B) {
   const tip = pt(e, key), dir = e.facing;
@@ -778,12 +778,12 @@ export function updateRpFoes(g, dt) {
   // 리벳·총알
   for (const s of R.shots) {
     s.life -= dt; s.x += s.vx * dt; s.z += s.vz * dt;
-    if (s.life <= 0 || g.wallAt(s.x, s.z, s.y - .5)) { s.dead = true; g.debris.sparks(s.x, s.y, s.z, 0xffd27a, 3, 2); continue; }
+    if (s.life <= 0 || g.wallAt(s.x, s.z, s.y - .5)) { s.dead = true; g.debris.sparks(s.x, s.y, s.z, 0xffd27a, 3, 2); g.gunSfx?.(s.life <= 0 ? 'ground' : 'metal', { x: s.x }); continue; }   // [gunsfx] 벽 '핑' · 떨어짐 '퍽'
     for (const v of g.actors) {
       if (v.team === s.team || v.dead || v.remove || v.hidden || !v.alive) continue;
       if (Math.abs(v.x - s.x) > (v.radius ?? .3) + .1 || Math.abs(v.z - s.z) > .4 || s.y < v.y || s.y > v.y + (v.model.height ?? 1.8) * v.scale + .1) continue;
       applyHit(g, v, { attacker: s.owner, dmg: s.dmg, knock: s.knock, dir: sign(s.vx), zone: 'high', hitstun: .18, hitstop: .02, sever: s.kind === 'rivet' ? .5 : .2 });
-      s.dead = true; log(g, 'shotHit'); break;
+      s.dead = true; log(g, 'shotHit'); if (isRobot(v)) g.gunSfx?.('metal', { x: s.x }); break;   // [gunsfx] 로봇 몸에 맞으면 쇠 '핑'
     }
   }
   R.shots = R.shots.filter(s => !s.dead);
