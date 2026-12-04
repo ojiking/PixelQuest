@@ -1892,8 +1892,8 @@ export const NIGHTCLUB_TRAPS = {
 //  models: 모델 키 → 그 모델을 못 만들 때만 쓸 대신 모델 (진짜 모델 dancer_m·dancer_f는 chars_nightclub.js)
 //  edgeZ: 길 가장자리 손님이 서는 z 범위 [[뒤 끝], [앞 끝]] · group: 무리당 사람 수 · hp: 체력 · writhe: 맞거나 감전되면 경련하는 시간(초)
 export const NIGHTCLUB_CROWD = {
-  lowPoly: { down: 2, min: 3, quant: 0 },
-  boxHead: { eye: 0xf0e6c8 },   // [crowdlod] 가벼운 관객 머리: 상자 모양 검은 두건 + 밝은 눈구멍 색 (null이면 예전 두건 얼굴)   // [crowdlod] 관객 모델을 가벼운 메시로 (비슷한 색 면을 합침 — 모양 그대로, 면 수 크게 줆, 복셀 밝기 흔들림·틈새 그늘·모서리 빛 없음). down: 복셀 굵기 배수(2 = 4.5 → 9 cm), min: 굵은 칸 하나(8칸) 중 이만큼 차야 채움, quant: 비슷한 색 묶음 단계(0 = 끔), null이면 예전 모델
+  lowPoly: { down: 3, min: 9, quant: 0 },
+  boxHead: { eye: 0xf0e6c8 },   // [crowdlod] 가벼운 관객 머리: 상자 모양 검은 두건 + 밝은 눈구멍 색 (null이면 예전 두건 얼굴)   // [crowdlod] 관객 모델을 가벼운 메시로 (비슷한 색 면을 합침 — 모양 그대로, 면 수 크게 줆, 복셀 밝기 흔들림·틈새 그늘·모서리 빛 없음). down: 복셀 굵기 배수(3 = 4.5 → 13.5 cm — '누군가 춤추고 있다' 정도만 알아보면 됨), min: 굵은 칸 하나(down³칸) 중 이만큼 차야 채움, quant: 비슷한 색 묶음 단계(0 = 끔), null이면 예전 모델
   models: { dancer_m: 'ninja', dancer_f: 'ninja' },
   edgeZ: [[-4.3, -3.6], [4.3, 4.65]], group: [2, 3], hp: 14, scale: [.9, 1.0], writhe: .9,
   headlessBeats: 6,     // 머리가 날아간 몸이 쓰러지기 전에 더 추는 박자 수

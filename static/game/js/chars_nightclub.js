@@ -725,7 +725,7 @@ function dancer(r, female) {
   const AP = female ? { W: 7, D: 7, AH: 16, f1: 4, w1: 6, fo1: 8, b1: 11 } : { W: 11, D: 11, AH: 18, f1: 5, w1: 6, fo1: 9, b1: 12, foreBulge: true };
   const LP = female ? { Wx: 11, D: 8, LH: 19, boot1: 8, toe: 10, px0: 1, px1: 7, sole: 2 } : { Wx: 13, D: 10, LH: 18, boot1: 7, toe: 12, px0: 1, px1: 9, sole: 2 };
   const hd = headGrid(30, 44, 30, 8, 6, 6);
-  if (NIGHTCLUB_CROWD.lowPoly && NIGHTCLUB_CROWD.boxHead) boxHood(hd.s, female); else latexHood(hd.s, female);
+  if (NIGHTCLUB_CROWD.lowPoly && NIGHTCLUB_CROWD.boxHead) { boxHood(hd.s, female); hd.g.lodDown = 1; } else latexHood(hd.s, female);
   const tg = torsoGrid(T, 5, 18, 5, 3, 6), t = tg.s;
   torsoShape(t, T, (rg, x, y, z) => latex(x, y, z));
   if (female) {   // 잘록한 허리·엉덩이 곡선 (옆에서 구별되게)

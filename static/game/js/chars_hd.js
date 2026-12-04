@@ -220,8 +220,10 @@ export function legShape(P, paint) {
 export function assemble(r, s) {
   const opt = { ao: true };
   const LOD = s.opts?.lod, K = LOD?.down ?? 1;   // [crowdlod] 가벼운 메시(관객): K배 굵은 복셀 + 같은 색 면 합치기
-  const mg = LOD ? (rr, g, sz, o) => meshGridGreedy(rr, K > 1 ? downsampleGrid(g, K, LOD.min ?? 3) : g, sz * K, K > 1 ? o.map(v => v / K) : o, LOD.quant ?? 0) : meshGrid;   // [crowdlod] 가벼운 메시(관객)
+  let k = K;   // 지금 만드는 부위의 굵기 배수 (grid.lodDown이 있으면 그 값 — 상자 머리는 1: 줄이지 않아도 면이 몇 개 안 됨)
+  const mg = LOD ? (rr, g, sz, o) => meshGridGreedy(rr, k > 1 ? downsampleGrid(g, k, LOD.min ?? 3) : g, sz * k, k > 1 ? o.map(v => v / k) : o, LOD.quant ?? 0) : meshGrid;   // [crowdlod] 가벼운 메시(관객)
   const mk = (grid, origin, joint, far = null) => {
+    k = grid.lodDown ?? K;
     const paint = (g, y) => { for (let z = 0; z < grid.d; z++) for (let x = 0; x < grid.w; x++) if (grid.get(x, y, z) >= 0) g.set(x, y, z, WOUND[(x * 7 + z * 3 + y) % WOUND.length]); };
     const copy = () => { const g = new VoxGrid(grid.w, grid.h, grid.d); g.data.set(grid.data); return g; };
     const cut = copy(); paint(cut, joint);
