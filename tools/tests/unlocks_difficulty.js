@@ -43,24 +43,22 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await click('#hubui [data-open="diff"]'); await page.waitForTimeout(300);
   console.log('heat row before:', await ev(() => document.querySelector('.heat')?.textContent.replace(/\s+/g, ' ').trim()));
   for (let i = 0; i < 3; i++) { await click('[data-heat="1"]:not([disabled])'); await page.waitForTimeout(150); }   // 세 번 눌러도 최대 2에서 멈춰야 함
-  if (await ev(() => !!document.querySelector('[data-buy="u_cyborg"]'))) fails.push('bounty unlocks still inside difficulty panel');
+  
   await page.screenshot({ path: SP + '/79_hub.png' });
   await click('[data-act="close"]'); await page.waitForTimeout(300);
-  // 지역 해금 창 (셔터 문 위 버튼): 지역·현상수배 해금
-  await click('#hubui [data-open="region"]'); await page.waitForTimeout(300);
-  for (const id of ['u_cyborg']) { if (!(await click(`[data-buy="${id}"]`))) fails.push(id + ' button missing'); await page.waitForTimeout(200); }
+  // [nounlock] 지역·보스 해금 창은 없어짐
+  if (await ev(() => !!document.querySelector('#hubui [data-open="region"]'))) fails.push('region/bounty button still exists');
   const after = await ev(() => JSON.parse(localStorage.getItem('pixelquest_meta_v1')));
   console.log('after: heat', after.heat, 'up', JSON.stringify(after.up), 'scrap', after.scrap);
-  await page.screenshot({ path: SP + '/79b_region.png' });
-  await click('[data-act="close"]'); await page.waitForTimeout(300);
   // 새 런: 해금·난이도가 반영되는지
   await click('#hubui [data-act="start"]'); await page.waitForTimeout(800);
   const run2 = await ev(() => { const g = window.__game; const e = g.spawnEnemy('grunt', 1); return { biomes: g.run.biomes, boss: g.run.boss, heat: g.heat, gruntHp: e.maxHp, gruntPow: +e.power.toFixed(2), guns: g.stats.unlocked.weapons.includes('shotgun'), snow: g.stats.unlocked.biomes.includes('snow'), cyborg: g.stats.unlocked.bosses.includes('cyborg') }; });
   console.log('run2:', JSON.stringify(run2));
   if (after.heat !== 2 || run2.heat !== 2) fails.push(`heat ${after.heat}/${run2.heat} (expected 2)`);
-  for (const [id, ok] of [['u_guns', run2.guns], ['u_cyborg', run2.cyborg]]) if (!(after.up[id] === 1 && ok)) fails.push(id + ' not unlocked');
-  if (!run2.snow) fails.push('snow not available from start (nounlock)');
-  if (await ev(() => !!document.querySelector('[data-buy="u_snow"],[data-buy="u_desert"],[data-buy="u_factory"]'))) fails.push('stage unlock buttons still exist');
+  for (const [id, ok] of [['u_guns', run2.guns]]) if (!(after.up[id] === 1 && ok)) fails.push(id + ' not unlocked');
+  if (!run2.snow || !run2.cyborg) fails.push('snow/cyborg not available from start (nounlock)');
+  if (run2.boss !== 'boss') fails.push('chapter 1 boss should be demolition boss: ' + run2.boss);
+  if (await ev(() => !!document.querySelector('[data-buy="u_snow"],[data-buy="u_desert"],[data-buy="u_factory"],[data-buy="u_cyborg"]'))) fails.push('stage unlock buttons still exist');
   console.log('checks:', fails.length ? 'FAIL ' + fails.join(', ') : 'all ok');
   console.log('errors', errs.length ? errs : 'none');
   await browser.close();

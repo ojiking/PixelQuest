@@ -181,8 +181,6 @@ function panelHtml(kind, msg) {
     return `<div class="panel hub"><h1>펄리수 업그레이드 <small class="dim">Lv ${botLevel(meta)} · ${BOT.classes[cls].name}</small></h1>${bank}${pick}<div class="ugrid">${groupCards(['펄리수'])}</div>${close}</div>`;
   }
   if (kind === 'diff') return `<div class="panel hub"><h1>난이도 선택</h1>${bank}${heatRow()}${close}</div>`;
-  // 현상수배: 셔터 문 밖 풍경에 붙은 창 (현상수배 보스를 골드로 열기 — 난이도와 따로). [nounlock] 지역 해금은 없앰 (지역은 처음부터 모두)
-  if (kind === 'region') return `<div class="panel hub"><h1>현상수배 <small class="dim">새 보스를 런에 추가</small></h1>${bank}<div class="ugrid">${groupCards(['해금 · 현상수배'])}</div>${close}</div>`;
   if (kind === 'trophy') {
     const got = TROPHIES.filter(t => meta.trophies[t.id]).length;
     const cards = TROPHIES.map(t => {
@@ -215,7 +213,7 @@ function showHub(msg = '') {
     <button class="hbtn" data-open="bot" data-anchor="bot">🔧 펄리수 업그레이드</button>
     <button class="hbtn" data-open="diff" data-anchor="wanted">☠ 난이도 선택${meta.heat ? ` (${meta.heat})` : ''}</button>
     <button class="hbtn" data-open="trophy" data-anchor="trophy">🏆 전리품 진열대</button>
-    <button class="hbtn" data-open="region" data-anchor="door">💀 현상수배</button>
+    
     <button class="btn primary hgo" data-act="start">${hubCont ? `다음 스테이지로 ▶ CHAPTER ${ch + 1}` : '새 게임 시작'} (Enter)</button>
     <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${DEV && !hubCont ? `<div class="hdevch">${devChapterRow()}</div>` : ''}`;   // [devch] 개발자 챕터 선택 (새 게임일 때만)
   if (IS_MOBILE) hubUI.innerHTML = hubUI.innerHTML.replace(/ \((Enter|Esc)\)/g, '');

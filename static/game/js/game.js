@@ -47,6 +47,9 @@ const IDENT = mat4.create();
 const M = mat4.create();
 const RAGE_M1 = mat4.create(), RAGE_M2 = mat4.create();
 
+// [nounlock] 챕터별 보스 (2026-12-04 사용자 "첫 보스는 공사장 보스, 두번째 보스는 폭주족 보스"): 1 = 철거반장, 2 = 사이보그 폭주왕, 5 이후는 무작위(직전 보스 제외 목록)
+function bossFor(ch, list) { return ch === 1 ? 'boss' : ch === 2 ? 'cyborg' : pick(list); }
+
 export class Game {
   constructor(renderer, input, texts, hooks) {
     this.r = renderer; this.input = input; this.texts = texts; this.hooks = hooks;
@@ -87,7 +90,7 @@ export class Game {
     WEAPON_MUL = stats.player.fx?.has('golfLuck') ? { golf: 3 } : {};
     this.run = {
       chapter: 1, stat: {}, stage: 0, scrap: 0, kills: 0, severs: 0, maxCombo: 0, time: 0,
-      perks: new Set(), biomes: shuffle([...U.biomes]).slice(0, 2), boss: pick(U.bosses), introduced: new Set(), seen: new Set(), rescueUsed: false, // 바이옴 순서·최종 보스 무작위
+      perks: new Set(), biomes: shuffle([...U.biomes]).slice(0, 2), boss: bossFor(1, U.bosses), introduced: new Set(), seen: new Set(), rescueUsed: false, // 바이옴 순서·최종 보스 무작위
     };
     this.player = new Player(this, stats.player);
     this.bot = new Companion(this, stats.bot);
@@ -248,7 +251,7 @@ export class Game {
     this.heat = stats.heat || 0;
     const r = this.run;
     const bosses = U.bosses.length > 1 ? U.bosses.filter(b => b !== r.boss) : U.bosses;
-    Object.assign(r, { chapter: r.chapter + 1, stage: 0, scrap: 0, biomes: shuffle([...U.biomes]).slice(0, 2), boss: pick(bosses), rescueUsed: false, fallSaved: false });
+    Object.assign(r, { chapter: r.chapter + 1, stage: 0, scrap: 0, biomes: shuffle([...U.biomes]).slice(0, 2), boss: bossFor(r.chapter + 1, bosses), rescueUsed: false, fallSaved: false });
     r.devWeapon = force.devWeapon || null;   // [devch] 개발자 챕터 선택 시작 무기 (다음 챕터부터는 없음)
     r.factory = r.chapter === FACTORY_CHAPTER.chapter && !!(U.factory || force.factory);   // [nounlock] 처음부터 켜짐 (BASE_UNLOCKS.factory)   // 챕터 3: 육포 공장 (긴 스테이지 하나 + 강철 가면 도살자)
     if (r.factory) { r.biomes = ['factory']; r.boss = 'butcher'; }
