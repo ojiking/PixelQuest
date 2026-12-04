@@ -535,9 +535,9 @@ function showTally({ title, sub = '', rows, total, runTotal, calm = false }, nex
   const row = ([name, n, unit = '', pre = '', text]) => `<div class="brow"><span>${name}</span><b ${text ? '' : `data-n="${n}"`} data-pre="${pre}" data-unit="${unit}">${text ?? `${pre}0${unit ? ' ' + unit : ''}`}</b></div>`;
   setScreen(`<div class="panel bonusres ${calm ? 'calm' : 'win'}">${title}${sub ? `<p class="dim">${sub}</p>` : ''}
     <div class="brows">${rows.map(row).join('')}</div>
-    <div class="btotal brow"><span>번 골드</span><b data-n="${total}" data-pre="+" data-unit="">+0</b></div>
+    <div class="bfoot"><div class="btotal brow"><span>번 골드</span><b data-n="${total}" data-pre="+" data-unit="">+0</b></div>
     ${runTotal != null ? `<div class="brun dim">이번 판 누적 <b><i class="gc"></i>${runTotal}</b></div>` : ''}
-    <div class="row"><button class="btn primary" data-act="tallynext">계속 (Enter)</button></div></div>${calm ? '' : '<div class="clearbg"></div>'}`, calm ? 'wide' : 'wide clearscr');   // 승리 결과 화면: 바탕에 도트 일러스트(시체 더미 위에서 보물상자 금화를 챙기는 주인공, img/clear_bg.png)
+    <div class="row"><button class="btn primary" data-act="tallynext">계속 (Enter)</button></div></div></div>${calm ? '' : '<div class="clearbg"></div>'}`, calm ? 'wide' : 'wide clearscr');   // 승리 결과 화면: 바탕에 도트 일러스트(시체 더미 위에서 보물상자 금화를 챙기는 주인공, img/clear_bg.png)
   const els = [...screen.querySelectorAll('.brow')];
   tally = { next, t: 0, start: performance.now(), els, step: calm ? .1 : .22, count: calm ? .18 : .32, win: !calm, done: false };
   if (!calm) { playSfx('heavy'); playMusic('clear'); }   // 승리 결과 화면: 승리 곡 (다음 스테이지에서 스테이지 곡으로 바뀜)

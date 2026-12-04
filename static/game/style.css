@@ -435,6 +435,24 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
   box-shadow: inset 0 0 60px rgba(0,0,0,.8); }
 @media (max-height: 520px) { .introscr .ibar { height: 6vh; } .introscr .icap { font-size: 15px; bottom: .6vh; } }
 
+/* [tallymob] 낮은 화면(휴대폰 가로): 기록은 두 줄 칸으로 촘촘히, 번 골드·이번 판 누적·계속 버튼은 한 줄로 창 맨 아래에 붙여 늘 보이게 */
+@media (max-height: 520px) {
+  html .overlay .bonusres { padding: 8px 14px 0; }
+  html .overlay .bonusres .goodjob, html .overlay.clearscr .goodjob { font-size: clamp(22px, 8vh, 40px); margin: 0 0 7px; }
+  html .overlay .bonusres > p.dim { font-size: 11px; margin: 0 0 4px; }
+  html .overlay .bonusres .brows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; row-gap: 0; max-width: none; margin: 2px 0 4px; }
+  html .overlay .bonusres .brow, html .overlay .bonusres.win .brow { font-size: 13px; line-height: 1.3; gap: 8px; }
+  html .overlay .bonusres .brow b { min-width: 0; }
+  html .overlay .bonusres .bfoot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 6px 0 8px; margin-top: 2px;
+    border-top: 2px solid rgba(255, 210, 26, .35); background: rgba(12, 10, 18, .96); }
+  html .overlay .bonusres .bfoot .btotal { border: 0; padding: 0; margin: 0; max-width: none; gap: 6px; font-size: 13px; white-space: nowrap; }
+  html .overlay .bonusres .bfoot .btotal b { font-size: 22px; }
+  html .overlay .bonusres .bfoot .brun { margin: 0; font-size: 12px; white-space: nowrap; }
+  html .overlay .bonusres .bfoot .row { margin: 0 0 0 auto; }
+  html .overlay .bonusres .bfoot .btn { padding: 6px 14px; font-size: 14px; }
+  html .overlay.clearscr .panel { max-width: min(640px, 70vw); }
+}
+
 /* 승리 결과 화면 바탕 도트 일러스트 (img/clear_bg.png — 힉스필드 GPT Image 2.6, 384x216·48색 도트, 2026-12-01): 시체 더미 위에서 보물상자 금화를 챙기는 주인공.
    주인공이 가운데~오른쪽이라 결과 창은 왼쪽으로, 왼쪽을 어둡게 깔아 글자가 잘 보이게. 천천히 당겨지는 움직임 */
 .overlay.clearscr { background: #000; justify-content: flex-start; padding-left: 4vw; overflow: hidden; }
