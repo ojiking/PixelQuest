@@ -1,5 +1,5 @@
-// 챕터 3 = 육포 공장 (본 게임): 아지트 '지역 해금'에서 육포 공장을 사면(u_factory) 챕터 2를 넘긴 뒤 육포 공장 긴 스테이지 1개(무작위 조립) → 구역들 → 바닥 붕괴·낙하 → 시체 방 강철 가면 도살자 → BOSS DOWN!! → 챕터 3 클리어
-//  스테이지 정보 'STAGE 1/1 · 육포 공장', 곡 factory → boss_butcher, 보스 등장 소개. 그다음 챕터 4는 다시 평범한 지역. 적은 테스트가 대신 처치 (느린 테스트 브라우저)
+// 챕터 3 = 육포 공장 (본 게임): (2026-12-04부터 해금 없이) 챕터 2를 넘긴 뒤 육포 공장 긴 스테이지 1개(무작위 조립) → 구역들 → 바닥 붕괴·낙하 → 시체 방 강철 가면 도살자 → BOSS DOWN!! → 챕터 3 클리어
+//  스테이지 정보 'STAGE 1/1 · 육포 공장', 곡 factory → boss_butcher, 보스 등장 소개. 그다음 챕터 4는 지옥 나이트클럽. 적은 테스트가 대신 처치 (느린 테스트 브라우저)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game'), SP = path.join(__dirname, 'out'); fs.mkdirSync(SP, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
@@ -18,7 +18,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   // 해금 전: 챕터 3은 평범한 지역 (아지트 '지역 해금'에서 육포 공장을 사야 나옴)
   const pre = await ev(() => { const g = window.__game; g.run.chapter = 2; g.continueRun(g.stats); return { ch: g.run.chapter, factory: !!g.run.factory }; });
   console.log('해금 전 챕터 3:', JSON.stringify(pre));
-  if (pre.ch !== 3 || pre.factory) fails.push('해금 전인데 챕터 3이 육포 공장');
+  if (pre.ch !== 3 || !pre.factory) fails.push('[nounlock] 해금 없이도 챕터 3이 육포 공장이어야 함');
   const s0 = await ev(() => { const g = window.__game; g.stats.unlocked.factory = true; g.run.chapter = 2; g.continueRun(g.stats); return { ch: g.run.chapter, factory: !!g.run.factory, boss: g.run.boss, seq: g.stage.factory?.seq.join(','), L: g.stage.L, zones: g.stage.zones.length, info: document.getElementById('stage-info')?.textContent }; });
   await page.waitForTimeout(800);
   s0.info = await ev(() => document.getElementById('stage-info').textContent);
@@ -65,7 +65,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   // 챕터 4는 다시 평범한 지역
   const c4 = await ev(() => { const g = window.__game; g.continueRun(g.stats); return { ch: g.run.chapter, factory: !!g.run.factory, biome: g.run.biomes[0], boss: g.run.boss, hasFactory: !!g.stage.factory }; });
   console.log('챕터 4:', JSON.stringify(c4));
-  if (c4.ch !== 4 || c4.factory || c4.hasFactory || c4.boss === 'butcher') fails.push('챕터 4가 평범한 지역으로 돌아가지 않음');
+  if (c4.ch !== 4 || c4.factory || c4.hasFactory || c4.boss !== 'queen' || c4.biome !== 'nightclub') fails.push('챕터 4가 지옥 나이트클럽이 아님');
   const plays = await ev(() => window.__plays);
   console.log('곡:', plays.join(' → '));
   if (!plays.includes('factory.mp3') || !plays.includes('boss_butcher.mp3')) fails.push('육포 공장 곡·도살자 곡이 안 나옴');

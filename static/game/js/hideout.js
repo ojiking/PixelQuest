@@ -375,7 +375,7 @@ export class Hideout {
     this.bossOk = new Set(unlockedBosses);
   }
 
-  // 버튼을 붙일 월드 좌표 (전리품 선반 위 / 주인공 머리 위 / 현상수배 판 위 / 볼트 머리 위 / 셔터 문 위 = 지역 해금)
+  // 버튼을 붙일 월드 좌표 (전리품 선반 위 / 주인공 머리 위 / 현상수배 판 위 / 볼트 머리 위 / 셔터 문 위 = 현상수배)
   anchors() {
     return {
       hero: [HERO[0] + 1.25, 1.05, HERO[1] + .5],

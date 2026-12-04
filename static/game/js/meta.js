@@ -47,7 +47,7 @@ export function heatMax(m) { return Math.min(HEAT.max, m.wins || 0); }
 
 // 해금된 콘텐츠 (무기 드롭·지역·최종 보스 후보)
 export function unlocked(meta) {
-  const u = { weapons: [...BASE_UNLOCKS.weapons], biomes: [...BASE_UNLOCKS.biomes], bosses: [...BASE_UNLOCKS.bosses], factory: false };
+  const u = { weapons: [...BASE_UNLOCKS.weapons], biomes: [...BASE_UNLOCKS.biomes], bosses: [...BASE_UNLOCKS.bosses], factory: !!BASE_UNLOCKS.factory };   // [nounlock] 육포 공장은 처음부터
   for (const up of UPGRADES) {
     if (!up.unlock || !(meta.up[up.id] > 0)) continue;
     if (up.unlock.weapons) u.weapons.push(...up.unlock.weapons);
