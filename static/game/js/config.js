@@ -1169,6 +1169,95 @@ export const WHIP_SFX = {
 };
 FILE_SFX.whipFiles = { files: [...new Set(Object.values(WHIP_SFX.sets).flatMap(s => [s.swing, s.crack, s.combo].filter(Boolean)))] };   // [whipsfx] 처음 누를 때 함께 불러오기만 함 (재생은 sfx.js whip)
 
+// [gunsfx] 총소리 (2026-12-04 사용자 '뮤턴트들이 총을 쏘는 요소는 아주 재밌는데. 총소리를 제대로 만들어서 구현했으면 한다') — 재생 js/gunsfx.js, 파일 audio/sfx/gun/
+// 종류마다 후보를 무기방 소리 탭에서 고름(Shift+1~4, 들어 보기 Shift+5, 저장 pq_gunsfx → 본 게임에도). 'old' = 예전 소리(리벳·기관총 '쨍' 합성, 보스 'shot' 합성, 벽 맞음 무음),
+// 'f1'~ = 생성 녹음 후보(힉스필드 Seed Audio 1.0, 프롬프트·편집은 docs/SOUND_AND_ART.md), 'synth' = 새 합성음. 연사는 한 발 소리를 탄마다 틂(음 높이·크기 흔들기) 또는 연사 고리(loop)
+// gameDefault: 사용자 승인 전 본 게임 기본 — 리벳·기관총은 예전 소리가 총소리가 아니어서(쇳소리 '쨍', 기관총은 30%만) 최소 합성음, 보스 회전포·탄 맞음은 예전 그대로
+export const GUN_SFX = {
+  kinds: {
+    rivet:  { name: '리벳총',     modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'synth', labDefault: 'f1' },
+    mg:     { name: '해골 기관총', modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'synth', labDefault: 'f1' },
+    cannon: { name: '보스 회전포', modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'old',   labDefault: 'f1' },
+    impact: { name: '탄 맞음',     modes: ['old', 'f1', 'f2', 'synth'],            gameDefault: 'old',   labDefault: 'f1' },
+  },
+  sets: {   // files = 탄마다 하나씩 무작위 / loop = 쏘는 동안 반복(.wav, 이음매 없음) / rate = 재생 배속(높이도 같이) / every = 몇 발마다 한 번 (보스는 0.07초마다 한 발)
+    rivet: {
+      f1: { name: '후보1 공압 탕+쇳소리', files: [1, 2, 3, 4].map(n => `gun/rivet_a_${n}.mp3`), vol: .85 },
+      f2: { name: '후보2 속 빈 탕+핑',    files: [1, 2, 3].map(n => `gun/rivet_b_${n}.mp3`), vol: .8 },
+      f3: { name: '후보3 굵은 펑+철컥',   files: [1, 2, 3, 4].map(n => `gun/rivet_c_${n}.mp3`), vol: .85 },
+      f4: { name: '후보4 단발 총성',      files: [1, 2, 3].map(n => `gun/bang_${n}.mp3`), vol: .8, rate: 1.12 },
+    },
+    mg: {
+      f1: { name: '후보1 연사 한 발씩',   files: [1, 2, 3, 4, 5].map(n => `gun/mg_shot_${n}.mp3`), vol: .7, every: 1 },
+      f2: { name: '후보2 짧은 총성 빠르게', files: [1, 2, 3].map(n => `gun/bang_${n}.mp3`), vol: .55, rate: 1.3, dur: .11, every: 1 },
+      f3: { name: '후보3 연사 고리 (묵직)', loop: 'gun/mg_loop_a.wav', vol: .75 },
+      f4: { name: '후보4 연사 고리 (따다닥)', loop: 'gun/mg_loop_d.wav', vol: .8 },
+    },
+    cannon: {
+      f1: { name: '후보1 대포 쾅 (두 발마다)', files: [1, 2].map(n => `gun/cannon_a_${n}.mp3`), vol: .85, every: 2 },
+      f2: { name: '후보2 굵은 쿵 (두 발마다)', files: [1, 2, 3].map(n => `gun/cannon_c_${n}.mp3`), vol: .9, every: 2, rate: 1.1 },
+      f3: { name: '후보3 회전포 고리',        loop: 'gun/cannon_loop_b.wav', vol: .9 },
+      f4: { name: '후보4 기관총 낮게',        files: [1, 2, 3, 4, 5].map(n => `gun/mg_shot_${n}.mp3`), vol: .85, rate: .68, every: 1 },
+    },
+    impact: {
+      f1: { name: '후보1 쇠 핑 + 퍽 + 탄피', metal: [1, 2, 3].map(n => `gun/ping_${n}.mp3`), ground: [1, 2].map(n => `gun/thud_${n}.mp3`), casing: [1, 2].map(n => `gun/casing_${n}.mp3`), vol: .65 },
+      f2: { name: '후보2 퍽만 (조용히)', metal: [1, 2].map(n => `gun/thud_${n}.mp3`), ground: [1, 2].map(n => `gun/thud_${n}.mp3`), vol: .6 },
+    },
+  },
+  names: { old: '예전', synth: '새 합성음' },
+  spin: { file: 'gun/spin.wav', vol: .32, up: .55, down: .7, low: .35, bossRate: .7 },   // 기관총 총열 '위잉': 배속 low → 1로 up초 동안 올리고, 끝나면 down초 동안 내림 (보스는 bossRate배로 굵게)
+  pitch: .06,          // 탄마다 재생 속도(음 높이) ±6%
+  volVary: .15,        // 탄마다 크기 ±15%
+  maxVoices: 8,        // 동시에 나는 총소리(한 발) 최대 — 넘으면 가장 오래된 것을 끊음
+  minGap: .028,        // 같은 종류 총소리 사이 최소 간격(초) — 여러 로봇이 함께 쏴도 뭉개지지 않게
+  maxLoops: 3,         // 연사 고리·총열 소리 동시 최대
+  far: { full: 1, edge: 8, min: .18 },   // 화면 밖: 화면 끝에서 edge m 멀어질수록 작게 (최소 min배)
+  casingChance: .25,   // 기관총 한 발마다 탄피 '짤랑' 확률 (impact 후보1)
+};
+// [elecsfx] 전기 소리 (2026-12-04 사용자 '나이트클럽 스테이지에서도 전기가 빠지지직 거리는 효과음도 제대로 구현되어야 한다', '주인공이 전기에 감전될때의 효과음도 필요하다')
+// 재생 js/gunsfx.js (전기 바닥·쇠창살·전류 폭탄·여왕 철구·감전을 매 프레임 살펴서 냄 — 각 파일은 그대로), 파일 audio/sfx/elec/. 무기방 Shift+6~9, 들어 보기 Shift+0, 저장 pq_elecsfx
+// 예전엔 전기 전용 소리가 없었음(맞는 타격음뿐) → 사용자 승인 전 본 게임 기본 = 최소 합성음 'synth'
+export const ELEC_SFX = {
+  kinds: {
+    floor: { name: '전기 바닥',   modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'synth', labDefault: 'f1' },   // 생길 때 '파직' + 남아 있는 동안 '지지직' 고리 + 사라질 때 '픽' (쇠창살 예고 '틱틱'도)
+    bomb:  { name: '전류 폭탄',   modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'synth', labDefault: 'f1' },   // 착지해 터질 때 '빠직'
+    hero:  { name: '주인공 감전', modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'synth', labDefault: 'f1' },   // 감전 순간 '빠지지직!' + 경직 동안 지글 고리 + 떨리는 신음 (적 감전은 작게 '파직')
+    flail: { name: '여왕 전기 철구', modes: ['old', 'f1', 'f2', 'synth'],     gameDefault: 'synth', labDefault: 'f1' },   // 휘두름·던지기 '부웅-지직', 돌리기 고리, 내려찍기 전기 바닥 '콰직', 격노 배터리 과부하
+  },
+  sets: {
+    floor: {
+      f1: { name: '후보1 파직 + 젖은 전선 지지직', zap: [1, 2, 3, 4, 5].map(n => `elec/snap_${n}.mp3`), loop: 'elec/buzz_a.wav', vol: 1, loopVol: .75 },
+      f2: { name: '후보2 퓨즈 빠직 + 테슬라 코일', zap: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), loop: 'elec/buzz_b.wav', vol: .7, loopVol: .9 },
+      f3: { name: '후보3 파직 + 변압기 웅~', zap: [1, 2, 3, 4, 5].map(n => `elec/snap_${n}.mp3`), loop: 'elec/buzz_c.wav', vol: 1, loopVol: .75 },
+    },
+    bomb: {
+      f1: { name: '후보1 퓨즈 터짐 빠직', zap: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), vol: .9 },
+      f2: { name: '후보2 빠지직-지잉', zap: ['elec/zap_shock_b.mp3'], vol: .85 },
+      f3: { name: '후보3 파직 + 쿵', zap: [1, 2, 3, 4, 5].map(n => `elec/snap_${n}.mp3`), vol: .9, thump: .7 },
+    },
+    hero: {
+      f1: { name: '후보1 B급 감전 빠지지직', hit: ['elec/shock_a_hit.mp3'], loop: 'elec/shock_a_loop.wav', vol: 1, loopVol: .55 },
+      f2: { name: '후보2 빠직 + 떨리는 지잉', hit: ['elec/zap_shock_b.mp3'], loop: 'elec/shock_b_loop.wav', vol: 1, loopVol: .5 },
+      f3: { name: '후보3 퓨즈 빠직 + 코일 지지직', hit: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), loop: 'elec/buzz_b.wav', vol: 1, loopVol: .6, loopRate: 1.25 },
+    },
+    flail: {
+      f1: { name: '후보1 전기 철구 부웅-지직', swing: ['elec/flail_1.mp3', 'elec/flail_2.mp3'], loop: 'elec/flail_loop.wav', slam: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), vol: .7, loopVol: .5 },
+      f2: { name: '후보2 낮고 굵게', swing: ['elec/flail_1.mp3', 'elec/flail_2.mp3'], loop: 'elec/buzz_c.wav', slam: ['elec/zap_shock_b.mp3'], vol: .75, loopVol: .55, rate: .82 },
+    },
+  },
+  names: { old: '예전 (전기 소리 없음)', synth: '새 합성음' },
+  tremolo: 17,         // 감전 지글 고리·신음의 떨림(초당) — 몸이 덜덜 떨리는 느낌
+  heroVoice: { chance: .85, rate: .94, depth: .7, vol: .9 },   // 주인공 감전 신음: Barrett '윽!'(kiai hurt)을 떨림을 걸어 (기합 목소리를 끄면 소리만)
+  enemyVol: .45,       // 적·관객이 감전될 때 '파직' 크기 (주인공보다 작게)
+  enemyGap: .09,       // 적 감전 '파직' 사이 최소 간격
+  maxLoops: 2,         // 전기 바닥 '지지직' 고리 동시 최대 (가까운 것부터) — 여러 개 깔려도 시끄럽지 않게
+  maxVoices: 5,        // 동시에 나는 전기 한 번 소리 최대
+  bus: { lowpass: 9000, shelf: -3, shelfF: 4000 },   // 전기 소리 전체: 귀 아픈 4kHz 위를 조금 더 깎음 (파일은 이미 3kHz 위 -6~-9dB로 깎아 둠 — 두 번 깎으면 '지지직'이 뭉개짐)
+  grateTick: [.12, .3],   // 쇠창살 예고 동안 '틱' 간격(초)
+  crackle: [.07, .26],    // 전기 바닥 '지지직' 고리 위에 겹치는 '지직' 간격(초) — 가까운 고리(maxLoops개)마다
+  crackleVol: .8,
+};
+
 // 골드러쉬(주인공 숄더 태클 = 대쉬 공격, 외치는 기술명 'Gold Rush!!!'): 몸 뒤로 금빛 잔상 + 금가루 (2026-12-01 사용자 요청)
 export const GOLD_RUSH = {
   ghosts: 4,           // 잔상 개수

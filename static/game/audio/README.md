@@ -55,3 +55,16 @@
 
 - 힉스필드 Seed Audio 1.5로 만들어 잘라(80Hz 아래 깎음) -16 LUFS로 맞춤, 96kbps 모노. 프롬프트는 `docs/SOUND_AND_ART.md`.
 - 묶음은 `js/config.js` `FVOICE.pools`, 재생 `js/scream.js`(`scream`·`fvoice`). 변형을 더 넣으려면 파일을 넣고 묶음에 이름을 추가. 무기방 소리 탭 Shift+, = 켬/끔, Shift+. = 들어 보기.
+
+## 총소리 · 전기 소리 (`sfx/gun/`, `sfx/elec/`, 2026-12-04 '[gunsfx]'·'[elecsfx]', 시험 중)
+| 파일 | 쓰는 곳 |
+|---|---|
+| `sfx/gun/rivet_*`·`bang_*` | 리벳총 한 발 (후보 1~4) |
+| `sfx/gun/mg_shot_*`·`mg_loop_*.wav`·`spin.wav` | 해골 로봇 회전 기관총 한 발 / 연사 고리 / 총열 '위잉' |
+| `sfx/gun/cannon_*` | 보스 외골격 회전포 |
+| `sfx/gun/ping_*`·`thud_*`·`casing_*` | 탄 맞음 · 탄피 |
+| `sfx/elec/snap_*`·`burst_*`·`zap_shock_b` | 전기 '파직'·'빠직' (전기 바닥 생김·전류 폭탄·감전 순간) |
+| `sfx/elec/buzz_*.wav`·`shock_*_loop.wav`·`flail_*` | 전기 바닥 '지지직' 고리 / 감전 지글 고리 / 여왕 전기 철구 |
+
+- 힉스필드 Seed Audio 1.0으로 만들어 소리 시작에 맞춰 자르고 고음을 깎음(프롬프트·편집은 `docs/SOUND_AND_ART.md`). 한 번 소리는 mp3 96k, 반복음은 22kHz wav(이음매).
+- 묶음은 `js/config.js` `GUN_SFX`·`ELEC_SFX`, 재생 `js/gunsfx.js`. 무기방 소리 탭 Shift+1~4·6~9 = 종류별 후보, Shift+5·0 = 들어 보기.

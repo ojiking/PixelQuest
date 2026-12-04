@@ -16,6 +16,7 @@ import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, l
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop, whip, whipOn, whipMode, setWhipMode, whipLabel, restoreWhip, labWhip, whipTest } from './sfx.js';   // [whipsfx] 채찍 소리
+import { gunSfx, gunOn, elecSfx, gunElecTick, cycleMode as cycleGunElec, modeLabel as gunElecLabel, auditionGun, auditionElec, labGunElec, restoreGunElec } from './gunsfx.js';   // [gunsfx][elecsfx] 총소리·전기 소리
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 import { playIntro } from './intro.js';
 import { scream, screamOn, setScreamOn, restoreScream, laugh, laughModes, getLaughMode, setLaughMode, laughLabel, getLaughRate, cycleLaughRate, fvoice, fvoiceOn, setFvoiceOn, restoreFvoice, fvoiceAudition } from './scream.js';   // [ncfoes] 웃음 목소리 · [fvoice] 여성 목소리
@@ -80,6 +81,9 @@ game.recHit = (name, k) => recHit(name, k);
 game.kiai = (kind, k) => kiai(kind, k);   // 주인공 기합 (config.js KIAI, 무기방 , 키)   // 타격음 녹음 (시험 중, 무기방 / 키)   // 파일 효과음 (config.js FILE_SFX, 예: 폭발)
 game.whip = (kind, opt) => whip(kind, opt);   // [whipsfx] 채찍 '휙'·'딱' (config.js WHIP_SFX, 무기방 소리 탭 Shift+/) — 예전 모드면 false
 game.whipOn = () => whipOn();   // [whipsfx]
+game.gunSfx = (kind, o) => gunSfx(game, kind, o);   // [gunsfx] 총소리 한 발·탄 맞음 (config.js GUN_SFX, 무기방 Shift+1~5) — 예전 모드면 false
+game.gunOn = kind => gunOn(kind);   // [gunsfx]
+game.elecSfx = (kind, o) => elecSfx(game, kind, o);   // [elecsfx] 전기 한 번 소리 (전기 바닥·감전 등은 gunElecTick이 살펴서 냄)
 game.whipLead = WHIP_SFX.lead; game.whipQueen = { rate: WHIP_SFX.queenRate, vol: WHIP_SFX.queenVol, swingOnly: true };   // [whipsfx] 여왕 철구 '휙'
 game.laugh = (a) => laugh(a);   // [ncfoes] 채찍 여전사 '오호호호호!!' (config.js NIGHTCLUB_FOES.laugh, 무기방 Shift+;)
 game.fvoice = (cue, a) => fvoice(cue, a);   // [fvoice] 여성 외침 (config.js FVOICE.cues, 무기방 Shift+,)
@@ -277,7 +281,9 @@ function renderLabUI() {
     ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('laugh', `여전사 웃음: <b>${laughLabel()}</b> (Shift+;)`), B('laughRate', `웃음 속도: <b>${getLaughRate()}배</b>`),   // [ncfoes] B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
       B('rechits', `타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)`), B('punchy', `타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)`),
       B('whip', `채찍 소리: <b>${whipLabel()}</b> (Shift+/)`), B('whipTest', `채찍 소리 들어 보기 (Shift+')`),   // [whipsfx]
-      B('fvoice', `여성 목소리: <b>${fvoiceOn() ? '켬' : '끔'}</b> (Shift+,)`), B('fvoiceTest', '여성 목소리 들어 보기 (Shift+.)')]],   // [fvoice]
+      B('fvoice', `여성 목소리: <b>${fvoiceOn() ? '켬' : '끔'}</b> (Shift+,)`), B('fvoiceTest', '여성 목소리 들어 보기 (Shift+.)'),   // [fvoice]
+      ...GUNSFX_KEYS.map(([k, which, kind], i) => B(k, `${which === 'gun' ? '총소리' : '전기'} ${({ rivet: '리벳총', mg: '해골 기관총', cannon: '보스 회전포', impact: '탄 맞음', floor: '전기 바닥', bomb: '전류 폭탄', hero: '주인공 감전', flail: '여왕 철구' })[kind]}: <b>${gunElecLabel(which, kind)}</b> (Shift+${i < 4 ? i + 1 : i + 2})`)),   // [gunsfx][elecsfx]
+      B('gunTest', '총소리 들어 보기 (Shift+5)'), B('elecTest', '전기 소리 들어 보기 (Shift+0)')]],   // [gunsfx][elecsfx]
     ['로봇 공장', [B('rpark', '뮤턴트 로봇 공장 시험 플레이 — 놀이시설 함정 9구역 (Home)')]],   // [robotpark]
   ];
   if (L.tab == null) { try { L.tab = +(localStorage.getItem('pq_lab_tab') ?? 0) || 0; } catch { L.tab = 0; } }
@@ -290,6 +296,9 @@ function renderLabUI() {
   if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([^()<>\s]\)/g, '');   // 휴대폰: 단축키 표시 '(G)' 등 지움
   labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
 }
+// [gunsfx][elecsfx] 무기방 소리 탭: [버튼 키, 'gun'|'elec', 종류] — Shift+1~4 · Shift+6~9
+const GUNSFX_KEYS = [['gunRivet', 'gun', 'rivet'], ['gunMg', 'gun', 'mg'], ['gunCannon', 'gun', 'cannon'], ['gunImpact', 'gun', 'impact'],
+  ['elecFloor', 'elec', 'floor'], ['elecBomb', 'elec', 'bomb'], ['elecHero', 'elec', 'hero'], ['elecFlail', 'elec', 'flail']];
 function labOption(k) {
   const L = game.lab;
   if (!game.run?.lab || !L) return;
@@ -362,7 +371,11 @@ function labOption(k) {
   if (k === 'whip') { const M = WHIP_SFX.modes; setWhipMode(M[(M.indexOf(whipMode()) + 1) % M.length], true); whipTest(); }   // [whipsfx] 채찍 소리 순환: 예전 → 후보 1~5 → 합성 채찍 (고르면 바로 한 번 들려줌, 저장 → 본 게임에도)
   if (k === 'whipTest') whipTest();   // [whipsfx] 휘두름 + '딱' 한 번
   if (k === 'fvoice') { setFvoiceOn(!fvoiceOn(), true); if (fvoiceOn()) fvoice('kiai', null, true); }   // [fvoice] 여성 목소리 켬/끔 (저장 → 본 게임에도, 켜면 기합 한 번)
-  if (k === 'fvoiceTest') fvoiceAudition();   // [fvoice] 종류별로 하나씩 차례로
+  if (k === 'fvoiceTest') fvoiceAudition();
+  const gk = GUNSFX_KEYS.find(x => x[0] === k);   // [gunsfx][elecsfx] 종류별 후보 순환 (저장 → 본 게임에도) + 고르면 그 종류만 바로 들려줌
+  if (gk) { cycleGunElec(gk[1], gk[2]); gk[1] === 'gun' ? auditionGun(game, gk[2]) : auditionElec(game, gk[2]); }
+  if (k === 'gunTest') auditionGun(game);   // [gunsfx] 리벳 3연사 → 기관총 → 보스 회전포 → 탄 맞음
+  if (k === 'elecTest') auditionElec(game);   // [elecsfx] 쇠창살 예고·전기 바닥 → 전류 폭탄 → 주인공 감전 → 여왕 철구   // [fvoice] 종류별로 하나씩 차례로
   if (k === 'punchy') setSoundSet((soundSet() + 1) % 3);   // 타격음 3단 순환: 예전 → 강화 → 강화2 → 예전 (직접 싸우며 비교, 저장 안 함 — 나가면 본 게임 설정 = 강화2)
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
   if (k === 'exit') { leaveLab(); showTitle(); return; }
@@ -376,6 +389,7 @@ function startLab() {
   game.aggro = 1;   // 무기방은 적 공격성 새 방식으로 시작 (. 키로 예전과 비교)
   game.hitfeel = 1;   // 무기방은 타격감 새 방식으로 시작 (] 키로 예전 방식과 비교)
   setScreamOn(true);   // 무기방은 비명 장치를 켜고 시작 (; 키로 끔·켬 비교, 저장 안 함)
+  labGunElec();   // [gunsfx][elecsfx] 무기방은 저장된 총소리·전기 소리, 없으면 시험 후보(labDefault)
   labWhip();   // [whipsfx] 무기방은 저장된 채찍 소리, 없으면 시험 후보(WHIP_SFX.labDefault)로 시작 (저장 안 함)
   setRecHits(true);    // 무기방은 타격음 녹음을 켜고 시작 (/ 키로 합성음과 비교)
   if (!kiaiVoice()) setKiaiVoice(KIAI.main);   // 무기방은 기합을 켜고 시작 (저장된 목소리가 있으면 그것, 끔으로 저장했으면 Barrett — 저장 안 함)
@@ -397,6 +411,7 @@ function leaveLab() {
   restoreScream();
   restoreFvoice();   // [fvoice]
   restoreRecHits();
+  restoreGunElec();   // [gunsfx][elecsfx] 본 게임 설정(저장값, 없으면 gameDefault)으로
   restoreWhip();   // [whipsfx] 채찍 소리도 본 게임 설정(저장된 값, 없으면 예전)으로
   restoreKiai();   // 기합도 본 게임 설정(저장된 목소리, 없으면 Barrett)으로   // 타격음 녹음도 본 게임 설정(저장된 값, 기본 = 켬)으로   // 비명 장치도 본 게임 설정(저장된 값, 기본 = 켬)으로
   $('hp-bot').closest('.unit').classList.remove('hidden');
@@ -790,6 +805,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Backquote') labOption('toggle');
   if (mode === 'run' && game.run?.lab && e.code === 'Comma' && !e.shiftKey) labOption('kiai');   // 옵션 창 접기/펼치기
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption('bonus');
+  if (mode === 'run' && game.run?.lab && e.shiftKey && /^Digit\d$/.test(e.code)) { const n = +e.code.slice(5); labOption(n === 5 ? 'gunTest' : n === 0 ? 'elecTest' : GUNSFX_KEYS[n < 5 ? n - 1 : n - 2][0]); return; }   // [gunsfx][elecsfx] Shift+1~4 총소리 종류 · Shift+5 총소리 들어 보기 · Shift+6~9 전기 종류 · Shift+0 전기 들어 보기
   if (mode === 'run' && game.run?.lab && !game.bonus && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) labOption(e.code === 'Digit0' ? 'boss' : ['attack', 'count', 'infinite', 'rage', 'puddle', 'model', 'light', 'hq', 'crt'][+e.code.slice(5) - 1]);
 });
 
@@ -902,6 +918,7 @@ function frameBody(now) {
   const bc = game.bonus && !game.bonus.done && !game.bonus.car.wreck ? game.bonus.car : null;   // 캐딜락 엔진 소리 (속도에 따라 높아짐)
   engineLoop(mode === 'run' && !!bc, bc ? bc.v / 16.5 : 0);
   bladeLoop(mode === 'run' && !!bc && BONUS_ROAD.saw.on, bc ? bc.v / 16.5 : 0);   // 캐딜락 톱날 윙윙
+  gunElecTick(game, dt, mode === 'run');   // [gunsfx][elecsfx] 총열 '위잉'·전기 바닥 '지지직'·감전 지글 (게임이 멈추면 고리를 끔)
   if (mode === 'tally') updateTally();
   if (mode === 'run') {
     if (game.update(dt)) input.endFrame();
