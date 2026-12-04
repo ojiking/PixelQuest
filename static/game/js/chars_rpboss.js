@@ -10,15 +10,20 @@ import { VoxGrid, meshGrid, hash3 } from './voxel.js';
 import { H, shade, pick, tone, grime, mul, recolor, Sub, ell, rbox, line, faceBase, torsoShape, armShape, legShape, assemble } from './chars_hd.js';
 
 // ---------------------------------------------------------------- 색 (흙빛 팔레트 — 선명한 건 붉은 눈·전구·경광등·통풍구 불빛뿐)
-const SKB = 0x6874a6;                  // 뮤턴트 피부: 코발트~청회색 (원화 mutant_a)
-const SCAR = 0x6a3444, THREAD = 0xc8b89a, VEIN = 0x55507e;
+const SKB = 0x6c6a8c;                  // 뮤턴트 피부: [mutflesh] 멍든 청보랏빛 잿빛 살 (졸개 뮤턴트 chars_robotpark.js와 같은 색 — 예전 코발트는 쇠처럼 보여서)
+const SCAR = 0x6a3444, THREAD = 0xc8b89a, VEIN = 0x4c2a44;   // [mutflesh] 핏줄 검붉게
 const IRON = 0x6a6660, IRON_D = 0x45423e, IRON_L = 0x8e8a82, RUST = 0x7a4a2c, RUST_K = 0x4e3020;
 const STUD = 0xa8a69e, STUD_L = 0xc4c0b6;
 const RED = 0x94382c, CREAM = 0xc4b494, HAZ = 0xbe9a2c, HAZ_K = 0x1e1c1a;
 const BULB = 0xffd27a, BULB_D = 0xc89a48, EYE = 0xff3a28, SIREN = 0xd8301e, VENT = 0xffa040, VENT_D = 0xc8642a;
 const OIL = 0x161412, HOSE = 0x7a2a22, HOSE_D = 0x5a1e1a, LEA = 0x4a3a2e;
 
-const skinT = (x, y, z) => pick(x, y, z, SKB, shade(SKB, .88), shade(SKB, 1.08), .22, .12);
+// [mutflesh] 얼룩진 살 (멍·창백·누런 기 큰 얼룩 + 잔 얼룩)
+const skinT = (x, y, z) => {
+  const v = (hash3(Math.floor((x + 1) / 3) + 71, Math.floor(y / 3), Math.floor((z + 2) / 3)) + hash3(Math.floor(x / 4) + 7, Math.floor((y + 2) / 4) + 71, Math.floor(z / 4))) / 2;
+  const c = v < .25 ? 0x58465f : v > .8 ? 0x8c8292 : v > .74 ? 0x76786a : SKB;
+  return pick(x, y, z, c, shade(c, .88), shade(c, 1.08), .22, .12);
+};
 const metal = (x, y, z) => grime(x, y, z, grime(x, y, z, pick(x, y, z, IRON, shade(IRON, .88), shade(IRON, 1.1), .22, .1), RUST, .12, 3), RUST_K, .05, 17);
 const redP = (x, y, z) => grime(x, y, z, pick(x, y, z, RED, shade(RED, .88), shade(RED, 1.08), .22, .1), RUST, .1, 5);
 const creamP = (x, y, z) => grime(x, y, z, pick(x, y, z, CREAM, shade(CREAM, .9), shade(CREAM, 1.05), .2, .1), 0x8a7a5e, .12, 7);

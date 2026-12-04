@@ -1,7 +1,7 @@
 // [rpfoes] 뮤턴트 로봇 공장(놀이공원 개조, 챕터 5 예정) 적 모델 — 고밀도 복셀(4.5cm, chars_hd.js 틀)
 // 기준 원화: docs/art/robotpark/ (결정 README.md) — 뮤턴트 mutant_a·mutant_b.webp, 로봇 B안 robots_b.webp
-//  뮤턴트 (파란 피부 · 리벳 박힌 강철 팬티만 · 꿰맨 흉터 · 관자놀이 볼트 · 작업화, 짜리몽땅 큰 머리·큰 주먹)
-//    'mt_brawler' 주먹꾼 · 'mt_welder' 용접공(이마 고글·등 가스통·손 토치) · 'mt_brute' 거구(로봇 팔 몽둥이, 큰 체형)
+//  뮤턴트 ([mutflesh] 살아 있는 살덩이: 멍든 청보랏빛 얼룩 살 · 종양·혹 · 처진 뱃살·등 혹 · 가죽 팬티(녹슨 리벳) · 꿰맨 흉터 · 볼트 하나 · 맨발 또는 낡은 작업화, 짜리몽땅 큰 머리·큰 주먹)
+//    'mt_brawler' 주먹꾼 · 'mt_welder' 용접공(이마 고글·등 가스통·손 토치) · 'mt_brute' 거구(종양으로 부푼 살덩이 팔, 큰 체형)
 //    'mt_skinny' 실험 흉터 마른 놈(갈비뼈·등에 붉은 액체 관) · 'mt_wrench' 큰 파이프 렌치 · 'mt_remote' 안테나 조종기(고글) · 'mt_riveter' 리벳총(호스)
 //    손에 든 연장은 손(handF) 격자에 같이 굽힘 → 팔이 잘리면 연장도 같이 날아감. 부위 이름은 다른 적과 같음 → 판정·절단·핏자국 그대로
 //  로봇 (바랜 군용 올리브·쇳빛 + 놀이기구 부품, 붉은 눈·리벳·유압·전선) — 자체 뼈대(rig): 부위 이름은 같고, 잘린 면은 피 대신 검은 기름·구리 전선 색
@@ -13,9 +13,13 @@ import { mat4 } from './math.js';   // [scorpanim] 꼬리 행렬
 import { H, shade, pick, tone, grime, mul, recolor, Sub, ell, rbox, faceBase, torsoShape, armShape, legShape, assemble } from './chars_hd.js';
 
 // ---------------------------------------------------------------- 색
-const SKIN = 0x5c6ea4, VEIN = 0x6c4c7c, STITCH = 0x2a2230, STAPLE = 0xa4a29c;           // 뮤턴트: 코발트~청회색 피부, 보랏빛 핏줄, 꿰맨 실, 쇠 스테이플
-const BRIEF = 0x7a756c, BRIEF_D = 0x58544c, RIVET = 0xb0aca2;                              // 강철 팬티
-const BOOT = 0x5c4634, BOOT_D = 0x3e2e22, SOLE = 0x221c18;                                  // 작업화
+// [mutflesh] 뮤턴트 = 살아 있는 살덩이로 보이게 (사용자 2026-12-04 "뮤턴트들이 로봇처럼 보여"): 고른 코발트 → 멍든 청보랏빛 잿빛 살 + 얼룩(멍·창백·누런 기)
+const SKIN = 0x7c6e8e, BRUISE = 0x5c4660, PALLID = 0x9c8a98, JAUND = 0x86826e, SORE = 0x7a4650;   // 뮤턴트 피부: 기본 · 멍 · 창백 · 누런 기 · 짓무른 자리
+const TUMOR = 0x8a6676, TUMOR_D = 0x6e4c5c;                                                // 종양·혹 (분홍빛 도는 살)
+const VEIN = 0x583a56, STITCH = 0x56303e, STAPLE = 0x8e8068;                                // 검붉은 핏줄, 꿰맨 흉터 살, 누런 실밥 (쇠 스테이플 → 실)
+const HAIR = 0x2a2220, NAIL = 0x9a8c6c, GUM = 0x3a1418, TOOTH = 0xc4b48a, TOOTH_D = 0x9c8c66;   // 털 · 누런 발톱 · 입속 · 누런 이
+const BRIEF = 0x4e3a2c, BRIEF_D = 0x36281e, RIVET = 0x8a6a4a, RAG = 0x6c604a;              // 팬티: 때 탄 가죽 + 녹슨 리벳, 앞에 늘어진 걸레 천
+const BOOT = 0x5a4434, BOOT_D = 0x3e2e22, SOLE = 0x221c18;                                  // 낡은 가죽 작업화 (쇠 앞코 없음)
 const STEEL = 0x8a8e92, STEEL_D = 0x5c6064, STEEL_L = 0xc0c4c4;
 const RUST = 0x7a4a2c, RUST_D = 0x553220;
 const LEA = 0x5a3e2a;                                                                      // 고글 가죽끈
@@ -30,7 +34,20 @@ const BULBS = [0x9a6a5a, 0x7a8a6a, 0x6a7a9a, 0xa89a5a, AMBER, 0xe8d8a0];        
 const OIL = [0x16130f, 0x221d18, 0x2e2822, 0x3a3229, 0xb06a3a, 0x16130f];                  // 로봇 잘린 면: 검은 기름 + 구리 전선
 const WOUND = [0xc81e24, 0x9e1219, 0xe0382c, 0xb3161d];
 
-const skinT = c => (x, y, z) => pick(x, y, z, c, shade(c, .9), shade(c, 1.08), .22, .12);
+// [mutflesh] 얼룩진 살: 큰 얼룩(멍·창백·누런 기, 3~4칸 덩어리) + 잔 얼룩 + 드문 짓무른 자리 — 고른 색 면이 쇠처럼 보이지 않게
+const flesh = (seed = 0) => (x, y, z) => {
+  const v = (hash3(Math.floor((x + 1) / 3) + seed, Math.floor(y / 3), Math.floor((z + 2) / 3)) + hash3(Math.floor(x / 4) + 7, Math.floor((y + 2) / 4) + seed, Math.floor(z / 4))) / 2;
+  const c = v < .25 ? BRUISE : v > .8 ? PALLID : v > .74 ? JAUND : SKIN;
+  return hash3(x * 7 + seed, y * 3, z * 5) < .005 ? SORE : pick(x, y, z, c, shade(c, .94), shade(c, 1.05), .24, .12);   // 잔 얼룩은 약하게 (쇠처럼 자글자글하지 않게)
+};
+// 종양·혹: 분홍빛 살 + 검붉은 실핏줄
+const tumor = seed => (x, y, z) => { const h = hash3(x + seed, y * 3, z * 5); return h < .07 ? VEIN : h < .3 ? TUMOR_D : pick(x, y, z, TUMOR, shade(TUMOR, .9), shade(TUMOR, 1.1)); };
+// faceBase가 칠한 고른 피부(SKIN의 명암 단계)를 얼룩진 살로 바꿈 — 눈·입 등 다른 색은 그대로
+const SKIN_K = [1, .9, .92, .828, .84, .85, .8, 1.05, 1.1, .7].map(k => [shade(SKIN, k), k]);
+function fleshify(g, x0, y0, z0, x1, y1, z1, seed) {
+  const f = flesh(seed);
+  for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = g.get(x, y, z); if (c < 0) continue; const m = SKIN_K.find(e => e[0] === c); if (m) g.set(x, y, z, shade(f(x, y, z), m[1])); }
+}
 const metal = (c, rs = .1, seed = 0) => (x, y, z) => grime(x, y, z, grime(x, y, z, pick(x, y, z, c, shade(c, .86), shade(c, 1.12), .24, .12), hash3(x, z, y) < .5 ? RUST : RUST_D, rs, 7 + seed), 0x2a2620, .03, 31 + seed);
 const olive = metal(OLIVE, .08, 1), iron = metal(IRON, .1, 2), bone = metal(BONE, .06, 3), carn = metal(CARN_R, .07, 4), cream = metal(CARN_C, .06, 5);
 const haz = (a, b) => (((a + b) >> 1) & 1) ? HAZ : HAZ_K;
@@ -68,84 +85,173 @@ function torsoGrid(P, dx = 8, up = 20, pz = 6, down = 3, front = 7) {
 }
 
 // =====================================================================================
-// 뮤턴트 (공용 틀) — V: { build: 'n' | 'big' | 'lean', head(s), torso(t, T), toolF(a, A) (앞손 연장), opts }
+// 뮤턴트 (공용 틀, [mutflesh] height = 예전 머리 꼭대기 높이로 고정 — 혹·털로 판정 키가 바뀌지 않게) — V: { build: 'n' | 'big' | 'lean', head(s), torso(t, T), toolF(a, A) (앞손 연장), opts }
 // =====================================================================================
 const MB = {
-  n:    { SK: { THn: 9, AU: 7, AL: 9, LU: 8, LL: 10, shZ: 13, hipZ: .23, shUp: 3 }, T: { X: 11, TH: 9, D: 21, chestY: [5, 7], trap: 3, neck: [7, 14] },
+  n:    { height: 1.75, SK: { THn: 9, AU: 7, AL: 9, LU: 8, LL: 10, shZ: 13, hipZ: .23, shUp: 3 }, T: { X: 11, TH: 9, D: 21, chestY: [5, 7], trap: 3, neck: [7, 14] },
           A: { W: 10, D: 10, AH: 16, f1: 5, w1: 6, fo1: 9, b1: 12, foreBulge: true }, L: { Wx: 14, D: 10, LH: 18, boot1: 7, toe: 13, px0: 1, px1: 10, sole: 2 } },
-  big:  { SK: { THn: 12, AU: 9, AL: 11, LU: 10, LL: 11, shZ: 16.5, hipZ: .3, shUp: 3 }, T: { X: 14, TH: 12, D: 27, chestY: [7, 10], trap: 4, neck: [9, 18], inset: y => y <= 1 ? 3 : y <= 4 ? 1 : 0 },
+  big:  { height: 2.2, SK: { THn: 12, AU: 9, AL: 11, LU: 10, LL: 11, shZ: 16.5, hipZ: .3, shUp: 3 }, T: { X: 14, TH: 12, D: 27, chestY: [7, 10], trap: 4, neck: [9, 18], inset: y => y <= 1 ? 3 : y <= 4 ? 1 : 0 },
           A: { W: 13, D: 13, AH: 20, f1: 6, w1: 8, fo1: 11, b1: 15, foreBulge: true }, L: { Wx: 16, D: 12, LH: 21, boot1: 8, toe: 15, px0: 1, px1: 12, sole: 2 } },
-  lean: { SK: { THn: 9, AU: 7, AL: 9, LU: 9, LL: 10, shZ: 10, hipZ: .17, shUp: 2 }, T: { X: 8, TH: 9, D: 15, chestY: [5, 6], trap: 1 },
+  lean: { height: 1.8, SK: { THn: 9, AU: 7, AL: 9, LU: 9, LL: 10, shZ: 10, hipZ: .17, shUp: 2 }, T: { X: 8, TH: 9, D: 15, chestY: [5, 6], trap: 1 },
           A: { W: 7, D: 7, AH: 16, f1: 3, w1: 5, fo1: 8, b1: 11 }, L: { Wx: 11, D: 7, LH: 19, boot1: 6, toe: 10, px0: 1, px1: 7, sole: 2 } },
 };
-// 머리: 평평한 정수리(프랑켄슈타인) + 이마를 가로지르는 꿰맨 자국 + 관자놀이 볼트 + 노란 눈
+// [mutflesh] 머리: 울퉁불퉁한 대머리(옆머리에 혹·성긴 털) + 짝짝이 눈(가까운 눈이 툭 튀어나오고 핏발) + 송곳니 삐져나온 벌린 입 + 이마 꿰맨 흉터 + 볼트 하나
 function mutantHead(V) {
-  const hd = headGrid(), s = hd.s, sk = skinT(SKIN);
-  faceBase(s, { skin: SKIN, mouth: V.mouth ?? 'grit', brow: 0x1a2034, thickBrow: true, cranium: 1.6, jaw: V.lean ? false : true, ears: true });
-  box(s, 7, 9, 3, 17, 11, 14, sk);                                                         // 네모난 정수리
-  for (let z = 3; z <= 14; z++) { recolor(s, 17, 11, z, shade(SKIN, .85)); recolor(s, 7, 11, z, shade(SKIN, .8)); }
-  for (const z0 of [4, 11]) { s.fill(17, 4, z0, 17, 5, z0 + 2, 0xe2cc84); s.set(17, 4, z0 === 4 ? 6 : 11, 0x1a0c06); s.set(17, 5, z0 === 4 ? 6 : 11, 0x6a3a10); }   // 누런 흰자 + 동공
-  for (let z = 3; z <= 14; z++) s.set(18, 7, z, z === 8 || z === 9 ? shade(SKIN, .82) : 0x1a2034);   // 툭 튀어나온 눈두덩
-  stitches(s, [[17, 9, 3], [18, 10, 7], [18, 9, 10], [17, 10, 14]], 1, 0);                 // 이마 꿰맨 자국
-  stitches(s, [[17, 11, 8], [12, 12, 9], [7, 11, 8]], 0, 1);                               // 정수리를 넘는 자국
-  for (const [z0, z1, dz] of [[1, 2, -1], [15, 16, 1]]) {                                  // 관자놀이 볼트
-    box(s, 10, 6, z0, 12, 8, z1, (x, y, z) => pick(x, y, z, STEEL, STEEL_D, STEEL_L));
-    const zo = dz < 0 ? z0 - 1 : z1 + 1; box(s, 9, 5, zo, 13, 9, zo, (x, y) => (x + y) % 2 ? STEEL_L : STEEL);
+  const hd = headGrid(), s = hd.s, fl = flesh(3);
+  const browC = shade(SKIN, .62);
+  faceBase(s, { skin: SKIN, mouth: 'grit', brow: browC, thickBrow: true, cranium: 3.1, scalp: fl, jaw: V.lean ? false : true, ears: true, bigNose: true, eyes: false });
+  fleshify(s, 0, -2, 0, 20, 14, 18, 3);                                                     // faceBase가 칠한 고른 피부 → 얼룩진 살
+  // 정수리 혹 (카메라 쪽 옆머리 위 큰 혹 + 뒤통수 작은 혹) — 네모난 머리 윤곽을 깸
+  ell(s, 10.5, 10.4, 12.6, 2.6, 2.4, 2.3, tumor(5)); ell(s, 8, 8.6, 5, 1.8, 1.8, 1.6, tumor(6));
+  for (let y = 9; y <= 13; y++) for (let z = 2; z <= 16; z++) for (let x = 6; x <= 18; x++) {   // 성긴 털 (정수리 겉면에 듬성듬성)
+    if (!surf(s, x, y, z) || s.get(x, y + 1, z) >= 0 || x >= 17) continue;
+    const h = hash3(x * 5, y * 3, z * 7);
+    if (h < .07) s.set(x, y, z, HAIR); else if (h < .1 && y < 12) s.set(x, y + 1, z, HAIR);   // 몇 가닥은 한 칸 삐침
   }
-  if (V.lean) { for (let y = 1; y <= 3; y++) for (const z of [3, 14]) recolor(s, 13, y, z, shade(SKIN, .7)); }   // 움푹한 볼
+  // 눈: 카메라 쪽(z 11~13)은 크게 툭 튀어나온 핏발 선 눈, 반대쪽은 처진 작은 눈
+  for (let y = 3; y <= 6; y++) for (let z = 10; z <= 14; z++) if (y === 3 || y === 6 || z === 10 || z === 14) recolor(s, 17, y, z, shade(SKIN, .74));   // 눈 둘레 그늘 (테두리만)
+  s.fill(18, 4, 11, 18, 5, 13, 0xb8a888); s.fill(17, 4, 11, 17, 5, 13, 0xb8a888);           // 툭 튀어나온 누런 흰자 (가까운 눈이 큼)
+  s.set(18, 5, 13, 0x8a3a34); s.set(18, 4, 11, 0x8a3a34);                                   // 핏발
+  s.set(18, 4, 12, 0x16100c); s.set(18, 5, 12, 0x2a1810);                                   // 동공 (한쪽으로 쏠림)
+  s.set(17, 4, 5, 0xa89878); s.set(17, 4, 6, 0x16100c); s.fill(17, 5, 4, 17, 5, 6, shade(SKIN, .66));   // 먼 쪽 처진 작은 눈 (윗눈꺼풀이 덮음)
+  for (let z = 3; z <= 15; z++) { const c = shade(SKIN, z === 8 || z === 9 ? .8 : .68); s.set(18, 7, z, c); if (z >= 10 && z <= 14) s.set(18, 6, z, shade(SKIN, .78)); }   // 툭 튀어나온 눈두덩 (가까운 쪽이 더 부음)
+  // 입: 비뚤게 벌린 입(검붉은 입속) + 빠진 데 많은 누런 윗니 + 아래턱에서 솟은 송곳니 둘 + 검보랏빛 입술
+  const wide = V.mouth === 'frown' ? 0 : 1;
+  for (let z = 5; z <= 12; z++) {
+    s.set(17, 3, z, shade(SKIN, .6));                                                       // 윗입술
+    s.set(17, 2, z, hash3(z, 2, 9) < .45 ? GUM : (z % 2 ? TOOTH : TOOTH_D));
+    s.set(17, 1, z, wide && z >= 6 ? GUM : shade(SKIN, .6));
+    s.set(17, 0, z, shade(SKIN, .72));                                                      // 아랫입술
+  }
+  for (const z of [5, 12]) { s.set(18, 1, z, TOOTH_D); s.set(18, 2, z, TOOTH); }            // 송곳니 (아래턱에서 위로)
+  for (let z = 5; z <= 12; z++) s.set(18, 0, z, shade(SKIN, .86));                          // 툭 나온 아래턱 (주걱턱)
+  // 이마 꿰맨 흉터 (실밥) + 카메라 쪽 관자놀이 볼트 하나 (수술 자국 — 쇠는 이것만)
+  stitches(s, [[17, 9, 3], [18, 9, 7], [17, 10, 11], [16, 11, 15]], 1, 0);
+  box(s, 11, 6, 15, 12, 7, 16, (x, y, z) => pick(x, y, z, STEEL_D, STEEL, RUST)); box(s, 10, 5, 17, 13, 8, 17, (x, y) => (x + y) % 2 ? RUST : STEEL_D);
+  s.set(12, 4, 15, SORE); s.set(11, 8, 15, SORE);                                          // 볼트 둘레 짓무름
+  recolor(s, 11, 5, 2, SORE); recolor(s, 12, 5, 2, SORE); s.set(12, 3, 2, -1);             // 먼 쪽 귀 찢김
+  if (V.lean) { for (let y = 1; y <= 3; y++) for (const z of [3, 14]) recolor(s, 13, y, z, shade(SKIN, .6)); }   // 움푹한 볼
   return hd;
 }
-// 핏줄: 겉면을 따라 구불구불 내려가는 보랏빛 줄
+// 핏줄: 겉면을 따라 구불구불 내려가는 검붉은 줄 (가끔 한 칸 불룩)
 function veins(g, x0, x1, y0, y1, z0, z1, n, seed) {
   for (let k = 0; k < n; k++) {
     let z = z0 + Math.floor(hash3(k, seed, 3) * (z1 - z0 + 1)), dz = hash3(k, seed, 9) < .5 ? -1 : 1;
     for (let y = y1; y >= y0; y--) {
       if (hash3(k, y, seed) < .35) z += dz; if (z < z0 || z > z1) dz = -dz;
-      const fx = frontX(g, y, z, x1, x0); if (fx > -99) g.set(fx, y, z, VEIN);
+      const fx = frontX(g, y, z, x1, x0); if (fx > -99) { g.set(fx, y, z, VEIN); if (hash3(k, y, seed + 5) < .18 && fx + 1 <= x1 && g.get(fx + 1, y, z) < 0) g.set(fx + 1, y, z, shade(VEIN, 1.2)); }
     }
   }
 }
+// 털 (겉면에 듬성듬성 — 가슴·팔뚝·정강이)
+// [mutflesh] 층마다 가로 단면(x-z)의 모서리를 둥글게 깎음 — 상자 같은 몸통·팔다리를 살덩이처럼 (p 작을수록 둥긂)
+function roundLayers(g, y0, y1, x0, x1, z0, z1, p = 2.6) {
+  for (let y = y0; y <= y1; y++) {
+    let ax = 1e9, bx = -1e9, az = 1e9, bz = -1e9;
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (g.get(x, y, z) >= 0) { ax = Math.min(ax, x); bx = Math.max(bx, x); az = Math.min(az, z); bz = Math.max(bz, z); }
+    if (bx - ax < 3 || bz - az < 3) continue;
+    const cx = (ax + bx) / 2, cz = (az + bz) / 2, rx = (bx - ax) / 2 + .5, rz = (bz - az) / 2 + .5;
+    for (let z = az; z <= bz; z++) for (let x = ax; x <= bx; x++) if (Math.abs((x - cx) / rx) ** p + Math.abs((z - cz) / rz) ** p > 1.04) g.set(x, y, z, -1);
+  }
+}
+function hairy(g, x0, x1, y0, y1, z0, z1, p, seed) {
+  for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const fx = frontX(g, y, z, x1, x0); if (fx > -99 && hash3(fx + seed, y * 3, z * 5) < p) g.set(fx, y, z, HAIR); }
+}
+// 사마귀·짓무른 자리 (겉면 아무 데나 몇 칸)
+function warts(g, w, h, d, n, seed, oy = 0) {
+  for (let k = 0; k < 200 && n > 0; k++) {
+    const x = Math.floor(hash3(k, seed, 1) * w), y = oy + Math.floor(hash3(k, seed, 2) * h), z = Math.floor(hash3(k, seed, 3) * d);
+    if (!surf(g, x, y, z)) continue;
+    g.set(x, y, z, hash3(k, seed, 4) < .5 ? SORE : TUMOR_D); n--;
+  }
+}
 function mutant(r, V) {
-  const B = MB[V.build], T = B.T, big = V.build === 'big', lean = V.build === 'lean';
+  const B = MB[V.build], T = { ...B.T }, big = V.build === 'big', lean = V.build === 'lean';
+  if (!lean) T.belly = big ? [2, 7, 3] : [2, 5, 2];                                          // [mutflesh] 처진 뱃살 (팬티 위로 늘어짐)
   const hd = mutantHead(V);
+  hd.origin[0] -= lean ? 2.5 : 2;                                                          // [mutflesh] 머리를 앞으로 내밀고(아래 headUp으로 어깨에 묻음) — 등 혹과 함께 구부정한 짐승 실루엣
   V.head?.(hd.s);
-  // 몸통: 맨살 + 강철 팬티(아래 2줄, 리벳) + 대각선 꿰맨 흉터 + 복근
-  const tg = torsoGrid(T), t = tg.s, sk = skinT(SKIN);
-  torsoShape(t, T, (rg, x, y, z) => rg === 'belt' ? ((x + z) % 4 === 0 && y === 1 ? RIVET : metal(BRIEF, .12, 6)(x, y, z)) : sk(x, y, z));
+  // 몸통: 얼룩진 맨살 + 가죽 팬티(녹슨 리벳) + 처진 가슴·뱃살 + 등 혹 + 어깨 종양 + 꿰맨 흉터 + 가슴털
+  const tg = torsoGrid(T), t = tg.s, sk = flesh(11), brief = tone(BRIEF, .3, .12, .82, 1.1);
+  torsoShape(t, T, (rg, x, y, z) => rg === 'belt' ? ((x + z) % 5 === 0 && y === 1 ? RIVET : brief(x, y, z)) : sk(x, y, z));
+  roundLayers(t, 0, T.TH - 1, -2, T.X + 5, 0, T.D, lean ? 2.4 : 2.2);                    // 둥근 몸통 단면
   const zc = T.D / 2;
-  for (let y = 2; y < T.chestY[0]; y++) for (let z = Math.floor(zc) - 3; z <= Math.ceil(zc) + 2; z++) { const fx = frontX(t, y, z, T.X + 3, 0); if (fx > -99 && (y % 2 === 0 || z === Math.floor(zc) - 1 || z === Math.floor(zc))) mul(t, fx, y, z, .86); }   // 복근
-  for (let z = Math.floor(zc) - 4; z <= Math.ceil(zc) + 3; z++) { const fx = frontX(t, T.chestY[0], z, T.X + 3, 0); if (fx > -99) mul(t, fx, T.chestY[0], z, .82); }   // 가슴 아래 그늘
-  const sp = []; for (let i = 0; i <= 8; i++) { const y = Math.round(T.TH + 1 - i * (T.TH - 1) / 8), z = Math.round(T.D - 3 - i * (T.D * .55) / 8); sp.push([frontX(t, y, z, T.X + 3, 0), y, z]); }
+  if (!lean) {
+    for (let z = 3; z < T.D - 3; z++) { const fx = frontX(t, 2, z, T.X + 4, 0); if (fx > -99) mul(t, fx, 2, z, .74); }   // 뱃살 아래 접힌 그늘
+    const by = big ? 4 : 3, bx0 = frontX(t, by, Math.floor(zc), T.X + 4, 0); if (bx0 > -99) t.set(bx0, by, Math.floor(zc), shade(SKIN, .5));   // 배꼽
+    for (const z of [Math.round(T.D / 3) + 1, T.D - 2 - Math.round(T.D / 3)]) {               // 처진 가슴 젖꼭지 + 아래 그늘
+      const fx = frontX(t, T.chestY[0], z, T.X + 4, 0); if (fx > -99) t.set(fx, T.chestY[0], z, 0x5e3e4e);
+      const fy = frontX(t, T.chestY[0] - 1, z, T.X + 4, 0); if (fy > -99) mul(t, fy, T.chestY[0] - 1, z, .78);
+    }
+    hairy(t, 0, T.X + 3, T.chestY[0] - 1, T.TH - 1, Math.floor(zc) - 3, Math.ceil(zc) + 2, .16, 4);   // 가슴털
+    hairy(t, 0, T.X + 4, 2, 5, Math.floor(zc) - 1, Math.ceil(zc), .3, 9);                       // 배꼽 아래 털 줄
+  } else {
+    for (let y = T.chestY[0] - 3; y <= T.chestY[1]; y += 2) for (let z = 1; z < T.D - 1; z++) { const fx = frontX(t, y, z, T.X + 3, 0); if (fx > -99 && Math.abs(z - zc) > 1.5) mul(t, fx, y, z, .74); }   // 갈비뼈
+  }
+  // 등 혹 (비대칭으로 솟은 굽은 등) — 상자 같은 몸통 윤곽을 깸
+  if (!lean) ell(t, -.5, T.TH - 2.5, zc + 2, big ? 3.6 : 3, big ? 4 : 3.4, big ? 6 : 5, flesh(13), x => x < 1);
+  // 어깨 종양 덩어리 (카메라 쪽 승모근 위 — 분홍빛 혹 둘·셋)
+  { const ty = T.TH + (T.trap ?? 2) - 1, tz = T.D - (lean ? 3 : 4);
+    ell(t, T.X / 2 - .5, ty, tz, lean ? 2.2 : 2.8, lean ? 2.2 : 2.6, lean ? 2 : 2.6, tumor(7));
+    ell(t, T.X / 2 + 1.8, ty + 1.6, tz - 1.5, 1.6, 1.6, 1.5, tumor(8));
+    if (big) ell(t, T.X / 2 - 2.5, ty + .5, tz - 3, 1.8, 1.6, 1.6, tumor(9)); }
+  const sp = []; for (let i = 0; i <= 8; i++) { const y = Math.round(T.TH + 1 - i * (T.TH - 1) / 8), z = Math.round(T.D - 3 - i * (T.D * .55) / 8); sp.push([frontX(t, y, z, T.X + 4, 0), y, z]); }
   stitches(t, sp.filter(p => p[0] > -99), 1, 0);
-  if (lean) for (let y = T.chestY[0] - 3; y <= T.chestY[1]; y += 2) for (let z = 1; z < T.D - 1; z++) { const fx = frontX(t, y, z, T.X + 3, 0); if (fx > -99 && Math.abs(z - zc) > 1.5) mul(t, fx, y, z, .8); }   // 갈비뼈
-  veins(t, 0, T.X + 2, 3, T.TH, 2, T.D - 3, big ? 5 : 3, 11);
-  // 팬티 앞 버클 + 허리 리벳
+  veins(t, 0, T.X + 3, 3, T.TH, 2, T.D - 3, big ? 3 : 2, 11);
+  warts(t, T.X + 3, T.TH, T.D, big ? 3 : 2, 17);
+  // 팬티 앞: 녹슨 쇠 버클 하나 + 늘어진 걸레 천 (다리 사이로 내려옴) + 해진 자국
   const bx = frontX(t, 1, Math.floor(zc), T.X + 3, 0);
-  box(t, bx + 1, 0, Math.floor(zc) - 2, bx + 1, 2, Math.ceil(zc) + 1, (x, y, z) => y === 1 && z >= zc - 1 && z <= zc ? BRIEF_D : STEEL_L);
+  for (let z = 0; z < T.D; z++) for (let x = -1; x <= T.X + 4; x++) if (t.get(x, 1, z) >= 0 && hash3(x, z, 41) < .12) t.set(x, 1, z, BRIEF_D);
+  box(t, bx + 1, 0, Math.floor(zc) - 1, bx + 1, 1, Math.ceil(zc), (x, y, z) => pick(x, y, z, RUST, RUST_D, 0x7a6a5a));
+  const rag = tone(RAG, .3, .14, .8, 1.1);
+  for (let y = -3; y <= -1; y++) for (let z = Math.floor(zc) - 2; z <= Math.ceil(zc) + 1; z++) for (let x = bx; x <= bx + 1; x++) if (!(y === -3 && (z + x) % 2)) t.set(x, y, z, grime(x, y, z, rag(x, y, z), 0x4a3e2e, .2, 3));
   V.torso?.(t, T);
-  // 팔: 맨팔 + 큰 주먹 + 핏줄 (앞손에 연장)
+  // 팔: 얼룩진 맨팔 + 큰 주먹(벗겨진 손마디) + 핏줄 + 팔뚝 털 + 가까운 팔 울퉁불퉁한 이두
   const mkArm = front => {
-    const a0 = armShape(B.A, (rg, x, y, z) => rg === 'fist' ? (y === B.A.f1 ? shade(SKIN, 1.06) : skinT(shade(SKIN, .96))(x, y, z)) : sk(x, y, z), front);
-    veins(a0.s, 0, B.A.W, B.A.f1 + 1, B.A.AH - 4, 0, B.A.D - 1, big ? 3 : 2, front ? 5 : 6);
-    if (!lean) stitches(a0.s, [[B.A.W - 2, B.A.b1 - 1, front ? B.A.D - 1 : 0], [B.A.W - 5, B.A.b1 + 2, front ? B.A.D - 1 : 0]], 0, 0);   // 어깨 꿰맨 자국
-    if (front && V.toolF) return V.toolF(a0, B.A);
-    if (!front && V.toolB) return V.toolB(a0, B.A);
+    const fa = flesh(front ? 21 : 23), A = B.A;
+    const a0 = armShape(A, (rg, x, y, z) => rg === 'fist' && y === A.f1 && x >= A.W - 2 && hash3(x, z, 7) < .5 ? SORE : fa(x, y, z), front);
+    const s = a0.s;
+    roundLayers(s, 1, A.b1, -1, A.W + 1, -1, A.D, 2.4);                                   // 둥근 주먹·팔뚝 단면 (주먹 밑면은 그대로)
+    if (front && !lean) ell(s, A.W / 2 + .5, A.b1 - .5, A.D - 1.2, A.W / 2 - 1, 2.2, 1.7, flesh(25));   // 한쪽으로 부푼 이두
+    veins(s, 0, A.W, A.f1 + 1, A.AH - 4, 0, A.D - 1, big ? 4 : 2, front ? 5 : 6);
+    if (!lean) hairy(s, 0, A.W, A.w1 + 1, A.fo1, 0, A.D - 1, .1, front ? 3 : 4);
+    warts(s, A.W, A.AH, A.D, 1, front ? 31 : 33);
+    if (!lean) stitches(s, [[A.W - 2, A.b1 - 1, front ? A.D - 1 : 0], [A.W - 5, A.b1 + 2, front ? A.D - 1 : 0]], 0, 0);   // 어깨 꿰맨 자국
+    if (front && V.toolF) return V.toolF(a0, A);
+    if (!front && V.toolB) return V.toolB(a0, A);
     return a0;
   };
   const armF = mkArm(true), armB = mkArm(false);
-  // 다리: 맨다리 + 위 3줄 강철 팬티 + 녹슨 작업화(끈 띠·쇠 앞코)
-  const L = B.L, top = L.LH - 3;
+  // 다리: 얼룩진 맨다리 + 위 3줄 가죽 팬티 + 맨발(발가락·누런 발톱) 또는 낡은 가죽 작업화(발목에 걸레 천)
+  const L = B.L, top = L.LH - 3, fleg = flesh(31), bare = V.bare, boot = tone(BOOT, .26, .12, .82, 1.12);
   const leg = legShape(L, (rg, x, y, z) => {
-    if (rg === 'pant') return y >= top ? ((x + z) % 4 === 1 && y === top + 1 ? RIVET : metal(BRIEF, .12, 6)(x, y, z)) : sk(x, y, z);
+    if (rg === 'pant') return y >= top ? ((x + z) % 5 === 1 && y === top + 1 ? RIVET : brief(x, y, z)) : fleg(x, y, z);
+    if (bare) return rg === 'sole' && y === 0 ? shade(fleg(x, y, z), .8) : fleg(x, y, z);
     if (rg === 'sole') return x % 2 ? SOLE : 0x14100c;
     if (y === L.boot1 || y === L.boot1 - 3) return BOOT_D;
-    if (x >= L.toe - 2 && y <= L.sole + 3) return pick(x, y, z, STEEL_D, STEEL, RUST);
-    return metal(BOOT, .14, 8)(x, y, z);
+    return grime(x, y, z, boot(x, y, z), 0x3a2c20, .14, 8);
   });
-  for (let y = L.sole + 2; y < L.boot1; y += 3) { const fx = frontX(leg, y, Math.floor(L.D / 2), L.Wx, 0); for (let z = Math.floor(L.D / 2) - 1; z <= Math.floor(L.D / 2); z++) leg.set(fx + 1, y, z, STEEL_L); }   // 버클
+  roundLayers(leg, L.boot1 + 1, L.LH - 1, 0, L.Wx - 1, 0, L.D - 1, 2.4);                  // 둥근 허벅지·정강이 단면
+  if (bare) {
+    // 맨발: 신발 모양을 지우고 다시 빚음 — 발목(정강이가 그대로 내려옴) + 둥근 발등 + 넓적한 발바닥 + 발가락 넷(누런 발톱)
+    for (let y = 0; y <= L.boot1; y++) for (let z = 0; z < L.D; z++) for (let x = 0; x < L.Wx; x++) leg.set(x, y, z, -1);
+    const ax = (L.px0 + L.px1) / 2, zc = (L.D - 1) / 2;
+    for (let y = 3; y <= L.boot1; y++) for (let z = 0; z < L.D; z++) for (let x = L.px0; x <= L.px1; x++) if (((x - ax) / ((L.px1 - L.px0) / 2 + .2)) ** 2 + ((z - zc) / (zc + .3)) ** 2 <= 1) leg.set(x, y, z, fleg(x, y, z));   // 발목
+    ell(leg, (L.toe + L.px0) / 2 - .5, 1.6, zc, (L.toe - L.px0) / 2 + .6, 2.6, zc + .7, fleg, (x, y) => y >= 0);   // 발 덩어리
+    for (let z = 0; z < L.D; z++) for (let x = 0; x <= L.toe; x++) if (leg.get(x, 0, z) >= 0) leg.set(x, 0, z, shade(fleg(x, 0, z), .78));   // 발바닥 그늘
+    const nT = 4;
+    for (let i = 0; i < nT; i++) {                                                          // 발가락: 앞으로 한 칸 삐져나온 혹 넷 + 발톱
+      const z0 = Math.round(i * L.D / nT), z1 = Math.round((i + 1) * L.D / nT) - 2;
+      for (let z = z0; z <= z1; z++) for (let y = 0; y <= 1; y++) { const fx = frontX(leg, y, z, L.Wx - 1, 0); if (fx > -99 && fx + 1 < L.Wx) leg.set(fx + 1, y, z, y === 1 ? NAIL : fleg(fx + 1, y, z)); }
+    }
+    hairy(leg, 0, L.px1 + 1, L.boot1 + 1, top - 1, 0, L.D - 1, .12, 6);
+  } else {
+    for (let y = L.boot1 + 1; y <= L.boot1 + 2; y++) for (let z = 0; z < L.D; z++) for (let x = 0; x <= L.px1 + 1; x++) if (surf(leg, x, y, z)) leg.set(x, y, z, grime(x, y, z, rag(x, y, z), 0x4a3e2e, .2, 5));
+  }
   veins(leg, 0, L.px1 + 1, L.boot1 + 2, top - 1, 0, L.D - 1, 1, 21);
-  return assemble(r, { ...B.SK, head: hd, torso: tg, armF, armB, leg, legO: [(L.px0 + L.px1) / 2 + .5, L.D / 2],
-    opts: { brawl: V.brawl ?? (lean ? { arm: .3, hand: .5, leg: .3 } : { arm: .18, hand: .8, leg: .26 }), armSpread: lean ? .28 : .42, legSpread: lean ? .1 : .16, ...V.opts } });
+  warts(leg, L.px1 + 1, top - L.boot1 - 2, L.D, 1, 41, L.boot1 + 2);
+  return assemble(r, { ...B.SK, headUp: -1, head: hd, torso: tg, armF, armB, leg, legO: [(L.px0 + L.px1) / 2 + .5, L.D / 2],
+    opts: { height: B.height, brawl: V.brawl ?? (lean ? { arm: .3, hand: .5, leg: .3 } : { arm: .18, hand: .8, leg: .26 }), armSpread: lean ? .28 : .42, legSpread: lean ? .1 : .16, ...V.opts } });
 }
 
 // ---------------------------------------------------------------- 뮤턴트 연장 (앞손 격자에 함께 굽힘: 주먹 아래(-y)로 뻗음 = 팔을 앞으로 뻗으면 앞을 향함)
@@ -191,15 +297,16 @@ function toolRiveter(a0, A) {
   for (let i = 0; i < 12; i++) { const ang = i / 11 * Math.PI * 1.2; s.set(Math.round(cx - 3 - Math.sin(ang) * 3), Math.round(-4 + Math.cos(ang) * 5), cz, i % 2 ? CABLE : CABLE_D); }   // 호스 고리
   return a;
 }
-// 거구의 로봇 팔 몽둥이: 노란 칠 로봇 팔 + 관절 원판 + 끝의 집게 + 뜯긴 쪽 전선 다발
-function toolRobotArm(a0, A) {
-  const a = grow(a0, 4, 6, 26, 1), s = a.s, cz = Math.floor(A.D / 2), cx = Math.floor(A.W / 2);
-  const YL = (x, y, z) => grime(x, y, z, pick(x, y, z, 0xa88a32, 0x8a7028, 0xbaa046), RUST, .14, 9);
-  box(s, cx - 2, -11, cz - 2, cx + 2, 1, cz + 2, (x, y, z) => y === -5 || y === -6 ? haz(x, z) : YL(x, y, z), 1);
-  discZ(s, cx, -13, cz - 3, cz + 3, 3.2, (x, y, z, d) => d < 1.2 ? STEEL_L : iron(x, y, z));   // 관절
-  box(s, cx - 2, -22, cz - 2, cx + 2, -15, cz + 2, YL, 1);
-  for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) box(s, cx + sd * (2 + Math.min(i, 3)), -23 - i, cz - 1, cx + sd * (3 + Math.min(i, 3)) - (i > 3 ? sd * (i - 3) : 0), -23 - i, cz + 1, (x, y, z) => pick(x, y, z, STEEL, STEEL_D, STEEL_L));   // 집게 두 손가락
-  for (let i = 0; i < 5; i++) for (let y = 2; y <= 4 + (i % 3); y++) s.set(cx - 3 + i, y, cz - 2 + (i % 3) * 2, i % 2 ? CABLE : 0x2a2a2a);   // 뜯긴 전선 (주먹 위로 삐져나옴)
+// [mutflesh] 거구의 살덩이 몽둥이 팔 (예전 로봇 팔 몽둥이 → 살로): 실험으로 부풀어 오른 거대한 주먹 덩어리 + 분홍 종양 혹 + 손마디를 뚫고 나온 뼈 가시 + 손목을 두른 꿰맨 자국
+function toolMeatArm(a0, A) {
+  const a = grow(a0, 4, 6, 18, 2), s = a.s, cz = (A.D - 1) / 2, cx = (A.W - 1) / 2, fm = flesh(51);
+  ell(s, cx + 1, -5, cz, A.W / 2 + 2.6, 7.6, A.D / 2 + 1.8, fm);                          // 부푼 주먹 덩어리
+  ell(s, cx + .5, -.5, cz, A.W / 2 + .6, 3.2, A.D / 2 + .4, fm);                           // 손목 쪽으로 이어지는 살
+  for (const [x, y, z, rr, sd] of [[cx + 5, -3, cz + 4, 2.6, 1], [cx - 3, -8, cz - 3, 2.2, 2], [cx + 2, -1, cz - 5, 1.9, 3], [cx - 2, -2, cz + 5, 1.7, 4], [cx + 6, -9, cz - 1, 2, 5]]) ell(s, x, y, z, rr, rr * .9, rr, tumor(60 + sd));   // 종양 혹
+  for (let i = 0; i < 4; i++) { const z = Math.round(cz - 3 + i * 2); for (let k = 0; k <= 2; k++) s.set(Math.round(cx + 7 + k), -11 - k + (i % 2), z, k === 2 ? 0xd8ccb0 : 0xbcae90); }   // 손마디를 뚫고 나온 뼈 가시
+  for (let x = Math.floor(cx + 4); x <= cx + 8; x++) for (let z = 0; z < A.D; z++) if (s.get(x, -12, z) >= 0 && hash3(x, z, 3) < .3) s.set(x, -12, z, SORE);   // 벗겨진 주먹 끝
+  veins(s, -4, A.W + 6, -12, 1, -1, A.D, 6, 57);
+  for (let z = -1; z <= A.D; z++) for (let x = -2; x <= A.W + 2; x++) if (surf(s, x, 2, z)) s.set(x, 2, z, (x + z) % 2 ? STITCH : STAPLE);   // 손목을 두른 꿰맨 자국 (붙인 팔)
   return a;
 }
 
@@ -622,10 +729,10 @@ export const RB_POINTS = {
 };
 
 export const ROBOTPARK_BUILDERS = {
-  mt_brawler: r => mutant(r, { build: 'n' }),
+  mt_brawler: r => mutant(r, { build: 'n', bare: true, mouth: 'snarl' }),   // [mutflesh] bare = 맨발
   mt_welder:  r => mutant(r, { build: 'n', head: goggles, torso: gasTank, toolF: toolTorch, mouth: 'snarl' }),
-  mt_brute:   r => mutant(r, { build: 'big', toolF: toolRobotArm, mouth: 'snarl', opts: { height: 2.2 } }),
-  mt_skinny:  r => mutant(r, { build: 'lean', lean: true, torso: backTubes, mouth: 'snarl' }),
+  mt_brute:   r => mutant(r, { build: 'big', toolF: toolMeatArm, bare: true, mouth: 'snarl' }),
+  mt_skinny:  r => mutant(r, { build: 'lean', lean: true, bare: true, torso: backTubes, mouth: 'snarl' }),
   mt_wrench:  r => mutant(r, { build: 'n', toolF: toolWrench }),
   mt_remote:  r => mutant(r, { build: 'n', head: goggles, toolF: toolRemote, brawl: { arm: .5, hand: 1.3, leg: .24 } }),
   mt_riveter: r => mutant(r, { build: 'n', toolF: toolRiveter, mouth: 'frown' }),
