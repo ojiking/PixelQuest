@@ -6,12 +6,13 @@ import { Game } from './game.js';
 import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, WHIP_SFX, BOSS_INTRO, BONUS_ROAD } from './config.js';   // [whipsfx] WHIP_SFX
 import { BUTCHER } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
 import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
+import { SCORP_MATE } from './config.js';   // [scorpmate] 정비소에 세울 전갈 모델
 import { DEV_CHAPTERS } from './config.js';   // [devch] 개발자 챕터 선택
 import { spawnRpBoss, rpbossSkipToExo } from './boss_mutant.js';   // [rpboss] 무기방 Shift+Q = 뮤턴트 두목 소환, Shift+R = 바로 2차전(외골격)
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT, stageCount } from './level.js';
-import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked, needMet } from './meta.js';
+import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked, needMet, mateOf, unlockScorpMate } from './meta.js';   // [scorpmate] mateOf·unlockScorpMate
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop, whip, whipOn, whipMode, setWhipMode, whipLabel, restoreWhip, labWhip, whipTest } from './sfx.js';   // [whipsfx] 채찍 소리
@@ -68,6 +69,7 @@ const game = new Game(renderer, input, texts, {
   onBonusDone: () => { setScreen(''); mode = 'run'; hud.classList.remove('hidden'); game.afterBonus(); },   // 챕터 2 시작 보너스가 끝남 → 챕터 첫 스테이지   // 보너스 스테이지 결과 화면 (GOOD JOB!! / 얌전한 정리)
   onStageClear: final => showStageClear(final, () => (final ? finishChapter() : showPerks())),   // 결과 화면(STAGE CLEAR!!) → 특성 고르기 / 챕터 결과   // final = 챕터 끝 (보스 처치)
   onRunEnd: () => finishRun(false),
+  onScorpUnlock: () => unlockScorpMate(meta),   // [scorpmate] 빈 전갈에 처음 올라탐 → 동료 전갈 영구 해금 (새로 해금이면 true)
   onBonusEnd: r => { startLab(); showBanner(`보너스 결과 — ${bonusLine(r)}`, 3.2); },   // 무기방에서 시험한 보너스 스테이지 → 무기방으로
 });
 game.dev = DEV;   // 개발자 모드 (B 키 적 소환 등)
@@ -179,7 +181,9 @@ function panelHtml(kind, msg) {
   if (kind === 'bot') {
     const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
     const pick = `<div class="clspick">${Object.entries(BOT.classes).map(([k, c]) => `<button class="cls ${k === cls ? 'on' : ''}" data-cls="${k}"><b>${c.name}</b><span>${c.desc}</span></button>`).join('')}</div>`;
-    return `<div class="panel hub"><h1>펄리수 업그레이드 <small class="dim">Lv ${botLevel(meta)} · ${BOT.classes[cls].name}</small></h1>${bank}${pick}<div class="ugrid">${groupCards(['펄리수'])}</div>${close}</div>`;
+    const mate = mateOf(meta);   // [scorpmate] 동료 선택 (전갈을 얻은 뒤에만 보임)
+    const matePick = meta.unlocks?.scorpionMate ? `<h3 class="matehd">데리고 갈 동료</h3><div class="clspick matepick">${[['pearl', '펄리수', '뇌만 남은 여동생 — 전술·구조·아래 업그레이드'], ['scorpion', '전갈 로봇', '공장에서 빼앗은 전갈 — 혼자 꼬리로 하반신 파괴 · 옆에서 L로 올라타 조종']].map(([k, n, d]) => `<button class="cls ${k === mate ? 'on' : ''}" data-mate="${k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>` : '';
+    return `<div class="panel hub"><h1>펄리수 업그레이드 <small class="dim">Lv ${botLevel(meta)} · ${BOT.classes[cls].name}</small></h1>${bank}${matePick}${matePick ? '<h3 class="matehd">펄리수 형태</h3>' : ''}${pick}<div class="ugrid">${groupCards(['펄리수'])}</div>${close}</div>`;
   }
   if (kind === 'diff') return `<div class="panel hub"><h1>난이도 선택</h1>${bank}${heatRow()}${close}</div>`;
   if (kind === 'trophy') {
@@ -205,13 +209,13 @@ function showHub(msg = '') {
   playMusic('hideout');   // 아지트 곡 (같은 곡이 이미 나오면 그대로 이어짐)
   hud.classList.add('hidden');
   $('banner').classList.add('hidden'); bannerT = 0;
-  hideout.setState(meta, BOT.classes[meta.botClass === 'tank' ? 'tank' : 'attack'].model, unlocked(meta).bosses);
+  hideout.setState(meta, mateOf(meta) === 'scorpion' ? SCORP_MATE.model : BOT.classes[meta.botClass === 'tank' ? 'tank' : 'attack'].model, unlocked(meta).bosses);   // [scorpmate] 전갈을 고르면 정비소에 전갈
   const ch = game.run?.chapter || 1;
   hubUI.innerHTML = `
     <div class="hinfo"><b><i class="gc"></i>${Math.floor(meta.scrap)}</b> <span class="dim">· 출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span>
       ${hubCont ? `<div class="hcont">CHAPTER ${ch} 클리어! 업그레이드 후 다음 챕터로</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
     <button class="hbtn" data-open="hero" data-anchor="hero">💪 주인공 단련</button>
-    <button class="hbtn" data-open="bot" data-anchor="bot">🔧 펄리수 업그레이드</button>
+    <button class="hbtn" data-open="bot" data-anchor="bot">🔧 ${meta.unlocks?.scorpionMate ? '동료 선택 · ' : ''}펄리수 업그레이드</button>
     <button class="hbtn" data-open="diff" data-anchor="wanted">☠ 난이도 선택${meta.heat ? ` (${meta.heat})` : ''}</button>
     <button class="hbtn" data-open="trophy" data-anchor="trophy">🏆 전리품 진열대</button>
     
@@ -265,7 +269,8 @@ function renderLabUI() {
       B('ch3', '본 게임 챕터 3(육포 공장)부터 시작 — 기록은 남음')]],
     ['나이트클럽', [B('club', '지옥 나이트클럽 시험 플레이 — 무작위 방 조립 (O)'), B('clubMood', `조명 분위기: <b>${({ party: '파티', alarm: '경보', boss: '보스' })[game.stage?.nightclub?.forced] ?? '자동'}</b>`),   // [nightclub]
       B('shock', '전기 바닥 시험 (주인공 앞)'), B('ncfoes', `나이트클럽 적 소환: <b>${game.labNcNext()}</b> (E)`), B('ncacro', `여전사 체술: <b>${game.ncAcro === false ? '끔' : '켬'}</b> (Shift+E)`)]],   // [ncfoes]   // [acro]
-    ['로봇 공장', [B('rpfoes', `로봇 공장 적 소환: <b>${game.labRpNext()}</b> (T)`), B('rpscorp', '빈 전갈 로봇 + 하반신 파괴 시험 — L로 타고 J로 꼬리 (Shift+T)')]],   // [rpfoes]
+    ['로봇 공장', [B('rpfoes', `로봇 공장 적 소환: <b>${game.labRpNext()}</b> (T)`), B('rpscorp', '빈 전갈 로봇 + 하반신 파괴 시험 — L로 타고 J로 꼬리 (Shift+T)'),
+      B('mate', `동료 바꾸기: <b>${game.bot?.hidden ? '쉬는 중' : game.bot?.scorpMate ? '전갈 로봇' : '펄리수'}</b> (Z)`), B('mateReset', `전갈 동료 해금 초기화: <b>${meta.unlocks?.scorpionMate ? '해금됨' : '잠김'}</b> (Shift+Z)`)]],   // [scorpmate]   // [rpfoes]
     ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('queen', '지옥 나이트클럽 여왕 소환 (Q)'), B('qnrage', '여왕 바로 격노 (R)'), B('rpboss', '뮤턴트 두목 소환 (Shift+Q)'), B('rpexo', '두목 바로 2차전: 외골격 (Shift+R)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
@@ -289,7 +294,7 @@ function labOption(k) {
   const L = game.lab;
   if (!game.run?.lab || !L) return;
   if (/^tab\d$/.test(k)) { L.tab = +k.slice(3); try { localStorage.setItem('pq_lab_tab', String(L.tab)); } catch {} renderLabUI(); return; }   // 옵션 탭 고르기 (브라우저에 저장)
-  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock', 'ncfoes', 'rpfoes', 'rpscorp'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
+  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock', 'ncfoes', 'rpfoes', 'rpscorp', 'mate'].includes(k)) L.open = false;   /* [scorpmate] mate */   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'queen', 'qnrage', 'rpboss', 'rpexo', 'foes', 'traps', 'floors', 'shock'].includes(k)) L.open = false;   // [rpboss] rpboss·rpexo
     // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (k === 'toggle') { L.open = !L.open; if (!IS_MOBILE) try { localStorage.setItem('pq_lab_open', L.open ? '1' : '0'); } catch {} }   // 옵션 패널 펼치기/접기 (PC는 저장)
@@ -321,7 +326,9 @@ function labOption(k) {
   if (k === 'rpark') { game.labRobotPark(); L.open = false; }   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (k === 'club') { game.labClub(); L.open = false; }   // [nightclub] 지옥 나이트클럽 시험 플레이 (방 무작위 조립 → 앱스 보스)
   if (k === 'rpfoes') game.labRpFoes();   // [rpfoes] 뮤턴트 로봇 공장 적 소환 순환 (적 공격 자동 켬, robotpark_foes.js LAB_RP_SETS)
-  if (k === 'rpscorp') game.labRpScorp();   // [rpfoes] 빈 전갈 + 뮤턴트 둘·해골 로봇 (적 공격 끔 — 하반신 파괴 바로 시험)
+  if (k === 'rpscorp') game.labRpScorp();
+  if (k === 'mate') game.labSetMate(game.bot?.scorpMate && !game.bot.hidden ? 'pearl' : 'scorpion');   // [scorpmate] 동료를 펄리수 ↔ 전갈로 바로 바꿈 (저장 안 함, 깨어 있는 상태로)
+  if (k === 'mateReset') { meta.unlocks = { ...(meta.unlocks || {}), scorpionMate: false }; meta.mate = 'pearl'; saveMeta(meta); showBanner('전갈 동료 해금 초기화 (시험용)', 1.4); }   // [scorpmate]   // [rpfoes] 빈 전갈 + 뮤턴트 둘·해골 로봇 (적 공격 끔 — 하반신 파괴 바로 시험)
   if (k === 'ncfoes') game.labNcFoes();   // [ncfoes] 나이트클럽 적·층 주인 소환 순환 (적 공격 자동 켬, nightclub_foes.js LAB_NC_SETS)
   if (k === 'ncacro') { game.ncAcro = game.ncAcro === false; showBanner(`채찍 여전사 체술: ${game.ncAcro ? '켬' : '끔 (예전 치고 빠지기)'}`, 1.2); }   // [acro] 체술(재주넘기·순간 돌진·공중 채찍) 켜고 끄기 비교 (본 게임에도 적용, 저장 안 함)
   if (k === 'clubMood') game.labClubMood();   // [nightclub] 조명 분위기 순환 (나이트클럽 안에서만)
@@ -661,7 +668,7 @@ function togglePause() {
   if (mode === 'run') {
     mode = 'pause';
     setScreen(`<div class="panel"><h1>일시정지</h1>
-      <p class="dim">펄리수 전술: <b>${game.bot.tacticDef.name}</b> — ${game.bot.tacticDef.desc}</p>
+      <p class="dim">${game.bot.scorpMate ? '전갈 로봇' : '펄리수'} 전술: <b>${game.bot.tacticDef.name}</b> — ${game.bot.tacticDef.desc}</p>
       <div class="controls">${IS_MOBILE ? HELP_MOBILE : HELP_DESKTOP}</div>
       <div class="row"><button class="btn small" data-act="mute">소리 전체: ${isMuted() ? '꺼짐' : '켜짐'} (M)</button>
       <button class="btn small" data-act="musicp">음악: ${musicOn() ? '켜짐' : '꺼짐'} (N)</button></div>
@@ -683,13 +690,14 @@ function showBanner(text, dur, err = false) {
 
 // ------------------------------------------------------------ 입력 (메뉴)
 screen.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-buy],[data-perk],[data-cls],[data-heat],[data-open],[data-equip],[data-title]');
+  const t = e.target.closest('[data-act],[data-buy],[data-perk],[data-cls],[data-mate],[data-heat],[data-open],[data-equip],[data-title]');
   if (!t) return;
   playSfx('ui');
   if (t.dataset.act === 'tallynext') { tallyNext(); return; }
   if (t.dataset.open) { openPanel(t.dataset.open); return; }
   if (t.dataset.equip) { toggleEquip(meta, t.dataset.equip); showHub(); return; }
   if (t.dataset.title) { meta.title = meta.title === t.dataset.title ? null : t.dataset.title; saveMeta(meta); showHub(); return; }
+  if (t.dataset.mate) { meta.mate = t.dataset.mate === 'scorpion' ? 'scorpion' : 'pearl'; saveMeta(meta); showHub(`동료: ${mateOf(meta) === 'scorpion' ? '전갈 로봇' : '펄리수'}를 데려갑니다.`); return; }   // [scorpmate]
   if (t.dataset.cls) { meta.botClass = t.dataset.cls; saveMeta(meta); showHub(`펄리수를 ${BOT.classes[t.dataset.cls].name}으로 바꿨습니다.`); return; }
   if (t.dataset.heat) { meta.heat = Math.max(0, Math.min(heatMax(meta), (meta.heat || 0) + +t.dataset.heat)); saveMeta(meta); showHub(); return; }
   if (t.dataset.buy) { if (buyUpgrade(meta, t.dataset.buy)) showHub('업그레이드 완료!'); return; }
@@ -771,6 +779,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyO') labOption('club');   // [nightclub] 지옥 나이트클럽 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && !e.shiftKey) labOption('ncfoes');
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyZ') labOption(e.shiftKey ? 'mateReset' : 'mate');   // [scorpmate] Z = 동료 바꾸기, Shift+Z = 전갈 해금 초기화
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyT') labOption(e.shiftKey ? 'rpscorp' : 'rpfoes');   // [rpfoes] T = 로봇 공장 적 소환 순환, Shift+T = 빈 전갈
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && e.shiftKey) labOption('ncacro');   // [acro] 여전사 체술 켜고 끄기   // [ncfoes] 나이트클럽 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyU') labOption('traps');   // [traps] 공장 함정 세우기
@@ -832,7 +841,7 @@ function updateHud(dt) {
     $('rage-vig').style.opacity = p.berserk ? String(BERSERK.vignette * (0.8 + 0.2 * Math.sin(performance.now() / 160))) : '0';
   }
   setText('weapon', p.grabbing ? '적을 번쩍 듦 (J 내동댕이 · L 던지기)' : p.carry?.kind === 'barrel' ? '폭탄 드럼통 (J/L 던지기)' : p.carry?.kind === 'moto' ? '오토바이 (J/L 던지기 — 폭발!)' : p.carry ? (p.carry.limb ? `${CARRY_NAME[p.carry.part] ?? '조각'} (${p.carry.dur}) J 휘두르기 · L 던지기` : `${CARRY_NAME[p.carry.part] ?? '조각'} 들고 있음 (J/L 던지기)`) : p.weapon ? `${WEAPONS[p.weapon.type].name} (${WEAPONS[p.weapon.type].ammo ? '탄 ' : WEAPONS[p.weapon.type].fuel ? '연료 ' : ''}${p.weapon.dur})` : '맨손');
-  setText('bot-lv', `${botLevel(meta)} ${BOT.classes[game.stats.bot.cls].name}`);
+  setText('bot-name', b.scorpMate ? '전갈 로봇' : `펄리수 Lv${botLevel(meta)} ${BOT.classes[game.stats.bot.cls].name}`);   // [scorpmate]
   setText('tactic', b.state === 'ko' ? `수리 중 ${Math.ceil(b.koT)}s` : game.rescuePending ? '구조 중!' : b.tacticDef.name);
   setText('scrap-n', String(Math.floor(game.run.scrap)));
   const z = game.stage.zones.length;

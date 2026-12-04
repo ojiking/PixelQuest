@@ -254,6 +254,9 @@ h3 small { color: var(--bot); }
 .cls.on { border-color: var(--bot); background: rgba(255,138,31,.15); }
 .cls.on b { color: var(--bot); }
 @media (max-height: 520px) { .cls { padding: 5px 8px; } .cls span { font-size: 10px; } }
+/* [scorpmate] 동료 선택 (펄리수 / 전갈 로봇) — 휴대폰에서도 누르기 쉽게 */
+.matehd { margin: 4px 0 6px; font-size: 13px; color: var(--ink); }
+.matepick .cls { min-height: 48px; }
 
 /* 조작법 안내 바 (처음 몇 판 동안 화면 아래) */
 /* 조작법 안내: 화면 맨 아래 얇은 한 줄 + 짧은 팁 하나 (게임 화면을 가리지 않게) */

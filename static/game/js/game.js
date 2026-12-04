@@ -33,6 +33,7 @@ import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우�
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
 import { drawRpBossFx } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목: 빈 로봇·잔해·떨어진 부위·바닥 예고·예광탄·충격파
 import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
+import { makeBot, installScorpMate } from './scorp_mate.js';   // [scorpmate] 동료 전갈 로봇 (펄리수 대신)
 import { installRp, updateRpFoes, drawRpFoes, labSpawnRpFoes, labEmptyScorpion, labRpNext } from './robotpark_foes.js';   // [rpfoes] 뮤턴트 로봇 공장 적 (기름 고어·전갈 탑승·하반신 파괴)
 
 export const PART_NAME = { head: '머리', armF: '팔', armB: '팔', handF: '아래팔', handB: '아래팔', legF: '다리', legB: '다리', shinF: '정강이', shinB: '정강이', torso: '몸통', upper: '상반신', lower: '하반신' };
@@ -97,7 +98,7 @@ export class Game {
       perks: new Set(), biomes: shuffle([...U.biomes]).slice(0, 2), boss: bossFor(1, U.bosses), introduced: new Set(), seen: new Set(), rescueUsed: false, // 바이옴 순서·최종 보스 무작위
     };
     this.player = new Player(this, stats.player);
-    this.bot = new Companion(this, stats.bot);
+    this.bot = makeBot(this, stats.bot);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
     this.giveStartWeapon();
     this.rescuePending = false;
     this.endTimer = -1;
@@ -141,7 +142,7 @@ export class Game {
     };
     this.lab = { attack: false, count: 1, infinite: true, spawnT: 0.6, slots: [] };
     this.player = new Player(this, stats.player);
-    this.bot = new Companion(this, stats.bot);
+    this.bot = makeBot(this, stats.bot);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
     this.rescuePending = false;
     this.endTimer = -1;
     this.loadStage(0);
@@ -285,7 +286,7 @@ export class Game {
     r.robotpark = r.chapter === ROBOTPARK_CHAPTER.chapter;   // [robotpark] 챕터 5 = 뮤턴트 로봇 공장 (순서 고정 긴 스테이지 하나 → 천막 격납고 보스, 6 이후는 다시 무작위)
     if (r.robotpark) { r.biomes = ['robotpark']; r.boss = ROBOTPARK_CHAPTER.boss; }
     this.player = new Player(this, stats.player);
-    this.bot = new Companion(this, stats.bot);
+    this.bot = makeBot(this, stats.bot);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
     this.applyPerks();
     this.player.hp = Math.min(this.player.maxHp, Math.round(this.player.maxHp * (ratio + STAGE_HEAL + stats.player.regen)));
     this.giveStartWeapon();
@@ -1227,7 +1228,7 @@ export class Game {
     v.weapon && v === this.player && this.dropWeapon(v);
     if (v.carry) this.dropCarry(v);
     if (v === this.bot) {
-      v.koT = BOT.koTime; this.sample?.('robotDown');
+      v.koT = v.koTime ?? BOT.koTime; this.sample?.('robotDown');   // [scorpmate] 동료 전갈은 SCORP_MATE.koTime
       this.say(v, '펄리수 다운… 자가 수리 중');
       if (this.rescuePending) { this.explodeHero(this.player, h.dir || 1); this.endTimer = 2.6; }
       return;
@@ -2118,7 +2119,7 @@ export class Game {
     this.shakeMag = Math.max(this.shakeMag, m);
   }
   banner(text, dur = 2) { this.hooks.banner(text, dur); }
-  say(a, text) { this.texts.add(a.x, a.y + 2.5 * a.scale, a.z, text, 'say'); }
+  say(a, text) { if (a?.scorpMate) return; this.texts.add(a.x, a.y + 2.5 * a.scale, a.z, text, 'say'); }   // [scorpmate] 펄리수 말풍선 대사는 전갈일 때 건너뜀
   addCombo(isBot) {
     if (isBot) return;
     this.combo++; this.comboT = 1.6;
@@ -2450,4 +2451,5 @@ export class Game {
   }
 }
 
-installRp(Game, Enemy, Player);   // [rpfoes] 로봇 기름 고어·전갈 탑승·하반신 기어가기 (robotpark_foes.js)
+installRp(Game, Enemy, Player);
+installScorpMate(Game);   // [scorpmate] 동료 전갈: 해금·스테이지 이동 때 내리기·무기방 바꾸기 (scorp_mate.js)   // [rpfoes] 로봇 기름 고어·전갈 탑승·하반신 기어가기 (robotpark_foes.js)

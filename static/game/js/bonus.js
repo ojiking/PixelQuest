@@ -198,7 +198,7 @@ export class BonusRoad {
     if (c.flash > 0) c.flash -= dt;
     if (this.streakT > 0) { this.streakT -= dt; if (this.streakT <= 0) this.stat.streak = 0; }
     this.seat(g.player, 'driver', dt);
-    this.seat(g.bot, 'rider', dt);
+    if (!g.bot.scorpMate) this.seat(g.bot, 'rider', dt);   // [scorpmate] 동료 전갈은 캐딜락에 안 탐 (이번 보너스 스테이지만 숨어 쉼)
     this.exhaust(dt);
     // ---- 앞에 나타날 장애물
     const edge = g.camX + g.viewHalf + B.spawn.ahead;

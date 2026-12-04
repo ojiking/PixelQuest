@@ -7,7 +7,7 @@
 //  하반신 파괴(공용): 사람 몸은 다리가 떨어져 나가 피를 흘리며 상반신만으로 기어다님(다시 맞으면 죽음), 다리 달린 로봇은 주저앉아 상체만 싸움
 //  붙이는 법: game.js 맨 아래 installRp(Game, Enemy, Player) — 프로토타입 메서드를 감싸서 로봇·전갈·기어가기만 다르게 처리 (다른 적은 예전 그대로)
 //  수치 config.js ROBOTPARK_FOES · ENEMIES.rp_*/rb_* · ATTACKS.rp* · RB_GORE, 무기방 T = 소환 순환 · Shift+T = 빈 전갈 + 하반신 시험
-import { ROBOTPARK_FOES as F, RB_GORE, GORE_BONUS, LANE, ONSCREEN, LIGHT } from './config.js';
+import { ROBOTPARK_FOES as F, RB_GORE, GORE_BONUS, LANE, ONSCREEN, LIGHT, SCORP_MATE } from './config.js';   // [scorpmate] SCORP_MATE
 import { clamp, rand, sign, mat4 } from './math.js';
 import { applyHit, tryHits } from './combat.js';
 import { RB_POINTS } from './chars_robotpark.js';
@@ -17,6 +17,7 @@ const live = e => e && !e.dead && !e.remove && e.alive;
 const isRobot = a => !!a?.def?.robot;
 const log = (g, k) => { const L = (g.rpLog ??= {}); L[k] = (L[k] || 0) + 1; };   // 테스트·확인용 횟수 (tools/tests/robotpark_foes.js)
 let EnemyCls = null;
+let mountable = null;   // [scorpmate] L로 올라탈 전갈 (installRp에서 채움)
 
 // 부위 안 지점(RB_POINTS)의 월드 위치
 function pt(e, key, out = V3) {
@@ -158,7 +159,7 @@ function unseat(r, dir = 0) {
   if (!r.dead && r.state !== 'down') { r.setState('hurt'); r.hitstun = .45; }
 }
 function emptyScorp(s) {
-  if (s.rpEmpty || s.dead) return;
+  if (s.rpEmpty || s.dead || s.rpMate) return;   // [scorpmate] 동료 전갈은 빈 전갈이 되지 않음
   s.rpEmpty = true; s.interrupt(); s.team = 'neutral'; s.neutral = false; s.setState('idle'); s.vx = s.vz = 0;
   s.game.releaseToken(s);
   s.game.texts.add(s.x, s.y + 1.7, s.z, '빈 전갈 — L로 탑승', 'item');
@@ -171,22 +172,32 @@ export function mountScorp(g, p, s) {
   seat(p, s);
   g.debris.sparks(s.x, s.y + .9, s.z + .2, 0xfff3a0, 12, 3); g.sfx?.('clang');
   if (!s.rpStolen) { s.rpStolen = true; g.goreBonus(s, 'steal'); }
+  if (!s.rpMate) g.scorpUnlock?.(s);   // [scorpmate] 빈 전갈에 처음 올라탐 → 동료 전갈 영구 해금 (scorp_mate.js)
   log(g, 'mount');
 }
 export function dismountScorp(g, p, broke = false) {
   const s = p.rpRide;
   p.rpRide = null; p.seated = null; p.spin = 0; p.invuln = Math.max(p.invuln, F.scorpion.ride.invuln);
   p.liftOff(); p.vy = broke ? 6 : 4; p.vx = -p.facing * (broke ? 3 : 1.5); p.grounded = false; p.setState('jump');
-  if (s) { s.rpRidden = null; if (!s.dead) { s.rpEmpty = false; s.team = 'neutral'; s.rpEmpty = true; s.setState('idle'); } else s.team = 'enemy'; }
+  if (s?.rpMate) { s.rpRidden = null; s.team = 'hero'; s.rpEmpty = false; s.spin = 0; if (s.state !== 'ko') { s.interrupt(); s.setState('idle'); } }   // [scorpmate] 동료 전갈: 내리면 다시 동료 (부서져도 펄리수처럼 다운 → 자가 수리)
+  else if (s) { s.rpRidden = null; if (!s.dead) { s.rpEmpty = false; s.team = 'neutral'; s.rpEmpty = true; s.setState('idle'); } else s.team = 'enemy'; }
   log(g, broke ? 'scorpBroke' : 'dismount');
+}
+// [scorpmate] 동료 전갈 내리기 (스테이지 이동·무기방 바꾸기·다운): 튕기지 않고 그 자리에
+export function quietDismount(g, p) {
+  const s = p.rpRide;
+  if (!s) return;
+  if (!s.rpMate) return dismountScorp(g, p);
+  p.rpRide = null; p.seated = null; p.spin = 0;
+  s.rpRidden = null; s.team = 'hero'; s.rpEmpty = false; s.spin = 0;
 }
 function nearestEmpty(g, p) {
   let best = null, bd = F.scorpion.mount;
-  for (const a of g.actors) if (a.rpEmpty && !a.dead && !a.remove) { const d = Math.hypot(a.x - p.x, (a.z - p.z) * 1.4); if (d < bd) { bd = d; best = a; } }
+  for (const a of g.actors) if ((a.rpEmpty || (a.rpMate && a.alive && !a.hidden && !a.rpRidden && !g.rescuePending)) && !a.dead && !a.remove) {   /* [scorpmate] 동료 전갈도 L로 올라탐 */ const d = Math.hypot(a.x - p.x, (a.z - p.z) * 1.4); if (d < bd) { bd = d; best = a; } }
   return best;
 }
 // 주인공이 탄 전갈: 이동 = 전갈, J = 꼬리 휘두르기, L = 내리기 (전갈 체력이 다 되면 부서지며 떨어짐)
-function rideUpdate(s, dt) {
+export function rideUpdate(s, dt) {   // [scorpmate] export
   const g = s.game, inp = g.input, R = F.scorpion.ride, p = s.rpRidden;
   if (!p || p.rpRide !== s) { s.rpRidden = null; emptyScorp(s); return; }
   s.physics(dt);
@@ -431,8 +442,8 @@ function rpActive(e, a, dt) {
   return false;
 }
 // 전갈 꼬리 휘두르기: 몸통째 한 바퀴. 원 안(가운데 빈 곳 제외)의 상대를 날리고 하반신 파괴
-function tailActive(e, a, dt) {
-  const g = e.game, B = F.scorpion.tail, d = a.def, hero = !!e.rpRidden;
+export function tailActive(e, a, dt) {   // [scorpmate] export
+  const g = e.game, B = F.scorpion.tail, d = a.def, hero = !!e.rpRidden, mate = !hero && !!e.rpMate;   // [scorpmate] mate = 혼자 싸우는 동료 전갈
   const u = clamp((a.t - d.startup) / d.active, 0, 1);
   e.spin = u * Math.PI * 2 * (e.facing > 0 ? 1 : -1);
   if (!a.swoosh) { a.swoosh = true; g.sfx?.('swing'); g.shake(.12); }
@@ -443,12 +454,13 @@ function tailActive(e, a, dt) {
     if (v === e || a.hit.has(v) || v.dead || v.remove || v.hidden || v === e.rpRider || v === e.rpRidden) continue;
     if (v.team === e.team && v.team !== 'neutral') continue;
     if (hero && v.team === 'hero') continue;
+    if (mate && v.team !== 'enemy') continue;   // [scorpmate] 동료 전갈: 적만 맞음 (관객·빈 전갈 제외)
     const dd = Math.hypot(v.x - e.x, (v.z - e.z) * 1.25);
     if (dd > R + (v.radius ?? .3) || dd < B.rIn || Math.abs(v.y - e.y) > 1.6) continue;
     a.hit.add(v);
     const dir = sign(v.x - e.x) || e.facing;
-    const ok = applyHit(g, v, { attacker: hero ? g.player : e, dmg: (hero ? B.heroDmg : B.dmg) * (hero ? 1 : e.power ?? 1), knock: B.knock, dir, zone: 'all', knockdown: true, launch: B.launch, sever: 0, hitstop: .09, shake: .2 });
-    if (ok || v.dead) { log(g, hero ? 'tailHitHero' : 'tailHit'); if (v.team !== 'hero') lowerBreak(g, v, dir, hero); }
+    const ok = applyHit(g, v, { attacker: hero ? g.player : e, dmg: (hero ? B.heroDmg : mate ? SCORP_MATE.dmg : B.dmg) * (hero ? 1 : e.power ?? 1),   /* [scorpmate] */ knock: B.knock, dir, zone: 'all', knockdown: true, launch: B.launch, sever: 0, hitstop: .09, shake: .2 });
+    if (ok || v.dead) { log(g, hero ? 'tailHitHero' : 'tailHit'); if (v.team !== 'hero') lowerBreak(g, v, dir, hero || (mate && SCORP_MATE.gold)); }   // [scorpmate] 동료 꼬리도 골드 '두 동강'
   }
   return true;
 }
@@ -529,20 +541,23 @@ export function installRp(Game, Enemy, Player) {
     }
     if (this.rpHeldBy) { if (!live(this.rpHeldBy)) this.rpHeldBy = null; else if (this.state !== 'hurt') this.setState('hurt'); }
     if (inp.pressed('KeyL') && ['idle', 'walk'].includes(this.state) && !this.grabbing && !this.carry && !this.dead) {
-      const s = nearestEmpty(g, this);
+      const s = mountable(g, this);   // [scorpmate]
       if (s) { mountScorp(g, this, s); return; }
     }
     return pu.call(this, dt);
   };
   // L 키 안내: 타는 중 = '내리기', 빈 전갈 앞 = '올라타기' (타는 중에 '번쩍 들기' 안내가 뜨지 않게)
   const GP = Game.prototype, la = GP.lAction, gi = GP.interact;
+  // [scorpmate] 동료 전갈 옆: 줍기·들기·잡기·던지기(들고 있는 것)가 먼저, 그다음 올라타기 (무기 던지기·조각 줍기보다는 앞)
+  const MATE_FIRST = new Set(['item', 'throwCarry', 'barrel', 'moto', 'grab']);
+  mountable = (g, p) => { const s = nearestEmpty(g, p); if (s?.rpMate) { const o = la.call(g, p); if (o && MATE_FIRST.has(o.type)) return null; } return s; };
   GP.lAction = function (p) {
     if (p.rpRide) return { type: 'rpRide', x: p.x, y: p.y + 2.3, z: p.z, verb: '내리기', label: '전갈' };
-    const s = !p.grabbing && !p.carry ? nearestEmpty(this, p) : null;
+    const s = !p.grabbing && !p.carry ? mountable(this, p) : null;   // [scorpmate]
     if (s) return { type: 'rpRide', x: s.x, y: s.y + 1.9, z: s.z, verb: '올라타기', label: '전갈' };
     return la.call(this, p);
   };
-  GP.interact = function (p) { if (p.rpRide || nearestEmpty(this, p)) return; return gi.call(this, p); };   // 타기·내리기는 위 P.update가 처리
+  GP.interact = function (p) { if (p.rpRide || mountable(this, p)) return;   /* [scorpmate] */ return gi.call(this, p); };   // 타기·내리기는 위 P.update가 처리
   P.draw = function (r) {   // 타는 동안의 무적은 깜빡이지 않게
     if (!this.rpRide) return pd.call(this, r);
     const iv = this.invuln; this.invuln = 0; pd.call(this, r); this.invuln = iv;
@@ -664,7 +679,7 @@ const AI = {
 
 // ================================================================ 자세 (actor.pose 뒤에 덧씌움)
 const blend = (P, k, v, f) => { if (P[k].alive) P[k].rz += (v - P[k].rz) * f; };
-function rpPose(e, dt) {
+export function rpPose(e, dt) {   // [scorpmate] export
   const P = e.parts, g = e.game, t = g.time, f = Math.min(1, dt * 22), m = e.model;
   // 하반신 없이 기어다님: 몸통을 앞으로 눕혀 배로 바닥을 쓸고 두 팔로 번갈아 끌어당김
   if (e.rpCrawl && !e.dead && ['idle', 'walk', 'attack'].includes(e.state)) {
@@ -818,7 +833,7 @@ export function drawRpFoes(g, r) {
   for (const e of g.actors) {
     if (e.dead || !e.attack || Math.abs(e.x - cx) > vh) continue;
     const d = e.attack.def, ph = e.attackPhase();
-    if (d.rp === 'tail' && ph === 'startup' && !e.rpRidden) {
+    if (d.rp === 'tail' && ph === 'startup' && !e.rpRidden && !e.rpMate) {   // [scorpmate] 동료 전갈은 예고 원 없음
       const RR = F.scorpion.tail.r * e.scale, c = Math.floor(g.time * 14) % 2 ? [1, .45, .12] : [.85, .8, .7], fy = (e.floor ?? e.y) + .02;
       for (let i = 0; i < 44; i++) { const a = i / 44 * Math.PI * 2; ring(e.x + Math.cos(a) * RR, fy, e.z + Math.sin(a) * RR / 1.25, .09, c); }
     }

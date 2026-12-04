@@ -2,7 +2,7 @@
 import { PLAYER, BOT, UPGRADES, BASE_UNLOCKS, HEAT, TROPHIES, TROPHY_SLOTS } from './config.js';
 
 const KEY = 'pixelquest_meta_v1';
-const DEFAULT = () => ({ scrap: 0, up: {}, runs: 0, wins: 0, bestStage: 0, botClass: 'attack', heat: 0, bestChapter: 0, stats: {}, trophies: {}, equip: [], title: null, seen: [] });
+const DEFAULT = () => ({ scrap: 0, up: {}, runs: 0, wins: 0, bestStage: 0, botClass: 'attack', heat: 0, bestChapter: 0, stats: {}, trophies: {}, equip: [], title: null, seen: [], unlocks: {}, mate: 'pearl' });   // [scorpmate] unlocks.scorpionMate · mate = 'pearl' | 'scorpion'
 
 export function loadMeta() {
   let m;
@@ -18,6 +18,7 @@ export function loadMeta() {
   }
   m.heat = Math.min(m.heat || 0, heatMax(m));
   m.stats ||= {}; m.trophies ||= {}; m.equip ||= []; m.seen ||= [];
+  m.unlocks ||= {}; if (m.mate !== 'scorpion') m.mate = 'pearl';   // [scorpmate]
   return m;
 }
 
@@ -88,6 +89,7 @@ export function computeStats(meta) {
   const tank = cls === 'tank';
   // 장착한 전리품 효과
   const fx = new Set((meta.equip || []).filter(id => meta.trophies?.[id]).map(id => TROPHIES.find(t => t.id === id)?.fx).filter(Boolean));
+  const scorp = mateOf(meta) === 'scorpion';   // [scorpmate] 동료 전갈: 펄리수 전용 기능(구조 프로토콜·방패형 도발)은 끔
   return {
     title: meta.title && meta.trophies?.[meta.title] ? TROPHIES.find(t => t.id === meta.title)?.name : null,
     unlocked: unlocked(meta),
@@ -106,10 +108,11 @@ export function computeStats(meta) {
       speedMul: tank ? 1 : 1 + 0.1 * L('a_speed'),
       speed: C.speed,
       tactics: 1 + L('b_ai'),
-      rescue: L('b_rescue') > 0,
+      rescue: !scorp && L('b_rescue') > 0,   // [scorpmate]
       spin: !tank && L('a_spin') > 0,
       blade: !tank && L('a_blade') > 0,
-      taunt: tank && L('t_taunt') > 0,
+      taunt: !scorp && tank && L('t_taunt') > 0,   // [scorpmate]
+      mate: scorp ? 'scorpion' : 'pearl',   // [scorpmate] 판 시작 때 데려갈 동료 (scorp_mate.js makeBot)
       bash: tank && L('t_bash') > 0,
       dmgTaken: tank ? 1 - 0.12 * L('t_guard') : 1,
     },
@@ -119,4 +122,12 @@ export function computeStats(meta) {
 export function botLevel(meta) {
   const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
   return 1 + UPGRADES.filter(u => u.group === '펄리수' && (!u.cls || u.cls === cls)).reduce((s, u) => s + (meta.up[u.id] || 0), 0);
+}
+
+// [scorpmate] 동료 선택: 전갈은 해금(빈 전갈에 처음 올라탐)된 뒤에만
+export function mateOf(meta) { return meta.mate === 'scorpion' && meta.unlocks?.scorpionMate ? 'scorpion' : 'pearl'; }
+export function unlockScorpMate(meta) {   // 새로 해금했으면 true
+  meta.unlocks ||= {};
+  if (meta.unlocks.scorpionMate) return false;
+  meta.unlocks.scorpionMate = true; saveMeta(meta); return true;
 }

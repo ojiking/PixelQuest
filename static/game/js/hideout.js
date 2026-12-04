@@ -433,6 +433,7 @@ export class Hideout {
 
   botPose() {
     const P = this.bot.parts, s = Math.sin(this.t * 1.6);
+    if (this.botKey === 'rb_scorpion') { for (const k in P) P[k].rz = 0; P.armF.rz = .15 + s * .05; P.armB.rz = .15 - s * .05; return; }   // [scorpmate] 동료 전갈: 집게만 까딱
     P.armF.rz = 0.05 + s * 0.02; P.armB.rz = 0.0 - s * 0.02; P.handF.rz = P.handB.rz = 0.25;
     P.torso.rz = -0.12; P.head.rz = -0.32 + s * 0.03;
     P.legF.rz = P.legB.rz = 0; P.shinF.rz = P.shinB.rz = 0;
