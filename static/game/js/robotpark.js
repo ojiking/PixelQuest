@@ -1,0 +1,76 @@
+// [robotpark] 뮤턴트 로봇 공장 (버려진 놀이공원을 개조한 공장 — 보통 판 챕터 5, 무기방 Home 키 = 시험 플레이)
+//  레벨 기획 docs/level/robotpark/index.html: 순서 고정 4구간 9구역(약 190 m) — 정문 광장 → 롤러코스터 조립 라인 → 관람차 광장 → 서커스 천막 격납고(보스)
+//  assembleRobotPark(seed) → 배치(구역·웨이브 — 아직 없는 적은 기존 적으로 바꿈) · initRobotParkStage: level.js Stage가 opts.robotpark이면 부름
+//   바닥(평평, 1 m 칸 색) · 배경(robotpark_scene.js) · 함정(robotpark_traps.js) · 소품·무기 · 전투 구역 · 바닥 컨베이어(stage.beltAt)
+//  수치 config.js ROBOTPARK·ROBOTPARK_TRAPS·ROBOTPARK_WAVES·ROBOTPARK_CHAPTER
+import { ROBOTPARK as R, ROBOTPARK_WAVES as W, ROBOTPARK_CHAPTER, ROBOTPARK_BIOME, ENEMIES } from './config.js';
+import { MeshBuilder, FACES, hash3 } from './voxel.js';
+import { rgb, shadeC } from './env.js';
+import { Prop, Item } from './props.js';
+import { rollWeapon } from './game.js';
+import { buildParkScenery, ParkScene } from './robotpark_scene.js';
+import { makeParkTraps } from './robotpark_traps.js';
+
+// 적 이름 → 지금 쓸 수 있는 적 (캐릭터 담당의 새 적이 아직 ENEMIES에 없으면 기존 적으로)
+export const rpEnemy = id => (id === '@boss' ? ROBOTPARK_CHAPTER.boss : ENEMIES[id] ? id : (W.fallback[id] ?? 'grunt'));
+
+// 배치 (순서 고정 — seed는 자잘한 흔들림·재현용 기록)
+export function assembleRobotPark(seed = (Math.random() * 1e9) | 0) {
+  return {
+    seed, L: R.L, sections: R.sections, seq: R.sections.map(s => s.key),
+    zones: R.zones.map(z => ({ id: z.id, a: z.a, b: z.b, trigger: z.trigger, cx: z.cx, boss: !!z.boss, name: z.name, waves: W[z.waves].map(w => w.map(rpEnemy)) })),
+  };
+}
+
+// 바닥: 1 m 칸 윗면 (구간마다 색 — 정문 광장 바랜 타일, 조립 라인 아스팔트·경고 줄, 범퍼카장 철판, 천막 안 다진 흙) + 앞 끝 옆면
+const TOP = FACES.find(f => f.n[1] === 1), FRONT = FACES.find(f => f.n[2] === 1);
+function floorColor(x, z) {
+  const Cc = R.color, h = hash3(x, 5, z), Bt = R.belt;
+  const asph = Cc.asphalt[Math.floor(h * 4)];
+  if (z < -5) return z < -12 ? shadeC(Cc.sand[Math.floor(h * 2)], .82 + h * .1) : shadeC(asph, .92 + h * .1);   // 길 뒤: 흙먼지 · 아스팔트
+  if (x >= Bt.a - 1 && x < Bt.b + 1 && z >= -4 && z <= 4) return z === -4 || z === 4 || x === Bt.a - 1 || x === Math.ceil(Bt.b) ? (((x + z) & 1) ? 0x9e8648 : 0x2e2a26) : 0x2a2826;   // 컨베이어 (테두리 경고 줄)
+  if (x < 42) return (x + z) % 2 === 0 && h > .3 ? Cc.tile[Math.floor(h * 3)] : h < .12 ? Cc.tileRed : shadeC(Cc.tile[1], .86 + h * .1);   // 정문 광장: 바랜 포장 타일
+  if (x >= 95.5 && x < 98.5) return Cc.asphalt[3];   // 코스터 열차 레일 자리 (레일은 함정이 그림)
+  if (x >= 128 && x < 150 && z >= -4 && z <= 5) return Cc.plate[((x >> 1) + (z >> 1)) & 1];   // 범퍼카장 철판
+  if (x >= 162) return shadeC(Cc.sand[Math.floor(h * 2)], .72 + h * .08);   // 천막 안 다진 흙
+  return h < .08 ? Cc.crack : asph;
+}
+function buildFloor(r, L) {
+  const mb = new MeshBuilder();
+  for (let x = -14; x < L + 16; x++) for (let z = -34; z < 8; z++) {
+    const c = rgb(floorColor(x, z));
+    mb.quad(TOP, x, -1, z, 1, 1, 1, c, c, 0, null);
+    if (z === 7) mb.quad(FRONT, x, -1, z, 1, 1, 1, c, c, 0, null);
+  }
+  return mb.build(r);
+}
+
+// 스테이지 붙이기 (level.js Stage가 opts.robotpark이면 부름)
+export function initRobotParkStage(stage, game, lay) {
+  const t0 = performance.now();
+  stage.rpark = lay;
+  stage.L = lay.L;
+  stage.biome = ROBOTPARK_BIOME;
+  stage.solid = new Map(); stage.solids = [];
+  stage.terrain = buildFloor(game.r, lay.L);
+  const sc = buildParkScenery(game.r, lay);
+  stage.envNear = sc.near; stage.envFar = sc.far; stage.envGround = sc.ground; stage.rparkGlow = sc.glow;
+  stage.lamps = sc.lamps;   // 작업등·투광등 불빛 (game.collectLights)
+  stage.hazardN = 0;        // 낭떠러지 줄무늬 없음 (물웅덩이는 drawScenery가 처음 그릴 때 biome.puddles로 만듦)
+  const Bt = R.belt;        // 바닥 컨베이어: 위에 선 모두(주인공·적·조각)를 압착 프레스 쪽으로 밂 (actor.js·gibs.js가 stage.beltAt을 읽음)
+  stage.beltAt = (x, z) => (x >= Bt.a && x < Bt.b && z >= -3.6 && z <= 4.6 ? Bt.v : 0);
+  stage.zones = lay.zones.map((z, i) => ({ trigger: z.trigger, cx: z.cx, boss: z.boss, after: null, idx: i, name: z.name, waves: z.waves.map(w => [...w]) }));
+  stage.traps.push(new ParkScene(game, stage, lay, sc));   // 놀이기구·흐르는 몸통·컨베이어 살·용접 불꽃 (판정 없음)
+  for (const t of makeParkTraps(lay)) stage.traps.push(t);
+  for (const x of R.barrels) stage.props.push(new Prop('barrel', x, -2.6 + hash3(x | 0, 1, 7) * 5.5));
+  for (const x of R.crates) stage.props.push(new Prop('crate', x, x > 150 && x < 160 ? -2.4 : -2.4 + hash3(x | 0, 2, 7) * 5.5));
+  // 무기: 시작(시험 플레이는 game.labRobotPark가 따로 줌) + 구간마다 하나
+  if (!game.run?.lab) stage.items.push(new Item('weapon', 'pipe', 6.5, -1));
+  const got = ['pipe'];
+  for (const x of [44, 90, 108, 160]) { const w = rollWeapon(got); got.push(w); stage.items.push(new Item('weapon', w, x, 1.5)); }
+  stage.buildMs = { terrain: Math.round(performance.now() - t0), obstacles: 0, env: sc.faces };
+}
+export function disposeRobotParkStage(r, stage) {
+  if (!stage.rpark) return;
+  for (const c of stage.rparkGlow ?? []) r.deleteMesh(c.mesh);
+}

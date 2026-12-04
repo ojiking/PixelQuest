@@ -69,6 +69,9 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 | `nightclub_crowd.js` | [nightclub] 춤추는 관객: `Dancer`(팀 `neutral` — 공격 안 함, 모든 공격에 휘말림, 적 목록·구역 완료·펄리수 목표에서 빠짐, 맞으면 경련 뒤 다시 춤, 주인공 편이 죽이면 '관객 +1' 골드 + 숨은 집계 `run.stat.innocents` — 화면 표시 금지), 먼 군중 큐브 실루엣, 매달린 우리 공연자·우리 속 인간돼지, 춤 자세 `danceTargets`. 모델 `dancer_m`·`dancer_f`(없으면 임시 모델). 수치 `NIGHTCLUB_CROWD` |
 | `nightclub_foes.js` | [ncfoes] 지옥 나이트클럽 적 AI(`NC_AI` → Enemy.prototype): 채찍 여전사 `ncwhip`(모히칸 연타·단발 멀리 '딱'·레게 내려치기/감아 당기기, 돼지 채찍질 → 광분 돌진, 주인공 감전 → 응징 연타) · 전류 폭탄수 `ncbomber`(포물선 폭탄 → 착지 예고 고리 → `spawnElectricZone`) · 애완돼지 `ncpig`(박치기 돌진) · 층 주인 여섯(`master: true`, 이름표 `Texts.setTags`: 문지기 관객 던지기·조련 대장 묶인 돼지 풀기·톱모델 런웨이 핀 조명·챔피언 밀어붙이기·쌍채찍·폭탄 연발). 자세 `ncPose`, 갱신·그리기 `updateNcFoes`/`drawNcFoes`/`fillNcFoes`. 수치 `config.js` `NIGHTCLUB_FOES`·`ATTACKS.nc*`·`ENEMIES.nc_*`, 무기방 E 키 = 소환 순환, 테스트 `nightclub_foes.js` |
 | `nightclub_stage.js` | [nightclub] `level.js` Stage가 `opts.nightclub`이면 부름: 바닥·조명·관객·쇠창살·전투 구역 붙이기, 걷는 길 뒤 끝 넓히기(`LANE.zMin` → -4.4, 떠나면 되돌림) |
+| `robotpark.js` | [robotpark] 뮤턴트 로봇 공장(챕터 5, 버려진 놀이공원을 개조한 공장, 무기방 **Home 키** = 시험 플레이 `game.labRobotPark`): 배치 `assembleRobotPark`(순서 고정 4구간 9구역 — 정문 광장 → 롤러코스터 조립 라인 → 관람차 광장 → 서커스 천막 격납고 보스, 웨이브의 아직 없는 적은 `rpEnemy`가 `ROBOTPARK_WAVES.fallback`으로 대체), `level.js` Stage가 `opts.robotpark`이면 `initRobotParkStage`(평평한 바닥 메시·배경·함정·소품·무기·전투 구역·바닥 컨베이어 `stage.beltAt`). 수치 `config.js` `ROBOTPARK`·`ROBOTPARK_WAVES`·`ROBOTPARK_CHAPTER`(보스는 잠정 `cyborg`), 테스트 `robotpark_trial.js`·`robotpark_shots.js` |
+| `robotpark_scene.js` | [robotpark] 로봇 공장 배경(판정 없음, env.js 청크): 아치 정문·광대 로봇 마스코트·매표소·회전목마·투광등 / 머리 위 코스터 레일·용접대·로봇 머리 선반 / 관람차 다리·프레스 탑·경품 가판대·천막·범퍼카장 / 천막 격납고(링 무대·반쯤 만든 거대 로봇·옥좌), 빛나는 것은 'glow' 청크. 움직이는 놀이기구 `ParkScene`(stage.traps에 들어감: 도는 회전목마·관람차·레일 위 흐르는 몸통·컨베이어 살·용접 불꽃) |
+| `robotpark_traps.js` | [robotpark] 놀이시설 함정(`stage.traps`): 회전목마 휩쓸기 `SweepArm` · 레일 낙하 `RailDrop` · 코스터 열차 `CoasterTrain` · 곤돌라 낙하 `GondolaDrop` · 무인 범퍼카 `BumperCars` (+ 압착 프레스는 `factory_traps.js` `MeatPress`). 모두 예고 뒤 작동, 주인공은 크게 다치고 적이 죽으면 고어 보너스(`GORE_BONUS.rp*`), 맞은 기록 `g.trapLog`. 수치 `config.js` `ROBOTPARK_TRAPS` |
 | `puddles.js` | 얕은 물웅덩이 (바이옴별 `BIOMES[*].puddles`, 물 재질은 `gl.js`) |
 | `env_models.js` | 도심 소품·차 고밀도 모델 |
 | `nyc.js` | 폐허 뉴욕 거리(도심 바이옴): 0.2m 복셀 외벽, 영어 간판, 바랜 도로, 거리 장식, 반투명 안개막 |
@@ -89,5 +92,5 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 - 스테이지 클리어 뒤에는 결과 화면(STAGE CLEAR!!)이 있어 Enter 두 번이 필요 — 새 테스트에서 잊지 말 것 (`full_run.js`의 `passTally`).
 - 인수인계·현재 상태·다음 할 일은 `docs/HANDOFF.md`.
 - 무기방 버튼·B 키는 개발자 모드(주소 `?dev=1`, 저장 `pq_dev`, 자동 테스트는 늘 켜짐)에서만 보임 — 테스터에게 숨김.
-- **개발자 챕터 선택**(`[devch]`, 개발자 모드에서만): 타이틀·아지트의 `챕터 선택 [1~4]`(4 = 지옥 나이트클럽 + 여왕, `run.nightclub`)과 쓰러짐 화면 `이 챕터부터 다시`. 건너뛴 챕터 보상(특성·시작 무기·적 강화)은 `config.js` `DEV_CHAPTERS`·`game.startDevChapter`. 일반 모드는 아무 변화 없어야 함 — 바꾸면 `dev_chapters.js`로 확인.
+- **개발자 챕터 선택**(`[devch]`, 개발자 모드에서만): 타이틀·아지트의 `챕터 선택 [1~4]`(4 = 지옥 나이트클럽 + 여왕, `run.nightclub` · 5 = 뮤턴트 로봇 공장, `run.robotpark` [robotpark])과 쓰러짐 화면 `이 챕터부터 다시`. 건너뛴 챕터 보상(특성·시작 무기·적 강화)은 `config.js` `DEV_CHAPTERS`·`game.startDevChapter`. 일반 모드는 아무 변화 없어야 함 — 바꾸면 `dev_chapters.js`로 확인.
 - **전투 시스템을 바꾸거나 새로 넣으면 무기방(개발자 전용 실험실)에서도 똑같이 동작해야 한다.** 사용자가 무기방에서 시스템을 실험함. 필요하면 무기방 옵션(`main.js`의 `renderLabUI`/`labOption`, 숫자키)에 바로 시험할 수 있는 버튼을 추가한다 (예: 4번 = 즉시 광폭).

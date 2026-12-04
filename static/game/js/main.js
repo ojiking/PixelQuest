@@ -57,7 +57,7 @@ const hideout = new Hideout(renderer);
 
 const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
-  onStageStart: (i, o) => { if (game.run?.lab) { if (game.lab?.trial) playMusic(o?.nightclub ? 'nightclub' : 'factory'); else stopMusic(); return; }   // 무기방은 조용히 — 육포 공장 시험 플레이(G)만 스테이지 곡
+  onStageStart: (i, o) => { if (game.run?.lab) { if (game.lab?.trial) playMusic(o?.nightclub ? 'nightclub' : o?.robotpark ? (MUSIC.biome.robotpark ?? MUSIC.fallback) : 'factory'); else stopMusic(); return; }   // [robotpark] 로봇 공장 시험 플레이 곡   // 무기방은 조용히 — 육포 공장 시험 플레이(G)만 스테이지 곡
     if (mode !== 'run' && mode !== 'perk' && mode !== 'tally') return;   // 타이틀 뒤에서 미리 만든 판은 조용히
     playMusic(MUSIC.biome[game.run?.biomes?.[i]] ?? MUSIC.fallback); },   // 지역(바이옴)별 곡 (무기방은 조용히)
   onBossZone: type => { if (!game.run?.lab || game.lab?.trial) playMusic(MUSIC.boss[type] ?? MUSIC.boss.boss); },   // 보스 구역에 들어서면 보스 곡
@@ -271,6 +271,7 @@ function renderLabUI() {
       B('rechits', `타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)`), B('punchy', `타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)`),
       B('whip', `채찍 소리: <b>${whipLabel()}</b> (Shift+/)`), B('whipTest', `채찍 소리 들어 보기 (Shift+')`),   // [whipsfx]
       B('fvoice', `여성 목소리: <b>${fvoiceOn() ? '켬' : '끔'}</b> (Shift+,)`), B('fvoiceTest', '여성 목소리 들어 보기 (Shift+.)')]],   // [fvoice]
+    ['로봇 공장', [B('rpark', '뮤턴트 로봇 공장 시험 플레이 — 놀이시설 함정 9구역 (Home)')]],   // [robotpark]
   ];
   if (L.tab == null) { try { L.tab = +(localStorage.getItem('pq_lab_tab') ?? 0) || 0; } catch { L.tab = 0; } }
   L.tab = Math.max(0, Math.min(tabs.length - 1, L.tab | 0));
@@ -309,6 +310,7 @@ function labOption(k) {
   if (k === 'floors') game.labFloors();
   if (k === 'traps') game.labTraps();   // [traps] 육포 공장 함정 세우기 순환: 분쇄기 해치 → 고기 압착기 → 바닥 원형 톱 (주인공 앞)
   if (k === 'foes') game.labFoes();   // [foes] 육포 공장 적 소환 순환: 인간돼지 무리 → 도살꾼 → 해체꾼 → 조련사+돼지 → 섞인 무리 (적 공격 자동 켬)
+  if (k === 'rpark') { game.labRobotPark(); L.open = false; }   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (k === 'club') { game.labClub(); L.open = false; }   // [nightclub] 지옥 나이트클럽 시험 플레이 (방 무작위 조립 → 앱스 보스)
   if (k === 'ncfoes') game.labNcFoes();   // [ncfoes] 나이트클럽 적·층 주인 소환 순환 (적 공격 자동 켬, nightclub_foes.js LAB_NC_SETS)
   if (k === 'ncacro') { game.ncAcro = game.ncAcro === false; showBanner(`채찍 여전사 체술: ${game.ncAcro ? '켬' : '끔 (예전 치고 빠지기)'}`, 1.2); }   // [acro] 체술(재주넘기·순간 돌진·공중 채찍) 켜고 끄기 비교 (본 게임에도 적용, 저장 안 함)
@@ -753,6 +755,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyQ') labOption('queen');   // [queen] 지옥 나이트클럽 여왕 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyR') labOption('qnrage');   // [queen] 여왕 바로 격노
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Home') labOption('rpark');   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyO') labOption('club');   // [nightclub] 지옥 나이트클럽 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && !e.shiftKey) labOption('ncfoes');

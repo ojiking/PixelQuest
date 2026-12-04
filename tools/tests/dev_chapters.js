@@ -1,6 +1,7 @@
 // [devch] 개발자 챕터 선택 (?dev=1 일 때만, 2026-12-03 기획 '일단은 개발자모드로 진행하고, 챕터를 자유롭게 고를지 여부는 좀 있다가 정하자')
-// ① 개발자 모드: 타이틀 [챕터 1~4] 버튼마다 맞는 스테이지(챕터 번호·육포 공장/나이트클럽·보스 종류)·곡·건너뛴 챕터 보상(특성 수·시작 무기·적 강화)
-// ② 챕터 4: 꼭대기 앱스 보스 구역으로 옮김 → 여왕 등장 + 여왕 곡 → 처치 → BOSS DOWN!! → CHAPTER 4 클리어 → 아지트 (최고 챕터 기록은 안 오름)
+// ① 개발자 모드: 타이틀 [챕터 1~5] 버튼마다 맞는 스테이지(챕터 번호·육포 공장/나이트클럽·보스 종류)·곡·건너뛴 챕터 보상(특성 수·시작 무기·적 강화)
+// ② 챕터 4: 꼭대기 앱스 보스 구역으로 옮김 → 여왕 등장 + 여왕 곡 → 처치 → BOSS DOWN!! → CHAPTER 4 클리어 → 아지트 (최고 챕터 기록은 안 오름) → 챕터 5 = 뮤턴트 로봇 공장
+// [robotpark] ②-5 챕터 5(뮤턴트 로봇 공장): 천막 격납고 보스 구역 → (잠정) 사이보그 폭주왕 처치 → CHAPTER 5 클리어 → 챕터 6은 평범한 지역
 // ③ 쓰러짐 화면 '이 챕터부터 다시' → 같은 챕터·같은 보상으로 다시 / 아지트(새 게임)에도 챕터 선택 줄
 // ④ 개발자 모드 꺼짐(일반 브라우저처럼 webdriver 숨김 + pq_dev 없음): 타이틀·쓰러짐 화면·아지트 어디에도 챕터 선택·다시 버튼 없음
 // 실행: cd tools/tests && NODE_PATH=$(npm root -g) node dev_chapters.js
@@ -24,7 +25,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const state = page => page.evaluate(async () => {
     const g = window.__game, r = g.run, C = await import('./js/config.js');
     const e = g.spawnEnemy('grunt', 1), mul = e.maxHp / C.ENEMIES.grunt.hp; e.dead = true; e.remove = true;   // 적 강화 배율 (스테이지 0·난이도 0이면 챕터 배율만)
-    return { ch: r.chapter, dev: r.dev?.chapter, factory: !!r.factory, nightclub: !!r.nightclub, boss: r.boss, perks: r.perks.size, weapon: g.player.weapon?.type ?? null,
+    return { ch: r.chapter, dev: r.dev?.chapter, factory: !!r.factory, nightclub: !!r.nightclub, robotpark: !!r.robotpark, stageRpark: !!g.stage.rpark, boss: r.boss, perks: r.perks.size, weapon: g.player.weapon?.type ?? null,
       bonus: !!g.bonus, stageFactory: !!g.stage.factory, stageClub: !!g.stage.club, zones: g.stage.zones.length, heat: g.heat, hpMul: +mul.toFixed(3),
       info: document.getElementById('stage-info')?.textContent, plays: window.__plays.slice() };
   });
@@ -35,24 +36,27 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     2: { factory: false, nightclub: false, perks: 1, weapon: 'bat', bonus: true, music: 'bonus.mp3', mul: 1.25 },
     3: { factory: true, nightclub: false, perks: 2, weapon: 'machete', boss: 'butcher', music: 'factory.mp3', mul: 1.25 },   // 육포 공장 chMul 1
     4: { factory: false, nightclub: true, perks: 2, weapon: 'katana', boss: 'queen', music: 'nightclub.mp3', mul: 1.5 },     // 나이트클럽 chMul 2
+    5: { factory: false, nightclub: false, robotpark: true, perks: 2, weapon: 'katana', boss: 'cyborg', mul: 1.75 },          // [robotpark] 로봇 공장 chMul 3 (보스 잠정)
   };
-  let page4 = null;
-  for (const ch of [1, 2, 3, 4]) {
+  let page4 = null, page5 = null;   // [robotpark]
+  for (const ch of [1, 2, 3, 4, 5]) {   // [robotpark] 5
     const page = await open();
     const btns = await page.evaluate(() => [...document.querySelectorAll('[data-act^="devch"]')].map(b => b.dataset.act));
-    if (ch === 1) { console.log('타이틀 챕터 버튼:', btns.join(',')); if (btns.join(',') !== 'devch1,devch2,devch3,devch4') fails.push('타이틀에 챕터 선택 버튼 1~4가 없음'); await page.screenshot({ path: `${SP}/devch_title.png` }); }
+    if (ch === 1) { console.log('타이틀 챕터 버튼:', btns.join(',')); if (btns.join(',') !== 'devch1,devch2,devch3,devch4,devch5') fails.push('타이틀에 챕터 선택 버튼 1~5가 없음'); await page.screenshot({ path: `${SP}/devch_title.png` }); }
     await page.click(`[data-act="devch${ch}"]`); await page.waitForTimeout(1500);
     const s = await state(page), w = want[ch];
     console.log(`챕터 ${ch}:`, JSON.stringify({ ...s, plays: s.plays.join('>') }));
     if (s.ch !== ch || s.dev !== ch) fails.push(`챕터 ${ch}: 챕터 번호 ${s.ch}`);
     if (s.factory !== w.factory || s.nightclub !== w.nightclub || s.stageFactory !== (w.factory && !s.bonus) || s.stageClub !== w.nightclub) fails.push(`챕터 ${ch}: 육포 공장/나이트클럽 표시가 틀림`);
+    if (!!w.robotpark !== s.robotpark || !!w.robotpark !== s.stageRpark) fails.push(`챕터 ${ch}: 로봇 공장 표시가 틀림`);   // [robotpark]
     if (w.boss && s.boss !== w.boss) fails.push(`챕터 ${ch}: 보스가 ${s.boss}`);
     if (s.perks !== w.perks) fails.push(`챕터 ${ch}: 특성 ${s.perks}개 (기대 ${w.perks})`);
     if (!s.bonus && s.weapon !== w.weapon) fails.push(`챕터 ${ch}: 시작 무기 ${s.weapon} (기대 ${w.weapon})`);
     if (!!w.bonus !== s.bonus) fails.push(`챕터 ${ch}: 보너스 스테이지 ${s.bonus}`);
     if (!s.bonus && Math.abs(s.hpMul - w.mul) > .05) fails.push(`챕터 ${ch}: 적 체력 배율 ${s.hpMul} (기대 ${w.mul})`);
     if (w.music && !s.plays.includes(w.music)) fails.push(`챕터 ${ch}: ${w.music}이 안 나옴`);
-    if (ch === 3 || ch === 4) { if (!/STAGE 1\/1/.test(s.info || '')) fails.push(`챕터 ${ch}: 스테이지 정보 ${s.info}`); }
+    if (ch >= 3) { if (!/STAGE 1\/1/.test(s.info || '')) fails.push(`챕터 ${ch}: 스테이지 정보 ${s.info}`); }
+    if (ch === 5 && !/뮤턴트 로봇 공장/.test(s.info || '')) fails.push('챕터 5: 스테이지 이름이 뮤턴트 로봇 공장이 아님: ' + s.info);   // [robotpark]
     if (ch === 4 && !/지옥 나이트클럽/.test(s.info || '')) fails.push('챕터 4: 스테이지 이름이 지옥 나이트클럽이 아님: ' + s.info);
     if (ch === 2) {   // 보너스를 건너뛰면 챕터 2 첫 스테이지 (무기 다시 쥐여 줌)
       await page.evaluate(() => window.__game.bonus.skip());
@@ -80,11 +84,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       const hub = await page.evaluate(() => ({ hub: !document.getElementById('hubui').classList.contains('hidden'), row: [...document.querySelectorAll('#hubui [data-act^="devch"]')].length }));
       console.log(' 아지트:', JSON.stringify(hub));
       await page.screenshot({ path: `${SP}/devch_hub.png` });
-      if (!hub.hub || hub.row !== 4) fails.push('아지트에 챕터 선택 줄이 없음');
+      if (!hub.hub || hub.row !== 5) fails.push('아지트에 챕터 선택 줄이 없음');
       const best = await page.evaluate(() => JSON.parse(localStorage.getItem('pixelquest_meta_v1') || '{}').bestChapter || 0);
       if (best) fails.push('개발자 챕터 선택 판이 최고 챕터를 올림: ' + best);
     }
-    if (ch === 4) page4 = page; else await page.close();
+    if (ch === 4) page4 = page; else if (ch === 5) page5 = page; else await page.close();
   }
 
   // ================================================================ ② 챕터 4: 앱스 여왕 → BOSS DOWN!! → 챕터 클리어 → 아지트
@@ -124,11 +128,47 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     console.log('아지트:', JSON.stringify(hub));
     if (!hub.hub || !/CHAPTER 5/.test(hub.go || '')) fails.push('챕터 4 클리어 뒤 아지트(다음 CHAPTER 5)로 안 감');
     if (hub.best) fails.push('개발자 챕터 선택 판이 최고 챕터를 올림: ' + hub.best);
-    // 챕터 5는 평범한 지역
+    // [robotpark] 챕터 5는 뮤턴트 로봇 공장
     await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
-    const c5 = await ev(() => { const g = window.__game; return { ch: g.run.chapter, nightclub: !!g.run.nightclub, club: !!g.stage.club, biome: g.run.biomes[0], weapon: g.run.devWeapon }; });
+    const c5 = await ev(() => { const g = window.__game; return { ch: g.run.chapter, nightclub: !!g.run.nightclub, club: !!g.stage.club, robotpark: !!g.run.robotpark, rpark: !!g.stage.rpark, biome: g.run.biomes[0], weapon: g.run.devWeapon }; });
     console.log('챕터 5:', JSON.stringify(c5));
-    if (c5.ch !== 5 || c5.nightclub || c5.club || c5.weapon) fails.push('챕터 5가 평범한 지역으로 돌아가지 않음');
+    if (c5.ch !== 5 || c5.nightclub || c5.club || c5.weapon || !c5.robotpark || !c5.rpark) fails.push('챕터 4 클리어 뒤 챕터 5가 뮤턴트 로봇 공장이 아님');
+    await page.close();
+  }
+
+  // ================================================================ [robotpark] ②-5 챕터 5: 천막 격납고 보스 → CHAPTER 5 클리어 → 챕터 6은 평범한 지역
+  {
+    const page = page5, ev = (f, a) => page.evaluate(f, a);
+    const r = await ev(async () => { const g = window.__game, p = g.player, zs = g.stage.zones, zi = zs.length - 1, z = zs[zi];
+      g.zoneIdx = zi; g.lock = null; for (const e of g.enemies) { e.dead = true; e.remove = true; }
+      p.x = z.trigger + .5; p.z = 0; p.y = 0; p.groundY = 0; g.camX = p.x; g.bot.x = p.x - 1; p.maxHp = p.hp = 99999;
+      let b = null; const t0 = performance.now();
+      while (performance.now() - t0 < 60000) { await new Promise(r => setTimeout(r, 60)); p.hp = p.maxHp;
+        for (const e of g.enemies) if (!e.dead && !e.isBoss) { e.hp = 0; g.kill(e, { dir: 1, knock: 2 }); }
+        b = g.enemies.find(e => e.isBoss && !e.dead); if (b) break; }
+      return { boss: z.boss, type: b?.type ?? null, n: zs.length }; });
+    console.log('천막 격납고:', JSON.stringify(r));
+    if (!r.boss || r.n !== 9) fails.push('챕터 5 마지막(9번째) 구역이 보스 구역이 아님');
+    if (r.type !== 'cyborg') fails.push('챕터 5 보스 구역에 (잠정) 사이보그 폭주왕이 안 나옴: ' + r.type);
+    for (let i = 0; i < 10 && await ev(() => !!document.querySelector('.bossintro')); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(400); }
+    await page.screenshot({ path: `${SP}/devch_ch5_boss.png` });
+    await ev(async () => { const g = window.__game, b = g.enemies.find(e => e.isBoss && !e.dead), p = g.player; if (!b) return; const { applyHit } = await import('./js/combat.js'); b.interrupt?.(); b.hp = 5; p.x = b.x - 2; p.z = b.z; applyHit(g, b, { attacker: p, dmg: 50, knock: 3, dir: 1, zone: 'mid', sever: 0, hitstop: 0, shake: 0 }); });
+    const fin = await ev(async () => { const g = window.__game, p = g.player, t0 = performance.now();
+      while (performance.now() - t0 < 40000) { await new Promise(r => setTimeout(r, 100)); for (const e of g.enemies) if (!e.dead) { e.hp = 0; g.kill(e, { dir: 1, knock: 2 }); }
+        if (g.running && !g.lock && g.zoneIdx >= g.stage.zones.length) { p.x = Math.min(p.x + 1.2, g.stage.L - 2); p.y = 0; p.groundY = 0; p.z = 0; p.hp = p.maxHp; }
+        if (document.querySelector('.bonusres')) break; }
+      return { tally: document.querySelector('.bonusres h1')?.textContent, px: +p.x.toFixed(1), L: g.stage.L }; });
+    console.log('결과 화면:', JSON.stringify(fin));
+    if (fin.tally !== 'BOSS DOWN!!') fails.push('챕터 5 보스 처치 뒤 BOSS DOWN!! 결과 화면이 안 뜸');
+    for (let i = 0; i < 2; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(500); }
+    const h1 = await ev(() => document.querySelector('#screen h1')?.textContent);
+    console.log('챕터 결과:', h1);
+    if (!/CHAPTER 5 클리어/.test(h1 || '')) fails.push('CHAPTER 5 클리어 화면이 안 나옴: ' + h1);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(800);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
+    const c6 = await ev(() => { const g = window.__game; return { ch: g.run.chapter, robotpark: !!g.run.robotpark, rpark: !!g.stage.rpark, nightclub: !!g.run.nightclub, factory: !!g.run.factory, biome: g.run.biomes[0] }; });
+    console.log('챕터 6:', JSON.stringify(c6));
+    if (c6.ch !== 6 || c6.robotpark || c6.rpark || c6.nightclub || c6.factory) fails.push('챕터 6이 평범한 지역으로 돌아가지 않음');
     await page.close();
   }
 

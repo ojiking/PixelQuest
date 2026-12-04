@@ -27,6 +27,8 @@ import { labSpawnTrap } from './factory_traps.js';   // [traps] 무기방 U 키
 import { assembleNightclub } from './nightclub.js';   // [nightclub] 지옥 나이트클럽 시험 플레이 (무기방 O 키)
 import { spawnElectricZone, MOB as NC_MOB } from './nightclub_lights.js';   // [nightclub] 전기 바닥 (무기방 시험)
 import { NIGHTCLUB_TRIAL } from './config.js';   // [nightclub]
+import { ROBOTPARK_CHAPTER, ROBOTPARK } from './config.js';   // [robotpark] 뮤턴트 로봇 공장 (챕터 5)
+import { assembleRobotPark } from './robotpark.js';   // [robotpark]
 import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
 import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
@@ -117,10 +119,10 @@ export class Game {
     if (ch <= 1) return r;
     // 건너뛴 챕터마다 보스 전 스테이지 수만큼 특성 (육포 공장·나이트클럽은 스테이지 하나라 0개)
     let n = 0;
-    for (let c = 1; c < ch; c++) n += c === FACTORY_CHAPTER.chapter || c === NIGHTCLUB_CHAPTER.chapter ? 0 : stageCount({}) - 1;
+    for (let c = 1; c < ch; c++) n += c === FACTORY_CHAPTER.chapter || c === NIGHTCLUB_CHAPTER.chapter || c === ROBOTPARK_CHAPTER.chapter ? 0 : stageCount({}) - 1;   // [robotpark]
     for (const p of shuffle([...PERKS]).slice(0, n)) r.perks.add(p.id);   // 즉시 효과(강인함 등)는 continueRun의 applyPerks가 새 주인공에 적용
     r.chapter = ch - 1;
-    this.continueRun(stats, { factory: ch === FACTORY_CHAPTER.chapter, nightclub: ch === NIGHTCLUB_CHAPTER.chapter, devWeapon: DEV_CHAPTERS.weapon[ch] });
+    this.continueRun(stats, { factory: ch === FACTORY_CHAPTER.chapter, nightclub: ch === NIGHTCLUB_CHAPTER.chapter, devWeapon: DEV_CHAPTERS.weapon[ch] });   // [robotpark] 챕터 5는 continueRun이 챕터 번호로 고름
     return r;
   }
   // ------------------------------------------------ 무기방 (개발자 전용 실험실)
@@ -154,6 +156,7 @@ export class Game {
   //  seed: 배치 번호 (안 주면 무작위). 버그 재현용으로 window.__factorySeed·배너·콘솔에 남김
   labTrial(seed = null, keep = false) {
     if (!this.run?.lab) return;
+    if (keep && this.stage?.rpark) return this.labRobotPark(seed, true);   // [robotpark] 로봇 공장 시험 중 쓰러짐 → 처음부터 다시
     if (keep && this.lab.club) return this.labClub(seed, true);   // [nightclub] 나이트클럽 시험 중 쓰러짐 → 같은 배치로 다시
     const L = this.lab; L.club = false; L.floors = true; L.trial = true; L.attack = true; L.count = 0; L.trialEndT = -1;
     this.run.boss = 'butcher'; this.run.seen = new Set(['grunt']);
@@ -171,8 +174,8 @@ export class Game {
   updateTrial(dt) {
     const L = this.lab;
     this.updateZones(dt);
-    if (L.trialEndT >= 0) { L.trialEndT -= dt; if (L.trialEndT < 0) { L.trial = false; L.floors = !!L.club; L.club = false; this.labFloors(); } return; }   // 끝 → 층 시험장 ([nightclub] 나이트클럽은 평범한 무기방 마당으로)
-    if (!this.lock && this.zoneIdx >= this.stage.zones.length) { L.trialEndT = 3; this.banner(L.club ? '시험 클리어 — 무기방으로' : '시험 클리어 — 층 시험장으로', 2.6); }
+    if (L.trialEndT >= 0) { L.trialEndT -= dt; if (L.trialEndT < 0) { L.trial = false; L.floors = !!L.club || !!this.stage?.rpark; L.club = false; this.labFloors(); } return; }   // [robotpark] 로봇 공장도 무기방 마당으로   // 끝 → 층 시험장 ([nightclub] 나이트클럽은 평범한 무기방 마당으로)
+    if (!this.lock && this.zoneIdx >= this.stage.zones.length) { L.trialEndT = 3; this.banner(L.club || this.stage?.rpark ? '시험 클리어 — 무기방으로' : '시험 클리어 — 층 시험장으로', 2.6); }   // [robotpark]
   }
 
   // [nightclub] 무기방 '지옥 나이트클럽 시험 플레이'(O 키): 방 무작위 조립(assembleNightclub) + 방마다 전투 구역 → 앱스(오르간 DJ 제단) 보스
@@ -191,6 +194,23 @@ export class Game {
     this.player.hp = this.player.maxHp; this.player.weapon = null;
     this.items.push(new Item('weapon', NIGHTCLUB_TRIAL.start, 4.5, 0.5));
     this.banner(`지옥 나이트클럽 — 시험 플레이 (배치 #${seed})`, 2.2);
+  }
+  // [robotpark] 무기방 '뮤턴트 로봇 공장 시험 플레이'(Home 키): 순서 고정 4구간 9구역 + 놀이시설 함정 → 천막 격납고 보스 (ROBOTPARK_CHAPTER.boss)
+  //  적 공격 켜짐·펄리수 같이 싸움. 쓰러지면 처음부터, 다 깨면 '시험 클리어' 후 무기방 마당으로. at: 시작 x (테스트·스크린샷용 — 그 앞 구역은 끝난 것으로)
+  labRobotPark(seed = null, keep = false, at = 0) {
+    if (!this.run?.lab) return;
+    const L = this.lab; L.floors = false; L.trial = true; L.club = false; L.attack = true; L.count = 0; L.trialEndT = -1;
+    this.run.boss = ROBOTPARK_CHAPTER.boss; this.run.seen = new Set(['grunt']);
+    if (seed == null) seed = (Math.random() * 1e9) | 0;
+    const lay = assembleRobotPark(seed);
+    console.info(`[로봇 공장] ${lay.seq.join(' → ')} (${lay.L} m, 구역 ${lay.zones.length})`);
+    this.loadStage(0, { robotpark: lay, trial: true });
+    Object.assign(this.bot, { hidden: false, koT: 0, x: 1.6, z: 0.9 }); this.bot.hp = this.bot.maxHp; this.bot.setState('idle');
+    for (const s of L.slots) s.item = null;
+    this.player.hp = this.player.maxHp; this.player.weapon = null;
+    this.items.push(new Item('weapon', ROBOTPARK.start, 4.5, 0.5));
+    if (at > 0) { this.zoneIdx = this.stage.zones.filter(z => z.trigger < at).length; this.player.x = at; this.bot.x = at - 1.4; this.camX = at; }
+    this.banner('뮤턴트 로봇 공장 — 시험 플레이', 2.2);
   }
   // [nightclub] 무기방: 조명 분위기 순환 (자동 → 파티 → 경보 → 보스 → 자동) / 주인공 앞에 전기 바닥 (예고 뒤 감전)
   labClubMood() { const nc = this.stage?.nightclub; if (!nc) return null; const o = [null, 'party', 'alarm', 'boss'], i = (o.indexOf(nc.forced) + 1) % o.length; nc.setMood(o[i]); this.banner(`조명: ${o[i] ?? '자동'}`, 1.2); return o[i]; }
@@ -257,6 +277,8 @@ export class Game {
     if (r.factory) { r.biomes = ['factory']; r.boss = 'butcher'; }
     r.nightclub = r.chapter === NIGHTCLUB_CHAPTER.chapter;   // 챕터 4 = 지옥 나이트클럽 (2026-12-04 보통 판에 넣음, 해금 조건 없음 — 개발자 챕터 선택도 같은 길)
     if (r.nightclub) { r.biomes = ['nightclub']; r.boss = 'queen'; }
+    r.robotpark = r.chapter === ROBOTPARK_CHAPTER.chapter;   // [robotpark] 챕터 5 = 뮤턴트 로봇 공장 (순서 고정 긴 스테이지 하나 → 천막 격납고 보스, 6 이후는 다시 무작위)
+    if (r.robotpark) { r.biomes = ['robotpark']; r.boss = ROBOTPARK_CHAPTER.boss; }
     this.player = new Player(this, stats.player);
     this.bot = new Companion(this, stats.bot);
     this.applyPerks();
@@ -298,6 +320,7 @@ export class Game {
   loadStage(i, opts = {}) {
     if (this.run?.factory && !this.run.lab && !opts.factory) opts = { ...opts, factory: assembleFactory((Math.random() * 1e9) | 0), zones: true };
     if (this.run?.nightclub && !this.run.lab && !opts.nightclub) { const seed = (Math.random() * 1e9) | 0; if (typeof window !== 'undefined') window.__clubSeed = seed; opts = { ...opts, nightclub: assembleNightclub(seed) }; }   // [devch] 챕터 4 지옥 나이트클럽: 매번 방 무작위 조립 (구역·앱스 여왕은 시험 플레이와 같음)   // 챕터 3 육포 공장: 매번 파트를 무작위로 조립 (구역·탈출 우리·붕괴 피날레는 시험 플레이와 같음)
+    if (this.run?.robotpark && !this.run.lab && !opts.robotpark) { const seed = (Math.random() * 1e9) | 0; opts = { ...opts, robotpark: assembleRobotPark(seed) }; }   // [robotpark] 챕터 5 뮤턴트 로봇 공장
     if (this.stage) this.stage.dispose(this.r);
     this.bonus = null;
     this.hooks.onStageStart?.(i, opts);   // 스테이지 음악 (main.js) — opts.nightclub이면 나이트클럽 곡
@@ -960,7 +983,7 @@ export class Game {
     let spot = this.stage.safeSpot(cx + side * (this.viewHalf + 1.2), rand(LANE.zMin + 0.2, LANE.zMax - 0.2));
     // 플레이어 쪽으로 걸어올 길이 낭떠러지로 끊겨 있으면 화면 가장자리 안쪽에서 등장
     if (!this.reachable(spot.x, cx, spot.z)) spot = this.stage.safeSpot(cx + side * (this.viewHalf - 1.2), spot.z);
-    const ch = this.run.factory ? FACTORY_CHAPTER.chMul : this.run.nightclub ? NIGHTCLUB_CHAPTER.chMul : (this.run.chapter || 1) - 1;   // [devch] 나이트클럽도 정한 배율   // 육포 공장은 시험 플레이로 맞춘 난이도 근처로
+    const ch = this.run.factory ? FACTORY_CHAPTER.chMul : this.run.nightclub ? NIGHTCLUB_CHAPTER.chMul : this.run.robotpark ? ROBOTPARK_CHAPTER.chMul : (this.run.chapter || 1) - 1;   // [robotpark]   // [devch] 나이트클럽도 정한 배율   // 육포 공장은 시험 플레이로 맞춘 난이도 근처로
     const e = new Enemy(this, type, spot.x, spot.z, (1 + this.run.stage * 0.15) * (1 + HEAT.enemyHp * this.heat) * (1 + CHAPTER.enemyHp * ch));
     e.power *= (1 + HEAT.enemyPow * this.heat) * (1 + CHAPTER.enemyPow * ch);   // 난이도 · 챕터
     if (this.stage.elev) { const fy = this.floorAt(spot.x, spot.z); if (fy > -50) { e.y = fy; e.groundY = fy; } }   // 층(육포 공장): 그 자리 바닥 높이에서 시작 (깊은 시체 구덩이에서 '떨어져 죽지' 않게)

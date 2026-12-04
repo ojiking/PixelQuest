@@ -1502,8 +1502,9 @@ export const DEV_CHAPTERS = {
     { ch: 2, name: '챕터 2', desc: '보너스 스테이지부터' },
     { ch: 3, name: '챕터 3', desc: '육포 공장 · 도살자' },
     { ch: 4, name: '챕터 4', desc: '지옥 나이트클럽 · 여왕' },
+    { ch: 5, name: '챕터 5', desc: '뮤턴트 로봇 공장 · (잠정) 사이보그 폭주왕' },   // [robotpark]
   ],
-  weapon: { 1: null, 2: 'bat', 3: 'machete', 4: 'katana' },   // 고른 챕터 시작 무기 (BASE_UNLOCKS 안에서)
+  weapon: { 1: null, 2: 'bat', 3: 'machete', 4: 'katana', 5: 'katana' },   // [robotpark] 5   // 고른 챕터 시작 무기 (BASE_UNLOCKS 안에서)
 };
 
 // ================= [nightclub] 지옥 나이트클럽 (다음 스테이지, 무기방 O 키 = 시험 플레이) =================
@@ -2076,4 +2077,99 @@ export const NIGHTCLUB_FOES = {
   // 문지기가 던진 관객: 날아가는 세기·뜨는 세기 · 맞은 주인공 피해·넘어뜨림 세기
   throwBody: { knock: 11, launch: 4.5, dmg: 12, hitKnock: 7 },
   tagY: 2.35,          // 층 주인 이름표: 머리 위 높이(m, 배율 곱함)
+};
+
+// ================= [robotpark] 뮤턴트 로봇 공장 (버려진 놀이공원을 개조한 공장 — 보통 판 챕터 5, 무기방 Home 키 = 시험 플레이) =================
+// 기획 (2026-12-04): "로봇제조 공장은 놀이공원을 개조해서 공장을 차렸어… 여러가지 버려진 놀이시설옆에 뮤턴트들이 제조한 로봇들이 공격해 오는 분위기"
+// 결정 docs/art/robotpark/README.md · 레벨 기획 docs/level/robotpark/index.html (순서 고정 4구간 9구역, 약 190 m — 무작위 조립 안 함)
+// 아트: 흙빛·녹·햇볕에 바랜 놀이공원 색. 선명한 건 피·로봇 붉은 눈·용접 불꽃·경광등뿐. 마스코트는 우리만의 녹슨 웃는 광대 로봇
+// 파일: robotpark.js(배치·바닥·스테이지 붙이기) · robotpark_scene.js(배경 구조물·돌아가는 놀이기구) · robotpark_traps.js(놀이시설 함정)
+export const ROBOTPARK_CHAPTER = { chapter: 5, chMul: 3, boss: 'cyborg' };   // chMul: 적 강화 챕터 배율(공장 1 · 나이트클럽 2 다음) · boss: 잠정 — 뮤턴트 두목 외골격 보스가 생기면 바꿀 자리 (지금은 기존 사이보그 폭주왕)
+export const ROBOTPARK_BIOME = {
+  ...BIOMES.city, city: false, nyc: false, name: '뮤턴트 로봇 공장',
+  sky: [0.7, 0.58, 0.5], fog: [0.64, 0.53, 0.46], fogNear: 18, fogFar: 70, hfog: [0.5, 3.0],   // 먼지 낀 늦은 오후 (분홍빛 흙먼지 하늘 — bg_*.webp)
+  light: { sky: [.46, .42, .44], ground: [.32, .25, .19], sun: [.84, .62, .44] },
+  puddles: { per10m: .9, size: [.45, 1.4], tint: [.07, .06, .06], rim: [.12, .1, .09], alpha: .5, ripple: .8, refl: .14 },   // 기름 섞인 빗물
+  particles: { kind: 'dust', n: 60, size: .03, color: [.56, .48, .42], speed: .35, alpha: .4 },
+};
+export const ROBOTPARK = {
+  L: 192,           // 스테이지 길이(m) — 끝 5 m 안쪽에 오면 스테이지 클리어
+  start: 'pipe',    // 시험 플레이 시작 무기
+  // 구간 (레벨 기획 SEC)
+  sections: [
+    { key: 'entrance', a: 0, b: 42, name: '정문 광장' },
+    { key: 'coaster', a: 42, b: 106, name: '롤러코스터 조립 라인' },
+    { key: 'ferris', a: 106, b: 162, name: '관람차 광장' },
+    { key: 'tent', a: 162, b: 192, name: '서커스 천막 격납고' },
+  ],
+  // 구역 (레벨 기획 Z) — trigger: 이 x에 오면 잠김 · cx: 잠긴 화면 가운데 · waves: ROBOTPARK_WAVES 이름
+  zones: [
+    { id: 1, a: 0, b: 20, trigger: 7, cx: 11, waves: 'gate', name: '정문' },
+    { id: 2, a: 20, b: 42, trigger: 27, cx: 31, waves: 'carousel', name: '회전목마 조립장' },
+    { id: 3, a: 42, b: 64, trigger: 50, cx: 54, waves: 'conveyor', name: '부품 컨베이어' },
+    { id: 4, a: 64, b: 88, trigger: 72, cx: 76, waves: 'rail', name: '코스터 조립 레일' },
+    { id: 5, a: 88, b: 106, trigger: 93, cx: 97, waves: 'derail', name: '탈선 구간' },
+    { id: 6, a: 106, b: 128, trigger: 113, cx: 117, waves: 'ferris', name: '관람차 크레인' },
+    { id: 7, a: 128, b: 150, trigger: 135, cx: 139, waves: 'bumper', name: '범퍼카 시험장' },
+    { id: 8, a: 150, b: 162, trigger: 152, cx: 156, waves: 'stalls', name: '경품 노점 거리' },
+    { id: 9, a: 162, b: 192, trigger: 172, cx: 176, waves: 'boss', name: '천막 격납고', boss: true },
+  ],
+  // 소품: 드럼통·나무 상자(경품 노점 = 부서지면 회복·골드·무기) x 자리
+  barrels: [17, 38, 45, 90, 104, 124, 158, 186],
+  crates: [5, 24, 66, 84, 110, 151, 153.5, 156, 158.5, 166],
+  // 바닥 컨베이어 (구역 3: 끝의 압착 프레스로 실어 감) — a~b x · v 속도(m/s, +면 오른쪽)
+  belt: { a: 48, b: 58.8, v: 1.5 },
+  // 색 (흙빛·녹·바랜 놀이공원 페인트) — 선명한 건 eye(로봇 눈)·beacon(경광등)·bulb(전구)뿐
+  color: {
+    asphalt: [0x4e4945, 0x55504a, 0x5a544d, 0x4a4541], crack: 0x2e2a28, tile: [0x86766a, 0x7c6c60, 0x907e70], tileRed: 0x7e4e44, plate: [0x5e5a54, 0x56524c],
+    rust: [0x7a4a32, 0x6b4430, 0x8a5a3c, 0x5e3c2a], steel: [0x6a6560, 0x5a5550, 0x77706a], dark: 0x2e2a28,
+    cream: [0xb4a48c, 0xa89880, 0xbcae96], red: [0x8a4a40, 0x7e443a, 0x94544a], yellow: [0x9e8648, 0x8e7a44], olive: [0x5e6046, 0x545640],
+    canvas: [0xa8967e, 0x9c8a74], canvasRed: [0x82443a, 0x763e36], brick: [0x8a6a58, 0x7e5e4e], sand: [0x9a8a6a, 0x8e7e60],
+    eye: 0xff2a1a, beacon: 0xff4a1a, bulb: 0xffc070, weed: [0x7a7a4a, 0x6a6a40],
+  },
+  glow: { eye: 1.5, bulb: 1.15 },   // 빛나는 정점색(빛을 받지 않음) 세기 — 로봇 눈·전구·경광등
+  lampY: 4.4,       // 작업등 불빛 높이 (game.collectLights — 육포 공장 작업등과 같은 방식)
+  weld: { every: [.3, 1.0], n: 7 },   // 용접 팔 불꽃 간격(초)·한 번 튀는 수 (화면 근처만)
+  carousel: { x: 31, z: -10.5, r: 4.4, spin: .35 },   // 회전목마(배경 — 판정은 함정 sweep): 중심 · 반지름 · 회전(rad/s)
+  ferris: { x: 117, z: -17, y: 7.4, r: 6.6, spin: .09, cars: 10 },   // 관람차(배경): 중심 x·z·높이 · 반지름 · 회전 · 곤돌라 수
+  trolley: { y: 4.4, z: -6.4, a: 42, b: 106, gap: 7, v: .9 },   // 코스터 조립 레일 위를 흐르는 로봇 몸통 (배경, 구간 B)
+};
+// 놀이시설 함정 (robotpark_traps.js) — 레벨 기획 순서: 회전목마 휩쓸기 · 압착 프레스 · 레일 낙하 · 코스터 열차 · 곤돌라 낙하 · 무인 범퍼카
+//  모두 적도 휘말림 (적이 죽으면 고어 보너스) · 주인공도 크게 다침
+//  dmg 주인공·펄리수 피해 · enemyDmg 졸개 · bossDmg 보스 · knock 밀려나는 세기 · launch 뜨는 세기
+export const ROBOTPARK_TRAPS = {
+  // 회전목마 휩쓸기: 회전목마 꼭대기 축(x, pz, 높이 y)에서 뻗은 긴 팔(len)에 매달린 로봇 몸통이 부채꼴로 앞길을 쓸고 지나감
+  //  idle 쉼 → warn 예고(전구 깜빡·오르골) → sweep 쓸기(ang0 → ang1 rad, 몸통 x = x + len·sin, z = pz + len·cos) → back 높이 들고 되돌아감
+  //  low/high: 쓸 때·되돌아갈 때 몸통 바닥 높이 · hitR 몸통 판정 반경 · hitY 이보다 높이 뜬 몸은 안 맞음 (뛰어넘기)
+  sweep: { x: 31, pz: -9.5, len: 12.4, y: 5.2, ang0: -1.2, ang1: 1.2, idle: 2.8, warn: 1.5, sweep: 2.0, back: 2.4, low: .4, high: 3.2, hitR: .85, hitY: 1.3,
+           dmg: 20, enemyDmg: 60, bossDmg: 30, knock: 9, launch: 6 },
+  // 압착 프레스: 육포 공장 고기 압착기(factory_traps.js MeatPress)를 그대로 — 컨베이어 끝(구역 3). 고어 보너스 '압착 +3'
+  press: { x: 60.4 },
+  // 레일 낙하: 머리 위 코스터 레일에 걸린 몸통이 주인공 근처를 겨눠(그림자 aim초) 떨어짐 → 바닥에 박힘(lie초) → 감겨 올라감(up초)
+  drop: { xs: [69, 76, 83], railY: 4.4, range: 3.5, wait: [1.4, 2.6], aim: 1.1, fall: .28, lie: 1.3, up: 1.0, r: .85, dmg: 22, enemyDmg: 70, bossDmg: 35, knock: 4, launch: 3 },
+  // 코스터 열차: 바닥을 가로지르는 레일(z 방향)을 녹슨 열차(len × w)가 질주. idle → warn(경광등·레일 떨림) → run(z0 → z1, speed m/s) — 다음엔 반대로
+  train: { x: 97, z0: -15, z1: 12, idle: 3.0, warn: 1.5, speed: 16, len: 4.2, w: 1.7, hitY: 1.4, dmg: 26, enemyDmg: 90, bossDmg: 40, knock: 11, launch: 7 },
+  // 곤돌라 낙하: 관람차 곤돌라에서 부품·드럼통이 떨어짐 — 주인공 근처를 겨눠 그림자(aim초) → 낙하(fall초) → 굴러 멈췄다 사라짐(rest초)
+  gondola: { x0: 107, x1: 127, wait: [1.4, 2.4], aim: 1.0, fall: .5, rest: 2.2, r: .75, dmg: 18, enemyDmg: 60, bossDmg: 25, knock: 4, launch: 4, range: 4 },
+  // 무인 범퍼카: 울타리(a~b) 안에서 n대가 차례로 돌진 — park 쉼 → rev 예고(전조등·불꽃·덜컹) → run 돌진(speed) → 벽에 쾅 → 다음
+  bumper: { a: 128.8, b: 149.2, n: 4, park: [1.2, 2.6], rev: 1.0, speed: 9.5, hitR: .9, hitY: 1.1, dmg: 16, enemyDmg: 45, bossDmg: 20, knock: 10, launch: 5 },
+  textEvery: 6,   // 같은 함정의 작은 정보 글씨는 이 시간(초)에 한 번만
+  color: { steel: 0x5a5550, rust: 0x6b4a36, dark: 0x2a2624, haz: 0xa4822e, hazDark: 0x26221e, chain: 0x5c5853, beacon: [1.0, .3, .1] },
+};
+// 이 스테이지 함정 고어 보너스 (game.goreBonus 키, 작은 노란 글씨) — 압착은 공장 것('press' +3) 그대로
+Object.assign(GORE_BONUS, { rpDerail: { label: '탈선', v: 3 }, rpSpin: { label: '회전', v: 2 }, rpBump: { label: '충돌', v: 2 }, rpCrush: { label: '깔림', v: 2 } });
+// 구역 웨이브 — 적 이름은 캐릭터 담당(chars_robotpark.js·robotpark_foes.js)이 만드는 이름 그대로.
+//  ENEMIES에 아직 없으면 fallback의 기존 적으로 바꿔 넣음 (robotpark.js rpEnemy — 지금도 돌아가게)
+export const ROBOTPARK_WAVES = {
+  gate: [['rp_brawler', 'rp_brawler', 'rp_brawler'], ['rp_wrench', 'rp_riveter', 'rp_riveter']],
+  carousel: [['rp_remote', 'rb_skull'], ['rb_skull', 'rp_brawler', 'rp_brawler']],
+  conveyor: [['rp_welder', 'rp_skinny', 'rp_skinny', 'rp_skinny'], ['rb_skull', 'rp_skinny', 'rp_welder']],
+  rail: [['rb_drill', 'rp_welder'], ['rp_brawler', 'rp_brawler', 'rp_welder']],
+  derail: [['rb_horse', 'rp_skinny'], ['rp_riveter', 'rp_skinny', 'rp_skinny']],
+  ferris: [['rb_drone', 'rp_wrench'], ['rp_remote', 'rb_drone', 'rb_scorpion']],   // rb_scorpion: 뮤턴트가 타는 전갈 로봇 첫 등장 (기수를 떨어뜨리면 타고 구역 7로 넘어갈 수 있게 — 마지막 웨이브)
+  bumper: [['rp_brute', 'rp_remote'], ['rb_drill', 'rb_drill', 'rb_scorpion']],
+  stalls: [['rp_riveter', 'rp_riveter', 'rp_skinny'], ['rb_scorpion']],
+  boss: [['rp_brawler', 'rp_welder', 'rb_skull'], ['@boss', 'rp_brawler']],   // '@boss' = ROBOTPARK_CHAPTER.boss
+  fallback: { rp_brawler: 'grunt', rp_welder: 'charger', rp_brute: 'brute', rp_skinny: 'ninja', rp_wrench: 'grunt', rp_remote: 'thrower', rp_riveter: 'thrower',
+              rb_skull: 'shield', rb_drill: 'charger', rb_drone: 'bomber', rb_horse: 'brute', rb_scorpion: 'biker' },   // 전갈 로봇(탈 것) → 아직 없으면 폭주족
 };

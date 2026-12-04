@@ -15,6 +15,7 @@ import { buildFactoryVista, disposeFactoryVista } from './factory_vista.js';   /
 import { buildFactoryFloor, disposeFactoryFloor } from './factory_floor.js';   // [floor] 바닥 핏자국·웅덩이·조각·꼬챙이 머리
 import { makeTrap } from './factory_traps.js';   // [traps] 육포 공장 함정
 import { initNightclubStage, disposeNightclubStage } from './nightclub_stage.js';   // [nightclub] 지옥 나이트클럽
+import { initRobotParkStage, disposeRobotParkStage } from './robotpark.js';   // [robotpark] 뮤턴트 로봇 공장
 
 const AIR = 0, GRASS = 1, DIRT = 2, LANEB = 3, STONE = 4, WALL = 5, WALL2 = 6, GLASS = 7, WOOD = 8, LEAVES = 9, VOID = 10;
 const SIDE = 11, TRIM = 12, FAR = 13, RAIL = 14, GHOST = 15, BUILD0 = 20;   // GHOST: 장애물 칸 (그리지 않고 틈새 그늘만) // 도시용 블록 (BUILD0~ 건물 외벽 색)
@@ -127,7 +128,7 @@ function buildTerrain(r, L, biome, seed, hmap, plan, deck, period = 0) {
 }
 
 export const STAGE_COUNT = 2;
-export const stageCount = run => run?.factory || run?.nightclub ? 1 : STAGE_COUNT;   // [devch] 나이트클럽도   // 챕터 3 육포 공장은 긴 스테이지 하나
+export const stageCount = run => run?.factory || run?.nightclub || run?.robotpark ? 1 : STAGE_COUNT;   // [robotpark] 로봇 공장도 긴 스테이지 하나   // [devch] 나이트클럽도   // 챕터 3 육포 공장은 긴 스테이지 하나
 // 스테이지별 전투 구역 위치 (마지막 스테이지는 보스 구역 하나 더)
 export const stageTriggers = i => i === STAGE_COUNT - 1 ? [18, 42, 66, 90] : [20, 46, 72];
 // 런 전체에서 이 구역의 진행도 0~1 (보스 구역 제외)
@@ -215,6 +216,7 @@ export class Stage {
     this.segments = [];
     this.elev = null;   // 층 높이 함수 (육포 공장 factory.js). 없으면 바닥 = 0
     if (opts.nightclub) { initNightclubStage(this, game, opts.nightclub); return; }   // [nightclub] 지옥 나이트클럽 (방 무작위 조립 + 전투 구역)
+    if (opts.robotpark) { initRobotParkStage(this, game, opts.robotpark); return; }   // [robotpark] 뮤턴트 로봇 공장 (순서 고정 4구간 9구역 + 놀이시설 함정)
     if (opts.factory) { this.initFactory(game, opts.factory); if (opts.trial || opts.zones) this.zones = opts.factory.zones.map(z => ({ trigger: z.trigger, cx: z.cx, boss: z.boss, after: z.after, idx: opts.factory.zones.indexOf(z), waves: z.waves.map(w => [...w]) })); return; }   // 시험 플레이: 파트마다 정해진 전투 구역
 
     const triggers = this.lab || this.bonus ? [] : stageTriggers(index);
@@ -520,6 +522,7 @@ export class Stage {
     disposeFactoryVista(r, this.vista);   // [vista]
     disposeFactoryFloor(r, this.floorDecor);   // [floor]
     disposeNightclubStage(r, this);   // [nightclub]
+    disposeRobotParkStage(r, this);   // [robotpark]
     if (this.roadMarks) r.deleteMesh(this.roadMarks);
     for (const s of this.signs ?? []) r.deleteMesh(s.mesh);
     for (const f of this.facades ?? []) r.deleteMesh(f.mesh);
