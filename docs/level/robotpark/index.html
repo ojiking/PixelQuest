@@ -1,0 +1,268 @@
+<title>로봇 공장 레벨 계획</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work — 게임 레벨 기획서, 사용자(기획자)와 구현 팀이 보고 만듦
+   IDEA 녹슨 놀이공원 '안내 지도' 판: 옆에서 본 공원 단면 위로 플레이 동선이 한 줄로 지나감
+   PICTURE 0~190m 옆모습 단면 — 정문·회전목마·코스터·관람차·범퍼카장·천막 실루엣, 구역 번호, 함정 자리
+   COLOUR 녹슨 어둠 바탕, 뼈색 글씨, 피 빨강 = 동선·고어, 경고 노랑 = 함정, 바랜 청록 = 놀이기구
+   TYPE Black Han Sans 제목 + Noto Sans KR 본문 (육포 공장 기획서와 같은 체계)
+   LAYOUT 위: 제목+요약 수치 / 단면도 전체 폭 / 구역 표 / 적 카드 / 고어 표 / 시스템 순서·질문 / 그림 띠 */
+:root{color-scheme:dark;--bg:#17130f;--panel:#221c16;--line:#3b2f25;--ink:#ece2d0;--dim:#b3a594;--blood:#d4202a;--haz:#e3b52e;--ride:#6f9a93;--rust:#8a4a2c;--sky:#1d1813}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band+.band{padding-top:0}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;letter-spacing:-.01em;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 10px}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 40px;align-items:end}
+.lede{color:var(--dim);max-width:62ch;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.stat{border-top:3px solid var(--blood);padding-top:6px}
+.stat b{display:block;font-family:"Black Han Sans",sans-serif;font-size:34px;font-weight:400;line-height:1.1}
+.stat span{color:var(--dim);font-size:14px}
+.fig{position:relative;height:clamp(260px,36vw,460px);margin-top:22px;background:var(--sky);border:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--sky);stroke-width:4px;font-family:"Noto Sans KR",sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;color:var(--dim);font-size:14px;margin-top:10px}
+.legend i{display:inline-block;width:22px;height:4px;vertical-align:middle;margin-right:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{white-space:nowrap;text-align:left;color:var(--dim);font-weight:700;font-size:14px;border-bottom:2px solid var(--line);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top}
+td.z{font-family:"Black Han Sans",sans-serif;font-size:22px;color:var(--blood);white-space:nowrap}
+td.m{white-space:nowrap;color:var(--dim)}
+td.g{color:var(--haz)}
+tr.sec td{font-family:"Black Han Sans",sans-serif;font-size:18px;color:var(--ride);padding-top:18px;border-bottom:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);padding:16px 18px}
+.card img{display:block;margin:-16px -18px 12px;width:calc(100% + 36px);max-width:none;border-bottom:1px solid var(--line)}
+.card dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px}
+.card dt{font-weight:700;white-space:nowrap}
+.card dd{margin:0;color:var(--dim)}
+.card dd b{color:var(--ink);font-weight:400}
+.note{color:var(--dim);font-size:14px;margin-top:10px}
+ol.order{margin:0;padding-left:22px}
+ol.order li{margin-bottom:8px}
+.done{color:var(--ride);font-size:14px;margin-left:6px}
+.ask{border-left:4px solid var(--haz);padding:12px 16px;background:var(--panel)}
+.ask ol{margin:6px 0 0;padding-left:20px}
+.ask li{margin-bottom:6px}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.strip figure{margin:0}
+.strip img{display:block;width:100%;border:1px solid var(--line)}
+.strip figcaption{color:var(--dim);font-size:14px;margin-top:4px}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--dim);min-width:4.5em;flex:none;font-family:"Noto Sans KR";font-size:13px}.stack tr.sec{display:block}.stack tr.sec td::before{content:none}}
+</style>
+
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>뮤턴트 로봇 공장 레벨 계획</h1>
+      <p class="lede">실험으로 태어난 파란 피부 뮤턴트들이 버려진 놀이공원을 로봇 공장으로 바꿔 구 인류에게 복수할 날을 준비한다. 정문에서 시작해 회전목마 · 롤러코스터 · 관람차를 지나 서커스 천막 격납고까지 한 줄로 밀고 들어가는 스테이지. 이번 지역의 재미는 <b>돌아가는 놀이기구를 무기로 쓰기</b>와 <b>로봇이 부품과 기름으로 부서지는 맛</b>.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>190m</b><span>한 스테이지 · 챕터 5</span></div>
+      <div class="stat"><b>9</b><span>전투 구역 (보스 포함)</span></div>
+      <div class="stat"><b>6</b><span>놀이기구 함정</span></div>
+      <div class="stat"><b>7+4</b><span>새 뮤턴트 · 로봇</span></div>
+    </div>
+  </div>
+  <div class="fig" id="fig"><svg id="sv" role="img" aria-label="로봇 공장 스테이지 옆모습 단면과 플레이 동선"></svg></div>
+  <div class="legend">
+    <span><i style="background:var(--blood)"></i>플레이 동선 (왼쪽 → 오른쪽)</span>
+    <span><i style="background:var(--haz)"></i>놀이기구 함정</span>
+    <span><i style="background:var(--ride)"></i>놀이기구 · 공장 구조물 (배경)</span>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>구역별 계획</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>구역</th><th>위치</th><th>장소</th><th>기믹 · 함정</th><th>적 (★ 첫 등장)</th></tr></thead>
+    <tbody id="zt"></tbody>
+  </table></div>
+  <p class="note">길이·구역 수는 육포 공장(206m · 8구역)과 비슷하게. 구역 순서는 고정(사망유희식 무작위 조립은 하지 않음) — 기구가 하나씩 소개되고 마지막에 섞이는 흐름이 중요해서.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>적과 보스</h2>
+  <div class="cols">
+    <div class="card"><img src="img/mutant_a.webp" alt="뮤턴트 컨셉 1">
+      <h3>뮤턴트 7종 · 피 흘림</h3>
+      <dl>
+        <dt>주먹꾼</dt><dd><b>기본 졸개.</b> 큰 주먹 원투, 들어서 던지기 쉬움.</dd>
+        <dt>렌치</dt><dd>큰 렌치 내려치기, 방어 깨기.</dd>
+        <dt>용접공</dt><dd>토치로 짧은 불꽃 분사 → 맞으면 불 패닉.</dd>
+        <dt>리벳총</dt><dd>원거리 3연사. 초소 · 노점 뒤에 숨음.</dd>
+        <dt>실험체</dt><dd>마른 몸, 등에 관. 빠르고 약함, 떼로 기어 나옴.</dd>
+        <dt>조종기</dt><dd>안테나 조종기로 근처 로봇에 돌진 명령. <b>먼저 쓰러뜨리면 그 로봇이 3초 멈춤</b> — 이 지역의 우선 처리 목표.</dd>
+        <dt>거구</dt><dd>1.4배 체형, 떼어 낸 로봇 팔을 몽둥이로.</dd>
+      </dl>
+    </div>
+    <div class="card"><img src="img/robots_b.webp" alt="로봇 B안 컨셉">
+      <h3>로봇 4종 · 기름과 부품으로 부서짐</h3>
+      <dl>
+        <dt>해골 로봇</dt><dd>인간형 살인 로봇. 회전 기관총 연사 → 가까우면 톱날 팔.</dd>
+        <dt>드릴 전차</dt><dd>범퍼카 몸통 + 드릴. 직선 돌진, 벽에 박히면 반격 틈.</dd>
+        <dt>집게 드론</dt><dd>회전목마 지붕을 단 드론. 떠서 낚아채 들어 올렸다 떨어뜨림 (J 연타로 빠져나옴).</dd>
+        <dt>말머리 거구</dt><dd>회전목마 말머리를 단 화염방사 거구. 느리고 단단함, 등 연료통이 약점(터지면 주변 폭발).</dd>
+      </dl>
+      <p class="note">피 대신 검은 기름 · 나사 · 불꽃. 머리가 떨어지면 붉은 눈이 몇 초 깜빡이다 꺼짐. 떨어진 팔은 주워서 무기로.</p>
+    </div>
+    <div class="card"><img src="img/boss_a.webp" alt="보스 후보 컨셉">
+      <h3>보스 · 뮤턴트 두목 (잠정)</h3>
+      <dl>
+        <dt>1단계</dt><dd>맨몸 거대 뮤턴트. 주먹 내려찍기 · 졸개 던지기. 천막 그네에서 졸개가 뛰어내림.</dd>
+        <dt>2단계</dt><dd>체력 50%에 무대 가운데 반쯤 조립된 거대 로봇에 올라탐 → 외골격: 회전포 · 집게 잡기 · 화염.</dd>
+        <dt>끝</dt><dd>외골격이 무너지며 조종석에서 끌려 나옴 → 마무리.</dd>
+      </dl>
+      <p class="note">보스는 다음 작업. 그때까지 이 자리에는 기존 보스 중 하나가 나옴.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>잔혹 처리 · 골드</h2>
+  <p>모두 작은 노란 글씨 + 골드 (큰 글씨 없음). 적을 놀이기구에 밀거나 던져 넣으면 함정이 대신 처리해 줌 — 주인공도 맞으면 크게 다침.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>방법</th><th>표시</th><th>골드</th></tr></thead>
+    <tbody id="gt"></tbody>
+  </table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="cols">
+    <div>
+      <h2>만들 것 (순서)</h2>
+      <ol class="order">
+        <li>스테이지 배치 · 구조물 · 챕터 5 연결 · 무기방 시험 키 <span class="done">스테이지 팀 진행 중</span></li>
+        <li>뮤턴트 7 · 로봇 4 모델과 AI · 로봇 파괴 연출 · 무기방 소환 키 <span class="done">캐릭터 팀 진행 중</span></li>
+        <li>조종기 ↔ 로봇 연결 (명령 돌진, 조종기 쓰러지면 멈춤)</li>
+        <li>함정 6종: 회전목마 휩쓸기 · 압착 프레스 · 레일 낙하 · 코스터 열차 · 무인 범퍼카 · 관람차 낙하물</li>
+        <li>보스 뮤턴트 두목 + 로봇 외골격 + 천막 격납고 연출</li>
+      </ol>
+    </div>
+    <div class="ask">
+      <h3>정해 주실 것</h3>
+      <ol>
+        <li>보스 방향: 위 두목 + 거대 로봇 외골격 2단계로 갈지</li>
+        <li>놀이공원 마스코트: 입구 그림의 생쥐 얼굴은 실제 캐릭터 같아서 바꿈. 후보 = <b>녹슨 웃는 광대 로봇</b> (정문 위 머리 · 부서진 동상 · 간판에 반복)</li>
+        <li>조종기 빼앗기: 조종기 뮤턴트를 잡아 들면 근처 로봇이 오작동해 서로 쏘게 할지 (재미있지만 시스템 하나 더)</li>
+        <li>챕터 5 자리 그대로 둘지</li>
+      </ol>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>참고 컨셉아트</h2>
+  <div class="strip">
+    <figure><img src="img/bg_entrance.webp" alt=""><figcaption>A 정문 광장 — 아치 정문 · 초소 · 회전목마 (마스코트는 교체)</figcaption></figure>
+    <figure><img src="img/bg_coaster.webp" alt=""><figcaption>B 롤러코스터 조립 라인 — 레일에 걸린 몸통 · 용접 불꽃</figcaption></figure>
+    <figure><img src="img/bg_ferris.webp" alt=""><figcaption>C 관람차 광장 — 관람차 크레인 · 범퍼카 시험장</figcaption></figure>
+    <figure><img src="img/bg_boss.webp" alt=""><figcaption>D 서커스 천막 격납고 — 보스 무대</figcaption></figure>
+    <figure><img src="img/mutant_b.webp" alt=""><figcaption>뮤턴트 일꾼 — 렌치 · 조종기 · 리벳총 · 로봇 팔 거구</figcaption></figure>
+  </div>
+</div></section>
+
+<script>
+{
+const SEC=[
+ {k:'A',a:0,b:42,name:'정문 광장',c:'#3a2a22'},
+ {k:'B',a:42,b:106,name:'롤러코스터 조립 라인',c:'#2f2a22'},
+ {k:'C',a:106,b:162,name:'관람차 광장',c:'#2a2c26'},
+ {k:'D',a:162,b:190,name:'서커스 천막 격납고',c:'#3a2321'},
+];
+const Z=[
+ {s:'A',id:1,a:0,b:20,name:'정문',gim:'녹슨 아치 정문 · 웃는 광대 마스코트 머리. 매표소를 개조한 초소 + 모래주머니',foe:'★주먹꾼 ×3 · ★렌치 → ★리벳총 2 (초소 뒤)'},
+ {s:'A',id:2,a:20,b:42,name:'회전목마 조립장',gim:'회전목마가 돌며 매달린 로봇 몸통이 앞길을 쓸고 지나감 (음악 상자 소리 + 전구가 켜지면 예고)',foe:'★조종기가 ★해골 로봇 2기를 깨움 — 조종기를 먼저 잡는 법 소개',h:[31,'회전']},
+ {s:'B',id:3,a:42,b:64,name:'부품 컨베이어',gim:'바닥 컨베이어(밀림) 끝에 압착 프레스. 던져 넣으면 고철 · 고기 큐브',foe:'★용접공 · ★실험체 떼 · 해골 로봇',h:[60,'압착']},
+ {s:'B',id:4,a:64,b:88,name:'코스터 조립 레일',gim:'머리 위 코스터 레일에 걸린 로봇 몸통이 흐르다 떨어짐 (그림자 예고). 용접대 불꽃',foe:'★드릴 전차 · 용접공 · 주먹꾼',h:[76,'낙하']},
+ {s:'B',id:5,a:88,b:106,name:'탈선 구간',gim:'바닥을 가로지르는 코스터 레일, 녹슨 열차가 질주 (경광등 + 레일 떨림 1.5초 예고)',foe:'★말머리 거구 · 리벳총 · 실험체',h:[97,'열차']},
+ {s:'C',id:6,a:106,b:128,name:'관람차 크레인',gim:'뒤의 거대 관람차가 돌며 곤돌라에서 부품 · 드럼통이 떨어짐',foe:'★집게 드론 (곤돌라에서 날아옴) · 렌치 · 조종기',h:[117,'곤돌라']},
+ {s:'C',id:7,a:128,b:150,name:'범퍼카 시험장',gim:'울타리 안에 갇혀 싸움. 무인 범퍼카 4대가 계속 돌진 (적도 침), 천장 전기망',foe:'★거구 · 드릴 전차 ×2 · 조종기 — 중간 고비',h:[139,'범퍼카']},
+ {s:'C',id:8,a:150,b:162,name:'경품 노점 거리',gim:'숨 돌리기. 부서지는 노점에서 회복 통조림 · 골드, 사격 부스 과녁',foe:'리벳총 2 · 실험체 조금'},
+ {s:'D',id:9,a:162,b:190,name:'천막 격납고 (보스)',gim:'원형 무대, 반쯤 조립된 거대 로봇, 천장 그네 · 사슬. 체력 50%에 두목이 로봇에 올라탐',foe:'뮤턴트 두목 (잠정) + 졸개',boss:1},
+];
+const G=[
+ ['압착 프레스에 던져 넣기','압착','+3'],
+ ['코스터 열차에 치이게','탈선','+3'],
+ ['회전목마에 휩쓸리게','회전','+2'],
+ ['무인 범퍼카에 치이게','충돌','+2'],
+ ['곤돌라 · 몸통 낙하에 깔리게','깔림','+2'],
+ ['말머리 거구 연료통 터뜨리기 (주변까지)','폭발','+3'],
+ ['로봇 팔다리 · 머리 떼어 내기 (한 조각마다)','부품','+1'],
+ ['뮤턴트를 들어 로봇에 던져 부수기','고철','+2'],
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('zt').innerHTML=SEC.map(sc=>`<tr class="sec"><td colspan="5">${sc.k} · ${esc(sc.name)}</td></tr>`+Z.filter(z=>z.s===sc.k).map(z=>`<tr><td class="z" data-l="구역">${z.id}</td><td class="m" data-l="위치">${z.a}–${z.b}m</td><td data-l="장소"><b>${esc(z.name)}</b></td><td data-l="기믹" class="${z.h?'g':''}">${esc(z.gim)}</td><td data-l="적">${esc(z.foe)}</td></tr>`).join('')).join('');
+document.getElementById('gt').innerHTML=G.map(g=>`<tr><td>${esc(g[0])}</td><td style="color:var(--haz)">${esc(g[1])}</td><td style="white-space:nowrap">${g[2]}</td></tr>`).join('');
+
+const s=document.getElementById('sv'),box=document.getElementById('fig');
+const draw=()=>{
+ const W=box.clientWidth,H=box.clientHeight,L=16,R=16,narrow=W<620;
+ const X=m=>L+(W-L-R)*m/190,GY=H-(narrow?70:78),k=Math.min((GY-40)/22,(W-L-R)/190*1.9);
+ const u=v=>v*k;   // 구조물 크기 (단위 ≈ m)
+ const RIDE='var(--ride)',RU='var(--rust)';
+ let o='';
+ // 구간 색 띠 + 이름
+ for(const sc2 of SEC){
+  o+=`<rect x="${X(sc2.a)}" y="0" width="${X(sc2.b)-X(sc2.a)}" height="${GY}" fill="${sc2.c}" opacity=".55"/>`;
+  o+=`<line x1="${X(sc2.a)}" y1="0" x2="${X(sc2.a)}" y2="${GY}" stroke="var(--line)"/>`;
+  const nm=narrow?sc2.k:`${sc2.k} ${sc2.name}`;
+  o+=`<text x="${X(sc2.a)+8}" y="22" fill="var(--dim)" font-size="14" font-weight="700">${esc(nm)}</text>`;
+ }
+ // 실루엣: 정문 아치
+ {const x=X(5),w=u(9),h=u(11);o+=`<path d="M${x} ${GY}V${GY-h*.7}Q${x+w/2} ${GY-h*1.15} ${x+w} ${GY-h*.7}V${GY}" fill="none" stroke="${RU}" stroke-width="${Math.max(4,u(.9))}"/>`;
+  o+=`<circle cx="${x+w/2}" cy="${GY-h*1.02}" r="${u(1.8)}" fill="${RU}"/><path d="M${x+w/2-u(1)} ${GY-h*1.0}q${u(1)} ${u(.8)} ${u(2)} 0" stroke="var(--sky)" stroke-width="2" fill="none"/>`;
+  o+=`<rect x="${X(13)}" y="${GY-u(3.2)}" width="${u(3)}" height="${u(3.2)}" fill="#4a3a2e"/><rect x="${X(13)-u(.6)}" y="${GY-u(1.1)}" width="${u(4.2)}" height="${u(1.1)}" fill="#5a4c3a"/>`;}
+ // 회전목마
+ {const x=X(31),r=u(6),y=GY-u(7.5);o+=`<path d="M${x-r} ${y}L${x} ${y-u(3.2)}L${x+r} ${y}Z" fill="#7a3e30"/>`;
+  for(let i=-2;i<=2;i++){const px=x+i*r*.42;o+=`<line x1="${px}" y1="${y}" x2="${px}" y2="${GY-u(1)}" stroke="${RIDE}" stroke-width="2"/><rect x="${px-u(.6)}" y="${y+u(2.4)+(i&1)*u(1)}" width="${u(1.2)}" height="${u(1.8)}" fill="#556066"/>`;}
+  o+=`<rect x="${x-r}" y="${GY-u(1)}" width="${2*r}" height="${u(1)}" fill="#4a3a2e"/>`;}
+ // 롤러코스터 레일 (머리 위) + 고리
+ {let d=`M${X(42)} ${GY-u(10)}`;for(let m=44;m<=106;m+=2){const y=GY-u(12+5*Math.sin(m/6))-(m>70&&m<82?u(4):0);d+=`L${X(m)} ${y}`;}
+  o+=`<path d="${d}" fill="none" stroke="${RIDE}" stroke-width="${Math.max(3,u(.6))}"/>`;
+  for(let m=46;m<=104;m+=6){o+=`<line x1="${X(m)}" y1="${GY}" x2="${X(m)}" y2="${GY-u(12+5*Math.sin(m/6))-(m>70&&m<82?u(4):0)}" stroke="${RU}" stroke-width="1.5" opacity=".8"/>`;}
+  for(let m=66;m<=86;m+=5){const y=GY-u(12+5*Math.sin(m/6))-(m>70&&m<82?u(4):0);o+=`<line x1="${X(m)}" y1="${y}" x2="${X(m)}" y2="${y+u(2)}" stroke="var(--dim)"/><rect x="${X(m)-u(.7)}" y="${y+u(2)}" width="${u(1.4)}" height="${u(2)}" fill="#556066"/><circle cx="${X(m)}" cy="${y+u(2.6)}" r="1.6" fill="var(--blood)"/>`;}
+  // 압착 프레스
+  o+=`<rect x="${X(58)}" y="${GY-u(7)}" width="${u(4)}" height="${u(1.2)}" fill="#5a4c3a"/><rect x="${X(58)+u(1.4)}" y="${GY-u(5.8)}" width="${u(1.2)}" height="${u(3)}" fill="#6b5d48"/><rect x="${X(57)}" y="${GY-u(2.8)}" width="${u(6)}" height="${u(.9)}" fill="#7a6a52"/>`;
+  // 바닥 레일 위 열차
+  o+=`<rect x="${X(94)}" y="${GY-u(2.2)}" width="${u(7)}" height="${u(2)}" rx="${u(.4)}" fill="#7a3e30"/><circle cx="${X(94)+u(1.5)}" cy="${GY-u(.2)}" r="${u(.6)}" fill="#2a221c"/><circle cx="${X(94)+u(5.5)}" cy="${GY-u(.2)}" r="${u(.6)}" fill="#2a221c"/>`;}
+ // 관람차
+ {const cx=X(117),R=Math.min(u(9),(GY-40)*.46),cy=GY-R-u(2);o+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${RIDE}" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="${R*.55}" fill="none" stroke="${RIDE}" stroke-width="1" opacity=".6"/>`;
+  for(let i=0;i<12;i++){const a=i*Math.PI/6,px=cx+R*Math.cos(a),py=cy+R*Math.sin(a);o+=`<line x1="${cx}" y1="${cy}" x2="${px}" y2="${py}" stroke="${RIDE}" stroke-width="1" opacity=".7"/><rect x="${px-u(.9)}" y="${py}" width="${u(1.8)}" height="${u(1.6)}" fill="${i===3?'#7a3e30':'#556066'}"/>`;}
+  o+=`<path d="M${cx-u(4)} ${GY}L${cx} ${cy}L${cx+u(4)} ${GY}" fill="none" stroke="${RU}" stroke-width="3"/>`;}
+ // 범퍼카장 울타리
+ {for(let m=129;m<=149;m+=2.5)o+=`<line x1="${X(m)}" y1="${GY}" x2="${X(m)}" y2="${GY-u(3)}" stroke="${RU}" stroke-width="2"/>`;
+  o+=`<line x1="${X(129)}" y1="${GY-u(3)}" x2="${X(149)}" y2="${GY-u(3)}" stroke="${RU}" stroke-width="2"/><line x1="${X(129)}" y1="${GY-u(6)}" x2="${X(149)}" y2="${GY-u(6)}" stroke="var(--haz)" stroke-dasharray="3 4" opacity=".7"/>`;
+  for(const m of [132,140,146])o+=`<rect x="${X(m)}" y="${GY-u(1.4)}" width="${u(2.4)}" height="${u(1.2)}" rx="${u(.5)}" fill="#6b4a3a"/>`;}
+ // 노점
+ {for(let m=151;m<160;m+=3.2){o+=`<rect x="${X(m)}" y="${GY-u(3)}" width="${u(2.6)}" height="${u(3)}" fill="#4a3a2e"/>`;for(let k=0;k<4;k++)o+=`<rect x="${X(m)+k*u(.65)}" y="${GY-u(3.6)}" width="${u(.65)}" height="${u(.6)}" fill="${k&1?'#8a7a62':'#7a3e30'}"/>`;}}
+ // 서커스 천막
+ {const a=X(163),b=X(189.5),top=Math.max(34,GY-u(20)),mid=(a+b)/2;
+  o+=`<path d="M${a} ${GY}L${a} ${GY-(GY-top)*.45}L${mid} ${top}L${b} ${GY-(GY-top)*.45}L${b} ${GY}Z" fill="#4a2a24"/>`;
+  for(let i=1;i<8;i+=2){const x1=a+(b-a)*i/8;o+=`<path d="M${mid} ${top}L${x1} ${GY-(GY-top)*.45}L${x1+(b-a)/8} ${GY-(GY-top)*.45}Z" fill="#6a3a2c" opacity=".8"/>`;}
+  o+=`<rect x="${mid-u(1.6)}" y="${GY-u(9)}" width="${u(3.2)}" height="${u(6)}" fill="#556066"/><rect x="${mid-u(1.1)}" y="${GY-u(11)}" width="${u(2.2)}" height="${u(2)}" fill="#556066"/><rect x="${mid-u(.7)}" y="${GY-u(10.4)}" width="${u(1.4)}" height="${u(.4)}" fill="var(--blood)"/><rect x="${mid-u(1.6)}" y="${GY-u(3)}" width="${u(1.1)}" height="${u(3)}" fill="#556066"/><rect x="${mid+u(.5)}" y="${GY-u(3)}" width="${u(1.1)}" height="${u(3)}" fill="#556066"/>`;}
+ // 바닥
+ o+=`<rect x="0" y="${GY}" width="${W}" height="${H-GY}" fill="var(--bg)"/><line x1="${X(0)}" y1="${GY}" x2="${X(190)}" y2="${GY}" stroke="#5a4c3a" stroke-width="2"/>`;
+ // 함정 자리
+ for(const z of Z)if(z.h){const x=X(z.h[0]);o+=`<path d="M${x} ${GY+6}l7 12h-14z" fill="var(--haz)"/>`;if(!narrow)o+=`<text x="${x}" y="${GY+34}" fill="var(--haz)" font-size="13" text-anchor="middle">${esc(z.h[1])}</text>`;}
+ // 동선 + 구역 번호
+ const ry=GY-10;o+=`<line x1="${X(0)+4}" y1="${ry}" x2="${X(190)-12}" y2="${ry}" stroke="var(--blood)" stroke-width="4"/><path d="M${X(190)-4} ${ry}l-12 -7v14z" fill="var(--blood)"/>`;
+ for(const z of Z){const x=X((z.a+z.b)/2),r=narrow?9:12;o+=`<line x1="${X(z.b)}" y1="${ry-6}" x2="${X(z.b)}" y2="${ry+6}" stroke="var(--blood)" stroke-width="2"/>`;
+  o+=`<circle cx="${x}" cy="${ry}" r="${r}" fill="${z.boss?'var(--blood)':'var(--bg)'}" stroke="var(--blood)" stroke-width="2.5"/><text x="${x}" y="${ry+5}" fill="var(--ink)" font-size="${narrow?12:14}" font-weight="700" text-anchor="middle" style="stroke:none">${z.id}</text>`;}
+ // 거리 눈금
+ const step=narrow?50:25;for(let m=0;m<=190;m+=step){o+=`<text x="${Math.min(X(m),W-R-20)}" y="${H-10}" fill="var(--dim)" font-size="13" text-anchor="${m?'middle':'start'}" style="stroke:none">${m}m</text>`;}
+ s.innerHTML=o;
+};
+const ro=new ResizeObserver(draw);ro.observe(box);
+}
+</script>
