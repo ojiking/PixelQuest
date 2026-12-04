@@ -48,7 +48,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     window.__T = {
       clear() { for (const e of g.enemies) { e.dead = true; e.remove = true; g.releaseToken?.(e); } g.trapLog = {}; },
       trap(k) { return g.stage.traps.find(t => t.kind === k); },
-      put(a, x, z) { a.x = x; a.z = z; a.y = 0; a.groundY = 0; a.vx = a.vz = a.vy = 0; },
+      put(a, x, z) { a.x = x; a.z = z; a.y = a.groundY = g.floorAt(x, z); a.vx = a.vz = a.vy = 0; },   // [rplevels] 그 자리 바닥 높이 (지하 구간)
       async wait(sec, cond, each) { const t0 = g.time; while (g.time - t0 < sec) { if (each) each(); if (cond && cond()) return true; await new Promise(r => setTimeout(r, 16)); } return cond ? !!cond() : true; },
     };
   });
@@ -94,7 +94,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const nz = await ev(() => window.__game.stage.zones.length);
   for (let zi = 0; zi < nz; zi++) {
     const r = await ev(async zi => { const g = window.__game, p = g.player, z = g.stage.zones[zi];
-      p.x = z.trigger + .5; p.z = 0; p.y = 0; p.groundY = 0; p.vx = p.vz = 0; p.invuln = 1e9;
+      p.x = z.trigger + .5; p.z = 0; p.y = p.groundY = g.floorAt(p.x, 0); p.vx = p.vz = 0; p.invuln = 1e9;   // [rplevels] 그 자리 바닥 높이
       const t0 = g.time, types = new Set(); let locked = false;
       while (g.time - t0 < 90) { await new Promise(r => setTimeout(r, 70)); p.hp = p.maxHp;
         if (g.lock) locked = true;

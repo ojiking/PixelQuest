@@ -10,6 +10,7 @@ import { Prop, Item } from './props.js';
 import { rollWeapon } from './game.js';
 import { buildParkScenery, ParkScene } from './robotpark_scene.js';
 import { makeParkTraps } from './robotpark_traps.js';
+import { parkLevels, makeParkElev, buildParkTerrain, buildParkLevels, liftBuild, liftDraw, parkSceneLift, makeVisY, ParkLevelsFx } from './robotpark_levels.js';   // [rplevels] 지하 정비 터널·지하 범퍼카장 높낮이
 
 // 적 이름 → 지금 쓸 수 있는 적 (캐릭터 담당의 새 적이 아직 ENEMIES에 없으면 기존 적으로)
 export const rpEnemy = id => (id === '@boss' ? ROBOTPARK_CHAPTER.boss : ENEMIES[id] ? id : (W.fallback[id] ?? 'grunt'));
@@ -37,6 +38,7 @@ function floorColor(x, z) {
 }
 // [rpdress] 바닥은 x 16 m 토막(청크)으로 — 예전엔 스테이지 전체가 한 메시라 매 프레임 220 m를 다 그렸음 (가벼운 화면에서 프레임의 큰 몫)
 //  stage.terrain은 보이지 않는 작은 판만 두고, 토막은 ParkScene.draw가 화면 근처만 그림 (tex 8 = 바닥 잔무늬, 핏자국 묻음)
+//  [rplevels] 지금은 robotpark_levels.js buildParkTerrain이 같은 토막·같은 생략 규칙으로 높낮이 바닥을 만듦 — 이 평평한 바닥은 비교용으로 남김
 function buildFloor(r, L) {
   const D = R.dress, gap = D.railGap, CH = D.floorChunk, map = new Map();
   for (let x = -14; x < L + 16; x++) for (let z = -34; z < 8; z++) {
@@ -53,6 +55,8 @@ function buildFloor(r, L) {
   const hidden = new MeshBuilder(); const k0 = rgb(0x000000); hidden.quad(TOP, -20, -3, 0, 1, 1, 1, k0, k0, 0, null);   // stage.terrain 자리 (화면 밖 아래, 그리기만 함)
   return { chunks: [...map.values()].map(c => ({ x0: c.x0, x1: c.x1, zMin: c.zMin, mesh: c.mb.build(r) })), stub: hidden.build(r) };
 }
+// stage.terrain 자리 (화면 밖 아래 작은 판, 그리기만 함)
+function floorStub(r) { const m = new MeshBuilder(), k0 = rgb(0x000000); m.quad(TOP, -20, -3, 0, 1, 1, 1, k0, k0, 0, null); return m.build(r); }
 // 스테이지 붙이기 (level.js Stage가 opts.robotpark이면 부름)
 export function initRobotParkStage(stage, game, lay) {
   const t0 = performance.now();
@@ -60,24 +64,31 @@ export function initRobotParkStage(stage, game, lay) {
   stage.L = lay.L;
   stage.biome = ROBOTPARK_BIOME;
   stage.solid = new Map(); stage.solids = [];
-  const fl = buildFloor(game.r, lay.L);
-  stage.terrain = fl.stub; stage.rparkFloor = fl.chunks;   // [rpdress] 바닥 토막 (ParkScene.draw)
-  const sc = buildParkScenery(game.r, lay);
-  stage.envNear = sc.near; stage.envFar = sc.far; stage.envGround = sc.ground; stage.rparkGlow = sc.glow;
-  stage.lamps = sc.lamps;   // 작업등·투광등 불빛 (game.collectLights)
+  // [rplevels] 높낮이: 지하 구간 + 계단 경사로 (stage.elev — 카메라·적 생성·조각·폭발이 그 층을 씀). 바닥·배경 소품·불빛을 그 자리 높이로
+  const lv = stage.rplv = parkLevels(), elev = stage.elev = makeParkElev(lv), visY = makeVisY(elev);
+  stage.terrain = floorStub(game.r); stage.rparkFloor = buildParkTerrain(game.r, lay.L, floorColor, lv, elev);   // [rpdress] 바닥 토막 (ParkScene.draw) — [rplevels] 높낮이 바닥
+  const sc = liftBuild(elev, () => buildParkScenery(game.r, lay), lv);
+  for (const p of [...sc.lamps, ...sc.welds]) p.y += visY(p.x, p.z);
+  const shell = buildParkLevels(game.r, lay, lv, elev);   // 지하 뒤 벽·기둥·천장·배관·작업등·옹벽·뼈 무더기
+  sc.glow.push(...shell.glow);
+  stage.envNear = sc.near.concat(shell.near.map(c => ({ ...c, rpl: true }))); stage.envFar = sc.far; stage.envGround = sc.ground.concat(shell.ground); stage.rparkGlow = sc.glow;
+  stage.lamps = sc.lamps.concat(shell.lamps);   // 작업등·투광등 불빛 (game.collectLights)
+  // 핏자국 맵: 지상·지하를 한 맵에 (game.loadStage가 floorDecor.stainH·stainY0을 읽음 — 공장 바닥 장식 그리기는 끔)
+  stage.floorDecor = { chunks: [], puddles: [], slabChunks: [], heads: [], stainH: lv.depth + 3.8, stainY0: -lv.depth - .5 }; stage.floorDecorOff = true;
   stage.hazardN = 0;        // 낭떠러지 줄무늬 없음 (물웅덩이는 drawScenery가 처음 그릴 때 biome.puddles로 만듦)
   const Bt = R.belt;        // 바닥 컨베이어: 위에 선 모두(주인공·적·조각)를 압착 프레스 쪽으로 밂 (actor.js·gibs.js가 stage.beltAt을 읽음)
   stage.beltAt = (x, z) => (x >= Bt.a && x < Bt.b && z >= -3.6 && z <= 4.6 ? Bt.v : 0);
   stage.zones = lay.zones.map((z, i) => ({ trigger: z.trigger, cx: z.cx, boss: z.boss, after: null, idx: i, name: z.name, waves: z.waves.map(w => [...w]) }));
-  stage.traps.push(new ParkScene(game, stage, lay, sc));   // 놀이기구·흐르는 몸통·컨베이어 살·용접 불꽃 (판정 없음)
-  for (const t of makeParkTraps(lay)) stage.traps.push(t);
-  for (const x of R.barrels) stage.props.push(new Prop('barrel', x, -2.6 + hash3(x | 0, 1, 7) * 5.5));
-  for (const x of R.crates) stage.props.push(new Prop('crate', x, x > 150 && x < 160 ? -2.4 : -2.4 + hash3(x | 0, 2, 7) * 5.5));
+  stage.traps.push(liftDraw(new ParkScene(game, stage, lay, sc), parkSceneLift(elev)));   // 놀이기구·흐르는 몸통·컨베이어 살·용접 불꽃 (판정 없음) — [rplevels] 그 자리 높이로 그림
+  stage.traps.push(new ParkLevelsFx(stage));   // [rplevels] 지하에선 해·하늘빛을 줄임
+  for (const t of makeParkTraps(lay, elev)) stage.traps.push(t);   // [rplevels] elev
+  for (const x of R.barrels) stage.props.push(new Prop('barrel', x, -2.6 + hash3(x | 0, 1, 7) * 5.5, elev(x)));   // [rplevels] 그 자리 바닥 높이
+  for (const x of R.crates) stage.props.push(new Prop('crate', x, x > 150 && x < 160 ? -2.4 : -2.4 + hash3(x | 0, 2, 7) * 5.5, elev(x)));
   // 무기: 시작(시험 플레이는 game.labRobotPark가 따로 줌) + 구간마다 하나
   if (!game.run?.lab) stage.items.push(new Item('weapon', 'pipe', 6.5, -1));
   const got = ['pipe'];
-  for (const x of [44, 90, 108, 160]) { const w = rollWeapon(got); got.push(w); stage.items.push(new Item('weapon', w, x, 1.5)); }
-  stage.buildMs = { terrain: Math.round(performance.now() - t0), obstacles: 0, env: sc.faces };
+  for (const x of [44, 90, 108, 160]) { const w = rollWeapon(got); got.push(w); stage.items.push(new Item('weapon', w, x, 1.5, { y: elev(x) })); }   // [rplevels] y: 그 자리 바닥
+  stage.buildMs = { terrain: Math.round(performance.now() - t0), obstacles: 0, env: sc.faces + shell.faces };
 }
 export function disposeRobotParkStage(r, stage) {
   if (!stage.rpark) return;

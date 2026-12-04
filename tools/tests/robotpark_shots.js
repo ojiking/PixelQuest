@@ -19,10 +19,10 @@ const AT = (arg('at') ?? (HQ ? '11,31,56,78,97,117,139,156,176' : '11,31,56,78,9
   console.log('build', JSON.stringify(await page.evaluate(() => window.__game.stage.buildMs)));
   for (const x of AT) {
     const r = await page.evaluate(async ({ x, hq }) => { const g = window.__game, pl = g.player; for (const z of g.stage.zones) z.trigger = 1e9; g.lock = null;
-      pl.x = x - 2; pl.z = .6; pl.y = 0; pl.hp = pl.maxHp; pl.invuln = 1e9; g.camX = x - 2;
-      Object.assign(g.bot, { x: x - 3.4, z: 1.4, y: 0 });
+      pl.x = x - 2; pl.z = .6; pl.y = pl.groundY = g.floorAt(x - 2, .6); g.camY = pl.y;   // [rplevels] 지하 구간 pl.hp = pl.maxHp; pl.invuln = 1e9; g.camX = x - 2;
+      Object.assign(g.bot, { x: x - 3.4, z: 1.4, y: g.floorAt(x - 3.4, 1.4) });
       for (const e of g.enemies) { e.dead = true; e.remove = true; }
-      for (const [t, dx, dz] of [['grunt', 2.2, -1.2], ['brute', 3.8, 1.4], ['thrower', 1.0, 2.8]]) { const e = g.spawnEnemy(t, 1); e.x = x + dx; e.z = dz; e.y = 0; e.cool = 99; e.think = 99; }
+      for (const [t, dx, dz] of [['grunt', 2.2, -1.2], ['brute', 3.8, 1.4], ['thrower', 1.0, 2.8]]) { const e = g.spawnEnemy(t, 1); e.x = x + dx; e.z = dz; e.y = e.groundY = g.floorAt(e.x, dz); e.cool = 99; e.think = 99; }
       const t0 = g.time; while (g.time - t0 < (hq ? .5 : 1.5)) await new Promise(r => setTimeout(r, 30));
       for (const e of g.enemies) { e.vx = e.vz = 0; }
       return { x, cam: +g.camX.toFixed(1) }; }, { x, hq: HQ });

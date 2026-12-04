@@ -38,6 +38,7 @@ function warnText(g, trap, x, y, z, text) {
 }
 const flashTint = f => [C.beacon[0] * f + .1, C.beacon[1] * f + .05, C.beacon[2] * f + .03, -1];
 const target = g => (g.player?.alive ? g.player : null);
+const floorY = (g, x) => g.stage?.floorBase?.(x) ?? 0;   // [rplevels] 그 자리 바닥 높이 (지하 정비 터널·지하 범퍼카장 — 함정 높이는 이 위로 셈)
 
 // ================================================================ 모델 (렌더러마다 한 번)
 const cache = new WeakMap();
@@ -173,11 +174,11 @@ export class SweepArm {
 export class RailDrop {
   constructor(o) { const D = T.drop; this.kind = 'drop'; this.xc = o.x; this.x = o.x; this.z = -6.2; this.gx = o.x; this.tz = -6.2; this.y = D.railY - 1.4; this.st = 'wait'; this.t = rand(...D.wait); this.hit = new Set(); this.aimK = 0; }
   update(dt, g) {
-    const D = T.drop, vis = onScreen(g, this.xc, 2);
+    const D = T.drop, vis = onScreen(g, this.xc, 2), fy = this.fy = floorY(g, this.gx);   // [rplevels]
     this.t -= dt;
     if (this.st === 'wait') {
       this.gx += (this.xc - this.gx) * Math.min(1, dt * 2); this.tz += (-6.2 - this.tz) * Math.min(1, dt * 2);
-      if (this.t <= 0 && vis) { const p = target(g); this.ax = Math.max(this.xc - D.range, Math.min(this.xc + D.range, p ? p.x + rand(-.6, .6) : this.xc)); this.az = Math.max(LANE.zMin + .3, Math.min(LANE.zMax - .3, p ? p.z + rand(-.4, .4) : rand(-2, 3))); this.st = 'aim'; this.t = D.aim; g.sfx?.('engine'); log(g, 'dropWarn'); warnText(g, this, this.ax, 2.6, this.az, '낙하'); }
+      if (this.t <= 0 && vis) { const p = target(g); this.ax = Math.max(this.xc - D.range, Math.min(this.xc + D.range, p ? p.x + rand(-.6, .6) : this.xc)); this.az = Math.max(LANE.zMin + .3, Math.min(LANE.zMax - .3, p ? p.z + rand(-.4, .4) : rand(-2, 3))); this.st = 'aim'; this.t = D.aim; g.sfx?.('engine'); log(g, 'dropWarn'); warnText(g, this, this.ax, 2.6 + floorY(g, this.ax), this.az, '낙하'); }
     } else if (this.st === 'aim') {
       const k = Math.min(1, dt * 7); this.gx += (this.ax - this.gx) * k; this.tz += (this.az - this.tz) * k;
       this.aimK = 1 - this.t / D.aim;
@@ -186,14 +187,14 @@ export class RailDrop {
       this.y = Math.max(0, (D.railY - 1.4) * (this.t / D.fall) ** 1.5);
       const land = this.t <= 0;
       for (const a of g.actors) {
-        if (!canHit(a) || this.hit.has(a) || a.y > this.y + 1.1 || Math.hypot(a.x - this.gx, (a.z - this.tz) * 1.2) > D.r + .2) continue;
+        if (!canHit(a) || this.hit.has(a) || a.y - fy > this.y + 1.1 || Math.hypot(a.x - this.gx, (a.z - this.tz) * 1.2) > D.r + .2) continue;
         if (!land && this.y > 1.0) continue;
         this.hit.add(a);
         trapHit(g, this, a, D, sign(a.x - this.gx) || 1, 'rpCrush');
       }
-      if (land) { this.y = 0; this.st = 'lie'; this.t = D.lie; if (vis) { g.sfx?.('crush'); g.sfx?.('heavy'); g.shake(.25); } g.debris.puff(this.gx, .1, this.tz, [0xbdb6a6, 0x9c958a], 14, 3, .14, .5, -0.2); g.debris.sparks(this.gx, .2, this.tz, 0xffe0a0, 8, 4); log(g, 'dropLand'); }
+      if (land) { this.y = 0; this.st = 'lie'; this.t = D.lie; if (vis) { g.sfx?.('crush'); g.sfx?.('heavy'); g.shake(.25); } g.debris.puff(this.gx, fy + .1, this.tz, [0xbdb6a6, 0x9c958a], 14, 3, .14, .5, -0.2); g.debris.sparks(this.gx, fy + .2, this.tz, 0xffe0a0, 8, 4); log(g, 'dropLand'); }
     } else if (this.st === 'lie') {
-      for (const a of g.actors) if (!a.dead && !a.hidden && a.y < 1 && Math.abs(a.x - this.gx) < .7 && Math.abs(a.z - this.tz) < .5) a.x = this.gx + (sign(a.x - this.gx) || 1) * .75;   // 박힌 몸통에 막힘
+      for (const a of g.actors) if (!a.dead && !a.hidden && a.y - fy < 1 && Math.abs(a.x - this.gx) < .7 && Math.abs(a.z - this.tz) < .5) a.x = this.gx + (sign(a.x - this.gx) || 1) * .75;   // 박힌 몸통에 막힘
       if (this.t <= 0) { this.st = 'up'; this.t = D.up; }
     } else {
       this.y = (D.railY - 1.4) * (1 - this.t / D.up);
@@ -203,15 +204,16 @@ export class RailDrop {
   draw(r, g) {
     const D = T.drop;
     if (!onScreen(g, this.xc, 6)) return;
-    mat4.identity(M); mat4.translate(M, this.gx, D.railY + .2, -.7); r.drawMesh(mesh(r, 'gantry'), M);
-    mat4.identity(M); mat4.translate(M, this.gx, D.railY, this.tz); r.drawMesh(parkModel(r, 'trolley'), M);
-    const hook = this.y + 1.15, rope = D.railY - hook;
-    if (rope > .05) { mat4.identity(M); mat4.translate(M, this.gx, D.railY, this.tz); mat4.scale(M, 1, rope, 1); r.drawMesh(mesh(r, 'rope'), M); }
+    const fy = this.fy ?? floorY(g, this.gx), rY = D.railY + fy;   // [rplevels] 그 자리 바닥 기준
+    mat4.identity(M); mat4.translate(M, this.gx, rY + .2, -.7); r.drawMesh(mesh(r, 'gantry'), M);
+    mat4.identity(M); mat4.translate(M, this.gx, rY, this.tz); r.drawMesh(parkModel(r, 'trolley'), M);
+    const hook = this.y + 1.15 + fy, rope = rY - hook;
+    if (rope > .05) { mat4.identity(M); mat4.translate(M, this.gx, rY, this.tz); mat4.scale(M, 1, rope, 1); r.drawMesh(mesh(r, 'rope'), M); }
     mat4.identity(M); mat4.translate(M, this.gx, hook, this.tz); if (this.st === 'lie') mat4.rotateZ(M, .15); r.drawMesh(parkModel(r, 'torso'), M);
     if (this.st === 'aim' || this.st === 'fall') {
       const k = this.st === 'fall' ? .7 : .15 + this.aimK * .5, s = D.r * 2;
-      mat4.identity(M); mat4.translate(M, this.gx, .015, this.tz); mat4.scale(M, s, 1, s * .9); r.drawMesh(mesh(r, 'shadow'), M, null, 0, k);
-      if (Math.floor(g.time * 9) % 2) { mat4.identity(M); mat4.translate(M, this.gx, .01, this.tz); mat4.scale(M, s, 1, s * .9); r.drawMesh(mesh(r, 'mark'), M, flashTint(1)); }
+      mat4.identity(M); mat4.translate(M, this.gx, fy + .015, this.tz); mat4.scale(M, s, 1, s * .9); r.drawMesh(mesh(r, 'shadow'), M, null, 0, k);
+      if (Math.floor(g.time * 9) % 2) { mat4.identity(M); mat4.translate(M, this.gx, fy + .01, this.tz); mat4.scale(M, s, 1, s * .9); r.drawMesh(mesh(r, 'mark'), M, flashTint(1)); }
     }
   }
 }
@@ -299,35 +301,36 @@ export class CoasterTrain {
 export class GondolaDrop {
   constructor() { const Gd = T.gondola; this.kind = 'gondola'; this.x = undefined; this.z = undefined; this.cx = (Gd.x0 + Gd.x1) / 2; this.st = 'wait'; this.t = rand(...Gd.wait); this.hit = new Set(); this.ox = 0; this.oz = 0; this.y = 12; this.kindObj = 'barrel'; }
   update(dt, g) {
-    const Gd = T.gondola, p = target(g);
+    const Gd = T.gondola, p = target(g), fy = floorY(g, this.ox);   // [rplevels] 떨어지는 자리 바닥 높이
     const inRange = p && p.x > Gd.x0 - 3 && p.x < Gd.x1 + 3;
     this.t -= dt;
     if (this.st === 'wait') {
-      if (this.t <= 0 && inRange) { this.ox = Math.max(Gd.x0, Math.min(Gd.x1, p.x + rand(-1.2, 1.2) + (p.vx ?? 0) * .4)); this.oz = Math.max(LANE.zMin + .3, Math.min(LANE.zMax - .3, p.z + rand(-1, 1))); this.st = 'aim'; this.t = Gd.aim; this.kindObj = Math.random() < .55 ? 'barrel' : 'torso'; log(g, 'gondolaWarn'); g.sfx?.('clang'); warnText(g, this, this.ox, 2.6, this.oz, '곤돌라'); }
+      if (this.t <= 0 && inRange) { this.ox = Math.max(Gd.x0, Math.min(Gd.x1, p.x + rand(-1.2, 1.2) + (p.vx ?? 0) * .4)); this.oz = Math.max(LANE.zMin + .3, Math.min(LANE.zMax - .3, p.z + rand(-1, 1))); this.st = 'aim'; this.t = Gd.aim; this.kindObj = Math.random() < .55 ? 'barrel' : 'torso'; log(g, 'gondolaWarn'); g.sfx?.('clang'); warnText(g, this, this.ox, 2.6 + floorY(g, this.ox), this.oz, '곤돌라'); }
     } else if (this.st === 'aim') { if (this.t <= 0) { this.st = 'fall'; this.t = Gd.fall; this.hit.clear(); } }
     else if (this.st === 'fall') {
       this.y = Math.max(0, 12 * (this.t / Gd.fall) ** 2);
       const land = this.t <= 0;
       for (const a of g.actors) {
-        if (!canHit(a) || this.hit.has(a) || (!land && this.y > 1.2) || a.y > this.y + 1.2 || Math.hypot(a.x - this.ox, (a.z - this.oz) * 1.2) > Gd.r + .2) continue;
+        if (!canHit(a) || this.hit.has(a) || (!land && this.y > 1.2) || a.y - fy > this.y + 1.2 || Math.hypot(a.x - this.ox, (a.z - this.oz) * 1.2) > Gd.r + .2) continue;
         this.hit.add(a);
         trapHit(g, this, a, Gd, sign(a.x - this.ox) || 1, 'rpCrush');
       }
-      if (land) { this.y = 0; this.st = 'rest'; this.t = Gd.rest; g.sfx?.('crush'); g.shake(.2); g.debris.puff(this.ox, .1, this.oz, [0xbdb6a6, 0x9c958a], 12, 3, .14, .5, -0.2); log(g, 'gondolaLand'); }
-    } else if (this.st === 'rest') { if (this.t <= 0) { g.debris.puff(this.ox, .3, this.oz, [0x9c958a, 0x7a7266], 8, 1.5, .14, .35, -0.3); this.st = 'wait'; this.t = rand(...Gd.wait); } }
+      if (land) { this.y = 0; this.st = 'rest'; this.t = Gd.rest; g.sfx?.('crush'); g.shake(.2); g.debris.puff(this.ox, fy + .1, this.oz, [0xbdb6a6, 0x9c958a], 12, 3, .14, .5, -0.2); log(g, 'gondolaLand'); }
+    } else if (this.st === 'rest') { if (this.t <= 0) { g.debris.puff(this.ox, fy + .3, this.oz, [0x9c958a, 0x7a7266], 8, 1.5, .14, .35, -0.3); this.st = 'wait'; this.t = rand(...Gd.wait); } }
   }
   draw(r, g) {
     const Gd = T.gondola;
     if (this.st === 'wait' || !onScreen(g, this.ox, 4)) return;
+    const fy = floorY(g, this.ox);   // [rplevels]
     if (this.st === 'aim' || this.st === 'fall') {
       const k = this.st === 'fall' ? .65 : .15 + (1 - this.t / Gd.aim) * .45, s = Gd.r * 2;
-      mat4.identity(M); mat4.translate(M, this.ox, .015, this.oz); mat4.scale(M, s, 1, s * .9); r.drawMesh(mesh(r, 'shadow'), M, null, 0, k);
-      if (Math.floor(g.time * 9) % 2) { mat4.identity(M); mat4.translate(M, this.ox, .01, this.oz); mat4.scale(M, s, 1, s * .9); r.drawMesh(mesh(r, 'mark'), M, flashTint(1)); }
+      mat4.identity(M); mat4.translate(M, this.ox, fy + .015, this.oz); mat4.scale(M, s, 1, s * .9); r.drawMesh(mesh(r, 'shadow'), M, null, 0, k);
+      if (Math.floor(g.time * 9) % 2) { mat4.identity(M); mat4.translate(M, this.ox, fy + .01, this.oz); mat4.scale(M, s, 1, s * .9); r.drawMesh(mesh(r, 'mark'), M, flashTint(1)); }
     }
     if (this.st === 'aim') return;
     mat4.identity(M);
-    if (this.kindObj === 'barrel') { mat4.translate(M, this.ox, this.y, this.oz); if (this.st === 'rest') { mat4.translate(M, 0, .3, 0); mat4.rotateX(M, Math.PI / 2); } r.drawMesh(getModel(r, 'barrel').mesh, M); }
-    else { mat4.translate(M, this.ox, this.y + 1.15, this.oz); mat4.rotateZ(M, this.st === 'rest' ? .3 : this.y * .2); r.drawMesh(parkModel(r, 'torso'), M); }
+    if (this.kindObj === 'barrel') { mat4.translate(M, this.ox, this.y + fy, this.oz); if (this.st === 'rest') { mat4.translate(M, 0, .3, 0); mat4.rotateX(M, Math.PI / 2); } r.drawMesh(getModel(r, 'barrel').mesh, M); }
+    else { mat4.translate(M, this.ox, this.y + 1.15 + fy, this.oz); mat4.rotateZ(M, this.st === 'rest' ? .3 : this.y * .2); r.drawMesh(parkModel(r, 'torso'), M); }
   }
 }
 
@@ -338,27 +341,27 @@ export class BumperCars {
     this.cars = Array.from({ length: B.n }, (_, i) => ({ x: i % 2 ? B.b - .9 : B.a + .9, z: [-2.2, 2.8, .4, 4.0][i % 4], dir: i % 2 ? -1 : 1, st: 'park', t: 1 + i * .9, hit: new Set(), tz: 0 }));
   }
   update(dt, g) {
-    const B = T.bumper, p = target(g), on = p && p.x > B.a - 3 && p.x < B.b + 3;
+    const B = T.bumper, p = target(g), on = p && p.x > B.a - 3 && p.x < B.b + 3, fy = floorY(g, (B.a + B.b) / 2);   // [rplevels] 지하 범퍼카장 바닥
     const running = this.cars.filter(c => c.st !== 'park').length;
     for (const c of this.cars) {
       c.t -= dt;
       if (c.st === 'park') {
-        if (on && c.t <= 0 && running < 2) { c.st = 'rev'; c.t = B.rev; c.tz = Math.max(LANE.zMin + .5, Math.min(LANE.zMax - .5, p.z + rand(-.3, .3))); g.sfx?.('engine'); log(g, 'bumperWarn'); warnText(g, this, c.x, 1.8, c.z, '범퍼카'); }
+        if (on && c.t <= 0 && running < 2) { c.st = 'rev'; c.t = B.rev; c.tz = Math.max(LANE.zMin + .5, Math.min(LANE.zMax - .5, p.z + rand(-.3, .3))); g.sfx?.('engine'); log(g, 'bumperWarn'); warnText(g, this, c.x, 1.8 + fy, c.z, '범퍼카'); }
       } else if (c.st === 'rev') {
         c.z += (c.tz - c.z) * Math.min(1, dt * 5);
-        if (Math.random() < dt * 14) g.debris.sparks(c.x - c.dir * .7, 2.2, c.z, 0xbfe4ff, 2, 2);   // 막대 끝 전기 불꽃
+        if (Math.random() < dt * 14) g.debris.sparks(c.x - c.dir * .7, 2.2 + fy, c.z, 0xbfe4ff, 2, 2);   // 막대 끝 전기 불꽃
         if (c.t <= 0) { c.st = 'run'; c.hit.clear(); }
       } else {
         c.x += c.dir * B.speed * dt;
         for (const a of g.actors) {
-          if (!canHit(a) || c.hit.has(a) || a.y > B.hitY || Math.abs(a.x - c.x) > B.hitR || Math.abs(a.z - c.z) > .75) continue;
+          if (!canHit(a) || c.hit.has(a) || a.y - fy > B.hitY || Math.abs(a.x - c.x) > B.hitR || Math.abs(a.z - c.z) > .75) continue;
           c.hit.add(a);
           if (trapHit(g, this, a, B, c.dir, 'rpBump')) g.sfx?.('heavy');
         }
         const end = c.dir > 0 ? B.b - .9 : B.a + .9;
         if ((c.dir > 0 && c.x >= end) || (c.dir < 0 && c.x <= end)) {
           c.x = end; c.dir = -c.dir; c.st = 'park'; c.t = rand(...B.park);
-          if (onScreen(g, c.x, 0)) { g.sfx?.('clang'); g.shake(.08); g.debris.sparks(c.x + c.dir * -.8, .5, c.z, 0xfff0b0, 6, 3); }
+          if (onScreen(g, c.x, 0)) { g.sfx?.('clang'); g.shake(.08); g.debris.sparks(c.x + c.dir * -.8, fy + .5, c.z, 0xfff0b0, 6, 3); }
           log(g, 'bumperCrash');
         }
       }
@@ -367,20 +370,21 @@ export class BumperCars {
   draw(r, g) {
     const B = T.bumper;
     if (!onScreen(g, (B.a + B.b) / 2, (B.b - B.a) / 2 + 3)) return;
+    const fy = floorY(g, (B.a + B.b) / 2);   // [rplevels]
     for (const c of this.cars) {
       const jig = c.st === 'rev' ? (Math.random() - .5) * .05 : 0;
-      mat4.identity(M); mat4.translate(M, c.x + jig, 0, c.z); if (c.dir < 0) mat4.rotateY(M, Math.PI); r.drawMesh(mesh(r, 'bump'), M);
+      mat4.identity(M); mat4.translate(M, c.x + jig, fy, c.z); if (c.dir < 0) mat4.rotateY(M, Math.PI); r.drawMesh(mesh(r, 'bump'), M);
       const f = c.st === 'rev' ? (Math.floor(g.time * 12) % 2 ? 1.8 : .3) : c.st === 'run' ? 1.4 : .25;
-      mat4.identity(M); mat4.translate(M, c.x + c.dir * .81, .35, c.z); r.drawMesh(mesh(r, 'bumpLights'), M, [f, f, f, -1]);
+      mat4.identity(M); mat4.translate(M, c.x + c.dir * .81, fy + .35, c.z); r.drawMesh(mesh(r, 'bumpLights'), M, [f, f, f, -1]);
     }
   }
 }
 
 // 배치: 레벨 기획 순서대로 (구역 2·3·4·5·6·7)
-export function makeParkTraps() {
+export function makeParkTraps(lay, elev = () => 0) {   // [rplevels] elev: 바닥 높이 함수 (압착 프레스를 지하 정비 터널 바닥에)
   return [
     new SweepArm(),
-    makeTrap({ kind: 'press', x: T.press.x }),
+    makeTrap({ kind: 'press', x: T.press.x, y: elev(T.press.x) }),
     ...T.drop.xs.map((x, i) => { const d = new RailDrop({ x }); d.t += i * .8; return d; }),
     new CoasterTrain(),
     new GondolaDrop(),

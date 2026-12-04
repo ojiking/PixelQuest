@@ -118,7 +118,7 @@ export function installScorpMate(Game) {
     const old = this.bot, p = this.player;
     if (p.rpRide === old) quietDismount(this, p);
     const b = makeBot(this, { ...this.stats.bot, mate: kind });
-    b.x = p.x - 1.5; b.z = clamp(p.z + .6, LANE.zMin, LANE.zMax); b.y = Math.max(0, this.floorAt(b.x, b.z)); b.groundY = b.y;
+    b.x = p.x - 1.5; b.z = clamp(p.z + .6, LANE.zMin, LANE.zMax); const fl = this.floorAt(b.x, b.z); b.y = fl > -50 ? fl : 0; b.groundY = b.y;   // [rplevels] 지하 바닥(음수 높이)에서도 그 자리에
     const i = this.actors.indexOf(old);
     if (i >= 0) this.actors[i] = b; else this.actors.push(b);
     this.bot = b;

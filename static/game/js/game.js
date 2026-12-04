@@ -220,7 +220,7 @@ export class Game {
     for (const s of L.slots) s.item = null;
     this.player.hp = this.player.maxHp; this.player.weapon = null;
     this.items.push(new Item('weapon', ROBOTPARK.start, 4.5, 0.5));
-    if (at > 0) { this.zoneIdx = this.stage.zones.filter(z => z.trigger < at).length; this.player.x = at; this.bot.x = at - 1.4; this.camX = at; }
+    if (at > 0) { this.zoneIdx = this.stage.zones.filter(z => z.trigger < at).length; this.player.x = at; this.bot.x = at - 1.4; this.camX = at; for (const h of [this.player, this.bot]) h.y = h.groundY = this.floorAt(h.x, h.z); }   // [rplevels] 지하에서 시작해도 그 바닥에
     this.banner('뮤턴트 로봇 공장 — 시험 플레이', 2.2);
   }
   // [nightclub] 무기방: 조명 분위기 순환 (자동 → 파티 → 경보 → 보스 → 자동) / 주인공 앞에 전기 바닥 (예고 뒤 감전)

@@ -2314,6 +2314,44 @@ export const ROBOTPARK_WAVES = {
   fallback: { rp_brawler: 'grunt', rp_welder: 'charger', rp_brute: 'brute', rp_skinny: 'ninja', rp_wrench: 'grunt', rp_remote: 'thrower', rp_riveter: 'thrower',
               rb_skull: 'shield', rb_drill: 'charger', rb_drone: 'bomber', rb_horse: 'brute', rb_scorpion: 'biker' },   // 전갈 로봇(탈 것) → 아직 없으면 폭주족
 };
+// ================= [rplevels] 챕터 5 높낮이 — 지하 정비 터널·지하 범퍼카장 (robotpark_levels.js) =================
+// 사용자 2026-12-04: "챕터5에 대한 다른 불만중 하나는 z 축의 변화가 없다는거야." · "몇몇 시설같은 경우 지하에 있어도 문제가 없어보였어"
+//  · "지하 범버카 지역이라든지" · "범버카 주변에 뼈무더기들이 무더기로 있다든지"
+// 흐름: 정문 광장(지상) → 계단 경사로로 내려감 → 지하 정비 터널(코스터 조립 라인·컨베이어·압착 프레스·레일 낙하) → 화물 경사로로 올라옴
+//   → 관람차 광장(지상, 청룡열차 건널목) → 내려감 → 지하 범퍼카장(뼈 무더기) → 올라옴 → 경품 노점·천막 격납고(지상, 보스)
+// 높이는 x로만 바뀜 (stage.elev — 육포 공장·나이트클럽과 같은 방식: 카메라는 각도 그대로 높이만 따라감, 핏자국 맵도 그 층으로)
+export const ROBOTPARK_LEVELS = {
+  hideCamY: .2, hideMargin: 3, hideObjZ: .5, hideObjX: 7,   // 지하 안쪽(카메라 높이가 바닥 +hideCamY 아래, 구간 양 끝 hideMargin m 안)에선 뒤 벽에 다 가린 배경 토막·물건(벽보다 hideObjZ m 뒤, 끝에서 hideObjX m 안)을 안 그림
+  depth: 3.2,          // 지하 바닥 깊이(m, 지상 0 기준 아래). 3.5 넘게 떨어지면 '낭떠러지로 떨어짐' 판정이라 그보다 얕게
+  // 지하 구간 (경사로 사이의 평평한 바닥): a~b x · kind: tunnel(정비 터널) | bumper(범퍼카장 — 뼈 무더기) · name 확인용
+  under: [
+    { a: 48, b: 84, kind: 'tunnel', name: '지하 정비 터널' },
+    { a: 128.5, b: 149.5, kind: 'bumper', name: '지하 범퍼카장' },
+  ],
+  ramp: 7,             // 경사로 길이(m) — 지하 구간 양 끝 바로 바깥 (기울기 depth/ramp ≈ 0.46, 육포 공장 0.25보다 가파른 계단식)
+  tread: .5,           // 경사로 디딤판 길이(m, 보이는 계단 칸 — 판정은 매끈한 비탈)
+  laneBack: -4.4,      // 걷는 길 뒤 끝 (보이는 바닥 장식용)
+  wallZ: -7.8,         // 지하 뒤 벽 앞면 z (경사로·지하 x 구간에서 이보다 앞은 그 자리 바닥 높이, 뒤는 지상) — 배경 소품도 이 안쪽이면 그 높이로 내려감
+  wallS: .4,           // 뒤 벽 복셀(m) — 콘크리트 판이라 굵게 (면 수 = 프레임 비용, 0.2면 4배)
+  wallH: 5.4,          // 뒤 벽 높이(지하 바닥에서, m) — 지하에 있으면 화면 위 끝까지 벽이 차서 하늘이 안 보임
+  ceilY: 4.8,          // 천장 보·덮개 아랫면 높이(지하 바닥에서) — 레일 낙하 레일(4.4)보다 높게
+  ceilZ: -4.6,         // 천장 덮개 앞 끝 z (걷는 길 위는 비움 — 카메라가 위 앞에서 보므로 덮으면 캐릭터가 가려짐)
+  pillarEvery: 8,      // 뒤 기둥 간격(m)
+  lampEvery: 6,        // 벽 작업등 간격(m) — 불빛은 game.collectLights(stage.lamps)
+  lightEvery: 3,       // 작업등 몇 개마다 하나만 실제 불빛을 냄 (불빛 수 = 화면 비용 — 나머지는 전구만 빛남)
+  ceilS: .4,           // 천장 덮개 복셀(m) — 민짜 콘크리트라 굵게 (면 수 줄이기)
+  lampY: 3.7,          // 작업등 높이(지하 바닥에서)
+  // 지하 조명: 지하 깊이에 따라(카메라 높이 기준) 해·하늘빛을 줄임 (1 = 그대로)
+  dark: { sun: .38, sky: .62, ground: .8 },
+  // 뼈 무더기 (지하 범퍼카장, 무더기 복셀 s m — 해골 5칸): back 뒤 벽 아래 큰 무더기 수 · backH 높이(m) · front 앞 끝 낮은 무더기 수(z ≥ 5.7, 높이 ≤ frontH — 발을 가리지 않게) · scatter 바닥에 흩어진 뼈 수 · skullP 그중 해골 비율
+  bones: { back: 4, backH: [1.2, 2.1], front: 3, frontH: .5, scatter: 16, skullP: .4, s: .1, lite: { back: 3, front: 2 } },   // lite: 그래픽카드 없는 가벼운 화면에선 무더기 수를 줄임 (흩어진 뼈·벽 핏자국은 바닥 무늬 목록이라 원래 안 그림)
+  color: {
+    concrete: [0x6a645c, 0x625c55, 0x716a62, 0x5a554f], concreteD: 0x46423d, seam: 0x3a3632, stain: 0x4e4438, moss: 0x5a5c44,
+    floor: [0x55504a, 0x4e4944, 0x5a554e], tread: [0x5e5952, 0x58534c], nose: [0x9e8648, 0x2e2a26],
+    pipe: [0x6b4430, 0x7a4a32, 0x5a5550], pipeDark: 0x3a3430, beam: [0x5e3c2a, 0x6b4430], lampCage: 0x3a3632, lamp: 0xffc070,
+    bone: [0xb8a888, 0xa89878, 0xc4b494, 0x948464], boneD: 0x7a6c54, skullEye: 0x1e1612, blood: 0x6a1412, bloodD: 0x4a0e0c,
+  },
+};
 // ================= [rpboss] 챕터 5 '뮤턴트 로봇 공장' 보스 — 뮤턴트 두목 (boss_mutant.js, 모델 chars_rpboss.js) =================
 // 사용자 2026-12-04: "보스는 처음에는 그냥 대결하다가, 외골격을 타고 2차전을 벌이는걸로 하자."
 //  1차전(맨몸, 체력 RPBOSS.hp1): 주먹 내려찍기(충격파 고리)·돌진 박치기·잡아 던지기(J 연타)·졸개 던지기 — 체력바가 0이 되면 무대 가운데 반쯤 조립된 로봇으로 뛰어올라 탐
