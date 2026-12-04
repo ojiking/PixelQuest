@@ -864,6 +864,18 @@ export const WEAPONS = {
 };
 export const FIST_SEVER = .55;
 
+// [labrack] 무기방 진열대: 종류별로 묶어 왼쪽부터 놓음 (묶음 사이는 gap m 더 띄움, 첫 무기 이름표에 묶음 이름).
+//  여기 없는 무기도 WEAPONS에 있으면(lab: false 제외) 맨 끝 '기타' 묶음에 자동으로 들어감 — 새 무기를 잊어도 빠지지 않게
+export const LAB_RACK = {
+  step: 1.35, gap: 1.2,
+  groups: [
+    ['둔기', ['pipe', 'bat', 'golf', 'sledge', 'block', 'manhole', 'flail']],
+    ['날붙이', ['machete', 'katana', 'axe', 'cleaver', 'pickaxe', 'chainsaw']],
+    ['휘는 무기', ['nunchaku', 'chain', 'whip', 'nc_whip', 'nc_whip_long', 'nc_chainwhip']],
+    ['총·화염', ['shotgun', 'flamer']],
+  ],
+};
+
 // 휘어지는 무기(채찍·체인): 마디 수, 마디 길이, 평소/공격 중 펴짐 정도, 무게
 export const FLEX = {
   whip:  { handleModel: 'w_whip_handle',  handle: .30, segs: 14, seg: .13,  stiffIdle: .03, stiffAtk: .5, grav: 16, damp: .90,
@@ -2015,11 +2027,11 @@ Object.assign(FLEX, {
   nc_chainwhip: { handleModel: 'nc_whip_handle', handle: .32, segs: 15, seg: .15, stiffIdle: .02, stiffAtk: .42, grav: 22, damp: .88,
                   colors: [0x9aa2ab, 0x5d636b], tip: 0xc8cdd2, size: [.1, .1], crack: true },
 });
-// 여전사가 떨어뜨리는 채찍 (주인공도 주워 씀 — 상자에선 안 나옴: weight 0, 무기방 진열대엔 안 놓음: lab false)
+// 여전사가 떨어뜨리는 채찍 (주인공도 주워 씀 — 상자에선 안 나옴: weight 0) · [labrack] 2026-12-04 무기방 진열대에도 놓음 (예전 lab: false)
 Object.assign(WEAPONS, {
-  nc_whip:      { name: '가시 채찍',   dmg: 8,  reach: 1.9, dur: 20, sever: 1.4, knock: .6, throwDmg: 6, mode: 'cut',   zone: 'arms', weight: 0, lab: false, combo: ['lash', 'lash', 'lashPull'] },
-  nc_whip_long: { name: '긴 채찍',     dmg: 8,  reach: 2.6, dur: 20, sever: 1.3, knock: .6, throwDmg: 6, mode: 'cut',   zone: 'arms', weight: 0, lab: false, combo: ['lash', 'lash', 'lashPull'] },
-  nc_chainwhip: { name: '쇠사슬 채찍', dmg: 12, reach: 1.9, dur: 18, sever: 1.0, knock: 1.1, throwDmg: 12, mode: 'knock', fling: 1.8, slow: 1.1, weight: 0, lab: false, combo: ['whip', 'whip', 'chainSpin'] },
+  nc_whip:      { name: '가시 채찍',   dmg: 8,  reach: 1.9, dur: 20, sever: 1.4, knock: .6, throwDmg: 6, mode: 'cut',   zone: 'arms', weight: 0, combo: ['lash', 'lash', 'lashPull'] },
+  nc_whip_long: { name: '긴 채찍',     dmg: 8,  reach: 2.6, dur: 20, sever: 1.3, knock: .6, throwDmg: 6, mode: 'cut',   zone: 'arms', weight: 0, combo: ['lash', 'lash', 'lashPull'] },
+  nc_chainwhip: { name: '쇠사슬 채찍', dmg: 12, reach: 1.9, dur: 18, sever: 1.0, knock: 1.1, throwDmg: 12, mode: 'knock', fling: 1.8, slow: 1.1, weight: 0, combo: ['whip', 'whip', 'chainSpin'] },
 });
 // 공격 (nc: nightclub_foes.js가 처리하는 종류 · foe: 무기를 들고 있어도 eWeapon으로 바뀌지 않게 · flex: 휘두르는 동안 채찍을 곧게 폄)
 //  dmg는 그대로의 피해(무기 배율 아님). range는 채찍 길이만큼 길게 [시작, 끝](m, 배율 곱함). telegraph: 머리 위 '!' 예고
@@ -2402,7 +2414,7 @@ Object.assign(ENEMIES, {
   rb_drill:   { name: '드릴 전차',     model: 'rb_drill',   hp: 75, speed: 2.4, scale: 1,    ai: 'rprobot', rp: 'drill', robot: true, noLegs: true, attacks: ['rpDrillJab', 'rpDrillRam'], scrap: [3, 5], poise: 20 },
   rb_drone:   { name: '집게 드론',     model: 'rb_drone',   hp: 36, speed: 3.6, scale: 1,    ai: 'rprobot', rp: 'drone', robot: true, noLegs: true, fly: true, attacks: ['rpPeck', 'rpSnatch'], scrap: [2, 3] },
   rb_horse:   { name: '말머리 거구',   model: 'rb_horse',   hp: 150, speed: 1.9, scale: 1.25, ai: 'rprobot', rp: 'horse', robot: true, attacks: ['rpFlame', 'rpPinch'], scrap: [5, 7], poise: 30 },
-  rb_scorpion:{ name: '전갈 로봇',     model: 'rb_scorpion', hp: 110, speed: 2.7, scale: 1,  ai: 'rprobot', rp: 'scorpion', robot: true, attacks: ['rpTail', 'rpScPinch'], scrap: [4, 6], poise: 26, rider: 'rp_rider' },   // rider: 등장할 때 안장에 태울 뮤턴트
+  rb_scorpion:{ name: '전갈 로봇',     model: 'rb_scorpion', hp: 110, speed: 2.7, scale: 1,  ai: 'rprobot', rp: 'scorpion', robot: true, attacks: ['rpTail', 'rpScPinch'], scrap: [4, 6], poise: 26, rider: 'rp_rider', satDrop: .18, satSpeed: .55 },   // [scorpsink] satDrop: 움직이는 다리가 부서지면 몸이 내려앉는 최대 m (예전엔 다리 길이 .63 m 통째 → 땅에 파묻힘) · satSpeed: 그때 남은 고정 다리로 절뚝이며 움직이는 속도 배율 · rider: 등장할 때 안장에 태울 뮤턴트
 });
 BURN.noPanic.push('rb_skull', 'rb_drill', 'rb_drone', 'rb_horse', 'rb_scorpion', 'rp_brute');   // 로봇·거구는 불붙어도 패닉 없음
 Object.assign(SCREAM.voice, { rp_brawler: .84, rp_welder: .86, rp_brute: .66, rp_skinny: 1.16, rp_wrench: .82, rp_remote: .9, rp_riveter: .88, rp_rider: .84 });   // 뮤턴트: 낮고 굵은 비명

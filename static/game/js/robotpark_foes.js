@@ -800,10 +800,12 @@ const AI = {
     }
     if (CDS[k] && this[CDS[k]] == null) this[CDS[k]] = rand(...FIRST[k]);
     if (CDS[k]) this[CDS[k]] -= dt * (this.rpBoostT > 0 ? 1.6 : 1);
-    const sat = !this.def.noLegs && this.legCount() === 0;   // 다리가 부서져 주저앉음: 제자리에서 상체로만
+    const broken = !this.def.noLegs && this.legCount() === 0, limp = broken && this.def.satSpeed;   // [scorpsink] 전갈은 고정 다리가 남아 절뚝이며 계속 움직임
+    const sat = broken && !limp;   // 다리가 부서져 주저앉음: 제자리에서 상체로만
     if (sat) { this.vx = 0; this.vz = 0; }
     (BOT[k] ?? BOT.skull)(this, t, sat);
     if (sat) { this.vx = 0; this.vz = 0; }
+    if (limp && this.state !== 'attack') { const k = this.def.satSpeed / this.legFactor(); this.vx *= k; this.vz *= k; }   // moveToward의 다리 없음 감속(.3) 대신 satSpeed
   },
 };
 

@@ -294,7 +294,7 @@ function renderLabUI() {
     ${body}
     <button class="btn small ghost" data-lab="exit">나가기</button></div>`);
   if (IS_MOBILE) labUI.innerHTML = labUI.innerHTML.replace(/ \([^()<>\s]\)/g, '');   // 휴대폰: 단축키 표시 '(G)' 등 지움
-  labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${WEAPONS[s.type].name}</span>`).join('');
+  labTags.innerHTML = L.slots.map((s, i) => `<span data-i="${i}">${s.group ? `<b class="grp">${s.group}</b> ` : ''}${WEAPONS[s.type].name}</span>`).join('');   // [labrack] 묶음 첫 무기에 묶음 이름
 }
 // [gunsfx][elecsfx] 무기방 소리 탭: [버튼 키, 'gun'|'elec', 종류] — Shift+1~4 · Shift+6~9
 const GUNSFX_KEYS = [['gunRivet', 'gun', 'rivet'], ['gunMg', 'gun', 'mg'], ['gunCannon', 'gun', 'cannon'], ['gunImpact', 'gun', 'impact'],

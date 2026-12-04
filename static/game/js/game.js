@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { assembleFactory, factoryFixedLayout } from './factory.js';
 import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
@@ -148,8 +148,16 @@ export class Game {
     this.loadStage(0);
     // 볼트는 쉬게 함 (실험 방해 방지)
     Object.assign(this.bot, { hidden: true, x: -40, koT: 1e9 }); this.bot.setState('ko');
-    Object.keys(WEAPONS).filter(t => WEAPONS[t].lab !== false).forEach(   // [ncfoes] 적 전용 채찍(lab: false)은 무기 받침대에서 뺌
-      (type, i) => this.lab.slots.push({ type, x: 6 + i * 1.35, z: LANE.zMin + 0.7, item: null }));
+    {   // [labrack] 진열대: LAB_RACK 묶음 순서대로, 묶음 사이를 띄움 (목록에 없는 무기는 '기타'로 끝에)
+      const listed = new Set(LAB_RACK.groups.flatMap(g => g[1])), ok = t => WEAPONS[t] && WEAPONS[t].lab !== false;
+      const groups = [...LAB_RACK.groups, ['기타', Object.keys(WEAPONS).filter(t => !listed.has(t))]];
+      let x = 6;
+      for (const [name, list] of groups) {
+        const ts = list.filter(ok); if (!ts.length) continue;
+        ts.forEach((type, i) => { this.lab.slots.push({ type, x, z: LANE.zMin + 0.7, item: null, group: i === 0 ? name : null }); x += LAB_RACK.step; });
+        x += LAB_RACK.gap;
+      }
+    }
     this.player.x = 6; this.player.z = 0.6;
     this.banner('무기방 — 개발자 전용', 1.6);
   }

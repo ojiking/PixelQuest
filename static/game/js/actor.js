@@ -335,7 +335,7 @@ export class Actor {
     if (this.y < gy - 3.5 && !this.fellOut) { this.fellOut = true; g.fallOut(this); }
     const sliding = this.state === 'hurt' || ((this.state === 'down' || this.state === 'dying' || this.state === 'ko') && this.grounded);
     if (sliding) { const f = Math.pow(0.004, dt); this.vx *= f; this.vz *= f; }
-    this.lowered = this.fall < 0.2 ? this.model.legLen - Math.max(this.sideLegLen('F'), this.sideLegLen('B')) : 0;
+    this.lowered = this.fall < 0.2 ? Math.min(this.model.legLen - Math.max(this.sideLegLen('F'), this.sideLegLen('B')), this.def?.satDrop ?? Infinity) : 0;   // [scorpsink] satDrop: 다리가 부서져도 이만큼만 내려앉음 (전갈 로봇은 고정 다리가 남아 땅에 파묻히지 않게)
   }
 
   // 바닥에서 살짝 띄움 (넘어짐·날아감의 시작). [bossfix] 2026-12-02 예전엔 y를 절대값 0.01로 올려서, 바닥이 0보다 낮은 곳
