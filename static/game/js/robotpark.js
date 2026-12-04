@@ -32,19 +32,27 @@ function floorColor(x, z) {
   if (x < 42) return (x + z) % 2 === 0 && h > .3 ? Cc.tile[Math.floor(h * 3)] : h < .12 ? Cc.tileRed : shadeC(Cc.tile[1], .86 + h * .1);   // 정문 광장: 바랜 포장 타일
   if (x >= 95.5 && x < 98.5) return Cc.asphalt[3];   // 코스터 열차 레일 자리 (레일은 함정이 그림)
   if (x >= 128 && x < 150 && z >= -4 && z <= 5) return Cc.plate[((x >> 1) + (z >> 1)) & 1];   // 범퍼카장 철판
-  if (x >= 162) return shadeC(Cc.sand[Math.floor(h * 2)], .72 + h * .08);   // 천막 안 다진 흙
+  if (x >= 162) return shadeC(Cc.sand[Math.floor(h * 2)], .72 + h * .08);   // 천막 안 다진 흙 (서커스 링 테두리는 robotpark_scene.js tentHall)
   return h < .08 ? Cc.crack : asph;
 }
+// [rpdress] 바닥은 x 16 m 토막(청크)으로 — 예전엔 스테이지 전체가 한 메시라 매 프레임 220 m를 다 그렸음 (가벼운 화면에서 프레임의 큰 몫)
+//  stage.terrain은 보이지 않는 작은 판만 두고, 토막은 ParkScene.draw가 화면 근처만 그림 (tex 8 = 바닥 잔무늬, 핏자국 묻음)
 function buildFloor(r, L) {
-  const mb = new MeshBuilder();
+  const D = R.dress, gap = D.railGap, CH = D.floorChunk, map = new Map();
   for (let x = -14; x < L + 16; x++) for (let z = -34; z < 8; z++) {
-    const c = rgb(floorColor(x, z));
-    mb.quad(TOP, x, -1, z, 1, 1, 1, c, c, 0, null);
-    if (z === 7) mb.quad(FRONT, x, -1, z, 1, 1, 1, c, c, 0, null);
+    // 뒤 공장 창고 줄(z ≈ -20)·천막 뒤 벽(z -10.5)에 가려 안 보이는 바닥은 만들지 않음 (겹쳐 그리는 픽셀 줄이기) — 청룡열차 레일 자리만 끝까지
+    if (z < D.floorBackZ && !(x > gap[0] - 6 && x < gap[1] + 6)) continue;
+    if (z < -11 && x > D.tentFrom + 3 && x < L - 1) continue;
+    const k = Math.floor(x / CH);
+    let c = map.get(k); if (!c) map.set(k, c = { mb: new MeshBuilder(), x0: k * CH, x1: k * CH + CH, zMin: 0 });
+    c.zMin = Math.min(c.zMin, z);
+    const col = rgb(floorColor(x, z));
+    c.mb.quad(TOP, x, -1, z, 1, 1, 1, col, col, 0, null);
+    if (z === 7) c.mb.quad(FRONT, x, -1, z, 1, 1, 1, col, col, 0, null);
   }
-  return mb.build(r);
+  const hidden = new MeshBuilder(); const k0 = rgb(0x000000); hidden.quad(TOP, -20, -3, 0, 1, 1, 1, k0, k0, 0, null);   // stage.terrain 자리 (화면 밖 아래, 그리기만 함)
+  return { chunks: [...map.values()].map(c => ({ x0: c.x0, x1: c.x1, zMin: c.zMin, mesh: c.mb.build(r) })), stub: hidden.build(r) };
 }
-
 // 스테이지 붙이기 (level.js Stage가 opts.robotpark이면 부름)
 export function initRobotParkStage(stage, game, lay) {
   const t0 = performance.now();
@@ -52,7 +60,8 @@ export function initRobotParkStage(stage, game, lay) {
   stage.L = lay.L;
   stage.biome = ROBOTPARK_BIOME;
   stage.solid = new Map(); stage.solids = [];
-  stage.terrain = buildFloor(game.r, lay.L);
+  const fl = buildFloor(game.r, lay.L);
+  stage.terrain = fl.stub; stage.rparkFloor = fl.chunks;   // [rpdress] 바닥 토막 (ParkScene.draw)
   const sc = buildParkScenery(game.r, lay);
   stage.envNear = sc.near; stage.envFar = sc.far; stage.envGround = sc.ground; stage.rparkGlow = sc.glow;
   stage.lamps = sc.lamps;   // 작업등·투광등 불빛 (game.collectLights)
@@ -73,4 +82,5 @@ export function initRobotParkStage(stage, game, lay) {
 export function disposeRobotParkStage(r, stage) {
   if (!stage.rpark) return;
   for (const c of stage.rparkGlow ?? []) r.deleteMesh(c.mesh);
+  for (const c of stage.rparkFloor ?? []) r.deleteMesh(c.mesh);
 }
