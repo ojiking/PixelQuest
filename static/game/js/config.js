@@ -2084,7 +2084,7 @@ export const NIGHTCLUB_FOES = {
 // 결정 docs/art/robotpark/README.md · 레벨 기획 docs/level/robotpark/index.html (순서 고정 4구간 9구역, 약 190 m — 무작위 조립 안 함)
 // 아트: 흙빛·녹·햇볕에 바랜 놀이공원 색. 선명한 건 피·로봇 붉은 눈·용접 불꽃·경광등뿐. 마스코트는 우리만의 녹슨 웃는 광대 로봇
 // 파일: robotpark.js(배치·바닥·스테이지 붙이기) · robotpark_scene.js(배경 구조물·돌아가는 놀이기구) · robotpark_traps.js(놀이시설 함정)
-export const ROBOTPARK_CHAPTER = { chapter: 5, chMul: 3, boss: 'cyborg' };   // chMul: 적 강화 챕터 배율(공장 1 · 나이트클럽 2 다음) · boss: 잠정 — 뮤턴트 두목 외골격 보스가 생기면 바꿀 자리 (지금은 기존 사이보그 폭주왕)
+export const ROBOTPARK_CHAPTER = { chapter: 5, chMul: 3, boss: 'rp_boss' };   // chMul: 적 강화 챕터 배율(공장 1 · 나이트클럽 2 다음) · boss: 뮤턴트 두목 (boss_mutant.js — 1차 맨몸 → 2차 외골격) [rpboss]
 export const ROBOTPARK_BIOME = {
   ...BIOMES.city, city: false, nyc: false, name: '뮤턴트 로봇 공장',
   sky: [0.7, 0.58, 0.5], fog: [0.64, 0.53, 0.46], fogNear: 18, fogFar: 70, hfog: [0.5, 3.0],   // 먼지 낀 늦은 오후 (분홍빛 흙먼지 하늘 — bg_*.webp)
@@ -2173,3 +2173,82 @@ export const ROBOTPARK_WAVES = {
   fallback: { rp_brawler: 'grunt', rp_welder: 'charger', rp_brute: 'brute', rp_skinny: 'ninja', rp_wrench: 'grunt', rp_remote: 'thrower', rp_riveter: 'thrower',
               rb_skull: 'shield', rb_drill: 'charger', rb_drone: 'bomber', rb_horse: 'brute', rb_scorpion: 'biker' },   // 전갈 로봇(탈 것) → 아직 없으면 폭주족
 };
+// ================= [rpboss] 챕터 5 '뮤턴트 로봇 공장' 보스 — 뮤턴트 두목 (boss_mutant.js, 모델 chars_rpboss.js) =================
+// 사용자 2026-12-04: "보스는 처음에는 그냥 대결하다가, 외골격을 타고 2차전을 벌이는걸로 하자."
+//  1차전(맨몸, 체력 RPBOSS.hp1): 주먹 내려찍기(충격파 고리)·돌진 박치기·잡아 던지기(J 연타)·졸개 던지기 — 체력바가 0이 되면 무대 가운데 반쯤 조립된 로봇으로 뛰어올라 탐
+//  2차전(외골격, 체력 RPBOSS.hp2 — 체력바가 다시 참): 회전포 연사(바닥 예고 줄)·집게 잡기(J 연타)·화염 분사·발 구르기, 50%↓ 과열(이어 쓰기)
+//   외골격은 피 대신 기름·나사·불꽃, 부위(별 간판 → 집게 팔 → 회전포 팔)가 체력에 따라 떨어져 나감
+//  끝: 외골격이 무너지며 두목이 조종석에서 튕겨 나옴 → 기어 오는 두목(체력 RPBOSS.pilot.hp)을 마무리 → 산산조각 + 최후 비명 + BOSS DOWN!!
+// 체력은 단계마다 따로 (보스 체력바가 단계마다 다시 참). 보스 목록·스테이지 연결: run.boss = 'rp_boss' → level.js 보스 구역 = RPBOSS.waves
+ENEMIES.rp_boss = { name: '뮤턴트 두목', model: 'rp_boss', hp: 700, speed: 2.3, scale: 1.6, ai: 'rpboss', attacks: ['rpbSlam', 'rpbCharge', 'rpbGrab', 'rpbHurl'], scrap: [55, 55], poise: 34, boss: true };   // [rpboss] 키 2.41 m × 1.6 ≈ 3.9 m (거구 1.3배보다 큼)
+// 공격 시간(초). 판정은 모두 boss_mutant.js가 직접 (custom 'rpboss') — range/depth는 쓰지 않음
+//  1차전 rpbSlam 두 주먹 내려찍기(바로 앞 + 바닥을 따라 퍼지는 충격파 고리 — 점프로 넘음, 주먹이 박혀 응징 틈) / rpbCharge 돌진 박치기(바닥 예고 줄 → 라인을 따라 돌진, 벽·화면 끝에 박으면 멍함)
+//         rpbGrab 잡아 던지기(손을 뻗어 움켜쥠 → 머리 위로 들어 바닥에 내리꽂음, J 연타로 빠져나옴) / rpbHurl 졸개 던지기(천막 위에서 뛰어내린 졸개를 잡아 라인을 따라 던짐)
+//  전환 rpbBoard 로봇에 뛰어올라 탐(무적) / rpxWreck 외골격이 무너짐(무적) / rpbPilot 조종석에서 나온 두목의 약한 할퀴기
+//  2차전 rpxGun 회전포 연사(바닥 예고 줄 — 위아래로 비킴, 끝나면 포신 과열 응징 틈) / rpxClaw 집게 잡기(쥐어짜기 — J 연타로 풀기, 못 풀면 바닥에 내동댕이)
+//         rpxFlame 화염 분사(앞쪽 부채꼴 예고 → 불길, 졸개도 불탐) / rpxStomp 발 구르기(발밑 = 깔림, 둘레 충격파 고리 — 점프로 넘음)
+export const RPBOSS_ATTACKS = {
+  rpbSlam:   { startup: 1.0,  active: .12, recovery: 1.35, dmg: 18, knock: 7, anim: 'rpbSlam',   telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .14, shake: .3 },
+  rpbCharge: { startup: .95,  active: 1.5, recovery: .9,   dmg: 16, knock: 9, anim: 'rpbCharge', telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .12, shake: .3 },
+  rpbGrab:   { startup: .75,  active: .3,  recovery: .85,  dmg: 18, knock: 6, anim: 'rpbGrab',   telegraph: true, custom: 'rpboss', hitstop: .12, shake: .3 },
+  rpbHurl:   { startup: 1.25, active: .1,  recovery: .75,  dmg: 14, knock: 7, anim: 'rpbHurl',   telegraph: true, custom: 'rpboss', hitstop: .1,  shake: .2 },
+  rpbBoard:  { startup: 1.1,  active: .9,  recovery: 1.7,  dmg: 0,  knock: 0, anim: 'rpbBoard',  custom: 'rpboss' },
+  rpbPilot:  { startup: .7,   active: .15, recovery: .9,   dmg: 7,  knock: 4, anim: 'rpbPilot',  telegraph: true, custom: 'rpboss', hitstop: .06, shake: .1 },
+  rpxGun:    { startup: 1.15, active: 1.7, recovery: 1.0,  dmg: 4,  knock: 2, anim: 'rpxGun',    telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .03, shake: .06 },
+  rpxClaw:   { startup: .85,  active: .4,  recovery: 1.0,  dmg: 16, knock: 7, anim: 'rpxClaw',   telegraph: true, custom: 'rpboss', hitstop: .12, shake: .3 },
+  rpxFlame:  { startup: .85,  active: 2.0, recovery: 1.0,  dmg: 4,  knock: 2, anim: 'rpxFlame',  telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .03, shake: .05 },
+  rpxStomp:  { startup: 1.0,  active: .1,  recovery: 1.1,  dmg: 18, knock: 8, anim: 'rpxStomp',  telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .16, shake: .35 },
+  rpxWreck:  { startup: 2.3,  active: .2,  recovery: .4,   dmg: 0,  knock: 0, anim: 'rpxWreck',  custom: 'rpboss' },
+};
+Object.assign(ATTACKS, RPBOSS_ATTACKS);
+// 거리·크기는 m (scale 1.6 기준 — 다른 배율이면 scale/1.6배)
+// hp1·hp2: 1차전(맨몸)·2차전(외골격) 체력 (챕터·난이도 배율은 스폰 때 hp1에 곱한 비율을 hp2·pilot.hp에도 곱함)
+// exo: 외골격 scale·걷는 속도·버팀·이름(보스 체력바) · robot: 1차전 동안 무대 가운데 서 있는 빈 로봇 자리(잠긴 화면 가운데에서 x m, 걷는 길 뒤 끝에서 z m 안쪽)
+// keep: 유지 거리 · turn: 뒤돌기 시간(초) · cool: 공격 뒤 다음 공격까지(초) · pick: near 이 안 = 내려찍기·잡기 / mid·far 이보다 멀면 돌진·던지기
+// armor·punish·track: 도살자·여왕과 같은 뜻 (예고 동안 버티는 피해, 연타 응징, 가만히 선 주인공 응징, 예고 동안 라인을 따라오는 속도)
+// slam: hitR 주먹 바로 앞 반지름 · reach 주먹이 떨어지는 거리 · wave 충격파(퍼지는 속도 m/s · 최대 반지름 · 띠 두께 · 피해 · 이 높이 넘게 뜨면 안 맞음) · stuck 박힌 주먹을 빼는 시간(응징 틈) · stuckMul 그동안 받는 피해 배수
+// charge: speed 돌진 속도 · minDist 이보다 가까우면 안 씀 · wallDaze 벽·화면 끝에 박은 뒤 멍한 시간 · dazeMul 그동안 받는 피해 배수
+// grab: reach 손이 닿는 거리 · mash 빠져나오는 J 연타 수 · mashDecay 연타 하나가 사라지는 시간 · window 들고 있는 시간(이 안에 못 빠져나오면 내리꽂음) · botEscape 펄리수가 스스로 빠져나오는 시간
+// hurl: drop 졸개가 위에서 떨어지는 높이 · pickAt 잡는 시점(예고 비율) · speed 던지는 속도 · minDist~maxDist 겨누는 거리 · aimY 겨눈 자리에서 지나가는 높이(m) · hitDmg 던진 졸개가 맞힌 피해 · land 졸개가 떨어지며 받는 피해(최대 체력 비율)
+// gun: lockAt 예고 줄을 굳히는 시점(예고 비율) · band 맞는 라인 폭(±m) · range 사거리 · tick 연사 판정 간격 · hitMax 한 번 연사에 최대 맞는 수 · stun 맞은 주인공 경직 · overheat 끝난 뒤 받는 피해 배수
+// claw: reach 집게가 뻗는 거리 · track 예고 동안 집게 끝을 주인공 라인에 맞추는 속도(m/s — 집게는 몸에서 화면 쪽으로 약 2 m 나와 있음) · mash/rageMash · window · tick/tickDmg 쥐어짜는 피해 · botEscape · staggerMul 풀린 뒤 받는 피해 배수
+// flame: len 불길 길이 · half 부채꼴 반각(rad) · tick 판정 간격 · burn 졸개에 붙이는 불 시간 · vent 끝난 뒤 받는 피해 배수
+// stomp: crushR 발밑(깔림) · wave(위와 같음)
+// rage: 2차전 체력 이 비율 아래 과열 — atkSpeed·speed·cool·chain 이어 쓸 확률·next 이어 쓰는 공격
+// minions: 졸개 종류 (없는 종류면 fallback — TODO 캐릭터 팀 뮤턴트가 합쳐지면 이 이름만 맞추면 됨) · summonEvery·maxMinions 2차전 동안 천막에서 뛰어내리는 졸개
+// breaks: 외골격 부위가 떨어져 나가는 2차전 체력 비율 [부위, 비율] (별 간판 head → 집게 팔 armF → 회전포 팔 armB)
+// pilot: 조종석에서 튕겨 나온 두목 체력·속도 · ring: 바닥 예고 표시 색(0~1) — warn 청록, dark 바깥 검은 테, fire 불꽃, bullet 예광탄
+export const RPBOSS = {
+  hp1: 700, hp2: 820,
+  exo: { scale: 1.6, speed: 1.7, poise: 40, name: '뮤턴트 두목 · 외골격' },
+  robot: { x: 0, z: .35 },
+  keep: 2.4, turn: .35, chainGap: .15,
+  pick: { near: 2.6, mid: 4.6, far: 5.5 },
+  cool: { rpbSlam: [.6, 1.0], rpbCharge: [.8, 1.2], rpbGrab: [.6, 1.0], rpbHurl: [.9, 1.3], rpbPilot: [1.0, 1.6],
+          rpxGun: [.8, 1.2], rpxClaw: [.8, 1.2], rpxFlame: [.8, 1.2], rpxStomp: [.7, 1.1] },
+  armor: { windup: 70, flinchGap: 1.5, burst: 46, burstWin: 1.8, flinchCool: .3 },
+  punish: { still: .9, near: 6 },
+  track: { speed: 1.4, until: .7 },
+  slam: { hitR: 1.35, reach: 1.7, wave: { speed: 7.5, max: 5.2, band: .7, dmg: 9, airY: .45 }, stuck: 1.0, stuckMul: 1.35, stuckText: '주먹이 박혔다' },
+  charge: { speed: 11, minDist: 3.4, wallDaze: 1.7, dazeMul: 1.4, dazeText: '머리를 박음' },
+  grab: { reach: 2.3, mash: 7, mashDecay: .4, window: 1.7, botEscape: 1.0, text: 'J 연타로 빠져나오기', freeText: '빠져나옴', missText: '허탕' },
+  hurl: { drop: 6, pickAt: .55, speed: 12.5, minDist: 3, maxDist: 9, aimY: .7, hitDmg: 14, land: .35 },
+  gun: { lockAt: .72, band: .5, range: 16, tick: .07, hitMax: 9, stun: .22, overheat: 1.3, overText: '포신 과열' },
+  claw: { reach: 3.4, track: 4, mash: 8, rageMash: 10, mashDecay: .4, window: 2.0, tick: .45, tickDmg: 3, botEscape: 1.0, staggerMul: 1.3 },
+  flame: { len: 4.6, half: .42, tick: .28, burn: 3.5, vent: 1.25, ventText: '열 배출' },
+  stomp: { crushR: 1.5, wave: { speed: 8.5, max: 5.6, band: .7, dmg: 9, airY: .45 } },
+  rage: { hp: .5, atkSpeed: 1.2, speed: 1.25, cool: .6, chain: .65, next: { rpxGun: 'rpxStomp', rpxClaw: 'rpxFlame', rpxFlame: 'rpxStomp', rpxStomp: 'rpxGun' },
+          banner: '외골격 과열' },
+  minions: ['rp_brawler', 'rp_wrench'], fallback: ['grunt', 'charger'], summonEvery: 12, maxMinions: 2,
+  breaks: [['head', .7], ['armF', .4], ['armB', .15]],
+  pilot: { hp: 70, speed: 1.1, name: '뮤턴트 두목', text: '조종석에서 튕겨 나옴' },
+  board: { banner: '두목이 로봇에 올라탄다' },
+  ring: { n: 84, size: .12, warn: [.5, .95, 1], dark: [.04, .03, .03], fire: [1, .55, .18], bullet: [1, .86, .45], mark: [1, .9, .55] },
+  waves: [['grunt', 'thrower', 'grunt'], ['rp_boss']],   // 보스 구역 웨이브 (호위 한 무리 → 두목) — 캐릭터 팀 뮤턴트가 합쳐지면 앞 무리를 rp_brawler 등으로
+};
+GORE_BONUS.rpRam = { label: '들이받힘', v: 2 };      // [rpboss] 두목 돌진·던진 졸개에 휘말린 졸개
+GORE_BONUS.rpShred = { label: '벌집', v: 2 };        // [rpboss] 회전포·화염에 휘말린 졸개
+GORE_BONUS.rpPilot = { label: '두목 끝장', v: 8 };    // [rpboss] 조종석에서 나온 두목을 마무리
+MUSIC.boss.rp_boss = 'boss_butcher';   // [rpboss] 전용 곡이 생기면 바꿀 자리 (지금은 도살자 곡 임시)
+SCREAM.voice.rp_boss = .55;            // [rpboss] 비명 목소리 높낮이 (거구 — 낮게)
+BOSS_INTRO.rp_boss = { img: null, tag: '놀이공원을 로봇 공장으로 바꾼 파란 뮤턴트들의 우두머리 — 맨주먹, 그리고 거대 로봇' };   // [rpboss] 등장 일러스트는 아직 없음 (이름·소개 글만)

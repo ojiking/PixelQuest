@@ -1,4 +1,5 @@
 // 블록 지형 생성 + 스테이지 구성(전투 구역, 오브젝트, 함정 배치)
+import { RPBOSS } from './config.js';   // [rpboss] 뮤턴트 두목 보스 구역 웨이브
 import { FACTORY_BIOME, NIGHTCLUB_BIOME } from './config.js';   // [devch] NIGHTCLUB_BIOME   // 챕터 3 육포 공장
 import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY, FACTORY_FINALE, HARBOR } from './config.js';
 import { hash3, hexToRgb, FACES, MeshBuilder, faceAO } from './voxel.js';
@@ -286,6 +287,8 @@ export class Stage {
       } else if (isBoss && bossType === 'queen') {   // [queen] 지옥 나이트클럽 여왕 (보통 판에선 해금 전 — 개발·시험용)
         waves.push(['grunt', 'thrower', 'grunt']);
         waves.push(['queen']);
+      } else if (isBoss && bossType === 'rp_boss') {   // [rpboss] 챕터 5 뮤턴트 두목 (호위 무리 → 두목, config.js RPBOSS.waves)
+        for (const w of RPBOSS.waves) waves.push([...w]);
       } else if (isBoss) {
         waves.push(['grunt', 'thrower', 'grunt']);
         waves.push(['boss', 'grunt']);

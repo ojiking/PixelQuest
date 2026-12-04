@@ -7,6 +7,7 @@ import { butcherAI, butcherAttackTick, butcherAttackEnd, butcherSnip, butcherAct
 import { FOE_AI, foeTick, foeOnHit } from './factory_foes.js';   // [foes] 육포 공장 적 개성 공격 (인간돼지·도살꾼·해체꾼·조련사)
 import { NC_AI } from './nightclub_foes.js';   // [ncfoes] 지옥 나이트클럽 적 AI (채찍 여전사·전류 폭탄수·애완돼지·층 주인)
 import { queenAI, queenAttackTick, queenAttackEnd, queenActive, queenGuard } from './boss_queen.js';   // [queen] 지옥 나이트클럽 여왕 전용 AI
+import { rpbossInit, rpbossTick, rpbossAI, rpbossAttackTick, rpbossAttackEnd, rpbossActive, rpbossGuard, rpHeldTick } from './boss_mutant.js';   // [rpboss] 챕터 5 뮤턴트 두목 전용 AI
 
 export class Enemy extends Actor {
   constructor(game, type, x, z, hpMul = 1) {
@@ -39,6 +40,7 @@ export class Enemy extends Actor {
       const t = armedTypes[Math.floor(Math.random() * armedTypes.length)];
       this.weapon = { type: t, dur: Math.ceil(WEAPONS[t].dur * 0.6) };
     }
+    if (def.ai === 'rpboss') rpbossInit(this);   // [rpboss] 단계별 체력(1차전 → 외골격 → 조종석) · 빈 로봇
   }
 
   // 근처에 떨어진 무기를 찾아 주우러 감 (전기톱 제외)
@@ -126,6 +128,7 @@ export class Enemy extends Actor {
   update(dt) {
     const g = this.game;
     // 번쩍 들림: 잡은 쪽 머리 위에 가로로 누운 채 버둥거림 (들어 올리는 동안은 앞에서 위로 올라감)
+    if (this.rpHeld && rpHeldTick(this, dt)) return;   // [rpboss] 뮤턴트 두목이 머리 위로 들고 있음 (졸개 던지기)
     if (!this.grabbedBy) this.heldU = 0;
     if (this.grabbedBy) {
       const p = this.grabbedBy;
@@ -150,7 +153,8 @@ export class Enemy extends Actor {
     foeTick(this, dt);   // [foes] 광분(조련사 호루라기) 시간·콧김
     if (this.latchOn && this.latchUpdate(dt)) { this.pose(dt); return; }   // [foes] 주인공 몸에 매달려 물어뜯는 중
     this.physics(dt);
-    if (this.def.ai === 'queen' && g.lock) this.x = clamp(this.x, g.lock.cx - g.viewHalf + .8, g.lock.cx + g.viewHalf - .8);   // [queen] 큰 몸이 넘어지며 잠긴 화면 밖으로 밀려나지 않게
+    if (this.def.ai === 'rpboss') rpbossTick(this, dt);   // [rpboss] 단계 전환·충격파·던진 졸개·외골격 발소리
+    if ((this.def.ai === 'queen' || this.def.ai === 'rpboss') && g.lock) this.x = clamp(this.x, g.lock.cx - g.viewHalf + .8, g.lock.cx + g.viewHalf - .8);   // [queen] 큰 몸이 넘어지며 잠긴 화면 밖으로 밀려나지 않게
     if (this.flipping) { this.flip += dt * 13; if (this.grounded) { this.flipping = false; this.flip = 0; } }
     if (this.updateCommon(dt)) { g.releaseToken(this); this.pose(dt); return; }
     if (g.bonus) { g.bonus.enemyAI(this, dt); this.pose(dt); return; }   // 보너스 스테이지: 길에 서 있거나 도망침 (공격 안 함, 화면 따라 끌려오지 않음)
@@ -169,6 +173,7 @@ export class Enemy extends Actor {
       if ((this.attack.def.dash || this.attack.def.rush) && this.attackPhase() === 'startup') this.vx = 0;
       if (this.def.ai === 'butcher') butcherAttackTick(this, dt);   // 도살자: 칼 박힘·끌기 불꽃·시체 집기·이어 쓰기 (boss_butcher.js)
       if (this.def.ai === 'queen') queenAttackTick(this, dt);   // [queen] 여왕: 철구 위치·내려찍기·엉덩이 찍기·사슬 감기 (boss_queen.js)
+      if (this.def.ai === 'rpboss') rpbossAttackTick(this, dt);   // [rpboss] 뮤턴트 두목: 모든 공격 판정·예고 (boss_mutant.js)
       if (this.attack?.def.rush && this.attackPhase() === 'active' && Math.random() < .5) { g.debris.sparks(this.x + this.facing * 1.6 * this.scale, this.y + 1.1 * this.scale, this.z + .2, 0xffd27a, 2, 3); }
       this.updateAttack(dt);
       this.screenLeash(dt, false);   // [onscreen]
@@ -453,13 +458,15 @@ export class Enemy extends Actor {
   butcher(dt, t) { butcherAI(this, dt, t); }
   // [queen] 보스: 지옥 나이트클럽 여왕 — 철구 휘두르기·내려찍기(전기 바닥)·돌리기·엉덩이 찍기·사슬 감기, 50%↓ 격노 (boss_queen.js, 수치 config.js QUEEN)
   queen(dt, t) { queenAI(this, dt, t); }
-  customActive(a, dt) { return this.def.ai === 'butcher' ? butcherActive(this, a, dt) : this.def.ai === 'queen' && queenActive(this, a, dt); }   // [bossfix] 회전 베기 판정   // [queen] 여왕 철구 판정
-  hitGuard(dmg, h) { return this.def.ai === 'butcher' ? butcherGuard(this, dmg, h) : this.def.ai === 'queen' && queenGuard(this, dmg, h); }   // [bossfix] 공격 중이 아닐 때 버팀·연타 응징 (combat.js applyHit)
+  rpboss(dt, t) { rpbossAI(this, dt, t); }   // [rpboss] 보스: 챕터 5 뮤턴트 두목 — 맨몸 1차전 → 외골격 2차전 → 조종석 마무리 (boss_mutant.js, 수치 config.js RPBOSS)
+  customActive(a, dt) { return this.def.ai === 'butcher' ? butcherActive(this, a, dt) : this.def.ai === 'queen' ? queenActive(this, a, dt) : this.def.ai === 'rpboss' && rpbossActive(this, a, dt); }   // [rpboss]   // [bossfix] 회전 베기 판정   // [queen] 여왕 철구 판정
+  hitGuard(dmg, h) { return this.def.ai === 'butcher' ? butcherGuard(this, dmg, h) : this.def.ai === 'queen' ? queenGuard(this, dmg, h) : this.def.ai === 'rpboss' && rpbossGuard(this, dmg, h); }   // [rpboss]   // [bossfix] 공격 중이 아닐 때 버팀·연타 응징 (combat.js applyHit)
 
   onAttackEnd(interrupted) {
     this.game.releaseToken(this);
     if (this.def.ai === 'butcher') butcherAttackEnd(this, interrupted);
     if (this.def.ai === 'queen') queenAttackEnd(this, interrupted);   // [queen]
+    if (this.def.ai === 'rpboss') rpbossAttackEnd(this, interrupted);   // [rpboss]
     // 닌자는 베고 나서 자주 뒤로 재주넘기
     if (!interrupted && this.type === 'ninja' && this.grounded && Math.random() < 0.55 && this.target) this.ninjaFlip(this.x < this.target.x ? -1 : 1);
   }

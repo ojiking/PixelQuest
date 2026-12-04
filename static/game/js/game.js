@@ -31,6 +31,7 @@ import { ROBOTPARK_CHAPTER, ROBOTPARK } from './config.js';   // [robotpark] 뮤
 import { assembleRobotPark } from './robotpark.js';   // [robotpark]
 import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
+import { drawRpBossFx } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목: 빈 로봇·잔해·떨어진 부위·바닥 예고·예광탄·충격파
 import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
 
 export const PART_NAME = { head: '머리', armF: '팔', armB: '팔', handF: '아래팔', handB: '아래팔', legF: '다리', legB: '다리', shinF: '정강이', shinB: '정강이', torso: '몸통', upper: '상반신', lower: '하반신' };
@@ -2310,6 +2311,7 @@ export class Game {
       drawNcFoes(this, r);   // [ncfoes] 전류 폭탄
       drawButcherFx(r, this);   // [bossfix] 회전 베기 예고 고리·궤적
       drawQueenFx(r, this);   // [queen] 여왕 철구·사슬 + 바닥 예고
+      drawRpBossFx(r, this);   // [rpboss]
       this.gibs.draw(r);
       this.drawDust(r);
       let rn = 0;

@@ -9,6 +9,7 @@ import { tryHits } from './combat.js';
 import { butcherPose } from './boss_butcher.js';   // 강철 가면 도살자 공격 자세 (anim 'bt…')
 import { ncPose } from './nightclub_foes.js';   // [ncfoes] 나이트클럽 여전사 채찍 자세 (anim 'nc…') · 애완돼지 박치기 자세
 import { queenPose } from './boss_queen.js';   // [queen] 지옥 나이트클럽 여왕 공격 자세 (anim 'qn…')
+import { rpbossPose } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목 공격 자세 (anim 'rpb…'·'rpx…')
 import { acroPose } from './nightclub_acro.js';   // [acro] 채찍 여전사 체술 자세 (재주넘기 웅크림·옆 공중제비·순간 돌진)
 
 const M = mat4.create(), PM = mat4.create(), WM = mat4.create(), RM = mat4.create(), RP = mat4.create();
@@ -916,6 +917,7 @@ export class Actor {
         if (d.anim?.startsWith('bt')) butcherPose(this, T, a, d, ph);
         else if (d.anim?.startsWith('nc')) ncPose(this, T, a, d, ph);   // [ncfoes] 나이트클럽 여전사 채찍·폭탄·관객 던지기 자세
         else if (d.anim?.startsWith('qn')) queenPose(this, T, a, d, ph);   // [queen]
+        else if (/^rp[bx]/.test(d.anim ?? '')) rpbossPose(this, T, a, d, ph);   // [rpboss]
     }
   }
 

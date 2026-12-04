@@ -32,7 +32,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   check(st.zones.length === 9, `9구역 (${st.zones.length})`);
   check(st.zones.every((z, i) => z.boss === (i === 8)), '마지막 구역만 보스');
   check(st.zones.every((z, i) => i === 0 || z.t > st.zones[i - 1].t), '구역 순서대로');
-  check(st.zones[8].waves.flat().includes('cyborg'), '보스 구역에 (잠정) 사이보그 폭주왕');
+  check(st.zones[8].waves.flat().includes('rp_boss'), '보스 구역에 뮤턴트 두목');
   check(st.unknown.length === 0, `웨이브 적이 모두 있는 적 (없는 적: ${st.unknown})`);
   for (const k of ['sweep', 'press', 'drop', 'train', 'gondola', 'bumper']) check(st.traps.includes(k), `함정 ${k} 있음`);
   check(st.traps.filter(k => k === 'drop').length === 3, '레일 낙하 3곳');
@@ -40,7 +40,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   check(st.lamps > 0, '작업등 불빛 있음');
   const fb = await ev(async () => { const M = await import('./js/robotpark.js'); return ['rp_brawler', 'rb_scorpion', 'rb_horse', 'zzz_none', 'grunt', '@boss'].map(M.rpEnemy); });
   console.log('대체:', JSON.stringify(fb));
-  check(fb.every(Boolean) && fb[3] === 'grunt' && fb[4] === 'grunt' && fb[5] === 'cyborg', '없는 적 → 기존 적 대체');
+  check(fb.every(Boolean) && fb[3] === 'grunt' && fb[4] === 'grunt' && fb[5] === 'rp_boss', '없는 적 → 기존 적 대체');
 
   // ② 함정마다 주인공·적
   await ev(() => { const g = window.__game;
@@ -103,7 +103,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       return { done: g.zoneIdx > zi, locked, boss: !!z.boss, types: [...types], t: +(g.time - t0).toFixed(1) }; }, zi);
     console.log(` 구역 ${zi + 1}:`, JSON.stringify(r));
     check(r.done && r.locked, `구역 ${zi + 1} 잠김 → 끝남`);
-    if (r.boss) check(r.types.includes('cyborg'), '보스 구역에 보스 등장');
+    if (r.boss) check(r.types.includes('rp_boss'), '보스 구역에 보스 등장');
     if (zi === 0 || r.boss) await page.screenshot({ path: `${SP}/robotpark_trial_z${zi + 1}.jpg`, quality: 80 });
   }
   const end = await ev(async () => { const g = window.__game, t0 = g.time; while (g.time - t0 < 6 && g.lab.trial) await new Promise(r => setTimeout(r, 100)); return { trial: g.lab.trial, rpark: !!g.stage.rpark, zones: g.stage.zones.length, floors: g.lab.floors }; });

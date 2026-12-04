@@ -36,7 +36,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     2: { factory: false, nightclub: false, perks: 1, weapon: 'bat', bonus: true, music: 'bonus.mp3', mul: 1.25 },
     3: { factory: true, nightclub: false, perks: 2, weapon: 'machete', boss: 'butcher', music: 'factory.mp3', mul: 1.25 },   // 육포 공장 chMul 1
     4: { factory: false, nightclub: true, perks: 2, weapon: 'katana', boss: 'queen', music: 'nightclub.mp3', mul: 1.5 },     // 나이트클럽 chMul 2
-    5: { factory: false, nightclub: false, robotpark: true, perks: 2, weapon: 'katana', boss: 'cyborg', mul: 1.75 },          // [robotpark] 로봇 공장 chMul 3 (보스 잠정)
+    5: { factory: false, nightclub: false, robotpark: true, perks: 2, weapon: 'katana', boss: 'rp_boss', mul: 1.75 },          // [robotpark] 로봇 공장 chMul 3 · 보스 뮤턴트 두목
   };
   let page4 = null, page5 = null;   // [robotpark]
   for (const ch of [1, 2, 3, 4, 5]) {   // [robotpark] 5
@@ -149,7 +149,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       return { boss: z.boss, type: b?.type ?? null, n: zs.length }; });
     console.log('천막 격납고:', JSON.stringify(r));
     if (!r.boss || r.n !== 9) fails.push('챕터 5 마지막(9번째) 구역이 보스 구역이 아님');
-    if (r.type !== 'cyborg') fails.push('챕터 5 보스 구역에 (잠정) 사이보그 폭주왕이 안 나옴: ' + r.type);
+    if (r.type !== 'rp_boss') fails.push('챕터 5 보스 구역에 뮤턴트 두목이 안 나옴: ' + r.type);
     for (let i = 0; i < 10 && await ev(() => !!document.querySelector('.bossintro')); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(400); }
     await page.screenshot({ path: `${SP}/devch_ch5_boss.png` });
     await ev(async () => { const g = window.__game, b = g.enemies.find(e => e.isBoss && !e.dead), p = g.player; if (!b) return; const { applyHit } = await import('./js/combat.js'); b.interrupt?.(); b.hp = 5; p.x = b.x - 2; p.z = b.z; applyHit(g, b, { attacker: p, dmg: 50, knock: 3, dir: 1, zone: 'mid', sever: 0, hitstop: 0, shake: 0 }); });

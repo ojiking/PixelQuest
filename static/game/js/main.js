@@ -7,6 +7,7 @@ import { PERKS, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, C
 import { BUTCHER } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
 import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
 import { DEV_CHAPTERS } from './config.js';   // [devch] 개발자 챕터 선택
+import { spawnRpBoss, rpbossSkipToExo } from './boss_mutant.js';   // [rpboss] 무기방 Shift+Q = 뮤턴트 두목 소환, Shift+R = 바로 2차전(외골격)
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT, stageCount } from './level.js';
@@ -264,7 +265,7 @@ function renderLabUI() {
       B('ch3', '본 게임 챕터 3(육포 공장)부터 시작 — 기록은 남음')]],
     ['나이트클럽', [B('club', '지옥 나이트클럽 시험 플레이 — 무작위 방 조립 (O)'), B('clubMood', `조명 분위기: <b>${({ party: '파티', alarm: '경보', boss: '보스' })[game.stage?.nightclub?.forced] ?? '자동'}</b>`),   // [nightclub]
       B('shock', '전기 바닥 시험 (주인공 앞)'), B('ncfoes', `나이트클럽 적 소환: <b>${game.labNcNext()}</b> (E)`), B('ncacro', `여전사 체술: <b>${game.ncAcro === false ? '끔' : '켬'}</b> (Shift+E)`)]],   // [ncfoes]   // [acro]
-    ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('queen', '지옥 나이트클럽 여왕 소환 (Q)'), B('qnrage', '여왕 바로 격노 (R)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
+    ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('queen', '지옥 나이트클럽 여왕 소환 (Q)'), B('qnrage', '여왕 바로 격노 (R)'), B('rpboss', '뮤턴트 두목 소환 (Shift+Q)'), B('rpexo', '두목 바로 2차전: 외골격 (Shift+R)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
     ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('laugh', `여전사 웃음: <b>${laughLabel()}</b> (Shift+;)`), B('laughRate', `웃음 속도: <b>${getLaughRate()}배</b>`),   // [ncfoes] B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
@@ -288,7 +289,8 @@ function labOption(k) {
   if (!game.run?.lab || !L) return;
   if (/^tab\d$/.test(k)) { L.tab = +k.slice(3); try { localStorage.setItem('pq_lab_tab', String(L.tab)); } catch {} renderLabUI(); return; }   // 옵션 탭 고르기 (브라우저에 저장)
   if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock', 'ncfoes'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
-  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'queen', 'qnrage', 'foes', 'traps', 'floors', 'shock'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
+  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'queen', 'qnrage', 'rpboss', 'rpexo', 'foes', 'traps', 'floors', 'shock'].includes(k)) L.open = false;   // [rpboss] rpboss·rpexo
+    // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (k === 'toggle') { L.open = !L.open; if (!IS_MOBILE) try { localStorage.setItem('pq_lab_open', L.open ? '1' : '0'); } catch {} }   // 옵션 패널 펼치기/접기 (PC는 저장)
   if (k === 'attack') L.attack = !L.attack;
   if (k === 'count') { L.count = L.count === 1 ? 3 : L.count === 3 ? 0 : 1; for (const e of game.enemies.filter(e => !e.dead).slice(L.count)) { e.dead = true; e.remove = true; game.releaseToken(e); } }
@@ -306,6 +308,11 @@ function labOption(k) {
     let e = game.enemies.find(b => b.type === 'queen' && !b.dead);
     if (!e || k === 'queen') { e = game.spawnEnemy('queen', 1); e.x = game.player.x + 5; e.z = game.player.z; if (k === 'queen') setTimeout(() => showBossIntro('queen'), 0); }
     if (k === 'qnrage') e.hp = Math.min(e.hp, Math.floor(e.maxHp * QUEEN.rage.hp) - 1);
+  }
+  if (k === 'rpboss' || k === 'rpexo') {   // [rpboss] 챕터 5 뮤턴트 두목: 주인공 앞에 세움(빈 로봇·등장 소개 포함) / 바로 2차전(외골격 — 없으면 세우고)
+    let e = game.enemies.find(b => b.type === 'rp_boss' && !b.dead);
+    if (!e || k === 'rpboss') { e = spawnRpBoss(game, game.player.x + 5, game.player.z); if (k === 'rpboss') setTimeout(() => showBossIntro('rp_boss'), 0); }
+    if (k === 'rpexo') rpbossSkipToExo(e);
   }
   if (k === 'floors') game.labFloors();
   if (k === 'traps') game.labTraps();   // [traps] 육포 공장 함정 세우기 순환: 분쇄기 해치 → 고기 압착기 → 바닥 원형 톱 (주인공 앞)
@@ -752,8 +759,10 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Comma' && e.shiftKey) labOption('fvoice');   // [fvoice] 여성 목소리 켬/끔
   if (mode === 'run' && game.run?.lab && e.code === 'KeyF') labOption('floors');
   if (mode === 'run' && game.run?.lab && e.code === 'KeyY') labOption('btrage');   // 강철 가면 도살자 바로 격노
-  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyQ') labOption('queen');   // [queen] 지옥 나이트클럽 여왕 소환
-  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyR') labOption('qnrage');   // [queen] 여왕 바로 격노
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyQ') labOption(e.shiftKey ? 'rpboss' : 'queen');   // [rpboss] Shift+Q = 뮤턴트 두목 소환
+    // [queen] 지옥 나이트클럽 여왕 소환
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyR') labOption(e.shiftKey ? 'rpexo' : 'qnrage');   // [rpboss] Shift+R = 두목 바로 2차전(외골격)
+    // [queen] 여왕 바로 격노
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Home') labOption('rpark');   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyO') labOption('club');   // [nightclub] 지옥 나이트클럽 시험 플레이
