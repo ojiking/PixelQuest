@@ -675,7 +675,7 @@ export const RENDER = {
   blood: { k: 1, floor: .5, wet: .05 },
   // 레트로 브라운관 효과 (무기방 9번으로 켜고 끔, 선택은 브라우저에 저장): 주사선 수(화면 높이당)·세기, 화면 휨, 색 번짐, RGB 격자, 깜빡임
   crt: { lines: 260, scan: .42, curve: .055, aberr: .35, mask: .07, flicker: .012 },
-  mobile: { dprMax: 1.5, dprClub: 1.25, shadowSize: 1536, shadowSoft: 1, msaa: 4, ssao: { k: .55, r: 10, range: 1.4, min: .025, rings: 1 } },   // [voxshade] 휴대폰: 틈새 그늘은 고리 하나(깊이 8번), 그림자 맵 2048 → 1536 (그림자 그리기 44% 값쌈)   // [mobsharp] 해상도 상한 1.5 (선명하게), 나이트클럽만 dprClub 1.25 (조명 픽셀 계산 부담)   // 휴대폰·태블릿 설정 (사양 좋은 폰 기준)
+  mobile: { dprMax: 1.5, shadowSize: 1536, shadowSoft: 1, msaa: 4, ssao: { k: .55, r: 10, range: 1.4, min: .025, rings: 1 } },   // [voxshade] 휴대폰: 틈새 그늘은 고리 하나(깊이 8번), 그림자 맵 2048 → 1536 (그림자 그리기 44% 값쌈)   // [mobsharp] 해상도 상한 1.5 — 모든 스테이지 같음 (해상도로 속도를 맞추지 않음, 느리면 최적화로)   // 휴대폰·태블릿 설정 (사양 좋은 폰 기준)
 };
 
 // ---------------- 조명 ----------------

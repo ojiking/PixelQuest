@@ -25,7 +25,7 @@ import { updateFoeShots, fillFoeShots, drawFoeShots, labSpawnFoes, pigTrickle, p
 import { updateNcFoes, drawNcFoes, fillNcFoes, labSpawnNcFoes, LAB_NC_SETS } from './nightclub_foes.js';   // [ncfoes] 나이트클럽 적: 전류 폭탄·감아 당기기·던진 관객·이름표
 import { labSpawnTrap } from './factory_traps.js';   // [traps] 무기방 U 키
 import { assembleNightclub } from './nightclub.js';   // [nightclub] 지옥 나이트클럽 시험 플레이 (무기방 O 키)
-import { spawnElectricZone } from './nightclub_lights.js';   // [nightclub] 전기 바닥 (무기방 시험)
+import { spawnElectricZone, MOB as NC_MOB } from './nightclub_lights.js';   // [nightclub] 전기 바닥 (무기방 시험)
 import { NIGHTCLUB_TRIAL } from './config.js';   // [nightclub]
 import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
@@ -2236,7 +2236,7 @@ export class Game {
   }
   render() {
     const r = this.r;
-    this.aspect = r.resize(!!this.stage?.nightclub);
+    this.aspect = r.resize();
     const sx = (Math.random() - .5) * this.shakeMag + this.camK[0], sy = (Math.random() - .5) * this.shakeMag + this.camK[1];   // 무작위 흔들림 + 방향 있는 밀림(새 방식)
     this.flushHitSnap();
     const Z = CAMERA.zoom, ly = CAMERA.look[0], lz = CAMERA.look[1];   // 바라보는 점에서 카메라까지의 거리를 zoom만큼 줄임
@@ -2270,7 +2270,8 @@ export class Game {
     const hfo = this.applyHitShake(true);                 // 맞은 캐릭터 떨림: 그리는 동안만 위치를 옮김 (그림자도 같이), 그린 뒤 되돌림
     try {
       const ncl = this.stage.nightclub;                   // [ncread] 나이트클럽: 캐릭터마다 조명(주인공 편·적·시체·관객)
-      for (const a of this.actors) { if (ncl) r.act = ncl.actorLight(a, r); a.draw(r); }
+      for (const a of this.actors) { if (ncl) r.act = ncl.actorLight(a, r); r.noShadowDraw = !!(a.neutral && NC_MOB(r)); a.draw(r); }   // [clubopt] 휴대폰: 관객은 그림자 맵에 안 그림
+      r.noShadowDraw = false;
       r.act = null;
       this.drawCages(r);                                  // 탈출 우리 문 + 갇힌 인간돼지
       r.rim = 0;

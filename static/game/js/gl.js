@@ -37,8 +37,9 @@ vec3 clubScatter(vec3 world) {
     if (i >= uPLN || float(i) >= uCF3.y + uCF3.w) break;
     if (float(i) < uCF3.y) continue;
     vec3 a = uPL[i].xyz - world, b = uPL[i].xyz - s1;
-    float r2 = uPL[i].w * uPL[i].w;
-    acc += uPLC[i].rgb * (exp(-dot(a, a) / r2 * 2.5) * 0.5 + exp(-dot(b, b) / r2 * 3.0));
+    float r2 = uPL[i].w * uPL[i].w, qa = dot(a, a) / r2, qb = dot(b, b) / r2;
+    if (qa > 1.9 && qb > 1.6) continue;                                    // [clubopt] 두 점 모두 멀면 기여 1% 미만 → 건너뜀
+    acc += uPLC[i].rgb * (exp(-qa * 2.5) * 0.5 + exp(-qb * 3.0));
   }
   for (int i = 0; i < 8; i++) {
     if (i >= uSpN) break;
@@ -143,7 +144,9 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
     for (int i = 0; i < 8; i++) {                                          // 불빛
       if (i >= uPLN) break;
       vec3 lv = uPL[i].xyz - world;
-      float dist = max(length(lv), 0.001);
+      float d2 = dot(lv, lv);
+      if (d2 >= uPL[i].w * uPL[i].w) continue;                             // [clubopt] 빛 반경 밖이면 결과가 0 → 계산 건너뜀 (화면 대부분이 횃불·빛 웅덩이 반경 밖)
+      float dist = max(sqrt(d2), 0.001);
       if (uClub.x > 0.5 && uClub.x < 1.5) {                               // [clublight] 역제곱 ([clublight-lite] 가벼운 화면은 이 계산이 비싸 예전 감쇠로)에 가까운 감쇠 + 반경에서 부드럽게 0 (가까울수록 확 밝음 → 대비)
         float q = dist / uPL[i].w, e = clamp(1.0 - q * q, 0.0, 1.0);
         float att = e * e / (1.0 + 2.0 * q * q) * uClub.y;
@@ -956,9 +959,9 @@ export class Renderer {
     return (this.tg = T);
   }
 
-  resize(club = false) {
-    // 캔버스는 CSS로 16:9 고정된 #stage를 채움. 기기 픽셀 비율만큼 선명하게 (상한 RENDER.dprMax, [mobsharp] 나이트클럽은 dprClub이 있으면 그 값)
-    const dpr = Math.min(window.devicePixelRatio || 1, (club && this.cfg.dprClub) || this.cfg.dprMax);
+  resize() {
+    // 캔버스는 CSS로 16:9 고정된 #stage를 채움. 기기 픽셀 비율만큼 선명하게 (상한 RENDER.dprMax)
+    const dpr = Math.min(window.devicePixelRatio || 1, this.cfg.dprMax);
     const w = Math.max(1, Math.floor((this.canvas.clientWidth || window.innerWidth) * dpr / this.pixelScale));
     const h = Math.max(1, Math.floor((this.canvas.clientHeight || window.innerHeight) * dpr / this.pixelScale));
     if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -1017,7 +1020,7 @@ export class Renderer {
     if (!this.recording) return;
     let mm = Float32Array.from(model);
     if (this.mirror) mm = mul(new Float32Array(16), MIRROR_Y, mm);   // 반사: 바닥(y=0)을 기준으로 위아래 뒤집음
-    this.cmds.push({ k: 0, mesh, model: mm, tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim, act: this.act || null, pass: this.pass || null, blend: this.blend, beam: this.beam ? Float32Array.from(this.beam) : null });   // [clublight] blend·beam
+    this.cmds.push({ k: 0, mesh, model: mm, tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim, act: this.act || null, ns: !!this.noShadowDraw, pass: this.pass || null, blend: this.blend, beam: this.beam ? Float32Array.from(this.beam) : null });   // [clublight] blend·beam
   }
 
   // data: [x,y,z,size,r,g,b] * count
@@ -1131,7 +1134,7 @@ export class Renderer {
       const sm = this.smesh, si = this.sinst;
       gl.useProgram(sm.p); gl.uniformMatrix4fv(sm.u.uLVP, false, this.lvp);
       for (const c of this.cmds) {
-        if (c.k !== 0 || c.alpha < 1 || c.mesh.dead || c.mesh.noShadow || c.pass || c.blend || c.beam) continue;   // [clublight] 빛 도형은 그림자 없음
+        if (c.k !== 0 || c.alpha < 1 || c.mesh.dead || c.mesh.noShadow || c.ns || c.pass || c.blend || c.beam) continue;   // [clublight] 빛 도형은 그림자 없음
         gl.uniformMatrix4fv(sm.u.uModel, false, c.model);
         gl.bindVertexArray(c.mesh.vao);
         gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0);
