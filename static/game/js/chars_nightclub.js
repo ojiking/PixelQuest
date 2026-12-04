@@ -708,13 +708,24 @@ function latexHood(s, female) {
     for (let x = 6; x <= 18; x++) for (const z of [8, 9]) { let top = -1; for (let y = 20; y >= 0; y--) if (s.get(x, y, z) >= 0) { top = y; break; } if (top >= 0 && x <= 15) s.set(x, top + 1, z, x % 3 === 0 ? STUD : LTX_M); }   // 정수리 솔기
   }
 }
+// [crowdlod] 가벼운 관객 머리: 거의 상자인 검은 두건 + 밝게 뚫린 눈구멍 둘 (굵은 복셀 2칸 단위에 맞춰 줄여도 남게 — 짝수 칸에서 시작)
+function boxHood(s, female) {
+  const L = NIGHTCLUB_CROWD.boxHead;
+  s.fill(6, 0, 2, 17, 11, 15, LTX);                                              // 머리 상자
+  s.fill(8, 12, 4, 15, 13, 13, LTX);                                             // 정수리 한 단 (위가 둥그스름하게)
+  for (const z0 of [4, 10]) s.fill(14, 6, z0, 17, 7, z0 + 3, L.eye);             // 눈구멍 (굵은 칸 가로 2 × 세로 1)
+  if (female) {   // 포니테일은 남김 (남녀 구별)
+    s.fill(8, 14, 6, 11, 15, 9, LTX);
+    for (let i = 0; i <= 10; i++) { const x = 8 - Math.round(i * .6), y = 15 - Math.round(Math.max(0, i - 3) * 1.6); s.fill(x - 1, y - 1, 6, x, y, 9, 0x0e0c10); }
+  }
+}
 function dancer(r, female) {
   const SK = female ? { THn: 9, AU: 7, AL: 9, LU: 9, LL: 10, shZ: 10, hipZ: .19, shUp: 3 } : { THn: 11, AU: 8, AL: 10, LU: 8, LL: 10, shZ: 14, hipZ: .24, shUp: 3 };
   const T = female ? { X: 9, TH: 9, D: 15, chestY: [5, 6] } : { X: 12, TH: 11, D: 23, chestY: [6, 9], inset: y => y <= 1 ? 3 : y <= 3 ? 2 : 0 };
   const AP = female ? { W: 7, D: 7, AH: 16, f1: 4, w1: 6, fo1: 8, b1: 11 } : { W: 11, D: 11, AH: 18, f1: 5, w1: 6, fo1: 9, b1: 12, foreBulge: true };
   const LP = female ? { Wx: 11, D: 8, LH: 19, boot1: 8, toe: 10, px0: 1, px1: 7, sole: 2 } : { Wx: 13, D: 10, LH: 18, boot1: 7, toe: 12, px0: 1, px1: 9, sole: 2 };
   const hd = headGrid(30, 44, 30, 8, 6, 6);
-  latexHood(hd.s, female);
+  if (NIGHTCLUB_CROWD.lowPoly && NIGHTCLUB_CROWD.boxHead) boxHood(hd.s, female); else latexHood(hd.s, female);
   const tg = torsoGrid(T, 5, 18, 5, 3, 6), t = tg.s;
   torsoShape(t, T, (rg, x, y, z) => latex(x, y, z));
   if (female) {   // 잘록한 허리·엉덩이 곡선 (옆에서 구별되게)
