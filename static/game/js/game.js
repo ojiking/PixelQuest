@@ -33,6 +33,7 @@ import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우�
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
 import { drawRpBossFx } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목: 빈 로봇·잔해·떨어진 부위·바닥 예고·예광탄·충격파
 import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
+import { installRp, updateRpFoes, drawRpFoes, labSpawnRpFoes, labEmptyScorpion, labRpNext } from './robotpark_foes.js';   // [rpfoes] 뮤턴트 로봇 공장 적 (기름 고어·전갈 탑승·하반신 파괴)
 
 export const PART_NAME = { head: '머리', armF: '팔', armB: '팔', handF: '아래팔', handB: '아래팔', legF: '다리', legB: '다리', shinF: '정강이', shinB: '정강이', torso: '몸통', upper: '상반신', lower: '하반신' };
 
@@ -222,6 +223,9 @@ export class Game {
   labFoes() { if (this.run?.lab && !this.bonus) return labSpawnFoes(this); }
   // [ncfoes] 무기방 E 키: 나이트클럽 적·층 주인 소환 순환 (nightclub_foes.js LAB_NC_SETS)
   labNcFoes() { if (this.run?.lab && !this.bonus) return labSpawnNcFoes(this); }
+  labRpFoes() { if (this.run?.lab && !this.bonus) return labSpawnRpFoes(this); }   // [rpfoes] 무기방 T
+  labRpScorp() { if (this.run?.lab && !this.bonus) return labEmptyScorpion(this); }   // [rpfoes] 무기방 Shift+T
+  labRpNext() { return labRpNext(this); }   // [rpfoes]
   labNcNext() { return LAB_NC_SETS[((this.lab?.ncSet ?? -1) + 1) % LAB_NC_SETS.length].name; }
   // [traps] 무기방 U 키: 주인공 앞에 육포 공장 함정 세우기 순환 (분쇄기 해치 → 고기 압착기 → 바닥 원형 톱, factory_traps.js)
   labTraps() { if (this.run?.lab && !this.bonus) return labSpawnTrap(this); }
@@ -436,6 +440,7 @@ export class Game {
     this.updateProjectiles(dt);
     updateFoeShots(this, dt);   // [foes] 해체꾼 갈고리·조련사 사슬 끌어오기·날아가는 식칼
     updateNcFoes(this, dt);   // [ncfoes] 전류 폭탄·던진 관객·감전 응징 창·이름표
+    updateRpFoes(this, dt);   // [rpfoes] 안장 위 기수·주인공, 리벳·총알, 기름 웅덩이, 드론에 매달린 상대
     for (const it of this.items) it.update(dt, this);
     for (const p of this.props) p.update(dt, this);
     for (const t of this.traps) t.update(dt, this);
@@ -1359,7 +1364,7 @@ export class Game {
         if (Math.abs(o.x - a.x) > a.radius + o.radius + 0.1 || Math.abs(o.z - a.z) > 0.55 || Math.abs(o.y - a.y) > 1.3) continue;
         f.hit.add(o);
         applyHit(this, o, {
-          attacker: f.owner, dmg: 6 + spd * 0.9, knock: spd * 0.78, dir, zone: 'mid', knockdown: true,
+          attacker: f.owner, thrown: a, dmg: 6 + spd * 0.9, knock: spd * 0.78, dir, zone: 'mid', knockdown: true,   // [rpfoes] thrown: 던진 몸 (뮤턴트로 로봇을 부수면 '고철 +2')
           sever: 0.8, hitstop: .07, shake: .14,
         });
         if (o.flung) o.flung.hit.add(a);
@@ -2309,6 +2314,7 @@ export class Game {
       }
       drawFoeShots(this, r);   // [foes] 날아가는 식칼
       drawNcFoes(this, r);   // [ncfoes] 전류 폭탄
+      drawRpFoes(this, r);   // [rpfoes] 기름 웅덩이·리벳·총알·떨어진 머리 눈·꼬리 예고 원
       drawButcherFx(r, this);   // [bossfix] 회전 베기 예고 고리·궤적
       drawQueenFx(r, this);   // [queen] 여왕 철구·사슬 + 바닥 예고
       drawRpBossFx(r, this);   // [rpboss]
@@ -2443,3 +2449,5 @@ export class Game {
     r.drawInstances(b, 28, 0.45 + 0.4 * k, true);
   }
 }
+
+installRp(Game, Enemy, Player);   // [rpfoes] 로봇 기름 고어·전갈 탑승·하반신 기어가기 (robotpark_foes.js)

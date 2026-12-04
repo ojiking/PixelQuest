@@ -10,6 +10,7 @@ import { H, desat, shade, pick, tone, grime, mul, recolor, Sub, ell, rbox, spike
 import { CANNIBAL_BUILDERS } from './chars_cannibals.js';   // 육포 공장 식인종 셋
 import { NIGHTCLUB_BUILDERS } from './chars_nightclub.js';   // 지옥 나이트클럽 여전사·폭탄수·애완 인간돼지·여왕·춤추는 손님
 import { RPBOSS_BUILDERS } from './chars_rpboss.js';   // [rpboss] 챕터 5 보스 뮤턴트 두목·거대 로봇 외골격
+import { ROBOTPARK_BUILDERS } from './chars_robotpark.js';   // [rpfoes] 뮤턴트 로봇 공장 뮤턴트 일곱·로봇 넷
 
 // ---------------------------------------------------------------- 공통 색
 const SK = { tan: 0xcf9466, pale: 0xdca478, dark: 0xa86c44, olive: 0xbf8758, kid: 0xe8b48a, ruddy: 0xd39272 };
@@ -756,4 +757,5 @@ export const CHAR_BUILDERS = {
   ...HUMANPIG_BUILDERS,   // 인간돼지 (네 발 뼈대, chars_humanpig.js)
   ...NIGHTCLUB_BUILDERS,  // 지옥 나이트클럽 (chars_nightclub.js)
   ...RPBOSS_BUILDERS,     // [rpboss] 뮤턴트 두목 (chars_rpboss.js)
+  ...ROBOTPARK_BUILDERS,  // [rpfoes] 뮤턴트 로봇 공장 (chars_robotpark.js)
 };

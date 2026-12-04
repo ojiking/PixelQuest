@@ -265,6 +265,7 @@ function renderLabUI() {
       B('ch3', '본 게임 챕터 3(육포 공장)부터 시작 — 기록은 남음')]],
     ['나이트클럽', [B('club', '지옥 나이트클럽 시험 플레이 — 무작위 방 조립 (O)'), B('clubMood', `조명 분위기: <b>${({ party: '파티', alarm: '경보', boss: '보스' })[game.stage?.nightclub?.forced] ?? '자동'}</b>`),   // [nightclub]
       B('shock', '전기 바닥 시험 (주인공 앞)'), B('ncfoes', `나이트클럽 적 소환: <b>${game.labNcNext()}</b> (E)`), B('ncacro', `여전사 체술: <b>${game.ncAcro === false ? '끔' : '켬'}</b> (Shift+E)`)]],   // [ncfoes]   // [acro]
+    ['로봇 공장', [B('rpfoes', `로봇 공장 적 소환: <b>${game.labRpNext()}</b> (T)`), B('rpscorp', '빈 전갈 로봇 + 하반신 파괴 시험 — L로 타고 J로 꼬리 (Shift+T)')]],   // [rpfoes]
     ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('queen', '지옥 나이트클럽 여왕 소환 (Q)'), B('qnrage', '여왕 바로 격노 (R)'), B('rpboss', '뮤턴트 두목 소환 (Shift+Q)'), B('rpexo', '두목 바로 2차전: 외골격 (Shift+R)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
@@ -288,7 +289,7 @@ function labOption(k) {
   const L = game.lab;
   if (!game.run?.lab || !L) return;
   if (/^tab\d$/.test(k)) { L.tab = +k.slice(3); try { localStorage.setItem('pq_lab_tab', String(L.tab)); } catch {} renderLabUI(); return; }   // 옵션 탭 고르기 (브라우저에 저장)
-  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock', 'ncfoes'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
+  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock', 'ncfoes', 'rpfoes', 'rpscorp'].includes(k)) L.open = false;   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'queen', 'qnrage', 'rpboss', 'rpexo', 'foes', 'traps', 'floors', 'shock'].includes(k)) L.open = false;   // [rpboss] rpboss·rpexo
     // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (k === 'toggle') { L.open = !L.open; if (!IS_MOBILE) try { localStorage.setItem('pq_lab_open', L.open ? '1' : '0'); } catch {} }   // 옵션 패널 펼치기/접기 (PC는 저장)
@@ -319,6 +320,8 @@ function labOption(k) {
   if (k === 'foes') game.labFoes();   // [foes] 육포 공장 적 소환 순환: 인간돼지 무리 → 도살꾼 → 해체꾼 → 조련사+돼지 → 섞인 무리 (적 공격 자동 켬)
   if (k === 'rpark') { game.labRobotPark(); L.open = false; }   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (k === 'club') { game.labClub(); L.open = false; }   // [nightclub] 지옥 나이트클럽 시험 플레이 (방 무작위 조립 → 앱스 보스)
+  if (k === 'rpfoes') game.labRpFoes();   // [rpfoes] 뮤턴트 로봇 공장 적 소환 순환 (적 공격 자동 켬, robotpark_foes.js LAB_RP_SETS)
+  if (k === 'rpscorp') game.labRpScorp();   // [rpfoes] 빈 전갈 + 뮤턴트 둘·해골 로봇 (적 공격 끔 — 하반신 파괴 바로 시험)
   if (k === 'ncfoes') game.labNcFoes();   // [ncfoes] 나이트클럽 적·층 주인 소환 순환 (적 공격 자동 켬, nightclub_foes.js LAB_NC_SETS)
   if (k === 'ncacro') { game.ncAcro = game.ncAcro === false; showBanner(`채찍 여전사 체술: ${game.ncAcro ? '켬' : '끔 (예전 치고 빠지기)'}`, 1.2); }   // [acro] 체술(재주넘기·순간 돌진·공중 채찍) 켜고 끄기 비교 (본 게임에도 적용, 저장 안 함)
   if (k === 'clubMood') game.labClubMood();   // [nightclub] 조명 분위기 순환 (나이트클럽 안에서만)
@@ -768,6 +771,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyO') labOption('club');   // [nightclub] 지옥 나이트클럽 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && !e.shiftKey) labOption('ncfoes');
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyT') labOption(e.shiftKey ? 'rpscorp' : 'rpfoes');   // [rpfoes] T = 로봇 공장 적 소환 순환, Shift+T = 빈 전갈
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && e.shiftKey) labOption('ncacro');   // [acro] 여전사 체술 켜고 끄기   // [ncfoes] 나이트클럽 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyU') labOption('traps');   // [traps] 공장 함정 세우기
   if (mode === 'run' && game.run?.lab && e.code === 'Quote' && !e.shiftKey) labOption('taunt');

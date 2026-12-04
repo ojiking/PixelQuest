@@ -2252,3 +2252,96 @@ GORE_BONUS.rpPilot = { label: '두목 끝장', v: 8 };    // [rpboss] 조종석�
 MUSIC.boss.rp_boss = 'boss_butcher';   // [rpboss] 전용 곡이 생기면 바꿀 자리 (지금은 도살자 곡 임시)
 SCREAM.voice.rp_boss = .55;            // [rpboss] 비명 목소리 높낮이 (거구 — 낮게)
 BOSS_INTRO.rp_boss = { img: null, tag: '놀이공원을 로봇 공장으로 바꾼 파란 뮤턴트들의 우두머리 — 맨주먹, 그리고 거대 로봇' };   // [rpboss] 등장 일러스트는 아직 없음 (이름·소개 글만)
+// ================================================================ [rpfoes] 뮤턴트 로봇 공장 적 (2026-12-04, 챕터 5 예정)
+//  기획: "피부색이 파랗고 강철 팬티만 입고 있는 근육질 뮤턴트들이 전투용 로봇을 제조하는 곳", "딱 80년대나 90년대 초반에 상상할만한 살인 로봇 디자인"
+//  사용자 추가(2026-12-04): "뮤턴트가 타고 다니면서, 몸통을 돌려 꼬리치기로 공격하는 전갈 로봇 … 뮤턴트를 공격하면, 그 전갈로봇을 탈수 잇게 … 상대방의 하반신을 파괴"
+// 모델 js/chars_robotpark.js (mt_* 뮤턴트 · rb_* 로봇), AI js/robotpark_foes.js (ai 'rpmutant'·'rprobot', 종류 rp), 무기방 Shift+V = 소환 순환 · Shift+C = 빈 전갈
+//  robot: 피 대신 검은 기름·나사·불꽃으로 부서짐, 비명 대신 쇳소리, 불붙어도 패닉 없음 · fly: 떠 있음(집게 드론)
+// 공격 (foe 'rp' = robotpark_foes.js가 진행을 직접 처리 · 나머지는 보통 공격 판정 그대로)
+Object.assign(ATTACKS, {
+  rpJab:    { startup: .26, active: .08, recovery: .30, range: [.1, 1.2],  depth: .45, dmg: 6,  knock: 1.4, zone: 'high', hitstop: .05, anim: 'punchF', needArms: true },   // 주먹꾼 원
+  rpHook:   { startup: .30, active: .10, recovery: .50, range: [.1, 1.25], depth: .5,  dmg: 9,  knock: 3.6, zone: 'high', hitstop: .07, anim: 'punchB', needArms: true },   // 주먹꾼 투
+  rpPound:  { startup: .60, active: .12, recovery: .70, range: [-.1, 1.5], depth: .7,  dmg: 14, knock: 5,   zone: 'high', hitstop: .1, shake: .2, anim: 'slam', knockdown: true, telegraph: true, needArms: true },   // 두 주먹 내려찍기
+  rpTorch:  { startup: .45, active: .70, recovery: .40, anim: 'rptorch', telegraph: true, needArms: true, foe: 'rp', rp: 'torch' },   // 용접공 짧은 불꽃 분사 (맞으면 불 — 불 패닉)
+  rpClub:   { startup: .62, active: .12, recovery: .70, range: [-.1, 2.2], depth: .8,  dmg: 18, knock: 6,   zone: 'high', mode: 'crush', sever: 1.2, hitstop: .12, shake: .25, anim: 'slam', knockdown: true, telegraph: true, needArms: true },   // 거구 로봇 팔 내려찍기
+  rpSweep:  { startup: .50, active: .14, recovery: .60, range: [-.3, 2.3], depth: .85, dmg: 13, knock: 7,   zone: 'mid', hitstop: .1, shake: .15, anim: 'hswing', knockdown: true, needArms: true },   // 거구 로봇 팔 가로 휩쓸기
+  rpClaw:   { startup: .16, active: .08, recovery: .22, range: [.1, 1.0],  depth: .45, dmg: 4,  knock: 1,   zone: 'high', mode: 'cut', sever: .6, hitstop: .04, anim: 'punchF', needArms: true },   // 실험체 할퀴기
+  rpLeap:   { startup: .28, active: .30, recovery: .50, range: [-.1, 1.0], depth: .5,  dmg: 6,  knock: 3,   zone: 'mid', hitstop: .06, anim: 'pounce', dash: 7, needLegs: true },   // 실험체 덮치기
+  rpWrench: { startup: .48, active: .10, recovery: .55, range: [.1, 1.9],  depth: .55, dmg: 13, knock: 4.5, zone: 'high', mode: 'crush', sever: 1.0, hitstop: .1, shake: .12, anim: 'swing', knockdown: true, guardBreak: true, needArms: true },   // 렌치 내려치기 (방어 깨기)
+  rpWrenchH:{ startup: .40, active: .12, recovery: .50, range: [.1, 1.9],  depth: .6,  dmg: 10, knock: 4,   zone: 'mid', hitstop: .08, anim: 'hswing', needArms: true },   // 렌치 가로 후리기
+  rpCommand:{ startup: .55, active: .10, recovery: .45, anim: 'rpcmd', needArms: true, foe: 'rp', rp: 'command' },   // 조종기: 안테나를 치켜들어 근처 로봇에게 돌진 명령·강화
+  rpRivet:  { startup: .45, active: .42, recovery: .45, anim: 'rpaim', telegraph: true, needArms: true, foe: 'rp', rp: 'rivet' },   // 리벳총 3연사
+  rpGatling:{ startup: .65, active: 1.1, recovery: .45, anim: 'rpaim', telegraph: true, needArms: true, foe: 'rp', rp: 'gatling' },   // 해골 로봇 회전 기관총 (총열이 돌며 예고 → 연사)
+  rpSaw:    { startup: .30, active: .40, recovery: .45, range: [.1, 1.6],  depth: .6,  dmg: 3,  knock: .6,  zone: 'all', mode: 'saw', sever: 2.4, hitstun: .24, hitstop: 0, anim: 'rpsaw', needArms: true, foe: 'rp', rp: 'tick', tick: .1 },   // 해골 로봇 톱날 팔 갈기
+  rpDrillJab:{ startup: .40, active: .30, recovery: .50, range: [.1, 1.7], depth: .6,  dmg: 3,  knock: .8,  zone: 'mid', mode: 'saw', sever: 2.0, hitstun: .24, hitstop: 0, anim: 'rpdrill', foe: 'rp', rp: 'tick', tick: .1 },   // 드릴 찌르기
+  rpDrillRam:{ startup: .75, active: 1.8, recovery: .30, range: [-.2, 1.7], depth: .7, dmg: 15, knock: 8,   zone: 'mid', mode: 'saw', sever: 1.6, hitstop: .12, shake: .3, anim: 'rpdrill', knockdown: true, launch: 6, telegraph: true, foe: 'rp', rp: 'ram' },   // 드릴 전차 직선 돌진
+  rpPeck:   { startup: .30, active: .10, recovery: .40, range: [-.3, .9],  depth: .5,  dmg: 6,  knock: 2,   zone: 'high', hitstop: .05, anim: 'rppeck' },   // 드론 집게 쪼기
+  rpSnatch: { startup: .70, active: 4.0, recovery: .40, anim: 'rpsnatch', telegraph: true, foe: 'rp', rp: 'snatch' },   // 드론 낚아채기 (머리 위 예고 → 내리꽂아 집어 올림 → 떨어뜨림)
+  rpFlame:  { startup: .70, active: 1.3, recovery: .55, anim: 'rpflame', telegraph: true, needArms: true, foe: 'rp', rp: 'flame' },   // 말머리 거구 화염방사
+  rpPinch:  { startup: .55, active: .12, recovery: .65, range: [.1, 1.9],  depth: .65, dmg: 16, knock: 5,   zone: 'mid', mode: 'crush', sever: 1.4, hitstop: .12, shake: .2, anim: 'punchB', knockdown: true, needArms: true },   // 말머리 거구 붉은 집게
+  rpTail:   { startup: .80, active: .55, recovery: .60, anim: 'rptail', telegraph: true, foe: 'rp', rp: 'tail' },   // 전갈 로봇: 몸통을 한 바퀴 돌려 꼬리 휘두르기 (바닥 원 예고) → 맞은 상대 하반신 파괴
+  rpTailP:  { startup: .22, active: .45, recovery: .30, anim: 'rptail', foe: 'rp', rp: 'tail', hero: true },   // 주인공이 탄 전갈: 같은 꼬리 휘두르기 (예고 짧음)
+  rpScPinch:{ startup: .40, active: .10, recovery: .45, range: [.3, 1.9],  depth: .6,  dmg: 9,  knock: 3.5, zone: 'mid', hitstop: .07, anim: 'rppinch' },   // 전갈 집게 찌르기
+  rpCrawlBite:{ startup: .45, active: .10, recovery: .70, range: [.1, .9], depth: .45, dmg: 3,  knock: .6,  zone: 'low', hitstop: .03, anim: 'rpcrawl' },   // 하반신이 날아가 기어다니는 놈의 약한 할퀴기
+});
+// 적 종류 — rp: 행동 종류(ROBOTPARK_FOES의 키) · robot · fly
+Object.assign(ENEMIES, {
+  rp_brawler: { name: '뮤턴트 주먹꾼', model: 'mt_brawler', hp: 30, speed: 3.4, scale: 1,    ai: 'rpmutant', rp: 'brawler', attacks: ['rpJab', 'rpHook', 'rpPound'], scrap: [1, 2] },
+  rp_welder:  { name: '뮤턴트 용접공', model: 'mt_welder',  hp: 28, speed: 3.2, scale: 1,    ai: 'rpmutant', rp: 'welder',  attacks: ['ePunch', 'rpTorch'], scrap: [2, 3] },
+  rp_brute:   { name: '뮤턴트 거구',   model: 'mt_brute',   hp: 90, speed: 2.5, scale: 1.2,  ai: 'rpmutant', rp: 'brute',   attacks: ['rpClub', 'rpSweep'], scrap: [3, 5], poise: 14 },
+  rp_skinny:  { name: '뮤턴트 실험체', model: 'mt_skinny',  hp: 12, speed: 5.0, scale: .95,  ai: 'rpmutant', rp: 'skinny',  attacks: ['rpClaw', 'rpLeap'], scrap: [1, 1] },
+  rp_wrench:  { name: '뮤턴트 렌치',   model: 'mt_wrench',  hp: 34, speed: 3.2, scale: 1,    ai: 'rpmutant', rp: 'wrench',  attacks: ['rpWrench', 'rpWrenchH'], scrap: [2, 3] },
+  rp_remote:  { name: '뮤턴트 조종기', model: 'mt_remote',  hp: 22, speed: 3.4, scale: 1,    ai: 'rpmutant', rp: 'remote',  attacks: ['ePunch', 'rpCommand'], scrap: [2, 3] },
+  rp_riveter: { name: '뮤턴트 리벳총', model: 'mt_riveter', hp: 24, speed: 3.3, scale: 1,    ai: 'rpmutant', rp: 'riveter', attacks: ['ePunch', 'rpRivet'], scrap: [2, 3] },
+  rp_rider:   { name: '전갈 기수',     model: 'mt_brawler', hp: 26, speed: 3.4, scale: 1,    ai: 'rpmutant', rp: 'brawler', attacks: ['rpJab', 'rpHook'], scrap: [1, 2] },   // 전갈 로봇 안장에 탄 뮤턴트 (떨어지면 주먹꾼)
+  rb_skull:   { name: '해골 로봇',     model: 'rb_skull',   hp: 60, speed: 2.6, scale: 1,    ai: 'rprobot', rp: 'skull', robot: true, attacks: ['rpGatling', 'rpSaw'], scrap: [3, 4], poise: 8 },
+  rb_drill:   { name: '드릴 전차',     model: 'rb_drill',   hp: 75, speed: 2.4, scale: 1,    ai: 'rprobot', rp: 'drill', robot: true, noLegs: true, attacks: ['rpDrillJab', 'rpDrillRam'], scrap: [3, 5], poise: 20 },
+  rb_drone:   { name: '집게 드론',     model: 'rb_drone',   hp: 36, speed: 3.6, scale: 1,    ai: 'rprobot', rp: 'drone', robot: true, noLegs: true, fly: true, attacks: ['rpPeck', 'rpSnatch'], scrap: [2, 3] },
+  rb_horse:   { name: '말머리 거구',   model: 'rb_horse',   hp: 150, speed: 1.9, scale: 1.25, ai: 'rprobot', rp: 'horse', robot: true, attacks: ['rpFlame', 'rpPinch'], scrap: [5, 7], poise: 30 },
+  rb_scorpion:{ name: '전갈 로봇',     model: 'rb_scorpion', hp: 110, speed: 2.7, scale: 1,  ai: 'rprobot', rp: 'scorpion', robot: true, attacks: ['rpTail', 'rpScPinch'], scrap: [4, 6], poise: 26, rider: 'rp_rider' },   // rider: 등장할 때 안장에 태울 뮤턴트
+});
+BURN.noPanic.push('rb_skull', 'rb_drill', 'rb_drone', 'rb_horse', 'rb_scorpion', 'rp_brute');   // 로봇·거구는 불붙어도 패닉 없음
+Object.assign(SCREAM.voice, { rp_brawler: .84, rp_welder: .86, rp_brute: .66, rp_skinny: 1.16, rp_wrench: .82, rp_remote: .9, rp_riveter: .88, rp_rider: .84 });   // 뮤턴트: 낮고 굵은 비명
+// 로봇 부위·파괴 골드 (작은 노란 글씨 — 로봇이면 game.goreBonus가 이 표를 먼저 봄) + 공용 하반신 파괴·전갈 탈취
+export const RB_GORE = {
+  head: { label: '부품', v: 1 }, arm: { label: '부품', v: 1 }, hand: { label: '부품', v: 1 }, leg: { label: '부품', v: 1 }, shin: { label: '부품', v: 1 },
+  crush: { label: '부품', v: 1 }, crushHead: { label: '부품', v: 1 }, homerun: { label: '부품', v: 2 },
+  shatter: { label: '고철', v: 3 }, bisect: { label: '두 동강', v: 3 }, blast: { label: '폭발', v: 2 },
+  thrown: { label: '고철', v: 2 },     // 뮤턴트를 들어 던져 로봇을 부숨
+  tank: { label: '폭발', v: 3 },       // 말머리 거구 등 연료통 폭발
+  lower: { label: '두 동강', v: 2 },   // 전갈 꼬리로 하반신 파괴 (뮤턴트·로봇 모두)
+  steal: { label: '탈취', v: 3 },      // 빈 전갈 로봇에 올라탐
+};
+// 행동 수치 (초·m·배율)
+export const ROBOTPARK_FOES = {
+  // 뮤턴트 — cool: 공격 간격(초) · combo: 바로 이어 칠 확률
+  brawler: { cool: [.7, 1.3], combo: .55, poundP: .22 },                 // 원투(rpJab → rpHook) · 가끔 두 주먹 내려찍기 (잡아 던지기 쉬움 — 버팀 없음)
+  welder:  { cool: [1.2, 1.8], torchP: .7, reach: 1.7, torch: { range: 1.9, depth: .55, dmg: 1.5, tick: .12, ignite: 2.4 } },   // 붙으면 토치(확률) 아니면 주먹 · 토치 불꽃 판정
+  brute:   { cool: [1.3, 2.0], sweepP: .4 },
+  skinny:  { cool: [.35, .7], leap: [2.2, 4.5], leapP: .45, zig: 2.2, back: .35 },   // 지그재그로 파고들어 할퀴고 깡충 물러남 · leap: 덮치는 거리
+  wrench:  { cool: [1.0, 1.6], sideP: .4 },
+  // 조종기: 거리를 두고 근처 로봇에게 명령(돌진·강화). 쓰러지면 연결된 로봇이 halt초 멈춤 (이 지역의 우선 처리 목표)
+  remote:  { keep: [4.5, 6.5], back: 2.6, range: 10, cd: [4.0, 5.5], first: [1.5, 2.5], boost: 4, boostSpeed: 1.4, link: 14, halt: 3 },
+  // 리벳총: 거리를 두고 겨눔(예고) → n연사 (리벳은 곧게 날아감 — 깊이를 비키면 피함). 부스 뒤에 숨기는 스테이지 배치 몫
+  riveter: { keep: [4.5, 6.5], back: 2.6, range: 8.5, cd: [2.2, 3.2], first: [1.0, 1.8], n: 3, gap: .14, speed: 15, dmg: 4, life: 1.0, knock: 1.2 },
+  // 로봇
+  skull:   { keep: [3.4, 5.5], saw: 1.55, cd: [2.4, 3.4], first: [1.0, 1.6], gap: .075, speed: 22, dmg: 2, life: .55, spread: .1, knock: .4 },   // 회전 기관총: gap초마다 한 발 · saw m 안이면 톱날 팔
+  drill:   { ram: { min: 2.5, max: 9, dz: .5, cd: [3.0, 4.5], first: [1.5, 2.5], speed: 10.5, accel: 28 }, wall: { stun: 1.8 }, jab: 1.6 },   // 직선 돌진: 벽·장애물·화면 끝에 박히면 stun초 멈춤 (반격 틈)
+  drone:   { hover: .55, bob: .08, snatch: { cd: [4, 6], first: [2, 3], range: 7, dive: 9, carryY: 2.1, carryT: 2.0, dropDmg: 10, mash: 6, breakDmg: 12 }, peck: 1.1 },   // 낚아채기: 머리 위 → 내리꽂음 → carryY m까지 들어 carryT초 → 떨어뜨림 (J를 mash번 누르면 빠져나옴, 드론이 breakDmg 이상 맞아도 놓침)
+  horse:   { keep: [2.0, 2.8], cd: [2.6, 3.6], first: [1.2, 2.0], pinch: 1.8, flame: { range: 3.1, depth: .65, dmg: 2, tick: .12, ignite: 3 }, tank: { hp: 26, back: 1.0, radius: 2.8, dmg: 34 } },   // 등 연료통: 뒤에서 맞은 피해가 hp를 넘으면 폭발 (주변 모두 휘말림)
+  // 전갈 로봇: 기수가 몰고 다니며 꼬리 휘두르기(원 범위) · 집게 찌르기. 기수가 떨어지거나 죽으면 빈 채로 멈춤 → 주인공이 L로 올라탐
+  scorpion: {
+    cd: [2.4, 3.4], first: [1.2, 2.0], near: 2.1, pinch: 1.7, pinchCd: [1.1, 1.7],
+    tail: { r: 2.3, rIn: .25, dmg: 14, knock: 7, launch: 4.5, heroDmg: 22 },   // 꼬리 원 범위(m) · 피해(heroDmg = 주인공이 탔을 때 적에게)
+    seat: [-.02, .78],          // 안장 자리 [앞뒤(m), 높이(m)] — 배율 곱함
+    dropHit: 9,                 // 기수가 이 피해 이상 한 번에 맞거나 넘어지면 떨어짐
+    mount: 1.5,                 // 빈 전갈에 올라타는 거리(m, L 키)
+    ride: { speed: 4.4, zspeed: 3.2, hpMul: 1.0, invuln: .6 },   // 주인공이 탄 전갈: 속도 · 탈 때 체력 배율 · 내릴 때 무적(초)
+  },
+  // 하반신 파괴(전갈 꼬리): 사람 몸은 다리가 떨어져 나가 상반신만으로 기어다님, 다리 달린 로봇은 주저앉음
+  lower: { hp: 1, speed: .55, trail: .22, smear: .3, bite: [1.4, 2.2], spurt: 3, lift: .2, robotDmg: 40 },   // hp: 남는 체력(다시 맞으면 죽음) · speed m/s · trail: 피 자국 간격(초) · smear: 바닥에 끌린 핏자국 크기(m) · bite: 할퀴기 간격 · robotDmg: 다리 없는 로봇이 받는 피해
+  // 로봇 파괴 연출
+  oil: { max: 48, grow: .5, rMax: .75, color: [.05, .044, .038], shine: [.2, .19, .17], alpha: .88 },   // 검은 기름 웅덩이 (최대 개수 · 번지는 속도 m/s · 최대 반지름)
+  bolts: 5,            // 부위가 떨어질 때 튀는 나사·너트 수
+  eyeBlink: 3.5,       // 떨어진 로봇 머리의 붉은 눈이 깜빡이다 꺼지기까지(초)
+};
