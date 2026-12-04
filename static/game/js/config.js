@@ -1221,7 +1221,7 @@ export const GUN_SFX = {
 // 예전엔 전기 전용 소리가 없었음(맞는 타격음뿐) → 사용자 승인 전 본 게임 기본 = 최소 합성음 'synth'
 export const ELEC_SFX = {
   kinds: {
-    floor: { name: '전기 바닥',   modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'f2', labDefault: 'f2' },   // 생길 때 '파직' + 남아 있는 동안 '지지직' 고리 + 사라질 때 '픽' (쇠창살 예고 '틱틱'도)
+    floor: { name: '전기 바닥',   modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'f4', labDefault: 'f4' },   // 생길 때 '파직' + 남아 있는 동안 '지지직' 고리 + 사라질 때 '픽' (쇠창살 예고 '틱틱'도)
     bomb:  { name: '전류 폭탄',   modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'f1', labDefault: 'f1' },   // 착지해 터질 때 '빠직'
     hero:  { name: '주인공 감전', modes: ['old', 'f1', 'f2', 'f3', 'synth'], gameDefault: 'f3', labDefault: 'f3' },   // 감전 순간 '빠지지직!' + 경직 동안 지글 고리 + 떨리는 신음 (적 감전은 작게 '파직')
     flail: { name: '여왕 전기 철구', modes: ['old', 'f1', 'f2', 'synth'],     gameDefault: 'synth', labDefault: 'synth' },   // 휘두름·던지기 '부웅-지직', 돌리기 고리, 내려찍기 전기 바닥 '콰직', 격노 배터리 과부하
@@ -1231,6 +1231,9 @@ export const ELEC_SFX = {
       f1: { name: '후보1 파직 + 젖은 전선 지지직', zap: [1, 2, 3, 4, 5].map(n => `elec/snap_${n}.mp3`), loop: 'elec/buzz_a.wav', vol: 1, loopVol: .75 },
       f2: { name: '후보2 퓨즈 빠직 + 테슬라 코일', zap: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), loop: 'elec/buzz_b.wav', vol: .7, loopVol: .9 },
       f3: { name: '후보3 파직 + 변압기 웅~', zap: [1, 2, 3, 4, 5].map(n => `elec/snap_${n}.mp3`), loop: 'elec/buzz_c.wav', vol: 1, loopVol: .75 },
+      // [floorzap] 2026-12-04 사용자 "빠지직 하는 소리여야 할거 같은데 뿌우우우 하는 소리 같아" — 웅 고리 없이 전류 폭탄 1번 '빠직'(burst)을 끊지 않고 띄엄띄엄 겹쳐 터뜨림
+      // tickDur: '지직' 한 번 길이(초) · tickVol: 크기 · tickRate: 재생 속도 범위 · crackle: 간격(초, 기본 E.crackle 대신)
+      f4: { name: '후보4 빠지직 연발 (웅 소리 없음)', zap: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), loop: null, vol: .8, tickDur: .32, tickVol: .55, tickRate: [.9, 1.2], crackle: [.16, .42] },
     },
     bomb: {
       f1: { name: '후보1 퓨즈 터짐 빠직', zap: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), vol: .9 },

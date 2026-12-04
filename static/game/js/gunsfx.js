@@ -264,7 +264,7 @@ function playElec(e, kind, k0, m, k, t) {
   const s = E.sets[k0][m], rate = (s.rate ?? 1) * rate0;
   if (kind === 'zap') e.file(pick(s.zap), { t, vol: s.vol * k, rate, group: 'elec', max: E.maxVoices, bus });
   else if (kind === 'off') e.file(pick(s.zap), { t, vol: s.vol * .35 * k, rate: rate * 1.25, dur: .08, group: 'elec', max: E.maxVoices, bus });
-  else if (kind === 'tick') e.file(pick(s.zap), { t, vol: s.vol * .45 * k, rate: rate * rnd(1.1, 1.5), dur: .06, group: 'crk', max: 3, bus });
+  else if (kind === 'tick') e.file(pick(s.zap), { t, vol: s.vol * (s.tickVol ?? .45) * k, rate: rate * rnd(...(s.tickRate ?? [1.1, 1.5])), dur: s.tickDur ?? .06, group: 'crk', max: 3, bus });
   else if (kind === 'bomb') { e.file(pick(s.zap), { t, vol: s.vol * k, rate, group: 'elec', max: E.maxVoices, bus }); if (s.thump) e.tone(t, .18, { f0: 95, f1: 32, peak: .7 * s.thump * k, dest: V(.25) }); }
   else if (kind === 'heroHit' || kind === 'enemyHit') e.file(pick(s.hit), { t, vol: s.vol * k * (kind === 'enemyHit' ? E.enemyVol : 1), rate: kind === 'enemyHit' ? rate * 1.15 : rate, dur: kind === 'enemyHit' ? .3 : 0, group: 'elec', max: E.maxVoices, bus });
   else if (kind === 'swing') e.file(pick(s.swing), { t, vol: s.vol * k, rate, group: 'elec', max: E.maxVoices, bus, dur: .9 });
@@ -275,6 +275,7 @@ function elecLoop(e, key, k0, vol, t, opt = {}) {
   const m = sel.elec[k0]; if (!m || m === 'old') return;
   if (m === 'synth') { e.loopOn(key, null, { t, vol: vol * (k0 === 'hero' ? 1.1 : .8), bus: e.elecBus, synth: (en, out, tt) => SY.buzz(en, out, tt, k0 === 'hero' ? 2.2 : k0 === 'flail' ? 1.5 : 1), trem: opt.trem ?? 0, fadeIn: opt.fadeIn ?? .05 }); return; }
   const s = E.sets[k0][m];
+  if (!s.loop) return;   // 고리 없는 후보 (전기 바닥 후보4)
   e.loopOn(key, s.loop, { t, vol: (s.loopVol ?? .5) * vol, rate: (s.loopRate ?? 1) * (s.rate ?? 1), bus: e.elecBus, trem: opt.trem ?? 0, fadeIn: opt.fadeIn ?? .05 });
 }
 // 주인공 감전 신음: Barrett '윽!'에 떨림 (기합 목소리를 끄면 소리만)
@@ -293,6 +294,7 @@ function heroVoice(e, t, force = false) {
 const seen = new WeakMap();   // 대상마다 지난 상태
 const st = o => { let s = seen.get(o); if (!s) { s = {}; seen.set(o, s); } return s; };
 let wasOn = false;
+const lastZones = new Set();   // 지난 프레임에 켜져 있던 전기 바닥 영역
 export function gunElecTick(game, dt, running) {
   const e = live();
   if (!e) return;
@@ -330,6 +332,10 @@ export function gunElecTick(game, dt, running) {
       }
       if (on) act.push(zn);
     }
+    // 고리 없는 후보(전기 바닥 후보4)는 고리를 끌 때 대신 영역이 사라지면 '픽'
+    const noLoop = !E.sets.floor[sel.elec.floor]?.loop && sel.elec.floor !== 'synth' && sel.elec.floor !== 'old';
+    for (const z of lastZones) if (!field.zones.includes(z) || z.done) { lastZones.delete(z); const s = st(z); if (noLoop && s.on && !s.offd) { s.offd = true; elecSfx(game, 'off', { x: z.x }); } }
+    for (const z of act) lastZones.add(z);
     act.sort((p, q) => Math.abs(p.x - game.camX) - Math.abs(q.x - game.camX));
     for (const zn of act.slice(0, E.maxLoops)) want.set(zn, farK(game, zn.x));
   }
@@ -337,7 +343,7 @@ export function gunElecTick(game, dt, running) {
   for (const [k, L] of e.loops) if (k.startsWith('zone:') && ![...want.keys()].some(z => st(z).lk === k)) { e.loopOff(k, t, .15); if (!L.quiet) elecSfx(game, 'off', { x: L.x }); }
   for (const [zn, v] of want) {
     const s = st(zn); s.lk ??= 'zone:' + Math.random(); elecLoop(e, s.lk, 'floor', v, t, { fadeIn: .03 }); const L = e.loops.get(s.lk); if (L) { L.x = zn.x; L.quiet = zn.t < zn.warn + zn.dur - .1; }
-    s.crk = (s.crk ?? 0) - dt; if (s.crk <= 0) { s.crk = rnd(...E.crackle); elecSfx(game, 'tick', { x: zn.x, vol: E.crackleVol }); }   // 고리 위에 띄엄띄엄 '지직' (윙 소리만으론 전기 맛이 약함)
+    s.crk = (s.crk ?? 0) - dt; if (s.crk <= 0) { s.crk = rnd(...(E.sets.floor[sel.elec.floor]?.crackle ?? E.crackle)); elecSfx(game, 'tick', { x: zn.x, vol: E.crackleVol }); }   // 고리 위에 띄엄띄엄 '지직' (윙 소리만으론 전기 맛이 약함)
   }
   // ---- 쇠창살 예고 '틱틱'
   for (const tr of game.traps ?? []) {
@@ -412,7 +418,7 @@ function scene(e, name, t0, game, modeOver = null) {
     if (n === 'impact') { ['metal', 'ground', 'metal', 'casing', 'ground'].forEach((k, i) => at(t + i * .3, tt => shot('impact', k, tt))); return t + 1.6; }
     const em0 = em(n === 'floor' ? 'floor' : n); if (!em0 || em0 === 'old') return t;
     const play = (kind, tt) => playElec(e, kind, ELEC_KIND[kind], em(ELEC_KIND[kind]), 1, tt);
-    const crk = (a, b, fm) => { if (!fm || fm === 'old') return; for (let x = a; x < b; x += rnd(...E.crackle)) at(x, tt => playElec(e, 'tick', 'floor', fm, E.crackleVol, tt)); };
+    const crk = (a, b, fm) => { if (!fm || fm === 'old') return; for (let x = a; x < b; x += rnd(...(E.sets.floor[fm]?.crackle ?? E.crackle))) at(x, tt => playElec(e, 'tick', 'floor', fm, E.crackleVol, tt)); };
     if (n === 'floor') {
       for (let i = 0; i < 4; i++) at(t + i * .2, tt => play('tick', tt));   // 쇠창살 예고
       at(t + .9, tt => { play('zap', tt); elecLoopM(e, 'aud:floor', 'floor', em0, tt); });

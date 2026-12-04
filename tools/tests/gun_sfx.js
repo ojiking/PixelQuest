@@ -62,7 +62,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   if (!L.includes('e:zap')) fails.push('전기 바닥 생김 파직 없음'); if (!L.includes('e:off')) fails.push('전기 바닥 사라짐 소리 없음');
   // ---- 지지직 고리 동시 최대 (여러 개 깔아도 maxLoops)
   const maxZ = await ev(async () => { const g = window.__game, p = g.player, N = await import('./js/nightclub_lights.js'), C = await import('./js/config.js'); for (let i = 0; i < 5; i++) N.spawnElectricZone(g, p.x + 3 + i * .5, p.z + 2.5, { r: .5, warn: 0, dur: 1 }); await new Promise(r => setTimeout(r, 400)); return [[...window.__gunElec.eng.loops.keys()].filter(k => k.startsWith('zone:')).length, C.ELEC_SFX.maxLoops]; });
-  console.log('zone loops / max:', maxZ); if (maxZ[0] < 1 || maxZ[0] > maxZ[1]) fails.push('지지직 고리 수 ' + maxZ[0]);
+  console.log('zone loops / max:', maxZ); const noLoop = await ev(async () => { const C = await import('./js/config.js'); return !C.ELEC_SFX.sets.floor[C.ELEC_SFX.kinds.floor.gameDefault]?.loop; });   // [floorzap] 고리 없는 후보면 '빠지직' 연발 수로 확인
+  if (noLoop) { const nt = count(L, 'e:tick'); console.log('floor crackles (no loop):', nt); if (nt < 2) fails.push('빠지직 연발 부족 ' + nt); if (maxZ[0]) fails.push('고리 없는 후보인데 고리 ' + maxZ[0]); }
+  else if (maxZ[0] < 1 || maxZ[0] > maxZ[1]) fails.push('지지직 고리 수 ' + maxZ[0]);
   await page.waitForTimeout(1000);
   // ---- 전류 폭탄 (폭탄수가 만든 전기 바닥)
   L = await logOf(async () => { const g = window.__game, p = g.player, N = await import('./js/nightclub_lights.js'); N.spawnElectricZone(g, p.x + 3, p.z + 2.5, { r: 1, warn: .1, dur: .5, owner: { def: { ai: 'ncbomber' }, team: 'enemy' } }); }, 900);
