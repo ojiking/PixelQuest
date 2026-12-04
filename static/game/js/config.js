@@ -2012,7 +2012,7 @@ export const NIGHTCLUB_FOES = {
     acro: {
       on: true, open: .32, evade: { range: 2.6, dz: .7, approach: 1.2, react: .14 },
       ghost: { flip: .55, dash: .4, gap: .04, step: .5, n: 4, tint: [1, .62, .9, .45], alpha: .4, fade: .09 },
-      taunt: { laughP: .55, within: 1.5 },
+      taunt: { laughP: .8, within: 1.5 },   // [morelaugh] .55 → .8
       move: {
         back:  { vy: 7.0, dist: [2.3, 3.0], inv: .22 },
         roll:  { vy: 4.6, dz: 1.5, dx: .7, inv: .16 },
@@ -2049,8 +2049,11 @@ export const NIGHTCLUB_FOES = {
   //  files: 후보 녹음(audio/sfx/ 기준 — 있는 것만 씀, 하나도 없으면 도발 웃음 녹음을 taunt배로 높여서 → 그것도 없으면 합성 '호호호' synth) · gap 한 적이 다시 웃기까지(초, 소리) · textGap 글씨 간격
   //  pick: 기본 후보 번호(1 = laugh_1 — 2026-12-03 사용자 "1번을 좀 빠르게 하면 될거 같아") · rate: 기본 재생 속도(1.3배 빠르게) · vary: 적마다 고정된 목소리 차이 ±
   //  vol 음량 · globalGap 아무나 다시 웃기까지 · max 동시에 울리는 웃음 수 · 무기방 소리 탭: Shift+; = 후보(1~6/무작위/끔), 버튼 = 속도(rates)
-  laugh: { text: '오호호호호!!', combo: .3, gap: 2.4, textGap: 1.6, files: ['laugh/laugh_1.mp3', 'laugh/laugh_2.mp3', 'laugh/laugh_3.mp3', 'laugh/laugh_4.mp3', 'laugh/laugh_5.mp3', 'laugh/laugh_6.mp3'],
-           pick: 1, rate: 1.3, rates: [1.0, 1.15, 1.3, 1.45], vary: .06, taunt: 1.55, vol: .8, globalGap: .55, max: 2, synth: { f0: 330, pulses: 5, gap: .12, dur: .1, fall: .9 } },
+  //  [morelaugh] 2026-12-04 사용자 "여전사들이 오호호호 하고 웃는거 더 많이 넣어줘 — 새디스틱하고 웃겨서 아주 좋은 요소": 확률·간격을 늘리고 상황을 더함
+  //   onHit 채찍(연타·발차기)이 주인공을 맞히면 그 여전사가 웃을 확률 · onShock 주인공이 감전되면 근처(near m) 여전사 최대 n명 · onDown 주인공이 넘어지면 근처 여전사 최대 n명 · onDancer 관객이 죽으면 근처 여전사 하나
+  more: { onHit: .45, onShock: { p: .9, n: 2 }, onDown: { p: .8, n: 2 }, onDancer: .6, near: 9 },
+  laugh: { text: '오호호호호!!', combo: .55, gap: 1.6, textGap: 1.2, files: ['laugh/laugh_1.mp3', 'laugh/laugh_2.mp3', 'laugh/laugh_3.mp3', 'laugh/laugh_4.mp3', 'laugh/laugh_5.mp3', 'laugh/laugh_6.mp3'],
+           pick: 1, rate: 1.3, rates: [1.0, 1.15, 1.3, 1.45], vary: .06, taunt: 1.55, vol: .8, globalGap: .4, max: 3, synth: { f0: 330, pulses: 5, gap: .12, dur: .1, fall: .9 } },
   // 전류 폭탄수 — keep 선호 거리 · back 물러나는 거리 · range 던지는 최대 거리 · cd 던지기 간격 · first 첫 던지기까지 · lead 주인공 움직임 앞질러 겨누기(초) · spread 착지 흩어짐(m)
   //  bomb: speed 날아가는 속도(m/s, 시간 = 거리/speed를 t 범위로 자름) · arc 포물선 높이 [기본 m, 거리 1 m당 +] · zone 전기 바닥(반지름 r m · 깜빡이는 예고 warn초 · 지속 dur초 · 경직 stun초)
   //  volley(대장): 재사용 · 개수 · 간격(초) · 겨누는 자리 [x, z] 오프셋

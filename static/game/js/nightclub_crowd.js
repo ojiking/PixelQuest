@@ -73,6 +73,7 @@ export class Dancer extends Enemy {
     const g = this.game, at = h?.attacker, heroSide = !!at && (at.team === 'hero' || at === g.player || at === g.bot);
     if (heroSide) { g.goreBonus(this, 'crowd'); g.stat('innocents'); }   // 숨은 결말 집계 — 화면 어디에도 표시하지 않음 (docs/DESIGN.md '숨은 규칙')
     g.stage?.nightclub?.addFrenzy(N.frenzy.perCrowd);
+    g.ncLaughDancer?.(this);   // [morelaugh] 근처 채찍 여전사가 깔깔
     if (h?.headless) this.headlessBeats = CR.headlessBeats;
   }
   update(dt) {

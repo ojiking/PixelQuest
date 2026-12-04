@@ -250,9 +250,17 @@ function hitRun(e, dt, t, W) {
   }
   e.ncHR = null; return false;
 }
+// [morelaugh] 근처(F.more.near m) 채찍 여전사 중 가까운 순으로 최대 o.n명이 o.p 확률로 웃음 (o가 숫자면 한 명, 그 확률)
+function laughNear(g, at, o) {
+  const P = typeof o === 'number' ? o : o.p, n = typeof o === 'number' ? 1 : o.n;
+  const ws = g.enemies.filter(e => e.def?.ai === 'ncwhip' && !e.dead && e.state !== 'down' && e.state !== 'ko' && Math.hypot(e.x - at.x, e.z - at.z) < F.more.near)
+    .sort((a, b) => Math.abs(a.x - at.x) - Math.abs(b.x - at.x)).slice(0, n);
+  ws.forEach((e, i) => { if (Math.random() < P) setTimeout(() => ncLaugh(e), i * 260); });   // 둘째는 살짝 늦게 (돌림노래처럼)
+}
 // 웃음 '오호호호호!!': 머리 위 작은 분홍 글씨 + 목소리 (scream.js laugh — 꺼져 있으면 글씨만)
 function ncLaugh(e) {
   const g = e.game, L = F.laugh;
+  if (e.dead || e.remove) return;
   if (e.ncLaughT != null && g.time - e.ncLaughT < L.textGap) return;
   e.ncLaughT = g.time;
   g.texts.add(e.x, e.y + 2.15 * e.scale, e.z, L.text, 'laugh');
@@ -350,7 +358,7 @@ function ncActive(e, a, dt) {
       if (!a.cracked) { a.cracked = true; const tp = whipTip(e); crack(g, tp[0], tp[1], tp[2], d.knockdown ? 14 : 8); if (d.knockdown) g.shake(.12); }
       const had = a.hit.has(g.player);
       tryHits(g, e, a);
-      if (!had && a.hit.has(g.player)) { log(g, 'lashHit'); e.ncLanded = g.time; if (d.hang != null) log(g, 'airHit'); }   // [acro] 맞힌 시각 (재주넘어 빠지며 깔깔)
+      if (!had && a.hit.has(g.player)) { log(g, 'lashHit'); e.ncLanded = g.time; if (Math.random() < F.more.onHit) ncLaugh(e); if (d.hang != null) log(g, 'airHit'); }   // [acro] 맞힌 시각 (재주넘어 빠지며 깔깔)
       return true;
     }
     case 'flurry': {   // 응징·쌍채찍 연타: tick마다 판정을 새로, 마지막 한 번은 넘어뜨림
@@ -362,13 +370,13 @@ function ncActive(e, a, dt) {
       const tp = whipTip(e); crack(g, tp[0], tp[1], tp[2], 6);
       const had = a.hit.has(g.player);
       tryHits(g, e, last ? { def: { ...d, knockdown: true, knock: 4.5, dmg: d.dmg * 1.6, launch: 3.5 }, hit: a.hit } : a);
-      if (!had && a.hit.has(g.player)) { log(g, 'flurryHit'); e.ncLanded = g.time; }
+      if (!had && a.hit.has(g.player)) { log(g, 'flurryHit'); e.ncLanded = g.time; if (Math.random() < F.more.onHit) ncLaugh(e); }
       return true;
     }
     case 'kick': {   // [acro] 발차기: 판정은 보통대로, 맞힌 시각만
       const had = a.hit.has(g.player);
       tryHits(g, e, a);
-      if (!had && a.hit.has(g.player)) { log(g, 'kickHit'); e.ncLanded = g.time; }
+      if (!had && a.hit.has(g.player)) { log(g, 'kickHit'); e.ncLanded = g.time; if (Math.random() < F.more.onHit) ncLaugh(e); }
       return true;
     }
     case 'wrap': return wrapActive(e, a, dt);
@@ -642,8 +650,11 @@ function throwBomb(e, i) {
 // ================================================================ 매 프레임 (game.update — updateFoeShots 다음)
 export function updateNcFoes(g, dt) {
   const p = g.player;
+  g.ncLaughDancer ??= at => laughNear(g, at, F.more.onDancer);   // [morelaugh] 관객이 죽으면 (nightclub_crowd.js onKilled가 부름)
   // 감전 경직: 전기 바닥에 막 감전되면 응징 창이 열림
-  if (p) { if (p.shockT > .5 && !p.dead) { if (!(p.ncStunT > 0)) log(g, 'heroStun'); p.ncStunT = F.punish.window; } else if (p.ncStunT > 0) p.ncStunT -= dt; }
+  if (p) { if (p.shockT > .5 && !p.dead) { if (!(p.ncStunT > 0)) { log(g, 'heroStun'); laughNear(g, p, F.more.onShock); } p.ncStunT = F.punish.window; } else if (p.ncStunT > 0) p.ncStunT -= dt; }
+  // [morelaugh] 주인공이 넘어지면 근처 여전사들이 깔깔
+  if (p) { const down = p.state === 'down' && !p.dead; if (down && !p.ncWasDown) laughNear(g, p, F.more.onDown); p.ncWasDown = down; }
   const tags = [];
   for (const e of g.enemies) {
     if (!e.def?.nc) continue;
