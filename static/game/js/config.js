@@ -1247,7 +1247,8 @@ export const ELEC_SFX = {
     hero: {
       f1: { name: '후보1 B급 감전 빠지지직', hit: ['elec/shock_a_hit.mp3'], loop: 'elec/shock_a_loop.wav', vol: 1, loopVol: .55 },
       f2: { name: '후보2 빠직 + 떨리는 지잉', hit: ['elec/zap_shock_b.mp3'], loop: 'elec/shock_b_loop.wav', vol: 1, loopVol: .5 },
-      f3: { name: '후보3 퓨즈 빠직 + 코일 지지직', hit: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), loop: 'elec/buzz_b.wav', vol: 1, loopVol: .6, loopRate: 1.25 },
+      // [floorzap] 2026-12-04 사용자 "빠지직만 남겨" — 경직 동안 깔리던 코일 '웅' 고리(buzz_b)를 뺌. 감전 순간 '빠직' + 신음만
+      f3: { name: '후보3 퓨즈 빠직 (고리 없음)', hit: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), loop: null, vol: 1 },
     },
     flail: {
       f1: { name: '후보1 전기 철구 부웅-지직', swing: ['elec/flail_1.mp3', 'elec/flail_2.mp3'], loop: 'elec/flail_loop.wav', slam: [1, 2, 3, 4].map(n => `elec/burst_${n}.mp3`), vol: .7, loopVol: .5 },

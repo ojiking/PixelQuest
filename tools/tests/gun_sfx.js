@@ -77,7 +77,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   L = await logOf(async () => { const g = window.__game, p = g.player, N = await import('./js/nightclub_lights.js'); g.lab.infinite = true; N.spawnElectricZone(g, p.x, p.z, { r: 1.2, warn: 0, dur: .3, stun: 1.0 }); await new Promise(r => setTimeout(r, 300)); window.__heroLoop = window.__gunElec.eng.loops.has('hero'); }, 2600);
   const heroLoop = await ev(() => window.__heroLoop);
   console.log('hero shock:', JSON.stringify(L.filter(x => /hero|e:/.test(x))), 'loop during stun:', heroLoop);
-  if (!L.includes('heroShock')) fails.push('주인공 감전 소리 없음'); if (!heroLoop) fails.push('감전 경직 동안 지글 고리 없음'); if (!L.includes('heroShockEnd')) fails.push('지글 고리가 경직 뒤 꺼지지 않음');
+  if (!L.includes('heroShock')) fails.push('주인공 감전 소리 없음'); const heroNoLoop = await ev(async () => { const C = await import('./js/config.js'); return !C.ELEC_SFX.sets.hero[C.ELEC_SFX.kinds.hero.gameDefault]?.loop; });   // [floorzap] 고리 없는 후보는 고리가 없어야 함
+  if (heroNoLoop ? heroLoop : !heroLoop) fails.push(heroNoLoop ? '고리 없는 감전 후보인데 고리가 켜짐' : '감전 경직 동안 지글 고리 없음'); if (!L.includes('heroShockEnd')) fails.push('지글 고리가 경직 뒤 꺼지지 않음');
   // ---- 적 감전 '파직'
   L = await logOf(async () => { const g = window.__game, p = g.player, N = await import('./js/nightclub_lights.js'); const e = g.spawnEnemy('grunt', 1); e.x = p.x + 3; e.z = p.z + 1; e.cool = 99; e.hp = 999; N.spawnElectricZone(g, e.x, e.z, { r: 1, warn: 0, dur: .3 }); }, 800);
   if (!L.includes('e:enemyHit')) fails.push('적 감전 소리 없음');
