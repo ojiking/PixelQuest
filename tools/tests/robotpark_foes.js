@@ -95,7 +95,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
   console.log('\n[로봇 고어 — 피 대신 기름·나사, 부품 +1, 고철 +2, 떨어진 머리 눈]');
   r = await ev(async () => {
-    const g = window.__game, T = window.__T; T.clear(false); const p = g.player; await T.wait(1.2); const e = T.spawn('rb_skull', 1.4, 0); await T.wait(.2);
+    const g = window.__game, T = window.__T; T.clear(false); const p = g.player; await T.wait(1.2); g.debris.clear?.(); g.stains?.clear?.();   /* [scorpanim] 앞 장면에서 남아 떨어지는 피 입자·핏자국을 지우고 잼 (로봇 절단만 보려고) */ const e = T.spawn('rb_skull', 1.4, 0); await T.wait(.2);
     const red0 = T.redStains(e.x, e.z), s0 = g.run.scrap;
     g.severPart(e, 'armF', 1, { attacker: p, mode: 'cut', dir: 1 });
     await T.wait(.3);

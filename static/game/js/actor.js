@@ -1100,6 +1100,7 @@ export class Actor {
         }
       }
     }
+    this.model.drawExtra?.(this, r, root, tint);   // [scorpanim] 모델 덧붙임 (전갈 로봇 꼬리 두 토막 — chars_robotpark.js)
   }
 
   shieldUp() { return this.blocks && this.parts.armB.alive && this.parts.handB.alive; }

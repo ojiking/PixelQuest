@@ -9,6 +9,7 @@
 //    'rb_drone' 회전목마 지붕 집게 드론(머리 = 지붕, 팔 = 추진기, 다리 = 집게 팔) · 'rb_horse' 회전목마 말머리 화염방사 거구(등 연료통 = 약점)
 //  RB_POINTS: AI가 쓰는 부위 안 지점(총구·노즐·연료통·눈) — 복셀 좌표 → m (robotpark_foes.js)
 import { VoxGrid, meshGrid, hash3 } from './voxel.js';
+import { mat4 } from './math.js';   // [scorpanim] 꼬리 행렬
 import { H, shade, pick, tone, grime, mul, recolor, Sub, ell, rbox, faceBase, torsoShape, armShape, legShape, assemble } from './chars_hd.js';
 
 // ---------------------------------------------------------------- 색
@@ -552,15 +553,19 @@ function scorpion(r) {
   box(t, -6, 10, -5, -5, 12, 5, LEA, 1);                                                         // 등받이
   for (const z of [-6, 6]) { box(t, 3, 9, z, 5, 9, z, CHROME); box(t, 5, 10, z, 5, 11, z, CHROME); }
   cable(t, [-9, 6, 9], [6, 4, 10], 1); cable(t, [-9, 6, -9], [6, 4, -10], 1);
-  // 꼬리: 뒤에서 솟아 머리 위로 굽음 (마디마다 경고 띠 · 유압 막대)
+  // 꼬리: 뒤에서 솟아 머리 위로 굽음 (마디마다 경고 띠 · 유압 막대) — [scorpanim] 몸통과 따로 두 토막(뿌리 A · 끝 B + 독침)으로 만들어
+  //  꼬리 휘두르기 때 낮게 펴서 휘두름 (robotpark_foes.js rpPose가 e.scTail = [A 각도, B 각도]를 정함, 그리기는 model.drawExtra)
+  //  tailSub: 몸통 좌표 그대로 칠하면 관절(R·J)이 원점인 격자에 들어감
+  const tailSub = (w, h, d, ox, oy, oz, J) => { const g = new VoxGrid(w, h, d); return { g, s: new Sub(g, ox - J[0], oy - J[1], oz), o: [ox + .5, oy, oz + .5] }; };
+  const TA = tailSub(20, 24, 11, 14, 6, 5, SC_TAIL.R), TB = tailSub(30, 20, 11, 5, 5, 5, SC_TAIL.J);
   const path = [[-13, 5, 3.6], [-17, 9, 3.4], [-20, 14, 3.2], [-21, 19, 3.0], [-20, 24, 2.9], [-16, 28, 2.8], [-11, 29.5, 2.6], [-6, 28, 2.5]];
-  path.forEach(([cx, cy, rr], i) => ell(t, cx, cy, 0, rr, rr, rr, (x, y, z, d) => d > .7 && i % 2 ? haz(x + y, z) : i % 2 ? olive(x, y, z) : iron(x, y, z)));
-  for (let i = 1; i < path.length; i++) { const [ax, ay] = path[i - 1], [bx, by] = path[i]; for (let k = 0; k <= 4; k++) { const u = k / 4; t.set(Math.round(ax + (bx - ax) * u), Math.round(ay + (by - ay) * u), 4 - (i % 2), CHROME); } }
-  cable(t, [-12, 7, -3], [-20, 20, -3], 1);
+  path.forEach(([cx, cy, rr], i) => { const f = (x, y, z, d) => d > .7 && i % 2 ? haz(x + y, z) : i % 2 ? olive(x, y, z) : iron(x, y, z); if (i <= 3) ell(TA.s, cx, cy, 0, rr - (i === 3 ? .4 : 0), rr - (i === 3 ? .4 : 0), rr - (i === 3 ? .4 : 0), f); if (i >= 3) ell(TB.s, cx, cy, 0, rr, rr, rr, f); });
+  for (let i = 1; i < path.length; i++) { const [ax, ay] = path[i - 1], [bx, by] = path[i]; for (let k = 0; k <= 4; k++) { const u = k / 4; (i <= 3 ? TA : TB).s.set(Math.round(ax + (bx - ax) * u), Math.round(ay + (by - ay) * u), 4 - (i % 2), CHROME); } }
+  cable(TA.s, [-12, 7, -3], [-20, 20, -3], 1);
   // 독침: 금박 원뿔 + 크롬 바늘 (앞 아래를 겨눔)
-  for (let i = 0; i <= 5; i++) ell(t, -3 + i * .3, 26 - i, 0, 2.6 - i * .35, 2.6 - i * .35, 2.6 - i * .35, (x, y, z) => i < 2 ? GOLD : CARN_R);
-  for (let i = 0; i < 4; i++) t.set(-1 + Math.round(i * .4), 20 - i, 0, STEEL_L);
-  t.set(-3, 27, 2, AMBER); t.set(-3, 27, -2, AMBER);
+  for (let i = 0; i <= 5; i++) ell(TB.s, -3 + i * .3, 26 - i, 0, 2.6 - i * .35, 2.6 - i * .35, 2.6 - i * .35, (x, y, z) => i < 2 ? GOLD : CARN_R);
+  for (let i = 0; i < 4; i++) TB.s.set(-1 + Math.round(i * .4), 20 - i, 0, STEEL_L);
+  TB.s.set(-3, 27, 2, AMBER); TB.s.set(-3, 27, -2, AMBER);
   // 머리: 낮은 쇠 머리 + 붉은 눈 여럿
   const Hh = pg(14, 12, 18, 2, 4, 9), h = Hh.s;
   box(h, -1, -3, -6, 6, 4, 6, iron, 1);
@@ -577,11 +582,31 @@ function scorpion(r) {
     for (let i = 0; i <= 7; i++) { const x = 20 + i, a = Math.sin(i / 7 * 1.6) * 2; box(c, x, Math.round(1 + a), -2, x, Math.round(3 + a * .4), 2, i > 5 ? STEEL_L : CL); box(c, x, Math.round(-3 - a * .4), -1, x, Math.round(-1 - a * .6), 1, i > 5 ? STEEL_L : CL); }
     return P;
   };
-  return rig(r, { ...D, height: 1.35, shY: LH + 3, headY: 1, headX: 14,
+  const model = rig(r, { ...D, height: 1.35, shY: LH + 3, headY: 1, headX: 14,
     legF: { P: legF.U, joint: -1 }, shinF: { P: legF.L, joint: -1 }, legB: { P: legB.U, joint: -1 }, shinB: { P: legB.L, joint: -1 },
     torso: { P: T, joint: 8, far: -3 }, head: { P: Hh, joint: -2 },
     armF: { P: mkArm(1), joint: 0 }, handF: { P: mkClaw(), joint: 0 }, armB: { P: mkArm(-1), joint: 0 }, handB: { P: mkClaw(), joint: 0 },
     brawl: { arm: 0, hand: 0, leg: .05 }, armSpread: .12, legSpread: 0, opts: { scorp: true } });
+  // [scorpanim] 꼬리 두 토막: 몸통(torso)에 붙여 그림 (몸통이 떨어져 나가면 같이 안 그림)
+  const mA = meshGrid(r, TA.g, H, TA.o, { ao: true }).mesh, mB = meshGrid(r, TB.g, H, TB.o, { ao: true }).mesh;
+  model.scTail = true;
+  model.drawExtra = (e, rr, root, tint) => {
+    if (!e.parts.torso.alive) return;
+    scTailMats(e, root, TMA, TMB);
+    const sp = e.splatFor?.('torso');
+    rr.drawMesh(mA, TMA, tint, 0, 1, sp); rr.drawMesh(mB, TMB, tint, 0, 1, sp);
+  };
+  return model;
+}
+// [scorpanim] 꼬리 관절 (몸통 복셀 좌표): R = 뿌리(몸통에 붙는 곳), J = 가운데 마디, tip = 독침 끝(J 기준, 복셀)
+export const SC_TAIL = { R: [-12, 6], J: [-21, 19], tip: [21, -2] };
+const TMA = mat4.create(), TMB = mat4.create();
+// 꼬리 두 토막의 월드 행렬 (e.scTail = [뿌리 각도, 끝 각도], 0이면 원래대로 머리 위로 굽은 꼬리)
+export function scTailMats(e, root, outA, outB) {
+  const [a, b] = e.scTail ?? [0, 0], R = SC_TAIL.R, J = SC_TAIL.J;
+  e.partMatrix('torso', root, outA);
+  mat4.translate(outA, R[0] * H, R[1] * H, 0); mat4.rotateZ(outA, a);
+  mat4.copy(outB, outA); mat4.translate(outB, (J[0] - R[0]) * H, (J[1] - R[1]) * H, 0); mat4.rotateZ(outB, b);
 }
 
 // 부위 안 지점 (m, 배율 1) — robotpark_foes.js가 부위 행렬로 월드 위치를 구함

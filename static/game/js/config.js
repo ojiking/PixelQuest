@@ -2383,8 +2383,8 @@ Object.assign(ATTACKS, {
   rpSnatch: { startup: .70, active: 4.0, recovery: .40, anim: 'rpsnatch', telegraph: true, foe: 'rp', rp: 'snatch' },   // 드론 낚아채기 (머리 위 예고 → 내리꽂아 집어 올림 → 떨어뜨림)
   rpFlame:  { startup: .70, active: 1.3, recovery: .55, anim: 'rpflame', telegraph: true, needArms: true, foe: 'rp', rp: 'flame' },   // 말머리 거구 화염방사
   rpPinch:  { startup: .55, active: .12, recovery: .65, range: [.1, 1.9],  depth: .65, dmg: 16, knock: 5,   zone: 'mid', mode: 'crush', sever: 1.4, hitstop: .12, shake: .2, anim: 'punchB', knockdown: true, needArms: true },   // 말머리 거구 붉은 집게
-  rpTail:   { startup: .80, active: .55, recovery: .60, anim: 'rptail', telegraph: true, foe: 'rp', rp: 'tail' },   // 전갈 로봇: 몸통을 한 바퀴 돌려 꼬리 휘두르기 (바닥 원 예고) → 맞은 상대 하반신 파괴
-  rpTailP:  { startup: .22, active: .45, recovery: .30, anim: 'rptail', foe: 'rp', rp: 'tail', hero: true },   // 주인공이 탄 전갈: 같은 꼬리 휘두르기 (예고 짧음)
+  rpTail:   { startup: .80, active: .36, recovery: .60, anim: 'rptail', telegraph: true, foe: 'rp', rp: 'tail' },   // 전갈 로봇: 몸통을 한 바퀴 돌려 꼬리 휘두르기 (바닥 원 예고) → 맞은 상대 하반신 파괴 · [scorpanim] active 짧게 = '휙'
+  rpTailP:  { startup: .24, active: .30, recovery: .34, anim: 'rptail', foe: 'rp', rp: 'tail', hero: true },   // 주인공이 탄 전갈: 같은 꼬리 휘두르기 (예고 짧음) · [scorpanim] active 짧게 = '휙'
   rpScPinch:{ startup: .40, active: .10, recovery: .45, range: [.3, 1.9],  depth: .6,  dmg: 9,  knock: 3.5, zone: 'mid', hitstop: .07, anim: 'rppinch' },   // 전갈 집게 찌르기
   rpCrawlBite:{ startup: .45, active: .10, recovery: .70, range: [.1, .9], depth: .45, dmg: 3,  knock: .6,  zone: 'low', hitstop: .03, anim: 'rpcrawl' },   // 하반신이 날아가 기어다니는 놈의 약한 할퀴기
 });
@@ -2437,6 +2437,11 @@ export const ROBOTPARK_FOES = {
   scorpion: {
     cd: [2.4, 3.4], first: [1.2, 2.0], near: 2.1, pinch: 1.7, pinchCd: [1.1, 1.7],
     tail: { r: 2.3, rIn: .25, dmg: 14, knock: 7, launch: 4.5, heroDmg: 22 },   // 꼬리 원 범위(m) · 피해(heroDmg = 주인공이 탔을 때 적에게)
+    // [scorpanim] 꼬리 휘두르기 모션 (2026-12-04 "전갈 꼬리를 휙 휘둘러서 상대방 허리 아래를 박살내야해") — rpTail·rpTailP·scTailMate 공통, 각도는 라디안
+    //  예고(startup): 몸을 반대로 coil만큼 비틀고 squat m 낮춤, 꼬리는 cock(뿌리·끝)만큼 더 치켜 감음 →
+    //  휘두름(active): drop 비율 동안 꼬리를 low(뿌리·끝)로 낮게 쭉 펴고, 몸통째 한 바퀴 + over(관성) — 빠르게 시작해 끝에서 느려짐(ease 지수) →
+    //  회복(recovery): 관성만큼 되돌아오며 꼬리를 다시 머리 위로 감음. 판정은 낮게 편 꼬리가 상대 쪽을 지나가는 순간(lowMin 이상 펴졌을 때)
+    swing: { coil: .7, squat: .07, cock: [-.3, -.35], low: [1.35, 1.9], drop: .2, over: .55, ease: 2.2, lowMin: .6, hitstop: .11, rider: { lean: .3, arm: 2.5 } },
     seat: [-.02, .78],          // 안장 자리 [앞뒤(m), 높이(m)] — 배율 곱함
     dropHit: 9,                 // 기수가 이 피해 이상 한 번에 맞거나 넘어지면 떨어짐
     mount: 1.5,                 // 빈 전갈에 올라타는 거리(m, L 키)
@@ -2470,4 +2475,4 @@ export const SCORP_MATE = {   // [scorpmate]
   dmgTaken: 1.0,        // 받는 피해 배율
   poise: 20,            // 꼬리를 휘두르는 동안 이 피해까지는 안 끊김 (적 전갈은 26)
 };
-ATTACKS.scTailMate = { startup: .22, active: .45, recovery: .35, anim: 'rptail', foe: 'rp', rp: 'tail' };   // [scorpmate] 동료 전갈 꼬리 휘두르기 (바닥 예고 없이 빠르게, 적만 맞음)
+ATTACKS.scTailMate = { startup: .24, active: .30, recovery: .34, anim: 'rptail', foe: 'rp', rp: 'tail' };   // [scorpmate] 동료 전갈 꼬리 휘두르기 (바닥 예고 없이 빠르게, 적만 맞음) · [scorpanim] 타이밍
