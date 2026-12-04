@@ -167,7 +167,7 @@ function emptyScorp(s) {
   log(s.game, 'scorpEmpty');
 }
 export function mountScorp(g, p, s) {
-  s.rpEmpty = false; s.rpRidden = p; s.team = 'hero'; s.interrupt(); s.setState('idle');
+  s.rpEmpty = false; s.rpRidden = p; s.team = 'hero'; s.interrupt(); s.setState('idle'); s.rpHeroAcc = 0; s.rpThrowOff = null; s.rpClaim = null;
   p.rpRide = s; p.seated = 'rp'; p.interrupt?.(); p.state = 'idle';
   if (p.carry) g.dropCarry(p);
   seat(p, s);
@@ -178,7 +178,7 @@ export function mountScorp(g, p, s) {
 }
 export function dismountScorp(g, p, broke = false) {
   const s = p.rpRide;
-  p.rpRide = null; p.seated = null; p.spin = 0; p.invuln = Math.max(p.invuln, F.scorpion.ride.invuln);
+  p.rpRide = null; p.seated = null; p.spin = 0; p.invuln = Math.max(p.invuln, F.scorpion.ride.invuln); p.rpJumpMountT = p.game?.time + 1.0;   // [scorpride] 막 내린 직후엔 점프 올라타기 안 함 (내릴 때 튀어 오른 몸이 도로 내려앉음)
   p.liftOff(); p.vy = broke ? 6 : 4; p.vx = -p.facing * (broke ? 3 : 1.5); p.grounded = false; p.setState('jump');
   if (s?.rpMate) { s.rpRidden = null; s.team = 'hero'; s.rpEmpty = false; s.spin = 0; if (s.state !== 'ko') { s.interrupt(); s.setState('idle'); } }   // [scorpmate] 동료 전갈: 내리면 다시 동료 (부서져도 펄리수처럼 다운 → 자가 수리)
   else if (s) { s.rpRidden = null; if (!s.dead) { s.rpEmpty = false; s.team = 'neutral'; s.rpEmpty = true; s.setState('idle'); } else s.team = 'enemy'; }
@@ -197,6 +197,44 @@ function nearestEmpty(g, p) {
   for (const a of g.actors) if ((a.rpEmpty || (a.rpMate && a.alive && !a.hidden && !a.rpRidden && !g.rescuePending)) && !a.dead && !a.remove) {   /* [scorpmate] 동료 전갈도 L로 올라탐 */ const d = Math.hypot(a.x - p.x, (a.z - p.z) * 1.4); if (d < bd) { bd = d; best = a; } }
   return best;
 }
+// [scorpride] 주인공이 탄 전갈에서 굴러떨어짐 (전갈은 빈 채로 남아 뮤턴트가 되찾을 수 있음 — 동료 전갈은 다시 동료)
+function throwOffHero(g, p, dir) {
+  const Sc = F.scorpion;
+  dismountScorp(g, p);
+  p.invuln = 0;
+  applyHit(g, p, { attacker: null, dmg: Sc.throwDmg, dir, knock: Sc.throwKnock, launch: Sc.throwLaunch, knockdown: true, zone: 'mid', hitstop: .08, shake: .2 });
+  g.texts.add(p.x, p.y + 2, p.z, '낙마', 'item');
+  log(g, 'thrownOff');
+}
+// [scorpride] 빈 전갈 되찾기: 뮤턴트가 빈 전갈을 보면 달려가 올라탐 (true = 이번 생각은 이걸로 끝)
+function seekScorp(e, dt) {
+  const g = e.game, St = F.scorpion.steal;
+  if (e.isBoss || e.rpSaddle || e.rpCrawl || e.dead) return false;
+  let s = e.rpSeek;
+  if (s && (!s.rpEmpty || s.dead || s.remove || s.rpRidden || s.rpClaim !== e)) { if (s.rpClaim === e) s.rpClaim = null; s = e.rpSeek = null; e.rpSeekCd = rand(...St.cd); }
+  if (!s) {
+    e.rpSeekCd = (e.rpSeekCd ?? rand(...St.cd)) - dt;
+    if (e.rpSeekCd > 0) return false;
+    e.rpSeekCd = rand(...St.cd);
+    if (Math.random() > St.chance) return false;
+    let bd = St.range;
+    for (const a of g.actors) if (a.rpEmpty && !a.rpMate && !a.dead && !a.remove && (!a.rpClaim || a.rpClaim.dead || a.rpClaim.remove)) { const d = Math.hypot(a.x - e.x, a.z - e.z); if (d < bd) { bd = d; s = a; } }
+    if (!s) return false;
+    s.rpClaim = e; e.rpSeek = s;
+  }
+  const dx = s.x - e.x, dz = s.z - e.z, d = Math.hypot(dx, dz);
+  if (d < .7) {   // 올라탐
+    e.rpSeek = null; s.rpClaim = null; s.rpEmpty = false; s.team = 'enemy'; s.interrupt?.(); s.setState('idle'); s.cool = 1.2;
+    e.interrupt?.(); e.rpSaddle = s; e.seated = 'rp'; e.rpHitAcc = 0; s.rpRider = e; seat(e, s);
+    g.debris.sparks(s.x, s.y + .9, s.z + .2, 0xfff3a0, 8, 2.5); g.sfx?.('clang');
+    g.texts.add(s.x, s.y + 2, s.z, '전갈을 되찾음', 'item');
+    log(g, 'scorpStolen');
+    return true;
+  }
+  const v = (e.def.speed ?? 2.4) * St.speed;
+  e.vx = dx / d * v; e.vz = dz / d * v * .8; e.facing = dx > 0 ? 1 : -1; e.state = 'walk'; e.walkPhase += dt * 12;
+  return true;
+}
 // 주인공이 탄 전갈: 이동 = 전갈, J = 꼬리 휘두르기, L = 내리기 (전갈 체력이 다 되면 부서지며 떨어짐)
 export function rideUpdate(s, dt) {   // [scorpmate] export
   const g = s.game, inp = g.input, R = F.scorpion.ride, p = s.rpRidden;
@@ -205,11 +243,31 @@ export function rideUpdate(s, dt) {   // [scorpmate] export
   if (s.updateCommon(dt)) { s.pose(dt); return; }
   if (s.state === 'attack') { s.updateAttack(dt); s.vx *= .8; s.vz *= .8; s.pose(dt); return; }
   const mx = inp.axisX(), mz = inp.axisZ(), can = s.legCount() > 0 ? 1 : 0;
+  // [scorpride] 대쉬 · 대쉬 공격 · 점프 (2026-12-04 사용자 "점프 공격은 못하더라도 대쉬 공격은 가능해야해")
+  s.rpDashCd = (s.rpDashCd ?? 0) - dt; s.rpDashWin = (s.rpDashWin ?? 0) - dt;
+  const tap = p.doubleTap?.(inp) ?? 0, wantDash = inp.pressed('KeyI') || tap !== 0;
+  if (s.rpDashT > 0) {   // 질주 중: 방향 고정, 앞뒤(z)만 살짝
+    s.rpDashT -= dt; s.vx = s.rpDashDir * R.dashSpeed * can; s.vz = mz * R.zspeed * .4 * can; s.walkPhase += dt * 24;
+    if (Math.random() < dt * 30) g.debris.puff(s.x - s.rpDashDir * .6, s.y + .1, s.z, [0xd8d0c0, 0xb8b0a0], 1, .8, .1, .25, -0.3);
+    if (s.rpDashT <= 0) s.rpDashWin = R.dashAtkWindow;
+    if (inp.pressed('KeyJ')) { s.rpDashT = 0; s.startAttack('rpScDash'); log(g, 'scDashAtk'); }
+    s.state = 'walk'; s.pose(dt); return;
+  }
+  const air = !s.grounded && s.y - (s.groundY ?? s.floor ?? 0) > .12;   // 실제로 떠 있을 때만 공중 (동료 전갈은 서 있어도 grounded가 잠깐 꺼질 때가 있음)
+  if (air) {   // 공중: 이동만 (점프 공격 없음)
+    s.vx = mx * R.speed * R.airCtl * can; s.vz = mz * R.zspeed * R.airCtl * can; if (mx) s.facing = mx > 0 ? 1 : -1;
+    s.state = 'idle'; s.pose(dt); return;
+  }
   s.vx = mx * R.speed * can; s.vz = mz * R.zspeed * can;
   if (mx) s.facing = mx > 0 ? 1 : -1;
   const moving = !!(s.vx || s.vz);
   s.state = moving ? 'walk' : 'idle'; if (moving) s.walkPhase += dt * 12;
-  if (inp.pressed('KeyJ')) s.startAttack('rpTailP');
+  if (wantDash && s.rpDashCd <= 0 && can) {
+    s.rpDashDir = tap || (mx ? Math.sign(mx) : s.facing); s.facing = s.rpDashDir; s.rpDashT = R.dashTime; s.rpDashCd = R.dashCd;
+    g.sfx?.('dash'); g.debris.puff(s.x - s.rpDashDir * .6, s.y + .15, s.z, [0xd8d0c0, 0xb8b0a0], 8, 1.4, .12, .3, -0.3); log(g, 'scDash');
+  } else if (inp.pressed('KeyK') && can) {
+    s.vy = R.jump; s.grounded = false; g.sfx?.('jump'); log(g, 'scJump');
+  } else if (inp.pressed('KeyJ')) s.startAttack(s.rpDashWin > 0 ? 'rpScDash' : 'rpTailP');
   const b = g.screenBounds?.(s); if (b) s.x = clamp(s.x, b[0], Math.min(b[1], g.stage.L - 1));
   s.pose(dt);
 }
@@ -497,6 +555,21 @@ export function tailActive(e, a, dt) {   // [scorpmate] export
     const ok = applyHit(g, v, { attacker: hero ? g.player : e, dmg: (hero ? B.heroDmg : mate ? SCORP_MATE.dmg : B.dmg) * (hero ? 1 : e.power ?? 1),   /* [scorpmate] */ knock: B.knock, dir, zone: 'all', knockdown: true, launch: B.launch, sever: 0, hitstop: W.hitstop, shake: .25 });
     if (ok || v.dead) { log(g, hero ? 'tailHitHero' : 'tailHit'); if (v.team !== 'hero') lowerBreak(g, v, dir, hero || (mate && SCORP_MATE.gold)); }   // [scorpmate] 동료 꼬리도 골드 '두 동강'
   }
+  // [scorpride] 주인공이 탄 전갈·동료 전갈의 꼬리는 상자·드럼통·오토바이·주차된 차도 부숨 (같은 각도 판정)
+  if (hero || mate) {
+    const swept = (x, z, r) => { const dd = Math.hypot(x - e.x, (z - e.z) * 1.25); if (dd > R + r || dd < B.rIn) return false; const psi = Math.atan2(z - e.z, x - e.x), n = Math.ceil((lo - psi) / (Math.PI * 2)); return psi + n * Math.PI * 2 <= hi; };
+    const dmg = hero ? B.heroDmg : SCORP_MATE.dmg;
+    for (const p of g.props ?? []) {
+      if (p.broken || a.hit.has(p) || !swept(p.x, p.z, p.radius ?? .45)) continue;
+      a.hit.add(p); p.hit(g, dmg, sign(p.x - e.x) || e.facing); log(g, 'tailProp');
+    }
+    if (g.stage?.biome?.city) for (const c of g.cars?.() ?? []) {
+      if (a.hit.has(c)) continue;
+      const cx = Math.max(c.x, Math.min(e.x, c.x + c.len)), cz = Math.max(c.z, Math.min(e.z, c.z + c.dep));
+      if (!swept(cx, cz, .1)) continue;
+      a.hit.add(c); g.hitCar(c, dmg, sign(cx - e.x) || e.facing); log(g, 'tailCar');
+    }
+  }
   return true;
 }
 // [scorpanim] 안장 위(주인공·뮤턴트 기수): 꼬리 예고 때 몸을 뒤로 젖히고 한 팔을 치켜들었다가, 휘두를 때 몸을 앞으로 실음
@@ -583,10 +656,15 @@ export function installRp(Game, Enemy, Player) {
       this.invuln = Math.max(this.invuln, .25);
       if (inp.pressed('KeyL') && s.state !== 'attack') { dismountScorp(g, this); return; }
       if (this.hp <= 0) { dismountScorp(g, this, true); return pu.call(this, dt); }
+      if (s.rpThrowOff != null) { const d = s.rpThrowOff; s.rpThrowOff = null; throwOffHero(g, this, d); return; }   // [scorpride] 세게 맞아 굴러떨어짐
       this.state = 'idle'; seat(this, s); this.pose(dt); riderSwing(this, s);   // [scorpanim] 꼬리 휘두를 때 몸을 싣는 자세
       return;
     }
     if (this.rpHeldBy) { if (!live(this.rpHeldBy)) this.rpHeldBy = null; else if (this.state !== 'hurt') this.setState('hurt'); }
+    if (!this.grounded && this.vy < 0 && this.state === 'jump' && !this.grabbing && !this.carry && !this.dead) {   // [scorpride] 점프해서 빈 전갈 위에 내려앉으면 올라탐 (동료 전갈은 L로만 — 옆에서 점프하다 실수로 타지 않게)
+      const s = nearestEmpty(g, this);
+      if (s && !s.rpMate && !(g.time < this.rpJumpMountT) && Math.hypot(s.x - this.x, (s.z - this.z) * 1.4) < F.scorpion.jumpMount && this.y > s.y + .45) { mountScorp(g, this, s); log(g, 'jumpMount'); return; }
+    }
     if (inp.pressed('KeyL') && ['idle', 'walk'].includes(this.state) && !this.grabbing && !this.carry && !this.dead) {
       const s = mountable(g, this);   // [scorpmate]
       if (s) { mountScorp(g, this, s); return; }
@@ -664,6 +742,10 @@ function rpOnDamage(g, v, dmg, h, back) {
     if (v.rpHolding && dmg >= F.drone.snatch.breakDmg) v.rpDrop = true;
     void p;
   }
+  if (v.rpRidden) {   // [scorpride] 탄 전갈이 세게 맞음 → 주인공이 굴러떨어짐 (Player.update 탑승 분기에서 처리)
+    v.rpHeroAcc = (v.rpHeroAcc ?? 0) + dmg;
+    if (v.rpHeroAcc >= F.scorpion.heroDrop || h.knockdown || h.explosion) v.rpThrowOff = h.dir || -v.facing;
+  }
   if (v.rpSaddle) {
     v.rpHitAcc = (v.rpHitAcc ?? 0) + dmg;
     if (v.rpHitAcc >= F.scorpion.dropHit || h.knockdown || h.explosion || v.hp <= dmg) v.rpKnockOff = h.dir || -v.facing;
@@ -701,6 +783,7 @@ function onKilledRp(v, h) {
 // ================================================================ AI (Enemy.prototype)
 const AI = {
   rpmutant(dt, t) {
+    if (seekScorp(this, dt)) return;   // [scorpride] 빈 전갈이 있으면 먼저 달려가 되찾음
     this.rpBackT = (this.rpBackT ?? 0) - dt;
     if (this.rpGunCd != null) this.rpGunCd -= dt;
     if (this.rpCmdCd != null) this.rpCmdCd -= dt;
@@ -771,6 +854,15 @@ export function rpPose(e, dt) {   // [scorpmate] export
     case 'rppeck': blend(P, 'legF', ph === 'active' ? .9 : -.3, f); blend(P, 'shinF', ph === 'active' ? 0 : .8, f); break;
     case 'rpflame': blend(P, 'armF', ph === 'startup' ? 1.2 + jit : 1.5, f); blend(P, 'handF', .05, f); blend(P, 'torso', ph === 'startup' ? .1 : -.12, f); break;
     case 'rppinch': blend(P, 'armF', ph === 'active' ? .25 : -.25, f); blend(P, 'handF', ph === 'active' ? -.15 : .25, f); break;
+    case 'rpscdash': {   // [scorpride] 대쉬 공격: 집게를 앞으로 벌려 내밀고 다리를 빠르게 놀리며 들이받음, 꼬리는 높이 치켜듦
+      const ff = Math.min(1, dt * 30), w = Math.sin(e.walkPhase * 2.4);
+      e.walkPhase += dt * 20;
+      blend(P, 'armF', ph === 'startup' ? .45 : -.3, ff); blend(P, 'armB', ph === 'startup' ? .45 : -.3, ff);
+      blend(P, 'handF', ph === 'active' ? -.35 : .2, ff); blend(P, 'handB', ph === 'active' ? -.35 : .2, ff);
+      blend(P, 'legF', w * .6, ff); blend(P, 'legB', -w * .6, ff); blend(P, 'shinF', -.25, ff); blend(P, 'shinB', -.25, ff);
+      if (m.scTail) e.scTail = [.35, .5];
+      break;
+    }
     case 'rptail': {   // [scorpanim] 꼬리 휘두르기: 곡선 tailSwing (예고 = 반대로 비틀며 웅크리고 꼬리를 치켜 감음 → 꼬리를 허리 높이로 펴며 몸통째 '휙' → 관성 → 되감음)
       const sw = tailSwing(at);
       e.spin = sw.spin * (e.facing > 0 ? 1 : -1); e.scTail = [sw.tail[0], sw.tail[1]]; e.hopLift = -sw.squat;

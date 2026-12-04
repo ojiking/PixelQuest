@@ -2445,7 +2445,18 @@ export const ROBOTPARK_FOES = {
     seat: [-.02, .78],          // 안장 자리 [앞뒤(m), 높이(m)] — 배율 곱함
     dropHit: 9,                 // 기수가 이 피해 이상 한 번에 맞거나 넘어지면 떨어짐
     mount: 1.5,                 // 빈 전갈에 올라타는 거리(m, L 키)
-    ride: { speed: 4.4, zspeed: 3.2, hpMul: 1.0, invuln: .6 },   // 주인공이 탄 전갈: 속도 · 탈 때 체력 배율 · 내릴 때 무적(초)
+    // [scorpride] 고전 벨트스크롤 탈것 오마주 (사용자 2026-12-04 "고전게임 황금도끼의 탈것에 대한 패러디 내지 오마쥬야 비슷하게 구현되어야 해")
+    //  heroDrop: 탄 전갈이 이만큼 맞거나(누적) 넘어뜨리기·폭발을 맞으면 주인공이 굴러떨어지고 전갈은 빈 채로 남음 (throwDmg 떨어질 때 피해, throwKnock·throwLaunch 날아가는 힘)
+    //  steal: 빈 전갈을 본 뮤턴트가 달려가 다시 올라탐 — range(m) 안, cd 다시 노리기까지(초), speed 달리기 배율, chance 노릴 확률(생각할 때마다)
+    //  jumpMount: 점프해서 빈 전갈 위(이 거리 m 안)에 내려앉으면 올라탐
+    heroDrop: 16, throwDmg: 4, throwKnock: 5, throwLaunch: 5.5,
+    steal: { range: 7, cd: [1.5, 3.0], speed: 1.35, chance: .6 },
+    jumpMount: .95,
+    ride: { speed: 4.4, zspeed: 3.2, hpMul: 1.0, invuln: .6,   // 주인공이 탄 전갈: 속도 · 탈 때 체력 배율 · 내릴 때 무적(초)
+            // [scorpride] 2026-12-04 사용자 "상자나 폭발 드럼통 등을 타격 못할뿐 아니라 대쉬 공격도 못하고, 점프도 못하고 있어. 점프 공격은 못하더라도 대쉬 공격은 가능해야해"
+            //  대쉬(I 또는 방향 두 번): dashSpeed m/s로 dashTime초 질주, 쿨다운 dashCd초 · 대쉬 중이나 끝난 뒤 dashAtkWindow초 안에 J = 집게 들이받기(ATTACKS.rpScDash)
+            //  K = 점프(jump m/s, 공중에선 공격 못 함 — 이동만 airCtl 배율)
+            dashSpeed: 11, dashTime: .22, dashCd: .45, dashAtkWindow: .25, jump: 7.2, airCtl: .8 },
   },
   // 하반신 파괴(전갈 꼬리): 사람 몸은 다리가 떨어져 나가 상반신만으로 기어다님, 다리 달린 로봇은 주저앉음
   lower: { hp: 1, speed: .55, trail: .22, smear: .3, bite: [1.4, 2.2], spurt: 3, lift: .2, robotDmg: 40 },   // hp: 남는 체력(다시 맞으면 죽음) · speed m/s · trail: 피 자국 간격(초) · smear: 바닥에 끌린 핏자국 크기(m) · bite: 할퀴기 간격 · robotDmg: 다리 없는 로봇이 받는 피해
@@ -2475,4 +2486,6 @@ export const SCORP_MATE = {   // [scorpmate]
   dmgTaken: 1.0,        // 받는 피해 배율
   poise: 20,            // 꼬리를 휘두르는 동안 이 피해까지는 안 끊김 (적 전갈은 26)
 };
+// [scorpride] 주인공이 탄 전갈 대쉬 공격: 집게를 앞으로 벌려 내밀고 들이받으며 미끄러짐 (적·상자·드럼통 모두, 넘어뜨림). 판정은 공용 tryHits (dash = 미는 속도 m/s)
+ATTACKS.rpScDash = { startup: .05, active: .28, recovery: .30, range: [0, 1.7], depth: .85, dmg: 24, knock: 14, zone: 'mid', hitstop: .13, anim: 'rpscdash', knockdown: true, launch: 4.5, dash: 9.5, shake: .3 };
 ATTACKS.scTailMate = { startup: .24, active: .30, recovery: .34, anim: 'rptail', foe: 'rp', rp: 'tail' };   // [scorpmate] 동료 전갈 꼬리 휘두르기 (바닥 예고 없이 빠르게, 적만 맞음) · [scorpanim] 타이밍
