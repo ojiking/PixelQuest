@@ -252,7 +252,7 @@ export class Game {
     r.devWeapon = force.devWeapon || null;   // [devch] 개발자 챕터 선택 시작 무기 (다음 챕터부터는 없음)
     r.factory = r.chapter === FACTORY_CHAPTER.chapter && !!(U.factory || force.factory);   // 아지트 '지역 해금'에서 육포 공장을 샀을 때만 (무기방 챕터 3 버튼은 강제)   // 챕터 3: 육포 공장 (긴 스테이지 하나 + 강철 가면 도살자)
     if (r.factory) { r.biomes = ['factory']; r.boss = 'butcher'; }
-    r.nightclub = r.chapter === NIGHTCLUB_CHAPTER.chapter && !!force.nightclub;   // [devch] 챕터 4 지옥 나이트클럽 (지금은 개발자 챕터 선택으로만 — 보통 판은 force가 없어 그대로)
+    r.nightclub = r.chapter === NIGHTCLUB_CHAPTER.chapter;   // 챕터 4 = 지옥 나이트클럽 (2026-12-04 보통 판에 넣음, 해금 조건 없음 — 개발자 챕터 선택도 같은 길)
     if (r.nightclub) { r.biomes = ['nightclub']; r.boss = 'queen'; }
     this.player = new Player(this, stats.player);
     this.bot = new Companion(this, stats.bot);

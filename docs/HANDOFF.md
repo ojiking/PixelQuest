@@ -211,7 +211,7 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
 ## 9-8. 개발자 챕터 선택 '[devch]' (2026-12-03 — 기획 "일단은 개발자모드로 진행하고, 챕터를 자유롭게 고를지 여부는 좀 있다가 정하자")
 - `?dev=1`일 때만 타이틀(무기방 버튼 아래)·아지트(새 게임일 때 왼쪽 아래)에 `챕터 선택 (개발자) [1~4]`, 쓰러짐 화면에 `이 챕터부터 다시`. 개발자 모드가 아니면 화면·흐름이 예전과 똑같음.
 - 흐름: main.js `startDevChapter(ch)` → game.js `startDevChapter(stats, ch)` = `startRun` + 건너뛴 챕터 특성 무작위 지급 + `run.chapter = ch - 1` + `continueRun(stats, { factory, nightclub, devWeapon })` (무기방 '챕터 3부터' 버튼과 같은 길). `run.dev.chapter`가 다시 시작·기록 판단에 쓰임.
-- **챕터 4 = 지옥 나이트클럽** (지금은 개발자 선택으로만): `config.js` `NIGHTCLUB_CHAPTER`(chapter 4, chMul 2)·`NIGHTCLUB_BIOME`(이름) · `run.nightclub` → `loadStage`가 매번 `assembleNightclub(seed)`(시드 `window.__clubSeed`) · `stageCount` = 1 · 보스 `queen` · 곡 `MUSIC.biome.nightclub` → `MUSIC.boss.queen`. 여왕 처치 → 스테이지 끝까지 걸으면 BOSS DOWN!! → CHAPTER 4 클리어 → 아지트 → 챕터 5는 평범한 지역. **보통 판에 넣으려면** `continueRun`의 `r.nightclub = ... && !!force.nightclub` 조건에 해금(예: `U.nightclub`)을 더하면 됨.
+- **챕터 4 = 지옥 나이트클럽** (2026-12-04부터 보통 판에도 나옴, 해금 조건 없음 — 개발자 챕터 선택도 같은 길): `config.js` `NIGHTCLUB_CHAPTER`(chapter 4, chMul 2)·`NIGHTCLUB_BIOME`(이름) · `run.nightclub` → `loadStage`가 매번 `assembleNightclub(seed)`(시드 `window.__clubSeed`) · `stageCount` = 1 · 보스 `queen` · 곡 `MUSIC.biome.nightclub` → `MUSIC.boss.queen`. 여왕 처치 → 스테이지 끝까지 걸으면 BOSS DOWN!! → CHAPTER 4 클리어 → 아지트 → 챕터 5는 평범한 지역.
 - 보상 수치는 `DEV_CHAPTERS`(시작 무기)·특성 수 계산은 `game.startDevChapter`. 개발자 선택 판(챕터 2 이상)은 `meta.bestChapter`를 올리지 않음(골드는 쌓임).
 - 공유 파일 수정은 `// [devch]` 표시: game.js · main.js · level.js(`stageCount`, 바이옴 이름) · config.js(FACTORY_BIOME 아래 블록) · style.css 끝. 테스트 `tools/tests/dev_chapters.js`(챕터 1~4·곡·보상·나이트클럽 여왕 → 아지트·다시 시작·개발자 모드 꺼짐 확인).
 
