@@ -14,6 +14,8 @@ import { Prop, Item } from './props.js';
 import { mat4 } from './math.js';
 import { rollWeapon } from './game.js';
 import { Lift, DrumChute, Pool, SlideFx } from './cavern_devices.js';
+import { buildCavernDress, corpseMesh, isOpen, inWalls, edgeZAt, clawAt } from './cavern_dress.js';   // [cvart] 장면별 장식
+import { buildCavernVista, drawCavernVista, disposeCavernVista } from './cavern_vista.js';      // [cvart] 길 뒤 먼 풍경
 
 const K = C.color;
 const TOP = FACES[2], PX = FACES[0], NX = FACES[1], PZ = FACES[4];
@@ -72,12 +74,14 @@ function sideColor(kind, x, y, z) {
 function buildTerrain(r, path, L) {
   const W = C.col, CH = C.chunk, map = new Map(), Z0 = C.backZ, nz = Math.ceil(C.frontZ - C.backZ), B = C.bottomY;
   const cols = [];
-  for (let x = -14; x < L + 16; x += W) { const xc = x + W / 2; cols.push({ x0: x, x1: x + W, y: staticY(path, xc), kind: segOf(path, xc).kind, xi: Math.floor(x / W) }); }
+  // [cvart] 열린 구간(CAVERN.vista.open)은 바닥 뒤 끝을 들쭉날쭉 edgeZAt(x)까지만 → 그 뒤로 먼 풍경이 보임 (걷는 길·판정은 그대로)
+  for (let x = -14; x < L + 16; x += W) { const xc = x + W / 2, kind = segOf(path, xc).kind; cols.push({ x0: x, x1: x + W, y: staticY(path, xc), kind, xi: Math.floor(x / W), k0: isOpen(kind, xc) ? Math.round(edgeZAt(xc) - Z0) : 0 }); }
+  const cargo = C.path.find(p => p.lift && C.lift[p.lift].combat);
   const chunkOf = x => { const k = Math.floor(x / CH); let c = map.get(k); if (!c) map.set(k, c = { mb: new MeshBuilder(), x0: k * CH, x1: k * CH + CH, zMin: Z0 }); return c; };
   cols.forEach((c, i) => {
     const mb = chunkOf(c.x0).mb, n = cols[i + 1];
     const edge = n && n.y < c.y - 1;   // 낭떠러지·승강로 끝: 경고 줄
-    for (let k = 0; k < nz; k++) {
+    for (let k = c.k0; k < nz; k++) {
       const z = Z0 + k, zi = Math.floor(z);
       let col = floorColor(c.kind, c.x0, zi, c.xi);
       if (edge && z > -4.5 && z < 6) col = K.stripe[(c.xi + zi) & 1];
@@ -85,11 +89,11 @@ function buildTerrain(r, path, L) {
       mb.quad(TOP, c.x0, c.y - 1, z, W, 1, 1, v, v, 0, null);
     }
     { const v = rgb(sideColor(c.kind, c.x0, c.y, 9)), d = rgb(shadeC(sideColor(c.kind, c.x0, c.y - 3, 9), .7)); mb.quad(PZ, c.x0, B, Z0 + nz - 1, W, c.y - B, 1, d, v, 0, null); }   // 앞면 (깊이 아래까지)
-    if (n && Math.abs(n.y - c.y) > 1e-3) {   // 옆 기둥과 높이 차 → 계단 면·낭떠러지·승강로 벽 (1 m 칸마다 색)
+    if (n && Math.abs(n.y - c.y) > 1e-3 && !(Math.abs(c.x1 - cargo.a) < 1e-3)) {   // 옆 기둥과 높이 차 → 계단 면·낭떠러지·승강로 벽 (1 m 칸마다 색) — [cvart] 화물 승강로 왼쪽 벽은 잘린 마천루 층(cavern_dress.js)이 대신
       const hiK = n.y > c.y ? n.kind : c.kind, lo = Math.min(c.y, n.y), hi = Math.max(c.y, n.y), face = n.y < c.y ? PX : NX, fx = n.y < c.y ? c.x1 - 1 : c.x1;
       for (let y = lo; y < hi - 1e-3; y += 1) {
         const dy = Math.min(1, hi - y);
-        for (let k = 0; k < nz; k += 2) { const v = rgb(sideColor(hiK, c.x1, y, Z0 + k)); mb.quad(face, fx, y, Z0 + k, 1, dy, Math.min(2, nz - k), v, v, 0, null); }
+        for (let k = (n.y > c.y ? n : c).k0; k < nz; k += 2) { const v = rgb(sideColor(hiK, c.x1, y, Z0 + k)); mb.quad(face, fx, y, Z0 + k, 1, dy, Math.min(2, nz - k), v, v, 0, null); }
       }
     }
   });
@@ -100,13 +104,13 @@ function buildTerrain(r, path, L) {
 function V(ch, s, x, y, z, w, h, d, fill, opt = {}) { const g = grid(w / s, h / s, d / s); fill(g); ch.add(g, s, x, y, z, { seed: (x * 7 + z * 3) | 0, ...opt }); return g; }
 const lowHigh = (path, x0, x1) => { let lo = Infinity, hi = -Infinity; for (let x = x0; x <= x1 + 1e-6; x += .5) { const y = staticY(path, x); lo = Math.min(lo, y); hi = Math.max(hi, y); } return [lo, hi]; };
 // 뒤 암벽 (지층 띠 · 묻힌 건물 외벽 조각 · 울퉁불퉁한 앞면) — 지상 구간은 무너진 벽돌 건물 외벽
-function rockWall(c, path, x0, w) {
-  const R = C.rock, s = R.s, [lo0, hi] = lowHigh(path, x0, x0 + w), lo = lo0 - 1, top = hi + R.h, z0 = C.backZ - R.depth, street = x0 < 56;
+function rockWall(c, path, x0, w, H = C.rock.h) {
+  const R = C.rock, s = R.s, [lo0, hi] = lowHigh(path, x0, x0 + w), lo = lo0 - 1, top = hi + H, z0 = C.backZ - R.depth, street = x0 < 56, nest = x0 > 250;
   V(c.near, s, x0, lo, z0, w, top - lo, R.depth, g => {
     for (let ix = 0; ix < g.w; ix++) {
       const wx = x0 + (ix + .5) * s, colTop = g.h - 1 - Math.floor(vnoise(wx * .18, 3, 9) * (street ? 9 : 5));
       for (let iy = 0; iy <= colTop; iy++) {
-        const wy = lo + iy * s, off = Math.floor(vnoise(wx * .3, wy * .3, 3) * 3 + vnoise(wx * 1.1, wy * 1.1, 5) * 1.6);
+        const wy = lo + iy * s, claw = nest ? clawAt(wx, wy, lo0) : 0, off = claw ? 0 : Math.floor(vnoise(wx * .3, wy * .3, 3) * 3 + vnoise(wx * 1.1, wy * 1.1, 5) * 1.6);   // [cvart] 발톱 자국 자리는 앞면을 평평하게
         for (let iz = 0; iz < g.d - off; iz++) {
           let col;
           if (iz < g.d - off - 1) col = K.rockD;                      // 속 (안 보임)
@@ -118,13 +122,15 @@ function rockWall(c, path, x0, w) {
             if (bld) { const u = ((wx % 1.5) + 1.5) % 1.5, v = ((wy % 2) + 2) % 2; col = v < .5 ? K.concreteD : u > .5 && v > .9 && v < 1.7 ? K.window : pick(K.concrete, hv(wx, wy, 2)); }
             else { const band = Math.floor(wy * .9 + vnoise(wx * .15, 0, 4) * 3); col = hv(wx, wy, 3) < .07 ? K.rockD : K.rock[((band % 5) + 5) % 5]; }
             if (wx > 250 && hv(wx, wy, 7) < .04) col = pick(K.gold, hv(wx, wy, 8));   // 둥지 근처: 황금 줄기
+            if (claw && iz === g.d - off - 1) col = claw === 2 ? K.gold[1] : K.rockD;      // [cvart] 거대한 발톱 자국: 깊은 홈 + 바닥에 녹은 금
           }
           g.set(ix, iy, iz, col);
         }
       }
     }
   });
-  if (x0 > 248) for (let i = 0; i < 10; i++) {   // 둥지 근처: 빛나는 황금 줄기 (암벽 앞면)
+  if (nest) for (let wx = x0; wx < x0 + w; wx += .25) for (let wy = lo0; wy < lo0 + 10; wy += .25) if (clawAt(wx + .1, wy + .1, lo0) === 2) V(c.glow, .25, wx, wy, C.backZ, .25, .25, .12, g => g.set(0, 0, 0, K.gold[2]));   // [cvart] 발톱 자국 속 빛나는 금
+  if (x0 > 248) for (let i = 0; i < 1; i++) {   // 둥지 근처: 빛나는 황금 줄기 (암벽 앞면 — [cvart] 발톱 자국과 겹쳐 비 오듯 보여 10 → 1)
     const gx = x0 + hv(x0, i, 1) * w, gy = lo0 + .5 + hv(x0, i, 2) * 6, len = 1 + hv(x0, i, 3) * 2.5;
     V(c.glow, .25, gx, gy, C.backZ - .2, .25, len, .25, g => box(g, 0, 0, 0, g.w - 1, g.h - 1, 0, (ix, iy) => (hv(gx, iy, 4) < .3 ? -2 : K.gold[2])));
   }
@@ -149,16 +155,9 @@ function tower(c, path, [x, w, len, deg]) {
 // 엘리베이터 승강로: 뒤 벽(층 슬래브가 3 m마다 — 내려가면 위로 지나가 하강이 읽힘)·안내 레일·아래 출구 위 벽
 function shaft(c, Lf) {
   const D = Lf.def, s = .5, z0 = D.band[0] - 1.5, y0 = D.bottom - 1, y1 = D.top + 7;
-  V(c.near, s, Lf.a, y0, z0, Lf.b - Lf.a, y1 - y0, 1, g => box(g, 0, 0, 0, g.w - 1, g.h - 1, g.d - 1, (ix, iy, iz) => {
-    const wx = Lf.a + ix * s, wy = y0 + iy * s, f = ((wy - D.top) % 3 + 3) % 3;
-    if (iz < g.d - 1) return K.concreteD;
-    if (f < .5) return K.concreteD;                                     // 층 슬래브
-    if (f < 1) return K.stripe[(ix + iy) & 1 ? 0 : 1];                  // 슬래브 아래 경고 띠
-    if (D.glow && wy < D.bottom + 2) return pick(K.gold, hv(wx, wy, 2)); // 둥지: 아래 황금빛
-    return ix % 6 === 2 && f > 1.4 && f < 2.6 ? K.window : pick(K.concrete, hv(wx, wy, 1));
-  }));
+  // [cvart] 뒤 벽(층 슬래브)은 없앰 → 철골 틀(cavern_dress.js shaftFrame) 사이로 먼 풍경이 보임 · 화물 승강로의 아래 출구 위 벽은 잘린 마천루 층이 대신
   for (const rx of [Lf.a + .3, Lf.b - .7]) V(c.near, .2, rx, y0, z0 + 1, .4, y1 - y0, .4, g => box(g, 0, 0, 0, g.w - 1, g.h - 1, g.d - 1, (ix, iy) => (ix === 1 ? K.steel[2] : iy % 10 === 0 ? K.rail : K.steel[0])));   // 안내 레일 (I빔)
-  V(c.near, s, Lf.b, D.bottom + D.door, z0, D.gateW, D.top + 3 - D.bottom - D.door, D.band[1] + 1.2 - z0, g => box(g, 0, 0, 0, g.w - 1, g.h - 1, g.d - 1, (ix, iy, iz) => (iy < 2 ? K.stripe[(iz + iy) & 1] : pick(K.concrete, hv(ix, iy, iz)))));   // 아래 출구 위 벽
+  if (!D.combat) V(c.near, s, Lf.b, D.bottom + D.door, z0, D.gateW, D.top + 3 - D.bottom - D.door, D.band[1] + 1.2 - z0, g => box(g, 0, 0, 0, g.w - 1, g.h - 1, g.d - 1, (ix, iy, iz) => (iy < 2 ? K.stripe[(iz + iy) & 1] : pick(K.concrete, hv(ix, iy, iz)))));   // 아래 출구 위 벽
   if (D.glow) V(c.glow, .5, Lf.a, D.bottom - .58, D.band[0], Lf.b - Lf.a, .5, D.band[1] - D.band[0], g => box(g, 0, 0, 0, g.w - 1, 0, g.d - 1, (ix, iy, iz) => (hv(ix, 1, iz) < .55 ? pick(K.gold, hv(ix, 2, iz)) : -2)));   // 승강로 바닥의 황금 (빛남)
 }
 // 비탈을 따라가는 난간·턱 (x0~x1, z0, 두께 d, 높이 h): fillC(wx, iy) → 색 (-1 = 빈칸)
@@ -183,8 +182,9 @@ function rubblePile(c, x, y, z, seed) {
   }, { bottom: false });
 }
 function buildBackdrop(r, path, lifts, L) {
-  const c = { near: new Chunks(8), glow: new Chunks(16) }, lamps = [];
-  for (let x = -14; x < L + 16; x += 8) rockWall(c, path, x, 8);
+  const c = { near: new Chunks(8), glow: new Chunks(16) }, lamps = [], fires = [];
+  for (let x = -14; x < L + 16; x += 8) if (inWalls(x + 4)) rockWall(c, path, x, 8);   // [cvart] 암벽은 거리·지하 상가·둥지 오른쪽에만 — 나머지는 열어 먼 풍경
+  { const Wf = C.waterfall; rockWall(c, path, Wf.x - 4, Wf.w + 8, 30); }                 // [cvart] 폭포가 쏟아지는 암벽 기둥 (화면 위 끝 너머까지)
   for (const t of C.towers) tower(c, path, t);
   for (const Lf of lifts) shaft(c, Lf);
   const seg = k => path.find(s => s.kind === k);
@@ -204,7 +204,7 @@ function buildBackdrop(r, path, lifts, L) {
   // 잔해 더미 (길 뒤, 평평한 구간)
   for (let x = 6; x < L - 4; x += 7 + hv(x, 3, 3) * 5) {
     const s = segOf(path, x); if (s.lift || s.from != null || s.kind === 'pool') continue;
-    rubblePile(c, x, staticY(path, x), -6 - hv(x, 4, 4) * 4, Math.floor(x));
+    rubblePile(c, x, staticY(path, x), -4.6 - hv(x, 4, 4) * 2.4, Math.floor(x));   // [cvart] 열린 뒤 끝(−8.5~) 앞에
   }
   // 작업등 (길 뒤 기둥 + 빛나는 전구, 불빛은 stage.lamps)
   for (let x = 8; x < L - 2; x += C.lampEvery) {
@@ -223,8 +223,11 @@ function buildBackdrop(r, path, lifts, L) {
   }, { bottom: false });
   V(c.glow, .25, ns.a + 14, gy + 1.1, -8.3, 4, .25, .5, g => box(g, 0, 0, 0, g.w - 1, 0, 0, (ix) => (hv(ix, 3, 3) < .5 ? K.gold[2] : -2)));
   for (const [x, y] of [[ns.a + 16, gy + 2.6], [ns.a + 6, gy + 3], [260, -22.5]]) lamps.push({ x, y, z: -5, gold: true });
+  const bands = new Map();
+  buildCavernDress({ c, Y: x => staticY(path, x), path, lifts, lamps, fires, bands });   // [cvart] 장면별 장식 (컨셉아트 po_*_r1)
   const near = c.near.build(r), glow = c.glow.build(r);
-  return { near, glow, lamps, faces: c.near.faces + c.glow.faces };
+  const shaftBands = [...bands.values()].map(b => ({ y0: b.y0, y1: b.y1, chunks: b.c.build(r), faces: b.c.faces }));   // 승강로 장식: 높이 띠별
+  return { near, glow, lamps, fires, shaftBands, faces: c.near.faces + c.glow.faces + shaftBands.reduce((a, b) => a + b.faces, 0) };
 }
 
 // ---------------------------------------------------------------- 움직이는 것의 메시 (엘리베이터 판·철문 · 물)
@@ -261,12 +264,17 @@ export class CavernScene {
     this.pool = stage.cvPool; this.water = waterMesh(game.r, this.pool.y);
     this.inst = new Float32Array(900 * 7); this.wave = new Float32Array(600 * 7); this.mist = new Float32Array(60 * 7);
     this.fall = Array.from({ length: C.waterfall.n }, (_, i) => ({ u: Math.random(), ph: Math.random(), k: .8 + Math.random() * .45, z: Math.random() }));
+    this.vista = stage.cvVista; this.corpse = corpseMesh(game.r); this.flat = new Float32Array(500 * 7);   // [cvart] 먼 풍경 · 떠다니는 시체 · 빛 계산 없는 입자(불꽃·먼지·금 반짝임)
   }
   update(dt, g) { for (const { L } of this.lifts) L.landFx(g); }
   draw(r, g) {
     const cam = g.camX, st = this.stage, vis = c => { const hw = (15.5 - c.zMin) * .58 + 1.5; return c.x1 > cam - hw && c.x0 < cam + hw; };
     for (const c of st.cvFloor) if (vis(c)) r.drawMesh(c.mesh, IDENT, null, 8, 1, null, true);
     for (const c of this.sc.glow) if (c.x1 > cam - 22 && c.x0 < cam + 22) r.drawMesh(c.mesh, IDENT, GLOW, 0, 1, null, false);
+    const cy = g.camY ?? 0;   // [cvart] 승강로 장식(잘린 마천루 층·철골 틀): 카메라 높이 근처 띠만
+    for (const b of this.sc.shaftBands) if (b.y1 > cy + C.dress.office.see[0] && b.y0 < cy + C.dress.office.see[1]) for (const c of b.chunks) if (vis(c)) r.drawMesh(c.mesh, IDENT, null, 0, 1, null, true);
+    drawCavernVista(r, g, this.vista);   // [cvart] 길 뒤 먼 풍경 (바닥·배경 다음 — 가려진 곳은 깊이 검사로 빨리 버림, 안개막 반투명이 그 위에)
+    this.drawDressFx(r, g);
     let n = 0; const ib = this.inst, put = (x, y, z, s, cr, cg, cb) => { if (n >= 898) return; const o = n * 7; ib[o] = x; ib[o + 1] = y; ib[o + 2] = z; ib[o + 3] = s; ib[o + 4] = cr; ib[o + 5] = cg; ib[o + 6] = cb; n++; };
     for (const { L, m } of this.lifts) {
       if (L.b < cam - 24 || L.a > cam + 24) continue;
@@ -335,6 +343,39 @@ export class CavernScene {
   }
 }
 
+// [cvart] 장식 움직임: 불타는 드럼통 불꽃 · 미끄럼 먼지 줄 · 둥지 금 반짝임 (빛 계산 없는 인스턴스) · 웅덩이에 떠다니는 시체
+CavernScene.prototype.drawDressFx = function (r, g) {
+  const cam = g.camX, t = g.time, fb = this.flat; let n = 0;
+  const put = (x, y, z, sz, cr, cg, cb) => { if (n >= 498) return; const o = n * 7; fb[o] = x; fb[o + 1] = y; fb[o + 2] = z; fb[o + 3] = sz; fb[o + 4] = cr; fb[o + 5] = cg; fb[o + 6] = cb; n++; };
+  for (const f of this.sc.fires) {
+    if (Math.abs(f.x - cam) > 16 || Math.abs(f.y - (g.camY ?? 0)) > 14) continue;
+    for (let i = 0; i < 12; i++) {
+      const ph = (t * 1.6 + i * .37 + f.x) % 1, a = i * 2.4 + f.x, rr = .18 * (1 - ph);
+      const k = 1 - ph; put(f.x + Math.cos(a) * rr + Math.sin(t * 7 + i) * .03, f.y + ph * .8, f.z + Math.sin(a) * rr, .17 * k + .04, 1.35, .22 + .55 * k * k, .06 + .06 * k);   // 아래는 노랑 → 위는 붉은 주황
+    }
+  }
+  const sl = this.stage.cavern.path.find(s => s.kind === 'slide');
+  if (cam > sl.a - 20 && cam < sl.b + 20) for (let i = 0; i < C.dress.dust; i++) {   // 미끄럼: 아래로 흘러내리는 먼지 줄
+    const u = (t * .35 + i * .618) % 1, x = sl.a + u * (sl.b - sl.a), z = -3.8 + ((i * 3.7) % 9.5), y = g.floorAt(x, 0) + .15 + (i % 3) * .1;
+    for (let k = 0; k < 4; k++) put(x - k * .22, y + k * .04, z + (k & 1) * .06, .09 - k * .015, .52, .47, .4);
+  }
+  const ns = this.stage.cavern.path.find(s => s.kind === 'nest');
+  if (cam > ns.a - 20) for (let i = 0; i < 40; i++) {   // 둥지: 황금 더미 위 반짝임
+    const hp = C.dress.nest.gold[i % C.dress.nest.gold.length], k = Math.sin(t * 3 + i * 1.7); if (k < .6) continue;
+    const yy = g.floorAt(hp[0], 0); put(hp[0] + ((i * .37) % 1 - .5) * hp[2] * .8, yy + .4 + ((i * .61) % 1) * hp[3] * .55, hp[1] + ((i * .23) % 1 - .3) * 1.5, .06 + .05 * k, 1.5, 1.2, .5);
+  }
+  if (n) r.drawInstances(fb, n, 1, true);
+  // 떠다니는 시체: 웅덩이에서 천천히 오가며 둥둥 (주변 물이 붉게)
+  const P = this.pool, Cp = C.dress.corpse;
+  if (cam > Cp.x[0] - 22 && cam < Cp.x[1] + 22) {
+    const x = (Cp.x[0] + Cp.x[1]) / 2 + Math.sin(t * Cp.v) * (Cp.x[1] - Cp.x[0]) / 2, y = P.y + C.pool.depth - .2 + Math.sin(t * 1.3) * .03;
+    mat4.identity(M); mat4.translate(M, x, y, Cp.z); mat4.rotateY(M, Math.sin(t * .2) * .5); r.drawMesh(this.corpse, M);
+    let m = 0; const ib = this.wave;
+    for (let i = 0; i < 18; i++) { const a = i * 2.4 + t * .3, rr = .5 + (i % 4) * .35, o = m * 7; ib[o] = x + Math.cos(a) * rr * 1.3; ib[o + 1] = P.y + C.pool.depth + .015; ib[o + 2] = Cp.z + Math.sin(a) * rr * .7; ib[o + 3] = .28; ib[o + 4] = .32; ib[o + 5] = .05; ib[o + 6] = .05; m++; }
+    r.drawInstances(ib, m, .45);
+  }
+};
+
 // ---------------------------------------------------------------- 스테이지 붙이기 (level.js Stage가 opts.cavern이면 부름)
 function floorStub(r) { const m = new MeshBuilder(), k0 = rgb(0); m.quad(TOP, -20, -3, 0, 1, 1, 1, k0, k0, 0, null); return m.build(r); }
 export function initCavernStage(stage, game, lay) {
@@ -360,8 +401,9 @@ export function initCavernStage(stage, game, lay) {
   const lowAt = new Map();
   stage.deepY = (cy, camX) => { const k = Math.round(camX); let v = lowAt.get(k); if (v === undefined) { v = Infinity; for (let x = k - 12; x <= k + 12; x += .5) v = Math.min(v, staticY(path, x)); lowAt.set(k, v); } return Math.min(0, cy, v); };
   stage.terrain = floorStub(game.r); stage.cvFloor = buildTerrain(game.r, path, lay.L);
+  stage.cvVista = buildCavernVista(game.r, x => staticY(path, x));   // [cvart] 먼 풍경
   const sc = buildBackdrop(game.r, path, lifts, lay.L);
-  stage.envNear = sc.near; stage.envFar = []; stage.envGround = []; stage.cvGlow = sc.glow;
+  stage.envNear = sc.near; stage.envFar = []; stage.envGround = []; stage.cvGlow = sc.glow; stage.cvShaft = sc.shaftBands;
   stage.lamps = sc.lamps;
   stage.floorDecor = { chunks: [], puddles: [], slabChunks: [], heads: [], stainH: 6, stainY0: -.5 }; stage.floorDecorOff = true;   // 핏자국 맵: 높이 6 m 창 (층을 옮기면 따라감)
   stage.hazardN = 0; stage.puddles = null;
@@ -375,13 +417,15 @@ export function initCavernStage(stage, game, lay) {
   if (!game.run?.lab) stage.items.push(new Item('weapon', C.start, 6.5, -1));
   const got = [C.start];
   for (const x of [60, 112, 150, 200, 230]) { const w = rollWeapon(got); got.push(w); stage.items.push(new Item('weapon', w, x, 1.5, { y: staticY(path, x) })); }
-  stage.buildMs = { terrain: Math.round(performance.now() - t0), obstacles: 0, env: sc.faces };
+  stage.buildMs = { terrain: Math.round(performance.now() - t0), obstacles: 0, env: sc.faces, vista: stage.cvVista.quads };
 }
 export function disposeCavernStage(r, stage) {
   if (!stage.cavern) return;
   for (const c of stage.cvFloor ?? []) r.deleteMesh(c.mesh);
   for (const c of stage.cvGlow ?? []) r.deleteMesh(c.mesh);
-  for (const t of stage.traps) if (t instanceof CavernScene) { r.deleteMesh(t.water); for (const { m } of t.lifts) { r.deleteMesh(m.plat); r.deleteMesh(m.door); } }
+  for (const b of stage.cvShaft ?? []) for (const c of b.chunks) r.deleteMesh(c.mesh);
+  for (const t of stage.traps) if (t instanceof CavernScene) { r.deleteMesh(t.water); r.deleteMesh(t.corpse); for (const { m } of t.lifts) { r.deleteMesh(m.plat); r.deleteMesh(m.door); } }
+  disposeCavernVista(r, stage.cvVista);
 }
 // 무기방 '다음 장치로' 자리 (End 키를 시험장 안에서 누르면 순환): [x, 이름]
 export const CAVERN_SPOTS = [[36, '① 고속도로 경사로'], [88, '② 화물 엘리베이터'], [112, '③ 에스컬레이터 (드럼통)'], [154, '④ 낭떠러지 → 웅덩이'], [208, '⑤ 지붕 오르막'], [236, '⑥ 무너지는 지붕 미끄럼'], [253, '⑦ 둥지 리프트']];

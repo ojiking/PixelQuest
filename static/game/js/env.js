@@ -81,6 +81,7 @@ export function emitGrid(mb, g, s, ox, oy, oz, opt = {}) {
       if (f.n[2] === -1 && cull) continue;                // 카메라 반대쪽(뒤) 면은 보이지 않음
       if (f.n[1] === -1 && (cull ? oy + y * s < 8 : noBottom && y === 0)) continue;   // 눈높이(8.6m)보다 낮은 아랫면도 보이지 않음
       if (thin && f.n[2] === 0) continue;                 // 얇은 철망: 앞뒤 면만
+      if (opt.cullX && f.n[0] === opt.cullX) continue;     // [cvart] 카메라가 늘 반대편에 있어 안 보이는 옆면 (승강로 벽 안쪽)
       if (!col) { const k = base + hash3(x + seed, y, z - seed) * jit, b = rgb(c); col = [Math.min(1, b[0] * k), Math.min(1, b[1] * k), Math.min(1, b[2] * k)]; }
       if (!thin) for (let i = 0; i < 4; i++) {
         const o = AO_OFF[fi][i];
