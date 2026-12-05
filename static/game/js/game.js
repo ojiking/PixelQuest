@@ -258,7 +258,7 @@ export class Game {
     for (const Lf of st.cvLifts) { if (x < Lf.b) Lf.reset(); else { Lf.reset(); Lf.y = Lf.def.bottom; Lf.state = 'arrived'; Lf.openK = 1; } }
     this.player.x = x; this.bot.x = x - 1.4; this.camX = x; this.camMax = x;
     for (const h of [this.player, this.bot]) { h.vx = h.vy = h.vz = 0; h.y = h.groundY = this.floorAt(h.x, h.z); h.grounded = true; }
-    this.camY = this.player.y; this.lab.cvCheck = x;
+    this.camY = this.player.y; this.lab.cvCheck = x; st.cvMoodInit = false;   // [cvmood] 순간이동하면 조명도 바로 그 자리 것으로
   }
   labCavernNext() {   // End 키 (시험장 안): 다음 장치 앞으로
     if (!this.stage?.cavern) return this.labCavern();
@@ -2453,7 +2453,7 @@ export class Game {
     if (this.stage.lamps) {                                        // 육포 공장 작업등: 고정 불빛, 순간 불빛 다음 남는 자리에 가까운 것부터
       const Lp = FACTORY.lamp, cy = this.camY ?? 0;
       const ls = this.stage.lamps.filter(l => near(l.x) && Math.abs(l.y - cy - 2.4) < 3.5).sort((p, q) => Math.abs(p.x - this.camX) - Math.abs(q.x - this.camX));
-      for (const l of ls) out.push({ x: l.x, y: l.y, z: l.z, r: Lp.r, k: Lp.k, c: Lp.c });
+      for (const l of ls) out.push({ x: l.x, y: l.y, z: l.z, r: l.r ?? Lp.r, k: (l.k ?? Lp.k) * (l.flick ? 1 - l.flick * (.5 + .5 * Math.sin(this.time * 11 + l.x * 3) * Math.sin(this.time * 6.3 + l.z)) : 1), c: l.c ?? Lp.c });   // [cvmood] 등마다 반경·세기·색·일렁임을 따로 줄 수 있음 (대공동 화톳불·황금빛)
     }
     this.stage.nightclub?.pushLights(out, this);                   // [nightclub] 무빙 라이트 빛 웅덩이·오르간 역광
     const p = this.player, H = LIGHT.hero;                         // 주인공 주변 빛은 항상 포함

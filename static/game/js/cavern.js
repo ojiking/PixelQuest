@@ -266,6 +266,26 @@ function waterMesh(r, poolY) {
 
 // ---------------------------------------------------------------- 그리기 (stage.traps에 들어감 — 판정 없음)
 const GLOW = [1.15, .95, .62, -1];   // 빛나는 황금·전구 (빛을 받지 않고 정점색 × 이 세기)
+// [cvmood] 깊이에 따라 바뀌는 조명: 카메라 x(엘리베이터 안에서는 판이 내려간 만큼 a→b)로 CAVERN.mood.keys 사이를 섞어 stage.biome에 씀
+function moodX(st, g) {
+  const x = g.camX;
+  for (const L of st.cvLifts) if (x >= L.a && x < L.b) { const D = L.def; return L.a + (L.b - L.a) * Math.min(1, Math.max(0, (D.top - L.y) / (D.top - D.bottom))); }
+  return x;
+}
+function moodAt(x) {
+  const ks = C.mood.keys; let i = 0;
+  while (i < ks.length - 2 && x >= ks[i + 1].x) i++;
+  const a = ks[i], b = ks[i + 1], u = Math.min(1, Math.max(0, (x - a.x) / (b.x - a.x))), t = u * u * (3 - 2 * u);
+  const m = (p, q) => p.map((v, j) => v + (q[j] - v) * t), n = (p, q) => p + (q - p) * t;
+  return { sky: m(a.sky, b.sky), fog: m(a.fog, b.fog), near: n(a.near, b.near), far: n(a.far, b.far), hfog: m(a.hfog, b.hfog), light: { sky: m(a.light.sky, b.light.sky), ground: m(a.light.ground, b.light.ground), sun: m(a.light.sun, b.light.sun) } };
+}
+export function applyMood(st, g, dt) {
+  const B = st.biome, T = moodAt(moodX(st, g)), k = st.cvMoodInit ? Math.min(1, dt * C.mood.rate) : 1;
+  const mv = (dst, src) => { for (let j = 0; j < src.length; j++) dst[j] += (src[j] - dst[j]) * k; };
+  mv(B.sky, T.sky); mv(B.fog, T.fog); mv(B.hfog, T.hfog); mv(B.light.sky, T.light.sky); mv(B.light.ground, T.light.ground); mv(B.light.sun, T.light.sun);
+  B.fogNear += (T.near - B.fogNear) * k; B.fogFar += (T.far - B.fogFar) * k; st.cvMoodInit = true;
+}
+
 export class CavernScene {
   constructor(game, stage, sc) {
     this.x = undefined; this.z = undefined; this.stage = stage; this.sc = sc;
@@ -275,7 +295,7 @@ export class CavernScene {
     this.fall = Array.from({ length: C.waterfall.n }, (_, i) => ({ u: Math.random(), ph: Math.random(), k: .8 + Math.random() * .45, z: Math.random() }));
     this.vista = stage.cvVista; this.corpse = corpseMesh(game.r); this.plank = plankMesh(game.r); this.flat = new Float32Array(500 * 7);   // [cvart] 먼 풍경 · 떠다니는 시체 · 빛 계산 없는 입자(불꽃·먼지·금 반짝임)
   }
-  update(dt, g) { for (const { L } of this.lifts) L.landFx(g); }
+  update(dt, g) { for (const { L } of this.lifts) L.landFx(g); applyMood(this.stage, g, dt); }
   draw(r, g) {
     const cam = g.camX, st = this.stage, vis = c => { const hw = (15.5 - c.zMin) * .58 + 1.5; return c.x1 > cam - hw && c.x0 < cam + hw; };
     for (const c of st.cvFloor) if (vis(c)) r.drawMesh(c.mesh, IDENT, null, 8, 1, null, true);
@@ -415,6 +435,8 @@ export function initCavernStage(stage, game, lay) {
   const sc = buildBackdrop(game.r, path, lifts, lay.L);
   stage.envNear = sc.near; stage.envFar = []; stage.envGround = []; stage.cvGlow = sc.glow; stage.cvShaft = sc.shaftBands;
   stage.lamps = sc.lamps;
+  for (const l of stage.lamps) Object.assign(l, C.mood.lamps[l.fire ? 'fire' : l.gold ? 'gold' : 'work']);   // [cvmood] 불빛 종류별 색·세기
+  { const B = stage.biome; B.sky = [...B.sky]; B.fog = [...B.fog]; B.hfog = [...B.hfog]; stage.cvMoodInit = false; }   // 공유 바이옴 배열은 건드리지 않음
   stage.floorDecor = { chunks: [], puddles: [], slabChunks: [], heads: [], stainH: 6, stainY0: -.5 }; stage.floorDecorOff = true;   // 핏자국 맵: 높이 6 m 창 (층을 옮기면 따라감)
   stage.hazardN = 0; stage.puddles = null;
   const cargo = lifts.find(L => L.def.combat);
