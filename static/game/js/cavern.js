@@ -259,7 +259,7 @@ export class CavernScene {
     this.x = undefined; this.z = undefined; this.stage = stage; this.sc = sc;
     this.lifts = stage.cvLifts.map(L => ({ L, m: liftMeshes(game.r, L) }));
     this.pool = stage.cvPool; this.water = waterMesh(game.r, this.pool.y);
-    this.inst = new Float32Array(900 * 7); this.mist = new Float32Array(60 * 7);
+    this.inst = new Float32Array(900 * 7); this.wave = new Float32Array(600 * 7); this.mist = new Float32Array(60 * 7);
     this.fall = Array.from({ length: C.waterfall.n }, (_, i) => ({ u: Math.random(), ph: Math.random(), k: .8 + Math.random() * .45, z: Math.random() }));
   }
   update(dt, g) { for (const { L } of this.lifts) L.landFx(g); }
@@ -287,7 +287,46 @@ export class CavernScene {
       for (let i = 0; i < 40; i++) { const a = i * 2.4 + t * .7, rr = .4 + (i % 5) * .35, o = mn * 7; mb[o] = Wf.x + Wf.w / 2 + Math.cos(a) * rr * 1.2; mb[o + 1] = y0 + .15 + ((i * .37 + t * .6) % 1) * 1.2; mb[o + 2] = Wf.z + 1 + Math.sin(a) * rr * .6; mb[o + 3] = .35; mb[o + 4] = .8; mb[o + 5] = .82; mb[o + 6] = .8; mn++; }
       r.drawInstances(mb, mn, .35);
     }
+    // 낭떠러지 끝 경고등: 가장자리를 따라 깜빡이는 주황 등 + 바닥 화살표(▶) 줄 — '여기서 뛰어내려라'
+    const Pd = C.pool;
+    if (Math.abs(cam - Pd.drop.x) < 24) {
+      const t = g.time, on = (Math.sin(t * 7) > 0), ex = Pd.drop.x - .25, ty = g.floorAt(ex - .5, 0);
+      for (let z = -4; z <= 5.5; z += 1.9) { const L = on ? Pd.lamp : [.35, .22, .08]; put(ex, ty + .12, z, .16, L[0], L[1], L[2]); put(ex, ty + .04, z, .26, .2, .19, .17); }
+      for (let k = 0; k < 3; k++) {   // 바닥 화살표 셋이 차례로 켜짐 (앞으로 흐르는 느낌)
+        const lit = Math.floor(t * 4) % 3 === k, c = lit ? Pd.lamp : [.42, .3, .12], ax = ex - 4.2 + k * 1.3;
+        for (let i = 0; i < 4; i++) { put(ax + i * .14, ty + .03, .5 + i * .16, .1, c[0], c[1], c[2]); put(ax + i * .14, ty + .03, .5 - i * .16 + .96, .1, c[0], c[1], c[2]); }
+      }
+    }
     r.drawInstances(ib, n);
+    // 물결: 수면 반짝임(흘러감) · 폭포 아래 거품 · 물가 거품 줄 · 물속에서 움직이는 몸 둘레 물결 고리 · 떠다니는 잔해
+    if (cam > Pd.a - 22 && cam < Pd.b + 22) {
+      const t = g.time, wy = P.y + Pd.depth + .02, fm = Pd.foam, wb = this.wave; let m = 0;
+      const put2 = (x, y, z, sz, cr, cg, cb) => { if (m >= 598) return; const o = m * 7; wb[o] = x; wb[o + 1] = y; wb[o + 2] = z; wb[o + 3] = sz; wb[o + 4] = cr; wb[o + 5] = cg; wb[o + 6] = cb; m++; };
+      for (let i = 0; i < Pd.glint; i++) {   // 반짝임: 천천히 앞으로 흘러가며 깜빡
+        const u = (i * .618 + t * .03) % 1, x = Pd.a + .5 + u * (Pd.b - Pd.a - 1), z = C.backZ + 1 + ((i * .37 + t * .05) % 1) * (C.frontZ - C.backZ - 1.5);
+        const k = .5 + .5 * Math.sin(t * 2.2 + i * 1.7); if (k < .35) continue;
+        put2(x, wy, z, .07 + .05 * k, .5 + .3 * k, .62 + .3 * k, .62 + .28 * k);
+      }
+      for (let i = 0; i < 46; i++) {   // 폭포 아래 거품: 들끓음
+        const a = i * 2.39 + t * 1.3, rr = .3 + (i % 7) * .32, bob = Math.abs(Math.sin(t * 5 + i)) * .12;
+        put2(Wf.x + Wf.w / 2 + Math.cos(a) * rr * 1.4, wy + bob, Wf.z + 1.2 + Math.sin(a) * rr * .8, .14 + (i % 3) * .05, fm[0], fm[1], fm[2]);
+      }
+      for (let x = Pd.a + .2; x < Pd.b; x += .7) { const k = .5 + .5 * Math.sin(t * 1.6 + x); put2(x, wy, C.backZ + .3 + k * .15, .1, fm[0] * .85, fm[1] * .85, fm[2] * .85); }   // 뒤 암벽 물가 거품 줄
+      for (let z = C.backZ + .5; z < C.frontZ; z += .8) for (const ex of [Pd.a + .15, Pd.b - .15]) put2(ex + Math.sin(t * 1.8 + z) * .08, wy, z, .1, fm[0] * .8, fm[1] * .8, fm[2] * .8);   // 양쪽 물가
+      for (const a of g.actors) {   // 몸 둘레 물결 고리 (다리가 물에 잠겨 보이게)
+        if (a.remove || a.hidden || !P.inPool(a.x) || a.y > P.y + 1) continue;
+        const mv = Math.min(1, Math.abs(a.vx) + Math.abs(a.vz));
+        for (let ring = 0; ring < 2; ring++) {
+          const ph = ((t * (.8 + mv) + ring * .5) % 1), rr = .35 + ph * (.6 + mv * .5), fade = 1 - ph;
+          for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2; put2(a.x + Math.cos(an) * rr, wy, a.z + Math.sin(an) * rr * .75, .06, fm[0] * (.5 + .5 * fade), fm[1] * (.5 + .5 * fade), fm[2] * (.5 + .5 * fade)); }
+        }
+      }
+      for (let i = 0; i < 7; i++) {   // 떠다니는 판자·드럼 조각
+        const x = Pd.a + 3 + ((i * 4.3 + t * .25) % (Pd.b - Pd.a - 6)), z = -2.5 + (i * 1.7) % 7, bob = Math.sin(t * 1.4 + i) * .04;
+        for (let k = 0; k < 4; k++) put2(x + k * .18, wy + .03 + bob, z + (i % 2) * k * .05, .16, .3, .24, .18);
+      }
+      r.drawInstances(wb, m, .85);
+    }
     // 웅덩이 수면 (반투명) — 감전되면 파랗게 번쩍
     if (cam > C.pool.a - 22 && cam < C.pool.b + 22) {
       r.drawMesh(this.water, IDENT, null, 0, C.pool.alpha, null, true);

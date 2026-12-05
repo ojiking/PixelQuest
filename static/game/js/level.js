@@ -21,7 +21,7 @@ import { initCavernStage, disposeCavernStage } from './cavern.js';   // [cavern]
 
 const AIR = 0, GRASS = 1, DIRT = 2, LANEB = 3, STONE = 4, WALL = 5, WALL2 = 6, GLASS = 7, WOOD = 8, LEAVES = 9, VOID = 10;
 const SIDE = 11, TRIM = 12, FAR = 13, RAIL = 14, GHOST = 15, BUILD0 = 20;   // GHOST: 장애물 칸 (그리지 않고 틈새 그늘만) // 도시용 블록 (BUILD0~ 건물 외벽 색)
-export const PIT = -100;           // 낭떠러지 (떨어지면 사망)
+export const PIT = -100;           // 낭떠러지 (떨어지면 사망). 바닥 높이 비교는 "> -90"이면 바닥 있음 (대공동은 −82까지 내려감 — 예전 기준 −50에서 바꿈)
 const DEPTH = -12;                 // 낭떠러지 바닥 깊이
 const LANE_Z0 = -4, LANE_Z1 = 4;   // 걸을 수 있는 블록 줄 (z 셀)
 const PIT_Z0 = -5, PIT_Z1 = 7;     // 낭떠러지가 파일 수 있는 범위 (앞쪽은 화면 밖까지 열림)

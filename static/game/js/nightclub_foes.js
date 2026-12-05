@@ -301,7 +301,7 @@ function initWhip(e) {
     for (let i = 0; i < Lh.n; i++) {
       const pig = g.spawnEnemy(i % 2 ? 'nc_pigring' : 'nc_pig', e.x > g.camX ? 1 : -1);
       pig.x = e.x - e.facing * (F.leashBack + i * .55) * e.scale; pig.z = clamp(e.z + (i - 1) * .75, LANE.zMin + .2, LANE.zMax - .2);
-      const fy = g.floorAt(pig.x, pig.z); if (fy > -50) { pig.y = fy; pig.groundY = fy; }
+      const fy = g.floorAt(pig.x, pig.z); if (fy > -90) { pig.y = fy; pig.groundY = fy; }
       pig.leash = e; pig.leashSlot = i; pig.facing = e.facing;
       e.ncLeash.push(pig);
     }
@@ -312,7 +312,7 @@ function initWhip(e) {
 function punishers(g) { let n = 0; for (const e of g.enemies) if (e.ncPunishing && !e.dead) n++; return n; }
 // 지금 목표에게 덤비는 돼지 수
 function pigBusy(g, t, self) { let n = 0; for (const e of g.enemies) if (e !== self && isPig(e) && !e.dead && e.state === 'attack' && e.target === t) n++; return n; }
-function pitAhead(g, e, dir) { return [1, 2, 3].some(k => g.floorAt(e.x + dir * k, e.z) < -50); }
+function pitAhead(g, e, dir) { return [1, 2, 3].some(k => g.floorAt(e.x + dir * k, e.z) < -90); }
 // 가장 가까운 관객 (팀 neutral, 살아 있고 서 있는)
 function nearestDancer(g, e, r) {
   let best = null, bd = r;
@@ -437,7 +437,7 @@ function wrapActive(e, a, dt) {
     if (!live(v) || v.state !== 'hurt' || s.t > W.maxT) { if (live(v) && v.state === 'hurt') v.hitstun = v.st + .15; s.phase = 'back'; }
     else {
       const step = Math.min(Math.abs(tx - v.x), W.pull * dt) * sign(tx - v.x), nx = v.x + step;
-      if (!g.wallAt(nx, v.z, v.y) && g.floorAt(nx, v.z) > -50) v.x = nx;
+      if (!g.wallAt(nx, v.z, v.y) && g.floorAt(nx, v.z) > -90) v.x = nx;
       v.z += (e.z - v.z) * Math.min(1, dt * 6); v.vx = v.vz = 0;
       s.x = v.x; s.y = v.y + 1.1 * v.scale; s.z = v.z;
       if (Math.abs(tx - v.x) < .15) {   // 다 끌어옴 → 머리 위로 휘둘러 바닥에 내동댕이
@@ -514,9 +514,9 @@ function bullStep(e, a, dt, pin) {
   const sb = g.screenBounds?.(e);
   const scr = sb ? (R.dir > 0 ? e.x >= sb[1] - .05 : e.x <= sb[0] + .05) : false;
   const edge = scr && !!g.lock;
-  if (g.wallAt(ax, e.z, e.y) || g.floorAt(ax, e.z) < -50 || scr) {
+  if (g.wallAt(ax, e.z, e.y) || g.floorAt(ax, e.z) < -90 || scr) {
     e.vx = 0; a.t = end;
-    const pit = (g.floorAt(ax, e.z) < -50 && !g.wallAt(ax, e.z, e.y) && !edge) || (scr && !edge);
+    const pit = (g.floorAt(ax, e.z) < -90 && !g.wallAt(ax, e.z, e.y) && !edge) || (scr && !edge);
     if (pit) { bullStop(e, false); e.ncSkid = { v: 0, dir: R.dir }; log(g, 'pitStop'); return R; }   // 미끄러짐 0 → 곧바로 돌아섬·틈(광분이면 한 번 더)   // 구덩이 앞: 앞발로 버티며 급정거
     e.ncDaze = B.wall.daze; e.ncDazeWall = true; e.ncSkid = null; e.ncChain = 0;
     e.hp = Math.max(1, e.hp - B.wall.dmg); e.flash = .15; e.spasm = 1;
@@ -574,7 +574,7 @@ function bullAfter(e, dt) {
     sk.v = Math.max(0, sk.v - B.skid.decel * dt);
     e.vx = sk.dir * sk.v; e.vz = 0; e.facing = sk.dir;
     const ax = e.x + sk.dir * 1.0 * e.scale;
-    if (g.wallAt(ax, e.z, e.y) || g.floorAt(ax, e.z) < -50) sk.v = 0;
+    if (g.wallAt(ax, e.z, e.y) || g.floorAt(ax, e.z) < -90) sk.v = 0;
     const sb = g.screenBounds?.(e); if (sb && (sk.dir > 0 ? e.x >= sb[1] - .05 : e.x <= sb[0] + .05)) sk.v = 0;   // [onscreen] 화면 끝(보이지 않는 벽)에서 멈춤
     if (Math.random() < .8) { g.debris.puff(e.x + sk.dir * .5 * e.scale, e.y + .05, e.z, DUST, 2, 2.0, .14, .5, -0.1); }
     if (sk.v <= 0) {   // 다 멈춤: 돌아섬 → 틈 (광분이면 바로 한 번 더)
@@ -608,13 +608,13 @@ function pinActive(e, a, dt) {
     }
     return true;
   }
-  const blocked = g.floorAt(e.x + e.facing * 1.1 * e.scale, e.z) < -50 || g.wallAt(e.x + e.facing * 1.1 * e.scale, e.z, e.y);
+  const blocked = g.floorAt(e.x + e.facing * 1.1 * e.scale, e.z) < -90 || g.wallAt(e.x + e.facing * 1.1 * e.scale, e.z, e.y);
   // 밀어붙이는 중: 주인공을 머리 앞에 붙인 채 질주 → 화면 끝·벽에 닿으면 짓이김
   a.pinT += dt;
   e.vx = e.facing * Math.max(6, a.run?.v ?? 8); e.vz = 0;
   if (Math.random() < .7) dust(g, e, 1);
   const px = e.x + e.facing * (1.0 * e.scale + p.radius), edge = a.edgeX;
-  const wall = g.wallAt(px + e.facing * .4, p.z, p.y) || g.floorAt(px + e.facing * .4, p.z) < -50 || blocked;
+  const wall = g.wallAt(px + e.facing * .4, p.z, p.y) || g.floorAt(px + e.facing * .4, p.z) < -90 || blocked;
   const atEdge = (px - edge) * e.facing >= 0 || wall;
   if (!live(p) || p.state !== 'hurt') { a.pinned = null; a.t = end; return true; }
   p.x = atEdge ? p.x : px; p.z += (e.z - p.z) * Math.min(1, dt * 6); p.vx = p.vz = 0; p.hitstun = p.st + .3;
@@ -641,7 +641,7 @@ function throwBomb(e, i) {
   let tx = t.x + (t.vx ?? 0) * B.lead + off[0] + rand(-B.spread, B.spread), tz = t.z + (t.vz ?? 0) * B.lead + off[1] + rand(-B.spread, B.spread) * .6;
   tz = clamp(tz, LANE.zMin + .2, LANE.zMax - .2);
   const hw = (g.halfAt?.(tz) ?? g.viewHalf) - .5; tx = clamp(tx, g.camX - hw, g.camX + hw);   // [onscreen] 떨어질 자리도 화면 안 (깊이마다 다른 폭)
-  let ty = g.floorAt(tx, tz); if (ty < -50) ty = t.y ?? 0;
+  let ty = g.floorAt(tx, tz); if (ty < -90) ty = t.y ?? 0;
   const dist = Math.hypot(tx - hp[0], tz - hp[2]), T = clamp(dist / B.bomb.speed, ...B.bomb.t);
   (g.ncShots ??= []).push({ kind: 'bomb', x0: hp[0], y0: hp[1], z0: hp[2], x: hp[0], y: hp[1], z: hp[2], tx, ty, tz, T, t: 0, arc: B.bomb.arc[0] + dist * B.bomb.arc[1], owner: e, Z: B.zone, spin: 0, phase: 'fly' });
   g.sfx?.('swing'); log(g, 'bomb');
@@ -861,14 +861,14 @@ export function labSpawnNcFoes(g, i = null) {
   set.list.forEach((type, k) => {
     const sd = k % 2 ? -1 : 1, e = g.spawnEnemy(type, sd);
     e.x = p.x + sd * (5 + k * .8); e.z = clamp(p.z + (k % 3 - 1) * .8, LANE.zMin + .3, LANE.zMax - .3);
-    const fy = g.floorAt(e.x, e.z); if (fy > -50) { e.y = fy; e.groundY = fy; }
+    const fy = g.floorAt(e.x, e.z); if (fy > -90) { e.y = fy; e.groundY = fy; }
     e.facing = -sd;
   });
   if (set.dancers) {   // 문지기 시험: 문지기 옆에 관객 (nightclub_crowd.js Dancer — 순환 참조를 피해 나중에 불러옴)
     import('./nightclub_crowd.js').then(({ Dancer }) => {
       for (let k = 0; k < set.dancers; k++) {
         const x = p.x + 3 + k * .9, z = clamp(p.z + (k % 2 ? -1.2 : 1.2), LANE.zMin + .3, LANE.zMax - .3), fy = g.floorAt(x, z);
-        const d = new Dancer(g, x, z, fy > -50 ? fy : 0, k % 2 ? 'f' : 'm', 1000 + k); d.labDancer = true; g.actors.push(d);
+        const d = new Dancer(g, x, z, fy > -90 ? fy : 0, k % 2 ? 'f' : 'm', 1000 + k); d.labDancer = true; g.actors.push(d);
       }
     });
   }

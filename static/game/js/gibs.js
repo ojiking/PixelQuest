@@ -111,7 +111,7 @@ export class Gibs {
         const bv = st.beltAt(g.pos[0], g.pos[2]);
         if (bv) {
           const nx = g.pos[0] + bv * dt, fl = this.game.floorAt(nx, g.pos[2]);
-          if (fl < -50 || fl < g.pos[1] - g.r - .12) { g.rest = false; g.vel[0] = bv * 1.3; g.vel[1] = 0; g.vel[2] = 0; g.pos[0] = nx; }   // 끝에서 굴러떨어짐
+          if (fl < -90 || fl < g.pos[1] - g.r - .12) { g.rest = false; g.vel[0] = bv * 1.3; g.vel[1] = 0; g.vel[2] = 0; g.pos[0] = nx; }   // 끝에서 굴러떨어짐
           else if (fl <= g.pos[1] - g.r + .4) { g.pos[0] = nx; g.pos[1] = fl + g.r; g.settle = 0; }
         }
       }
@@ -124,13 +124,13 @@ export class Gibs {
         if (g.thrown) this.hitCheck(g);
         const fl = this.game.floorAt(g.pos[0], g.pos[2]);
         const base = st.floorBase ? st.floorBase(g.pos[0]) : 0;
-        if (fl < -50 && st.spikePit?.(g.pos[0]) && g.pos[1] < base - FACTORY.spikeDepth + 0.7) {   // 꼬챙이에 꽂혀 멈춤
+        if (fl < -90 && st.spikePit?.(g.pos[0]) && g.pos[1] < base - FACTORY.spikeDepth + 0.7) {   // 꼬챙이에 꽂혀 멈춤
           g.pos[1] = base - FACTORY.spikeDepth + 0.7; g.vel[0] = g.vel[1] = g.vel[2] = 0; g.wx = g.wz = 0; g.rest = true; g.impaled = true;
           this.game.bleed(g.pos[0], g.pos[1], g.pos[2], 1, 6);
           continue;
         }
         if (g.pos[1] < base - 8) { this.list.splice(i, 1); continue; }
-        if (fl > -50 && g.pos[1] < fl + g.r && g.pos[1] > fl - 0.5) {
+        if (fl > -90 && g.pos[1] < fl + g.r && g.pos[1] > fl - 0.5) {
           g.pos[1] = fl + g.r;
           g.thrown = null;
           // 머리·팔·다리는 바닥에서 몇 번 통통 튀다가 멈춤 (몸통은 무겁게 털썩)

@@ -296,7 +296,7 @@ export function drawButcherFx(r, g) {
   for (const e of g.enemies) {
     if (e.def.ai !== 'butcher' || e.dead || e.attack?.key !== 'btSpin') continue;
     const a = e.attack, ph = e.attackPhase(), R = spinReach(e);
-    const fl = g.floorAt(e.x, e.z), fy = (fl > -50 ? fl : e.y) + .04;
+    const fl = g.floorAt(e.x, e.z), fy = (fl > -90 ? fl : e.y) + .04;
     if (ph === 'startup' || ph === 'active') {
       const u = ph === 'startup' ? Math.min(1, a.t / a.def.startup) : 1;
       const c = ph === 'startup' ? (Math.floor(g.time * 14) % 2 ? RG.warn : RG.bone) : RG.spark;

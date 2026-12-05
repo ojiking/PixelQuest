@@ -26,7 +26,7 @@ const R = RPBOSS;
 const PART_HP_RPB = { head: .5, armF: .35, armB: .35, handF: .25, handB: .25, legF: .4, legB: .4, shinF: .3, shinB: .3 };   // 조종석에서 나온 두목 팔다리 체력 (actor.js PART_HP와 같음)
 const k = e => e.scale / 1.6;                          // 수치는 scale 1.6 기준
 const ease = u => u * u * (3 - 2 * u);
-const fl = (g, x, z, y) => { const f = g.floorAt(x, z); return f > -50 ? f : y; };
+const fl = (g, x, z, y) => { const f = g.floorAt(x, z); return f > -90 ? f : y; };
 const RM = mat4.create(), PM = mat4.create(), TM = mat4.create();
 const RAGE_TINT = [1, .3, .14, .2], DARK = [.05, .045, .04, .42], POWER = [1, .8, .4, .25];
 const exoOn = e => e.rpPhase === 2;
@@ -410,7 +410,7 @@ function chargeTick(e, a, d, dt, ph, s, end, sc) {
     }
     // 화면 끝·벽·낭떠러지 앞: 머리를 박음 → 멍함
     const hw = (g.halfAt?.(e.z, e.y + 1) ?? g.viewHalf) - .9 * e.scale, edge = (e.x - g.camX) * e.facing > hw;
-    const nx = e.x + e.facing * .8 * e.scale, fh = g.floorAt(nx, e.z), wall = fh > e.y + .5 || fh < -50 || g.wallAt?.(nx, e.z, e.y);
+    const nx = e.x + e.facing * .8 * e.scale, fh = g.floorAt(nx, e.z), wall = fh > e.y + .5 || fh < -90 || g.wallAt?.(nx, e.z, e.y);
     if (edge || wall) {
       a.rpBump = true; a.rpDaze = C.wallDaze; a.t = Math.max(a.t, end);
       e.vx = -e.facing * 2.5; e.vy = 3; e.grounded = false;

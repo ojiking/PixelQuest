@@ -49,7 +49,7 @@ export const FOE_AI = {
     this.hopCd = (this.hopCd ?? 0) - dt;
     const rage = this.enraged > 0, wild = rage || this.burstT > 0;
     const busy = pigAttackers(g, t, this) >= P.tokens + (wild ? P.rageExtra : 0);   // 공격 차례(인간돼지끼리 따로)
-    const pitAhead = [.8, 1.6, 2.4, 3.2, 4].some(k => g.floorAt(this.x + dir * k, this.z) < -50);   // 앞이 구덩이면 뛰지 않음 — 건너뛰지 않고 무작정 달려들다 빠지게 (reckless 그대로)
+    const pitAhead = [.8, 1.6, 2.4, 3.2, 4].some(k => g.floorAt(this.x + dir * k, this.z) < -90);   // 앞이 구덩이면 뛰지 않음 — 건너뛰지 않고 무작정 달려들다 빠지게 (reckless 그대로)
     if (!busy && this.cool <= 0) {
       if (dx < P.attackRange && dz < 0.45) {
         const p = g.player;
@@ -87,7 +87,7 @@ export const FOE_AI = {
     if (this.grounded && this.hopCd <= 0 && dx > 1.8 && !pitAhead && this.legCount() === 2) {
       const H = P.hop;
       const ahead = g.enemies.some(o => o !== this && o.type === 'humanpig' && !o.dead && o.grounded && (o.x - this.x) * dir > 0 && Math.abs(o.x - this.x) < H.look && Math.abs(o.z - this.z) < .5);
-      const fl = g.floorAt(this.x + dir * .7, this.z), step = fl > -50 && fl - this.y > .35 && fl - this.y < H.step;
+      const fl = g.floorAt(this.x + dir * .7, this.z), step = fl > -90 && fl - this.y > .35 && fl - this.y < H.step;
       if (ahead || step || Math.random() < dt * H.rand) {
         this.vy = H.vy; this.grounded = false; this.vx = dir * Math.max(Math.abs(this.vx), H.fwd); this.hopCd = H.cd; this.spasm = Math.max(this.spasm ?? 0, .8);
         log(g, ahead ? 'hopOver' : 'hop');
@@ -405,7 +405,7 @@ export function updateFoeShots(g, dt) {
       if (!lost) {
         const step = Math.min(Math.abs(tx - v.x), H.pull * dt) * sign(tx - v.x);
         const nx = v.x + step, fl = g.floorAt(nx, v.z);
-        const blocked = g.wallAt(nx, v.z, v.y) || fl < -50;
+        const blocked = g.wallAt(nx, v.z, v.y) || fl < -90;
         if (!blocked) v.x = nx;
         v.z += (o.z - v.z) * Math.min(1, dt * 6); v.vx = v.vz = 0;
         s.x = v.x - s.dir * .1; s.y = v.y + 1.2 * v.scale; s.z = v.z;
@@ -452,7 +452,7 @@ function updateCleaver(g, s, dt) {
   if (!s.dead && (s.y <= g.floorAt(s.x, s.z) + .05 || g.wallAt(s.x, s.z, s.y - .3) || Math.abs(s.x - g.camX) > g.viewHalf + 4)) s.dead = true;
   if (s.dead) {
     const fl = g.floorAt(s.x, s.z);
-    if (!g.run?.lab && fl > -50 && Math.random() < S.drop) g.items.push(new Item('weapon', 'cleaver', s.x, s.z, { y: Math.max(fl + .3, s.y), vy: 2, vx: -sign(s.vx) * 1.2, dur: 4 }));
+    if (!g.run?.lab && fl > -90 && Math.random() < S.drop) g.items.push(new Item('weapon', 'cleaver', s.x, s.z, { y: Math.max(fl + .3, s.y), vy: 2, vx: -sign(s.vx) * 1.2, dur: 4 }));
     else { mat4.identity(M); mat4.translate(M, s.x, Math.max(.1, s.y), s.z); g.debris.burst(getModel(g.r, 'w_cleaver').voxels, M, { frac: .5, size: .08, spread: 1.5 }); }
     g.sfx?.('clang');
   }
@@ -524,7 +524,7 @@ export function labSpawnFoes(g) {
   set.list.forEach((type, k) => {
     const side = k % 2 ? -1 : 1, e = g.spawnEnemy(type, side);
     e.x = p.x + side * (5 + k * .7); e.z = clamp(p.z + (k % 3 - 1) * .8, LANE.zMin + .3, LANE.zMax - .3);
-    const fy = g.floorAt(e.x, e.z); if (fy > -50) { e.y = fy; e.groundY = fy; }
+    const fy = g.floorAt(e.x, e.z); if (fy > -90) { e.y = fy; e.groundY = fy; }
     e.facing = -side;
   });
   g.banner(`무기방: ${set.name} (V — 다음 묶음)`, 1.6);

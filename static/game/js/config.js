@@ -2267,6 +2267,9 @@ export const ROBOTPARK = {
       oilGap: [3.5, 8], oil: [0x2c2826, 0x3a3532],   // 기름 얼룩 간격(m) · 색 (가운데·가장자리)
       paintY: 0x8a7a48, paintR: 0x7a4a40, paintC: 0x9a8c78,   // 바랜 바닥 페인트 (노랑·빨강·크림)
       stars: [[6, 1.5], [15, -1.5], [27, 2.4], [36, -2.2]],  // 정문 광장 바닥 별
+      // 2026-12-05 사용자 "여기 바닥에, 커다란 오래된 피에로의 환영 그림이 그려져 있게 해줘" → 정문 아치 앞 바닥의 바랜 피에로 얼굴 그림 (robotpark_scene.js clownMural)
+      //  x·z 가운데(m) · w·d 크기(m) · fade 페인트가 벗겨진 비율(0~1) · 색: face 얼굴 · red 코·입·볼 · hair 머리털 · eye 눈 · hat 모자 줄무늬 · text 'WELCOME' 글자
+      clown: { x: 9.2, z: .6, w: 10.5, d: 9.4, fade: .2, face: 0xc4b494, red: 0xa0382a, hair: 0xb0702c, eye: 0x1e1e24, eyeB: 0x4a7088, hat: [0x8a3a30, 0xb8a888], text: 0x9a8a50 },
       railZ: -3.3,                     // 구역 4 바닥에 박힌 수레 레일 z
       cables: [46, 70.5, 88, 123, 168, 186],   // 바닥을 가로지르는 전선 x
     },
@@ -2585,7 +2588,7 @@ export const CAVERN = {
   start: 'pipe',        // 시작 무기
   backZ: -12.5,         // 걷는 길 뒤 바닥 끝 = 뒤 암벽 앞면 z
   frontZ: 7,            // 바닥 앞 끝 z (앞면은 깊이 아래까지)
-  bottomY: -36,         // 바닥 앞면·옆면이 내려가는 깊이(화면 아래 끝보다 아래)
+  bottomY: -96,         // 바닥 앞면·옆면이 내려가는 깊이(화면 아래 끝보다 아래)
   col: .5,              // 바닥 기둥 너비(m) — 경사로는 이 칸마다 계단처럼 보임 (판정은 매끈한 비탈)
   chunk: 16,            // 바닥·배경 토막(m) — 화면 근처만 그림
   // 길 (x 구간): y 평평 · from→to 비탈 · lift 엘리베이터(CAVERN.lift의 이름). kind = 바닥 색·장식 종류
@@ -2594,27 +2597,28 @@ export const CAVERN = {
     { a: 40, b: 55, from: 0, to: -6, kind: 'highway', name: '① 무너진 고속도로 경사로' },
     { a: 55, b: 92, y: -6, kind: 'ledge', name: '공동 위 턱' },
     { a: 92, b: 106, lift: 'cargo', kind: 'lift', name: '② 화물 엘리베이터' },
-    { a: 106, b: 125, y: -14, kind: 'hall', name: '지하 상가 홀' },
-    { a: 125, b: 135, from: -14, to: -10, kind: 'escalator', name: '③ 멈춘 에스컬레이터 (오르막)' },
-    { a: 135, b: 160, y: -10, kind: 'mezz', name: '중이층 — 낭떠러지 끝' },
-    { a: 160, b: 192, y: -17, kind: 'pool', name: '④ 폭포 웅덩이' },
-    { a: 192, b: 215, y: -16.65, kind: 'bank', name: '웅덩이 둑 (수면 높이)' },
-    { a: 215, b: 225, from: -16.65, to: -13, kind: 'roof', name: '⑤ 기울어진 빌딩 지붕 (오르막)' },
-    { a: 225, b: 240, y: -13, kind: 'roof', name: '지붕 위' },
-    { a: 240, b: 252, from: -13, to: -20, kind: 'slide', name: '⑥ 무너지는 지붕 미끄럼' },
-    { a: 252, b: 255, y: -20, kind: 'rubble', name: '잔해 턱' },
+    { a: 106, b: 125, y: -46, kind: 'hall', name: '지하 상가 홀' },
+    { a: 125, b: 135, from: -46, to: -42, kind: 'escalator', name: '③ 멈춘 에스컬레이터 (오르막)' },
+    { a: 135, b: 160, y: -42, kind: 'mezz', name: '중이층 — 낭떠러지 끝' },
+    { a: 160, b: 192, y: -49, kind: 'pool', name: '④ 폭포 웅덩이' },
+    { a: 192, b: 215, y: -48.4, kind: 'bank', name: '웅덩이 둑 (수면 높이)' },
+    { a: 215, b: 225, from: -48.4, to: -45, kind: 'roof', name: '⑤ 기울어진 빌딩 지붕 (오르막)' },
+    { a: 225, b: 240, y: -45, kind: 'roof', name: '지붕 위' },
+    { a: 240, b: 252, from: -45, to: -52, kind: 'slide', name: '⑥ 무너지는 지붕 미끄럼' },
+    { a: 252, b: 255, y: -52, kind: 'rubble', name: '잔해 턱' },
     { a: 255, b: 265, lift: 'nest', kind: 'lift', name: '⑦ 둥지 리프트' },
-    { a: 265, b: 290, y: -26, kind: 'nest', name: '용의 둥지 앞 (보스 자리)' },
+    { a: 265, b: 290, y: -82, kind: 'nest', name: '용의 둥지 앞 (보스 자리)' },
   ],
   // 엘리베이터: top→bottom(m) · dur 내려가는 시간(초, 처음·끝은 천천히) · startDelay 올라선 뒤 출발까지(초) · band 판 위 걷는 폭(z — 밖은 승강로 낭떠러지, 난간)
   //  gateW 아래 출구 철문 두께(m, 도착 전엔 벽) · door 철문 높이(m) · combat 전투 구역(화면 잠김) · cx 잠긴 화면 가운데 x · waves 처음 웨이브
   //  drops 내려가는 동안 위에서 뛰어드는 무리(돌아가며) · dropEvery 뛰어드는 간격(초, 살아 있는 적이 maxAlive 아래일 때) · dropH 판 위 몇 m에서 뛰어내림
   //  shake 출발·도착 덜컹 세기 · glow 아래 황금빛(둥지)
   lift: {
-    cargo: { top: -6, bottom: -14, dur: 45, startDelay: 1.2, band: [-2.6, 4.0], gateW: .5, door: 3, combat: true, cx: 99,
+    // 2026-12-05 사용자 "엘레베이터 하강 속도는 너무 느려서 박력이 없어" · "하강속도를 늘리고, 하강 길이를 더 길게해서 지금하고 비슷한 시간 하강하게" → 화물 8 m/45초 → 40 m/40초(약 5.5배 빠름), 둥지 6 m/30초 → 30 m/28초 (그 뒤 길 높이도 모두 그만큼 내려감), 중간에 덜컥 멈칫(jolts: 진행률 u에서 stop초 멈춤 + 큰 떨림·불꽃) · rumble 내려가는 동안 계속 떨림 · sparks 레일 불꽃(초당) · rush 위로 스치는 먼지 줄(초당)
+    cargo: { top: -6, bottom: -46, dur: 40, startDelay: 1.2, jolts: [{ u: .3, stop: .45 }, { u: .68, stop: .35 }], joltShake: .45, rumble: .06, sparks: 16, rush: 30, band: [-2.6, 4.0], gateW: .5, door: 3, combat: true, cx: 99,
       waves: [['grunt', 'grunt'], ['humanpig', 'humanpig', 'grunt']], drops: [['grunt', 'humanpig'], ['humanpig', 'humanpig', 'humanpig'], ['brute'], ['grunt', 'grunt']],
-      dropEvery: 6, maxAlive: 4, dropH: 4.5, shake: .25 },
-    nest: { top: -20, bottom: -26, dur: 30, startDelay: 1.5, band: [-2.6, 4.0], gateW: .5, door: 3, combat: false, shake: .2, glow: true },
+      dropEvery: 5, maxAlive: 4, dropH: 4.5, shake: .25 },
+    nest: { top: -52, bottom: -82, dur: 28, startDelay: 1.5, jolts: [{ u: .5, stop: .4 }], joltShake: .35, rumble: .04, sparks: 10, rush: 22, band: [-2.6, 4.0], gateW: .5, door: 3, combat: false, shake: .2, glow: true },
   },
   liftFallBonus: { label: '승강로 추락', v: 2 },   // 엘리베이터 난간 밖으로 날아가 떨어진 적 (작은 노란 골드 글씨)
   // 에스컬레이터 굴러오는 드럼통: every 간격(초) · speed 굴러 내려오는 처음 속도(m/s, 비탈에서 accel m/s²만큼 빨라짐) · roll 평지에서 더 구르는 거리(m)
@@ -2624,7 +2628,9 @@ export const CAVERN = {
   //  drop 낭떠러지 x와 너비(이 구간 공중의 몸은 '추락사' 판정을 하지 않음 — 정해진 짧은 낙하라 피해 없음)
   //  elec 전기 바닥이 웅덩이에 닿으면 웅덩이 전체 감전: stun 경직(초) · dmg 주인공 피해 · enemyDmg 적 피해 · tick 같은 몸 다시 감전 간격 · minDur 최소 시간
   //  labZone 무기방 시험(Shift+End) 전기 바닥 · bonus 감전으로 죽은 적
-  pool: { a: 160, b: 192, depth: .35, wade: .55, splash: 6, ripple: 10, tint: [.15, .16, .14], alpha: .72, drop: { x: 160, w: 9 },
+  // 2026-12-05 사용자 "웅덩이로 뛰어내리는거는 gogogo -> 표시등으로 유도 할수 잇는데. 웅덩이가 물같기가 않았어" → guide 낭떠러지 앞 몇 m부터 GO ▶·경고등 · 물: 깊이 .35→.6(정강이까지 잠김)·청록 탁한 물빛·물결 반짝임·발 둘레 물결 고리·폭포 아래 거품·물가 거품 줄·떠다니는 잔해
+  //  glint 수면 반짝임 개수 · foam 거품 색 · lamp 경고등 색
+  pool: { a: 160, b: 192, depth: .6, wade: .55, splash: 6, ripple: 10, tint: [.17, .27, .28], alpha: .8, drop: { x: 160, w: 9 }, guide: 14, glint: 70, foam: [.72, .76, .74], lamp: [1.6, .9, .25],
     elec: { stun: 1.1, dmg: 6, enemyDmg: 12, tick: .8, minDur: 2.5 }, labZone: { r: 1.3, warn: .6, dur: 3.5 }, bonus: { label: '감전', v: 1 } },
   waterfall: { x: 166, w: 4, z: -12.2, top: 14, n: 220, speed: 9 },   // 웅덩이 뒤 폭포: x·너비(m)·z·웅덩이 위 높이(m)·물줄기 입자 수·떨어지는 빠르기(m/s)
   slide: { v: 5.2, rubble: 6, shake: .04 },   // 무너지는 지붕: 바닥에 붙은 모두(조각 포함)를 아래로 미는 속도(m/s) · 초당 떨어지는 잔해 · 위에 있을 때 화면 떨림

@@ -44,8 +44,8 @@ async function open(hq) {
   console.log('배치:', JSON.stringify(lay));
   check(lay.cavern && lay.lab, 'End 키로 대공동 시험장이 열림');
   const A = lay.at;
-  check(A[20] === 0 && A[47.5] === -3 && A[70] === -6 && A[99] === -6 && A[115] === -14 && A[130] === -12 && A[150] === -10 && A[170] === -17 && A[230] === -13 && A[280] === -26, '높이: 0 → 경사로 → −6 → 엘리베이터 → −14 → 에스컬레이터 ↑ −10 → 웅덩이 −17 → 지붕 ↑ −13 → … → −26');
-  check(A[220] > -16.65 && A[220] < -13 && A[246] < -13 && A[246] > -20, `지붕 오르막(${A[220]})·미끄럼(${A[246]})은 비탈`);
+  check(A[20] === 0 && A[47.5] === -3 && A[70] === -6 && A[99] === -6 && A[115] === -46 && A[130] === -44 && A[150] === -42 && A[170] === -49 && A[230] === -45 && A[280] === -82, '높이: 0 → 경사로 → −6 → 엘리베이터 → −46 → 에스컬레이터 ↑ −42 → 웅덩이 −49 → 지붕 ↑ −45 → … → −82');
+  check(A[220] > -48.4 && A[220] < -45 && A[246] < -45 && A[246] > -52, `지붕 오르막(${A[220]})·미끄럼(${A[246]})은 비탈`);
 
   const walk = (x0, x1, z = .4, sec = 10) => ev(async ({ x0, x1, z, sec }) => {
     const g = window.__game, T = window.__T, p = g.player, dir = Math.sign(x1 - x0);
@@ -74,7 +74,7 @@ async function open(hq) {
     T.put(p, 86, .4); g.input.down.add('KeyD');
     await T.wait(6, () => p.x > 97); g.input.down.delete('KeyD');
     const locked = !!g.lock, started = await T.wait(3, () => L.state === 'move');
-    L.speedMul = 4;   // 시험: 45초 → 약 11초
+    L.speedMul = 1.5;   // 시험: 40초 → 약 27초
     const y0 = L.y; let maxStep = 0, last = L.y, onPlat = 0, dropped = 0, gateHeld = true, offBand = 0;
     const seen = new Set();
     // 내려가는 중: 오른쪽 출구로 걸어 나가 보기 (철문에 막혀야 함)
@@ -86,7 +86,7 @@ async function open(hq) {
     await T.wait(6, () => { flung = g.enemies.find(e => !e.dead && e.grounded && Math.abs(e.y - L.y) < .3 && e.x > L.a + 1 && e.x < L.b - 1); return !!flung; });
     if (flung) { const { applyHit } = await import('./js/combat.js'); applyHit(g, flung, { attacker: p, dmg: 1, knock: 1, dir: 1, zone: 'mid', knockdown: true, launch: 3, sever: 0 }); flung.vz = 9; flung.vx = .5; }
     last = L.y;
-    const arrived = await T.wait(40, () => L.state === 'arrived', () => {
+    const arrived = await T.wait(50, () => L.state === "arrived", () => {
       maxStep = Math.max(maxStep, Math.abs(L.y - last)); last = L.y;
       if (p.grounded && p.x > L.a && p.x < L.b && Math.abs(p.y - L.y) < .05) onPlat++;
       if (p.x > L.b + .1) gateHeld = false;
@@ -102,13 +102,13 @@ async function open(hq) {
   });
   console.log('  ', JSON.stringify(lift));
   check(lift.locked && lift.started, '올라서면 전투 구역이 잠기고 엘리베이터가 출발');
-  check(lift.arrived && Math.abs(lift.y0 + 6) < .01 && lift.yEnd === -14, `−6 → −14 하강 (${lift.yEnd})`);
-  check(lift.maxStep < .1 && lift.onPlat > 30, `천천히 내려가고 주인공이 판 위에 붙어 있음 (프레임당 최대 ${lift.maxStep} m)`);
+  check(lift.arrived && Math.abs(lift.y0 + 6) < .01 && lift.yEnd === -46, `−6 → −46 하강 (${lift.yEnd})`);
+  check(lift.maxStep < .2 && lift.onPlat > 30, `천천히 내려가고 주인공이 판 위에 붙어 있음 (프레임당 최대 ${lift.maxStep} m)`);
   check(lift.dropped >= 2, `내려가는 동안 적이 위에서 뛰어듦 (${lift.dropped})`);
   check(lift.gateHeld, '도착 전엔 아래 출구 철문에 막힘');
   check(lift.offBand === 0, '서 있는 적은 난간 안에만');
   check(lift.flung && lift.flungGone && lift.liftFall >= 1, `난간 밖으로 날린 적은 승강로로 떨어져 죽음 + 고어 보너스 (${lift.liftFall})`);
-  check(lift.zoneDone && lift.px >= 109.9 && Math.abs(lift.py + 14) < .05, `도착 뒤 구역이 끝나고 철문을 지나 걸어 나감 (x ${lift.px}, y ${lift.py})`);
+  check(lift.zoneDone && lift.px >= 109.9 && Math.abs(lift.py + 46) < .05, `도착 뒤 구역이 끝나고 철문을 지나 걸어 나감 (x ${lift.px}, y ${lift.py})`);
 
   // ④ 에스컬레이터 ↑ + 드럼통
   console.log('\n[③ 멈춘 에스컬레이터 ↑ + 드럼통]');
@@ -132,7 +132,7 @@ async function open(hq) {
   check(esc.drums >= 1 && esc.hit, '꼭대기에서 드럼통이 굴러 내려와 주인공을 침');
   check(esc.smash, `달려오는 드럼통을 쳐서 부숨 (${esc.smashN})`);
   { const r = await walk(120, 138); console.log('  ', JSON.stringify(r));
-    check(r.reached && Math.abs(r.y + 10) < .05 && r.maxGap < .3 && r.worst > -.08 && r.minY < -13.9, `에스컬레이터를 걸어 올라감 −14 → ${r.y}`);
+    check(r.reached && Math.abs(r.y + 42) < .05 && r.maxGap < .3 && r.worst > -.08 && r.minY < -45.9, `에스컬레이터를 걸어 올라감 −46 → ${r.y}`);
     await ev(() => { window.__game.traps.find(t => t.constructor.name === 'DrumChute').on = true; }); }
 
   // ⑤ 낭떠러지 → 웅덩이
@@ -152,7 +152,7 @@ async function open(hq) {
     return { landed, air, y: +y.toFixed(2), fell, ko, hpLost, splash: g.cavLog.heroSplash || 0, vWater: +vWater.toFixed(2), vDry: +vDry.toFixed(2), bot: { x: +g.bot.x.toFixed(1), y: +g.bot.y.toFixed(2), st: g.bot.state } };
   });
   console.log('  ', JSON.stringify(cliff));
-  check(cliff.landed && cliff.air && Math.abs(cliff.y + 17) < .05, `걸어서 뛰어내려 웅덩이 바닥 −17에 착지 (${cliff.y})`);
+  check(cliff.landed && cliff.air && Math.abs(cliff.y + 49) < .05, `걸어서 뛰어내려 웅덩이 바닥 −49에 착지 (${cliff.y})`);
   check(!cliff.fell && !cliff.ko && cliff.hpLost === 0, '정해진 짧은 낙하: 추락사 아님 · 피해 없음');
   check(cliff.splash >= 1, '물에 떨어지면 물보라');
   check(cliff.vWater > 0 && cliff.vWater < cliff.vDry * .7, `물속은 느림 (${cliff.vWater} m/s vs 마른 바닥 ${cliff.vDry})`);
@@ -185,7 +185,7 @@ async function open(hq) {
   // ⑦ 지붕 오르막
   console.log('\n[⑤ 기울어진 지붕 ↑]');
   { const r = await walk(210, 230); console.log('  ', JSON.stringify(r));
-    check(r.reached && Math.abs(r.y + 13) < .05 && r.maxGap < .3 && r.worst > -.08 && r.minY < -16.5, `걸어 올라감 −16.65 → ${r.y}`); }
+    check(r.reached && Math.abs(r.y + 45) < .05 && r.maxGap < .3 && r.worst > -.08 && r.minY < -48.3, `걸어 올라감 −48.4 → ${r.y}`); }
 
   // ⑧ 미끄럼
   console.log('\n[⑥ 무너지는 지붕 미끄럼]');
@@ -201,7 +201,7 @@ async function open(hq) {
     return { done, x0, x: +p.x.toFixed(1), y: +p.y.toFixed(2), worst: +worst.toFixed(3), gibs, gibMax: Math.max(0, ...gibs) };
   });
   console.log('  ', JSON.stringify(slide));
-  check(slide.done && Math.abs(slide.y + 20) < .05 && slide.worst > -.1, `가만히 있어도 미끄러져 내려감 x ${slide.x0} → ${slide.x}, y ${slide.y}`);
+  check(slide.done && Math.abs(slide.y + 52) < .05 && slide.worst > -.1, `가만히 있어도 미끄러져 내려감 x ${slide.x0} → ${slide.x}, y ${slide.y}`);
   check(slide.gibs.length > 0 && slide.gibMax > 249, `조각도 같이 미끄러짐 (가장 먼 조각 x ${slide.gibMax})`);
 
   // ⑨ 둥지 리프트
@@ -210,9 +210,9 @@ async function open(hq) {
     const g = window.__game, T = window.__T, p = g.player, L = T.lift('nest');
     g.cavernGo(253); p.invuln = 1e9; T.put(p, 253, .4);
     g.input.down.add('KeyD'); await T.wait(3, () => p.x > 259); g.input.down.delete('KeyD');
-    const started = await T.wait(3, () => L.state === 'move'); L.speedMul = 4;
+    const started = await T.wait(3, () => L.state === "move"); L.speedMul = 2;
     const locked = !!g.lock;
-    const arrived = await T.wait(20, () => L.state === 'arrived');
+    const arrived = await T.wait(30, () => L.state === 'arrived');
     await T.wait(1.5);
     g.input.down.add('KeyD'); await T.wait(5, () => p.x > 272); g.input.down.delete('KeyD');
     await T.wait(4, () => !g.lab.trial || g.lab.trialEndT >= 0, () => { g.input.down.add('KeyD'); });
@@ -220,8 +220,8 @@ async function open(hq) {
     return { started, locked, arrived, y: L.y, px: +p.x.toFixed(1), py: +p.y.toFixed(2), camY: +(g.camY ?? 0).toFixed(2), clear: g.lab.trialEndT >= 0 || !g.lab.trial };
   });
   console.log('  ', JSON.stringify(nest));
-  check(nest.started && !nest.locked && nest.arrived && nest.y === -26, '둥지 리프트: 전투 없이 −20 → −26');
-  check(nest.px > 272 && Math.abs(nest.py + 26) < .05, `둥지 앞 평지 −26으로 걸어 나감 (${nest.px}, ${nest.py})`);
+  check(nest.started && !nest.locked && nest.arrived && nest.y === -82, '둥지 리프트: 전투 없이 −52 → −82');
+  check(nest.px > 272 && Math.abs(nest.py + 82) < .05, `둥지 앞 평지 −82으로 걸어 나감 (${nest.px}, ${nest.py})`);
   check(nest.clear, '끝까지 가면 시험 클리어');
   const und = await ev(() => window.__T.under());
   check(und.n === 0, `바닥 아래 캐릭터 없음 (${JSON.stringify(und)})`);

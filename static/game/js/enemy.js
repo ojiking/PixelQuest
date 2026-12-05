@@ -53,7 +53,7 @@ export class Enemy extends Actor {
       for (const gb of g.gibs.list) {
         if (!gb.rest || gb.part !== 'head' || gb.claimed) continue;
         const fl = g.floorAt(gb.pos[0], gb.pos[2]);
-        if (fl < -50 || fl > this.y + 0.4) continue;
+        if (fl < -90 || fl > this.y + 0.4) continue;
         const d = Math.hypot(gb.pos[0] - this.x, (gb.pos[2] - this.z) * 1.3);
         if (d < hd) { head = gb; hd = d; }
       }
@@ -65,7 +65,7 @@ export class Enemy extends Actor {
       if (it.kind !== 'weapon' || it.type === 'chainsaw' || WEAPONS[it.type].noPickup || it.claimed || it.remove || it.vy !== 0) continue;
       // 올라갈 수 없는 블록 위·낭떠러지 근처 무기는 무시
       const fl = g.floorAt(it.x, it.z);
-      if (fl < -50 || fl > this.y + 0.4) continue;
+      if (fl < -90 || fl > this.y + 0.4) continue;
       const d = Math.hypot(it.x - this.x, (it.z - this.z) * 1.3);
       if (d < bd) { best = it; bd = d; }
     }
@@ -369,7 +369,7 @@ export class Enemy extends Actor {
         this.setState('down'); this.downT = 0; this.vx = dir * 4; this.vy = 5; this.liftOff();
         return;
       }
-      if (fl < -50) { this.vx *= 0.3; go('turn'); return; }   // 낭떠러지 앞에서 급정거
+      if (fl < -90) { this.vx *= 0.3; go('turn'); return; }   // 낭떠러지 앞에서 급정거
       if (this.bikeT > 1.8 || Math.abs(this.x - g.camX) > g.viewHalf + 1.2) go('turn');
     } else if (ph === 'turn') {
       this.vx *= Math.pow(0.02, dt); this.vz = 0;

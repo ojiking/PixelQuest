@@ -27,7 +27,7 @@ const k = e => e.scale / 1.45;                         // 수치는 scale 1.45 �
 const ease = u => u * u * (3 - 2 * u);
 const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 const ballR = e => QUEEN_FLAIL.ballR * e.scale;
-const fl = (g, x, z, y) => { const f = g.floorAt(x, z); return f > -50 ? f : y; };
+const fl = (g, x, z, y) => { const f = g.floorAt(x, z); return f > -90 ? f : y; };
 const hasFlail = e => e.parts.handF?.alive && e.parts.armF?.alive;
 // 여왕 공격이 맞힐 수 있는 몸: 주인공 편·관객은 늘, 같은 편 졸개는 bossFF 공격만 (보스 자신 제외)
 function canHit(e, v, d) {
@@ -295,7 +295,7 @@ function slamMark(e, tg) {
   const g = e.game, sc = k(e);
   let dx = tg ? clamp((tg.x - e.x) * e.facing, Q.slam.min * sc, Q.slam.max * sc) : Q.slam.min * sc;
   const z = tg ? clamp(tg.z, Math.max(LANE.zMin, e.z - 1.6), Math.min(LANE.zMax, e.z + 1.6)) : e.z;
-  for (let i = 0; i < 8; i++) { const f = g.floorAt(e.x + e.facing * dx, z); if (f > -50 && Math.abs(f - e.y) < .45) break; dx *= .8; }
+  for (let i = 0; i < 8; i++) { const f = g.floorAt(e.x + e.facing * dx, z); if (f > -90 && Math.abs(f - e.y) < .45) break; dx *= .8; }
   const x = e.x + e.facing * dx;
   return [x, fl(g, x, z, e.y), z];
 }
@@ -435,7 +435,7 @@ function grabTick(e, a, d, dt, tg) {
     if (lost) { S.phase = 'back'; return; }
     // 끌어옴 (벽·허공 앞에서 멈춤) — 감긴 동안 감전
     const step = Math.min(Math.abs(tx - v.x), (S.pullV ?? G.pull) * dt) * sign(tx - v.x), nx = v.x + step;
-    if (!g.wallAt(nx, v.z, v.y) && g.floorAt(nx, v.z) > -50) v.x = nx;
+    if (!g.wallAt(nx, v.z, v.y) && g.floorAt(nx, v.z) > -90) v.x = nx;
     v.z += (e.z - v.z) * Math.min(1, dt * 5); v.vx = v.vz = 0; v.hitstun = v.st + 1; v.shockT = .4;
     moveBall(e, [v.x, v.y + 1.0 * v.scale, v.z + .15], dt);
     if (Math.random() < dt * 20) g.debris.sparks(v.x + rand(-.3, .3), v.y + rand(.3, 1.5), v.z + .2, Q.ball.arcs[(Math.random() * 3) | 0], 1, 3);

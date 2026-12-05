@@ -25,7 +25,7 @@ export class Lift {
     this.speedMul = 1;                         // 시험용 (테스트가 빨리 돌릴 때)
     this.reset();
   }
-  reset() { this.y = this.def.top; this.state = 'wait'; this.t = 0; this.openK = 0; this.dropI = 0; this.dropT = this.def.dropEvery ?? 0; }
+  reset() { this.y = this.def.top; this.state = 'wait'; this.t = 0; this.openK = 0; this.dropI = 0; this.dropT = this.def.dropEvery ?? 0; this.joltI = 0; this.holdT = 0; }
   get open() { return this.openK > .5; }
   get moving() { return this.state === 'start' || this.state === 'move'; }
   on(a) { return a.x > this.a + .6 && a.x < this.b - .6 && Math.abs(a.y - this.y) < .35; }
@@ -35,11 +35,28 @@ export class Lift {
     if (this.state === 'wait' && P.alive && P.grounded && this.on(P)) { this.state = 'start'; this.t = 0; g.sfx?.('thud'); g.shake(D.shake * .5); }
     else if (this.state === 'start' && (this.t += dt) >= D.startDelay) { this.state = 'move'; this.t = 0; g.shake(D.shake); g.sfx?.('heavy'); g.banner?.(D.combat ? '화물 엘리베이터 — 하강' : '둥지 리프트 — 하강', 1.4); }
     else if (this.state === 'move') {
-      this.t += dt * this.speedMul;
+      // 덜컥 멈칫: 정해진 진행률에서 잠깐 멈췄다가 다시 떨어짐 (큰 떨림·불꽃·쿵)
+      if (this.holdT > 0) this.holdT -= dt;
+      else {
+        this.t += dt * this.speedMul;
+        const J = D.jolts?.[this.joltI ?? 0];
+        if (J && this.t / D.dur >= J.u) {
+          this.joltI = (this.joltI ?? 0) + 1; this.holdT = J.stop; g.shake(D.joltShake ?? D.shake); g.sfx?.('heavy');
+          for (const x of [this.a + .3, this.b - .3]) g.debris.sparks(x, this.y + .3, D.band[0] - .2, 0xffd27a, 14, 4);
+          g.debris.puff((this.a + this.b) / 2, this.y + 3, D.band[0] + 1, [0x8a8478, 0x6e675e], 10, 2.4, .2, .5, .3);
+        }
+      }
+      if (this.holdT <= 0) {
+        g.shakeMag = Math.max(g.shakeMag || 0, D.rumble ?? 0);   // 내려가는 동안 덜덜
+        if (Math.random() < dt * (D.rush ?? 0)) {   // 빠르게 내려간다는 느낌: 위로 스쳐 올라가는 먼지·돌 부스러기
+          const x = this.a + Math.random() * (this.b - this.a), z = D.band[0] - .6 - Math.random() * 1.2, c = .32 + Math.random() * .12;
+          g.debris.spawn(x, this.y - .5, z, 0, 9 + Math.random() * 5, 0, c, c * .96, c * .9, .05 + Math.random() * .06, .5, 0);
+        }
+      }
       const u = Math.min(1, this.t / D.dur), ny = D.top + (D.bottom - D.top) * ease(u), dy = ny - this.y;
       this.y = ny;
       for (const gb of g.gibs.list) if (gb.rest && gb.pos[0] > this.a && gb.pos[0] < this.b && this.inBand(gb.pos[2])) gb.pos[1] += dy;   // 멈춘 조각도 판에 실려 내려감
-      if (Math.random() < dt * 3) g.debris.sparks(Math.random() < .5 ? this.a + .3 : this.b - .3, this.y + .2, D.band[0] - .2, 0xffd27a, 3, 2);   // 안내 레일에 긁히는 불꽃
+      if (this.holdT <= 0 && Math.random() < dt * (D.sparks ?? 3)) g.debris.sparks(Math.random() < .5 ? this.a + .3 : this.b - .3, this.y + .2, D.band[0] - .2, 0xffd27a, 3, 2);   // 안내 레일에 긁히는 불꽃
       if (u >= 1) { this.state = 'arrived'; g.shake(D.shake); g.sfx?.('thud'); }
     } else if (this.state === 'arrived') this.openK = Math.min(1, this.openK + dt / 1.2);   // 아래 출구 철문이 열림
     if (D.combat) this.combat(dt, g);
@@ -99,7 +116,7 @@ export class RollingDrum {
     if (slope) this.vx -= D.accel * dt;                       // 비탈: 점점 빨라짐
     else if ((this.rolled += -this.vx * dt) > D.roll) { this.smash(g, -1); return; }   // 평지에서 조금 더 구르다 벽·기둥에 부딪혀 터짐
     this.x += this.vx * dt; this.roll += this.vx * dt / D.r;
-    const fl = g.floorAt(this.x, this.z); if (fl > -50) this.y = fl;
+    const fl = g.floorAt(this.x, this.z); if (fl > -99) this.y = fl;
     for (const a of g.actors) {
       if (a.dead || a.remove || a.hidden || this.hitSet.has(a) || a.state === 'ko') continue;
       if (Math.abs(a.x - this.x) > .6 || Math.abs(a.z - this.z) > .6 || a.y - this.y > .9) continue;   // 뛰어넘으면 안 맞음
@@ -141,10 +158,12 @@ export class Pool {
   inPool(x) { return x >= this.P.a && x < this.P.b; }
   update(dt, g) {
     const P = this.P;
+    // 낭떠러지 유도: 웅덩이 앞 턱에 오면 GO ▶ 깜빡임 (구역이 잠기지 않았을 때) — 가장자리 경고등은 cavern.js가 그림
+    { const h = g.player; if (h?.alive && !g.lock && h.x > P.drop.x - P.guide && h.x < P.drop.x && h.y > this.y + 2) g.goT = Math.max(g.goT, .3); }
     // 낭떠러지 낙하: 정해진 짧은 낙하라 '추락사'(actor.js — 마지막 딛은 바닥 3.5 m 아래)가 아님 → 공중의 몸은 아래 바닥을 딛은 높이로 봄
     for (const a of g.actors) {
       if (a.grounded || a.remove) continue;
-      if (a.x >= P.drop.x - .6 && a.x < P.drop.x + P.drop.w) { const fl = g.floorAt(a.x, a.z); if (fl > -50 && a.y >= fl - .2) a.groundY = Math.min(a.groundY ?? fl, fl); }
+      if (a.x >= P.drop.x - .6 && a.x < P.drop.x + P.drop.w) { const fl = g.floorAt(a.x, a.z); if (fl > -99 && a.y >= fl - .2) a.groundY = Math.min(a.groundY ?? fl, fl); }
     }
     // 물보라: 떨어져 물에 닿음 · 물속을 걸으면 물살
     for (const a of g.actors) {

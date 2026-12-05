@@ -44,7 +44,7 @@ function oilDrops(g, x, y, z, dir, n) {
 }
 function oilPool(g, x, z, amt) {
   const R = S(g), fy = g.floorAt(x, z);
-  if (fy < -50) return;
+  if (fy < -90) return;
   const near = R.oil.find(o => Math.hypot(o.x - x, o.z - z) < o.rt * .8 + .15 && Math.abs(o.y - fy) < .3);
   if (near) { near.rt = Math.min(F.oil.rMax, near.rt + amt * .02); return; }
   R.oil.push({ x: x + rand(-.15, .15), z: z + rand(-.1, .1), y: fy, r: .05, rt: Math.min(F.oil.rMax, .18 + amt * .02), seed: Math.random() * 6 });
@@ -719,7 +719,7 @@ function flyPhysics(e, dt) {
   const nz = clamp(e.z + e.vz * dt, LANE.zMin, LANE.zMax);
   if (!g.wallAt(e.x, nz, e.y)) e.z = nz;
   let fl = g.floorAt(e.x, e.z);
-  if (fl < -50) fl = e.groundY ?? 0;   // 낭떠러지 위도 떠서 건넘
+  if (fl < -90) fl = e.groundY ?? 0;   // 낭떠러지 위도 떠서 건넘
   e.floor = fl; e.groundY = fl;
   const ty = fl + (e.rpFlyY ?? B.hover) + Math.sin(g.time * 3 + e.slot * 5) * B.bob;
   e.y += (ty - e.y) * Math.min(1, dt * 8); e.vy = 0; e.grounded = true;
@@ -1020,7 +1020,7 @@ function clearLab(g) {
 function place(g, type, x, z, sd) {
   const e = g.spawnEnemy(type, sd), p = g.player;
   e.x = x; e.z = clamp(z, LANE.zMin + .3, LANE.zMax - .3);
-  const fy = g.floorAt(e.x, e.z); if (fy > -50) { e.y = fy; e.groundY = fy; }
+  const fy = g.floorAt(e.x, e.z); if (fy > -90) { e.y = fy; e.groundY = fy; }
   e.facing = e.x > p.x ? -1 : 1; e.entered = true;
   return e;
 }

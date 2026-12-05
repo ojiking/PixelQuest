@@ -721,7 +721,7 @@ export class Game {
     for (let i = 0; i < n; i++) {
       const e = free[i];
       let x1 = c.x + (i - (n - 1) / 2) * 1.3, z1 = C.landZ + (i % 2) * .5;
-      if (this.floorAt(x1, z1) < -50 || this.stage.spikePit(x1)) { const s = this.stage.safeSpot(x1, z1); x1 = s.x; z1 = s.z; }
+      if (this.floorAt(x1, z1) < -90 || this.stage.spikePit(x1)) { const s = this.stage.safeSpot(x1, z1); x1 = s.x; z1 = s.z; }
       e.leap = { t: -i * C.burstGap, x0: e.x, z0: e.z, y0: e.y, x1, z1 };
       c.left--;
     }
@@ -992,7 +992,7 @@ export class Game {
       let prev = this.floorAt(x0, zz);
       for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x += 0.4) {
         const f = this.floorAt(x, zz);
-        if (f < -50 || f - prev > 1.2) return false;
+        if (f < -90 || f - prev > 1.2) return false;
         prev = f;
       }
       return true;
@@ -1048,7 +1048,7 @@ export class Game {
     const ch = this.run.factory ? FACTORY_CHAPTER.chMul : this.run.nightclub ? NIGHTCLUB_CHAPTER.chMul : this.run.robotpark ? ROBOTPARK_CHAPTER.chMul : (this.run.chapter || 1) - 1;   // [robotpark]   // [devch] 나이트클럽도 정한 배율   // 육포 공장은 시험 플레이로 맞춘 난이도 근처로
     const e = new Enemy(this, type, spot.x, spot.z, (1 + this.run.stage * 0.15) * (1 + HEAT.enemyHp * this.heat) * (1 + CHAPTER.enemyHp * ch));
     e.power *= (1 + HEAT.enemyPow * this.heat) * (1 + CHAPTER.enemyPow * ch);   // 난이도 · 챕터
-    if (this.stage.elev) { const fy = this.floorAt(spot.x, spot.z); if (fy > -50) { e.y = fy; e.groundY = fy; } }   // 층(육포 공장): 그 자리 바닥 높이에서 시작 (깊은 시체 구덩이에서 '떨어져 죽지' 않게)
+    if (this.stage.elev) { const fy = this.floorAt(spot.x, spot.z); if (fy > -90) { e.y = fy; e.groundY = fy; } }   // 층(육포 공장): 그 자리 바닥 높이에서 시작 (깊은 시체 구덩이에서 '떨어져 죽지' 않게)
     // 처음 보는 적은 이름을 알려줌 (기본 적 제외)
     if (this.run.seen && !this.run.seen.has(type)) {
       this.run.seen.add(type);
@@ -2034,7 +2034,7 @@ export class Game {
         if (car && pr.y < 1.4) { if (pr.kind !== 'barrel' && pr.kind !== 'moto') this.hitCar(car, pr.dmg * 1.5, sign(pr.vx)); this.projectileEnd(pr); }
       }
       if (!pr.dead && pr.y <= this.floorAt(pr.x, pr.z)) this.projectileEnd(pr);
-      if (pr.y < (pr.fy0 > -50 ? pr.fy0 : 0) - 6) pr.dead = true;
+      if (pr.y < (pr.fy0 > -90 ? pr.fy0 : 0) - 6) pr.dead = true;
     }
     this.projectiles = this.projectiles.filter(p => !p.dead);
   }
@@ -2072,7 +2072,7 @@ export class Game {
     this.debris.burst(getModel(this.r, 'bt_corpse').voxels, M, { frac: .6, size: .12, spread: 3.5, impulse: [dir * 1.5, 2, 0] });
     this.bleed(x, y, z, dir, 40);
     const fy = this.floorAt(x, z);
-    if (fy > -50) for (let i = 0; i < 6; i++) this.stains.add(x + rand(-.7, .7), fy, z + rand(-.5, .5), 1, 1, .5);
+    if (fy > -90) for (let i = 0; i < 6; i++) this.stains.add(x + rand(-.7, .7), fy, z + rand(-.5, .5), 1, 1, .5);
     this.sfx?.('splat'); this.shake(.12);
   }
 

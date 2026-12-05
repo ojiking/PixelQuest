@@ -37,7 +37,7 @@ function landOk(e, x, z, ground = false) {
   if (Math.abs(e.inScreen(x, ONSCREEN.aiMargin, z) - x) > .01) return false;
   if (Math.abs(e.inLane(z) - z) > .01) return false;
   const zr = g.stage.zRange?.(x); if (zr && (z < zr[0] || z > zr[1])) return false;
-  const fl = g.floorAt(x, z); if (fl < -50 || Math.abs(fl - e.y) > .45) return false;
+  const fl = g.floorAt(x, z); if (fl < -90 || Math.abs(fl - e.y) > .45) return false;
   for (let i = 1; i <= 5; i++) {
     const u = i / 5, px = e.x + (x - e.x) * u, pz = e.z + (z - e.z) * u;
     if (g.wallAt(px, pz, e.y + .2)) return false;

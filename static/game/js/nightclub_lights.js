@@ -682,7 +682,7 @@ export function spawnElectricZone(game, x, z, opt = {}) {
   const Z = NT.zone;
   const zone = { x, z, y: game.floorAt?.(x, z) ?? 0, r: opt.r ?? (opt.w ? 0 : 1.6), w: opt.w ?? 0, d: opt.d ?? 0, warn: opt.warn ?? Z.warn, dur: opt.dur ?? 2.5, stun: opt.stun ?? Z.stun,
     dmg: opt.dmg ?? Z.dmg, enemyDmg: opt.enemyDmg ?? Z.enemyDmg, crowdDmg: opt.crowdDmg ?? Z.crowdDmg, owner: opt.owner ?? null, spare: opt.spare ?? null, tick: opt.tick ?? Z.tick, t: 0, hitT: new Map(), done: false };
-  if (zone.y < -50) zone.y = game.stage?.floorBase?.(x) ?? 0;
+  if (zone.y < -90) zone.y = game.stage?.floorBase?.(x) ?? 0;
   f.zones.push(zone);
   return zone;
 }

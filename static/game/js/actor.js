@@ -87,7 +87,7 @@ export class Actor {
     let vx = dx / d * sp, vz = dz / d * sp * 0.8;
     const g = this.game, look = 0.5;
     const reckless = !!this.def?.reckless;   // 인간돼지: 구덩이를 피하지 않고 그대로 달려듦 (벽만 막힘)
-    const ok = (x, z) => { const h = g.floorAt(x, z); return h > -50 ? h <= this.y + 0.4 : reckless; };
+    const ok = (x, z) => { const h = g.floorAt(x, z); return h > -90 ? h <= this.y + 0.4 : reckless; };
     const ux = Math.abs(dx) > 0.05 ? Math.sign(dx) : 0, uz = Math.abs(dz) > 0.05 ? Math.sign(dz) : 0;
     if (!ok(this.x + ux * look, this.z + uz * look * 0.8)) {
       // 앞이 틈/벽: 건너편에 설 곳이 있으면 점프
@@ -95,7 +95,7 @@ export class Actor {
         for (const far of [2.4, 3.0]) {
           const lx = this.x + ux * far, lz = this.z;
           const h = g.floorAt(lx, lz);
-          if (h > -50 && h <= this.y + 1.1 && ok(lx, lz)) {
+          if (h > -90 && h <= this.y + 1.1 && ok(lx, lz)) {
             this.vy = 8.8; this.grounded = false;
             this.vx = ux * Math.max(sp, 3.7); this.vz = 0;
             return false;
@@ -317,7 +317,7 @@ export class Actor {
     const fl = g.floorAt(this.x, this.z);
     this.floor = fl;
     // 내리막(경사 컨베이어)을 걸을 때는 바닥에 붙여 줌 (안 그러면 매 걸음 살짝 떠서 점프 자세가 됨)
-    if (this.grounded && this.vy <= 0 && fl > -50 && this.y > fl && this.y - fl < 0.3) this.y = fl;
+    if (this.grounded && this.vy <= 0 && fl > -90 && this.y > fl && this.y - fl < 0.3) this.y = fl;
     if (this.y > fl + 0.001 || this.vy > 0) {
       this.vy -= GRAVITY * dt;
       this.y += this.vy * dt;
@@ -328,7 +328,7 @@ export class Actor {
         this.onLand(impact);
       }
     } else { this.y = fl; this.grounded = true; }
-    if (this.grounded && fl > -50) this.groundY = fl;   // 마지막으로 딛은 바닥 높이 (층이 있어도 '떨어짐'을 그 높이 기준으로 셈)
+    if (this.grounded && fl > -90) this.groundY = fl;   // 마지막으로 딛은 바닥 높이 (층이 있어도 '떨어짐'을 그 높이 기준으로 셈)
     const gy = this.groundY ?? 0;
     // 꼬챙이 구덩이(육포 공장): 꼬챙이 끝에 닿으면 꿰뚫려 걸림
     if (fl === PIT_H && g.stage.spikePit?.(this.x) && this.y < g.stage.floorBase(this.x) - FACTORY.spikeDepth + 1.0) { g.impale(this); return; }
@@ -341,7 +341,7 @@ export class Actor {
 
   // 바닥에서 살짝 띄움 (넘어짐·날아감의 시작). [bossfix] 2026-12-02 예전엔 y를 절대값 0.01로 올려서, 바닥이 0보다 낮은 곳
   //  (육포 공장 시체 방 y -36)에서 맞아 넘어지면 몸이 36 m 위로 순간 이동 → 화면 밖으로 사라졌다가 몇 초 뒤 떨어짐 ('보스·주인공이 갑자기 사라짐'의 원인)
-  liftOff() { const f = this.floor > -50 ? this.floor : this.y; this.y = Math.max(this.y, f + 0.01); }
+  liftOff() { const f = this.floor > -90 ? this.floor : this.y; this.y = Math.max(this.y, f + 0.01); }
 
   onLand(impact) {
     const g = this.game;
@@ -393,7 +393,7 @@ export class Actor {
         if (this.x < lo) this.panicVx = Math.abs(this.panicVx) + .3; else if (this.x > hi) this.panicVx = -Math.abs(this.panicVx) - .3;
         if (this.z < LANE.zMin + .15) this.panicVz = Math.abs(this.panicVz); else if (this.z > LANE.zMax - .15) this.panicVz = -Math.abs(this.panicVz);
         const ax = this.x + Math.sign(this.panicVx) * .6, az = this.z + Math.sign(this.panicVz) * .4, fh = g.floorAt(ax, az);
-        if (fh < -50 || fh > this.y + .4) { this.panicVx = -this.panicVx; this.panicVz = -this.panicVz; this.panicTurn = .3; }   // 낭떠러지·벽 앞에서 돌아섬
+        if (fh < -90 || fh > this.y + .4) { this.panicVx = -this.panicVx; this.panicVz = -this.panicVz; this.panicTurn = .3; }   // 낭떠러지·벽 앞에서 돌아섬
         if (this.grounded) { this.vx = this.panicVx * P.speed * this.legFactor(); this.vz = this.panicVz * P.speed * this.legFactor(); }
         if (Math.abs(this.panicVx) > .15) this.facing = Math.sign(this.panicVx);
         if (!this.panicking()) { this.panicT = 0; this.setState('idle'); }
@@ -677,7 +677,7 @@ export class Actor {
     }
     for (let i = 1; i < P.length; i++) {
       const fl = g.floorAt(P[i][0], P[i][2]);
-      if (fl > -50 && P[i][1] < fl + 0.04) P[i][1] = fl + 0.04;
+      if (fl > -90 && P[i][1] < fl + 0.04) P[i][1] = fl + 0.04;
     }
     // 채찍 끝이 빠르게 움직이면 '딱' 불꽃
     if (f.crack && swinging && this.attackPhase() === 'active') {

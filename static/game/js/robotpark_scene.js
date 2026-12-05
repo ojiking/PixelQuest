@@ -566,6 +566,36 @@ function giantRobot(c, x, y0, z) {
 
 // ================================================================ 바닥 무늬 (envGround — 고품질에서만): 균열·잡초·배수구 + [rpdress] 놀이공원 바닥 페인트·기름 얼룩·박힌 레일·바닥 전선·흩어진 볼트
 const flat = (c, x, z, w, d, fill, s = .1) => V(c.ground, s, x, -.09, z, w, .1, d, fill, { bottom: false });
+// 정문 광장 바닥의 커다란 바랜 피에로 얼굴 그림 (손님 환영 그림이 오래돼 벗겨짐). 카메라에서 바로 보이게 얼굴 위쪽 = 뒤(z 작은 쪽)
+function clownMural(c) {
+  const M = R.dress.ground.clown, s = .1, W = Math.round(M.w / s), D = Math.round(M.d / s), cx = W / 2, cz = D * .58;
+  V(c.ground, s, M.x - M.w / 2, -.085, M.z - M.d / 2, M.w, .1, M.d, g => {
+    const put = (i, k, col) => { if (i < 0 || k < 0 || i >= W || k >= D) return; const n = h3(i >> 1, k >> 1, 77) * .7 + h3(i, k, 78) * .3; if (n > M.fade + (k < 6 || k > D - 6 ? .25 : 0)) g.set(i, 0, k, col); };
+    for (let i = 0; i < W; i++) for (let k = 0; k < D; k++) {
+      const x = (i - cx) / (W * .34), z = (k - cz) / (D * .38), r = Math.hypot(x, z * 1.05);
+      // 고깔모자 (뒤쪽 위): 세모 + 줄무늬 + 끝 방울
+      const hz = (k - 2) / (cz - D * .36 - 2);
+      if (hz >= 0 && hz <= 1 && Math.abs(i - cx) < hz * W * .17) { put(i, k, M.hat[((k >> 3) + (i - cx > 0 ? 1 : 0)) & 1]); continue; }
+      if (Math.hypot(i - cx, k - 4) < 4) { put(i, k, M.face); continue; }
+      // 머리털 뭉치 (양옆 구불구불)
+      const hx = Math.abs(x) - 1.05 - .18 * Math.sin(z * 9);
+      if (hx > 0 && hx < .42 && Math.abs(z) < .75) { put(i, k, M.hair); continue; }
+      if (r > 1) continue;
+      let col = M.face;
+      const ex = Math.abs(x) - .38, ez = z + .28;   // 눈: 세로 마름모 + 어두운 X
+      if (Math.abs(ex) * 1.3 + Math.abs(ez) * .7 < .2) col = M.eyeB;
+      if ((Math.abs(Math.abs(ex) - Math.abs(ez * .7)) < .035) && Math.abs(ex) < .13) col = M.eye;
+      if (Math.hypot(Math.abs(x) - .62, z - .12) < .13) col = M.red;   // 볼
+      if (Math.hypot(x, z - .05) < .17) col = M.red;   // 코
+      const mz = .38 - x * x * .55, mw = .16 + (1 - Math.abs(x) / .7) * .06;   // 입: 크게 웃는 호 + 이빨
+      if (Math.abs(x) < .72 && z > mz - mw && z < mz + mw) col = Math.abs(z - mz) < mw * .45 && Math.abs(x) < .6 ? (Math.floor((x + 1) * 9) % 2 ? M.face : 0x6a5a48) : M.red;
+      if (r > .96) col = shadeC(M.face, .8);   // 테두리
+      put(i, k, col);
+    }
+    // 아래 'WELCOME' 띠 글자 대신 바랜 점선 테두리 (글자는 넣지 않음)
+    for (let i = 4; i < W - 4; i += 3) { put(i, D - 3, M.text); put(i + 1, D - 3, M.text); }
+  });
+}
 function groundDecor(c, L, belt) {
   const G = R.dress.ground, inRail = x => x > 93 && x < 101, inBelt = x => belt && x > belt.a - 1 && x < belt.b + 1;
   for (let x = -6; x < L + 6; x += 1.7 + h3(x * 3, 1, 9) * 2.5) {   // 균열 (구불구불한 어두운 선)
@@ -588,7 +618,7 @@ function groundDecor(c, L, belt) {
   for (let x = -2; x < L; x += .9 + h3(x, 21, 3) * 2.2) { if (inBelt(x) || inRail(x)) continue; const z = -4 + h3(x, 22, 3) * 9; V(c.ground, .05, x, 0, z, .15, .05, .15, g => { g.set(0, 0, 0, C.steel[2]); if (h3(x, 23, 3) < .5) g.set(2, 0, 1, h3(x, 24, 3) < .3 ? C.yellow[1] : C.steel[0]); }); }
   // 정문 광장: 바랜 대기 줄 페인트(노란 지그재그 칸)와 별
   for (let x = 2; x < 40; x += 2.4) { if (x > 8 && x < 11) continue; flat(c, x, 3.6, 2.0, .9, g => { for (let i = 0; i < g.w; i++) { const k = Math.round(Math.abs((i % 10) - 5) * 1.6); if (h3(i, k, x) > .25) g.set(i, 0, k, G.paintY); } }); }
-  for (const [x, z] of G.stars) flat(c, x - .6, z - .6, 1.2, 1.2, g => { for (let i = 0; i < 12; i++) for (let k = 0; k < 12; k++) { const a = Math.atan2(k - 5.5, i - 5.5), d = Math.hypot(i - 5.5, k - 5.5), rr = 3 + 2.6 * Math.max(0, Math.cos(a * 5 + 1.57)); if (d < rr && h3(i, k, x) > .22) g.set(i, 0, k, d < 2 ? G.paintR : G.paintC); } });
+  for (const [x, z] of G.stars) if (Math.abs(x - G.clown.x) > G.clown.w / 2 + .6) flat(c, x - .6, z - .6, 1.2, 1.2, g => { for (let i = 0; i < 12; i++) for (let k = 0; k < 12; k++) { const a = Math.atan2(k - 5.5, i - 5.5), d = Math.hypot(i - 5.5, k - 5.5), rr = 3 + 2.6 * Math.max(0, Math.cos(a * 5 + 1.57)); if (d < rr && h3(i, k, x) > .22) g.set(i, 0, k, d < 2 ? G.paintR : G.paintC); } });
   // 조립 라인·관람차 광장: 노란 통로선 (뒤 가장자리, 점선) + 박힌 수레 레일(구역 4)
   for (let x = 42; x < 160; x += 1.2) { if (inBelt(x) || inRail(x) || (x > 128 && x < 150)) continue; flat(c, x, -3.95, .7, .1, g => box(g, 0, 0, 0, g.w - 1, 0, 0, (xx) => (h3(xx, 3, x) < .2 ? -1 : G.paintY))); }
   for (let x = 64; x < 92; x += 4) flat(c, x, G.railZ, 4, .9, g => { for (let i = 0; i < g.w; i++) { g.set(i, 0, 0, C.steel[2]); g.set(i, 0, 8, C.steel[2]); if (i % 6 === 0) box(g, i, 0, 1, i, 0, 7, C.rust[3]); } });
@@ -629,6 +659,7 @@ export function buildParkScenery(r, lay) {
   const A = sec('entrance');
   fence(c, A.a - 14, A.a + 2.4, -4.8);
   gateArch(c, A.a + 9.2, -6.8);
+  clownMural(c);
   booth(c, A.a + 2.2, -7.4); booth(c, A.a + 13.8, -7.4);
   jersey(c, A.a + 4.0, -5.1); jersey(c, A.a + 12.2, -5.1, 2);
   partsBelt(c, A.a + 4.5, A.a + 14, -10.4, .9, ['pHead', 'pArm', 'pHead', 'pGear']);   // 정문 너머: 로봇 머리가 흐르는 컨베이어 + 용접 팔

@@ -112,7 +112,7 @@ export class Debris {
           this.life[i] = 0.0001; continue;
         }
         // 3) 바닥에 떨어짐: 튕기지 않고 얼룩이 됨 (빠를수록 길게 번짐)
-        if (fl > -50 && this.v[i3 + 1] < 0 && y < fl + half && y > fl - 0.4) {
+        if (fl > -90 && this.v[i3 + 1] < 0 && y < fl + half && y > fl - 0.4) {
           const sp = Math.hypot(this.v[i3], this.v[i3 + 2]), base = this.s[i] * BLOOD.floorSize;
           const n = Math.min(BLOOD.streak, 1 + Math.floor(sp / 1.2));
           const ux = sp ? this.v[i3] / sp : 0, uz = sp ? this.v[i3 + 2] / sp : 0;
@@ -130,7 +130,7 @@ export class Debris {
           this.life[i] = 0.0001; continue;
         }
       }
-      if (this.g[i] > 0 && fl > -50 && this.p[i3 + 1] < fl + half && this.p[i3 + 1] > fl - 0.4) {
+      if (this.g[i] > 0 && fl > -90 && this.p[i3 + 1] < fl + half && this.p[i3 + 1] > fl - 0.4) {
         this.p[i3 + 1] = fl + half;
         this.v[i3 + 1] *= -0.35;
         this.v[i3] *= 0.6; this.v[i3 + 2] *= 0.6;
