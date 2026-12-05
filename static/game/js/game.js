@@ -36,6 +36,7 @@ import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사�
 import { drawRpBossFx } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목: 빈 로봇·잔해·떨어진 부위·바닥 예고·예광탄·충격파
 import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
 import { makeBot, installScorpMate } from './scorp_mate.js';   // [scorpmate] 동료 전갈 로봇 (펄리수 대신)
+import { installLz, updateLzFoes, fillLzFoes, labSpawnLzFoes, labLzNext } from './lizard_foes.js';   // [lizard] 황금 리자드맨 (트리플 골든 드래곤의 부하)
 import { installRp, updateRpFoes, drawRpFoes, labSpawnRpFoes, labEmptyScorpion, labRpNext } from './robotpark_foes.js';   // [rpfoes] 뮤턴트 로봇 공장 적 (기름 고어·전갈 탑승·하반신 파괴)
 
 export const PART_NAME = { head: '머리', armF: '팔', armB: '팔', handF: '아래팔', handB: '아래팔', legF: '다리', legB: '다리', shinF: '정강이', shinB: '정강이', torso: '몸통', upper: '상반신', lower: '하반신' };
@@ -286,6 +287,8 @@ export class Game {
   labRpFoes() { if (this.run?.lab && !this.bonus) return labSpawnRpFoes(this); }   // [rpfoes] 무기방 T
   labRpScorp() { if (this.run?.lab && !this.bonus) return labEmptyScorpion(this); }   // [rpfoes] 무기방 Shift+T
   labRpNext() { return labRpNext(this); }   // [rpfoes]
+  labLzFoes() { if (this.run?.lab && !this.bonus) return labSpawnLzFoes(this); }   // [lizard] 무기방 PageDown
+  labLzNext() { return labLzNext(this); }   // [lizard]
   labNcNext() { return LAB_NC_SETS[((this.lab?.ncSet ?? -1) + 1) % LAB_NC_SETS.length].name; }
   // [traps] 무기방 U 키: 주인공 앞에 육포 공장 함정 세우기 순환 (분쇄기 해치 → 고기 압착기 → 바닥 원형 톱, factory_traps.js)
   labTraps() { if (this.run?.lab && !this.bonus) return labSpawnTrap(this); }
@@ -503,6 +506,7 @@ export class Game {
     this.updateProjectiles(dt);
     updateFoeShots(this, dt);   // [foes] 해체꾼 갈고리·조련사 사슬 끌어오기·날아가는 식칼
     updateNcFoes(this, dt);   // [ncfoes] 전류 폭탄·던진 관객·감전 응징 창·이름표
+    updateLzFoes(this, dt);   // [lizard] 투창·불침·불바다
     updateRpFoes(this, dt);   // [rpfoes] 안장 위 기수·주인공, 리벳·총알, 기름 웅덩이, 드론에 매달린 상대
     for (const it of this.items) it.update(dt, this);
     for (const p of this.props) p.update(dt, this);
@@ -2390,6 +2394,7 @@ export class Game {
       let rn = 0;
       for (const a of this.actors) rn = a.fillRope(this.ropeBuf, rn, 1200);
       rn = fillFoeShots(this, this.ropeBuf, rn, 1200);   // [foes] 갈고리 사슬·조련사 휩쓸기 사슬
+      rn = fillLzFoes(this, this.ropeBuf, rn, 1200);   // [lizard] 투창·불침·예고 고리·불바다 불씨
       rn = fillNcFoes(this, this.ropeBuf, rn, 1200);   // [ncfoes] 폭탄 착지 예고 고리·감아 당기는 채찍·조련 대장 사슬·챔피언 가시 갑옷
       r.drawInstances(this.ropeBuf, rn);
       r.drawInstances(this.debris.inst, this.debris.fill());
@@ -2528,4 +2533,5 @@ export class Game {
 }
 
 installRp(Game, Enemy, Player);
+installLz(Enemy);   // [lizard] 황금 리자드맨 AI·자세 (lizard_foes.js)
 installScorpMate(Game);   // [scorpmate] 동료 전갈: 해금·스테이지 이동 때 내리기·무기방 바꾸기 (scorp_mate.js)   // [rpfoes] 로봇 기름 고어·전갈 탑승·하반신 기어가기 (robotpark_foes.js)

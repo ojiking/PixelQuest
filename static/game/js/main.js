@@ -274,7 +274,8 @@ function renderLabUI() {
       B('ch3', '본 게임 챕터 3(육포 공장)부터 시작 — 기록은 남음')]],
     ['나이트클럽', [B('club', '지옥 나이트클럽 시험 플레이 — 무작위 방 조립 (O)'), B('clubMood', `조명 분위기: <b>${({ party: '파티', alarm: '경보', boss: '보스' })[game.stage?.nightclub?.forced] ?? '자동'}</b>`),   // [nightclub]
       B('shock', '전기 바닥 시험 (주인공 앞)'), B('ncfoes', `나이트클럽 적 소환: <b>${game.labNcNext()}</b> (E)`), B('ncacro', `여전사 체술: <b>${game.ncAcro === false ? '끔' : '켬'}</b> (Shift+E)`)]],   // [ncfoes]   // [acro]
-    ['로봇 공장', [B('rpfoes', `로봇 공장 적 소환: <b>${game.labRpNext()}</b> (T)`), B('rpscorp', '빈 전갈 로봇 + 하반신 파괴 시험 — L로 타고 J로 꼬리 (Shift+T)'),
+    ['로봇 공장', [B('rpfoes', `로봇 공장 적 소환: <b>${game.labRpNext()}</b> (T)`), B('rpscorp', '빈 전갈 로봇 + 하반신 파괴 시험 — L로 타고 J로 꼬리 (Shift+T)'), B('lzfoes', `황금 리자드맨 소환: <b>${game.labLzNext()}</b> (PageDown)`),   // [lizard]
+     
       B('mate', `동료 바꾸기: <b>${game.bot?.hidden ? '쉬는 중' : game.bot?.scorpMate ? '전갈 로봇' : '펄리수'}</b> (Z)`), B('mateReset', `전갈 동료 해금 초기화: <b>${meta.unlocks?.scorpionMate ? '해금됨' : '잠김'}</b> (Shift+Z)`)]],   // [scorpmate]   // [rpfoes]
     ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('queen', '지옥 나이트클럽 여왕 소환 (Q)'), B('qnrage', '여왕 바로 격노 (R)'), B('rpboss', '뮤턴트 두목 소환 (Shift+Q)'), B('rpexo', '두목 바로 2차전: 외골격 (Shift+R)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
@@ -305,7 +306,7 @@ function labOption(k) {
   const L = game.lab;
   if (!game.run?.lab || !L) return;
   if (/^tab\d$/.test(k)) { L.tab = +k.slice(3); try { localStorage.setItem('pq_lab_tab', String(L.tab)); } catch {} renderLabUI(); return; }   // 옵션 탭 고르기 (브라우저에 저장)
-  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock', 'ncfoes', 'rpfoes', 'rpscorp', 'mate'].includes(k)) L.open = false;   /* [scorpmate] mate */   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
+  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock', 'ncfoes', 'rpfoes', 'rpscorp', 'lzfoes', 'mate'].includes(k)) L.open = false;   /* [scorpmate] mate */   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'queen', 'qnrage', 'rpboss', 'rpexo', 'foes', 'traps', 'floors', 'shock'].includes(k)) L.open = false;   // [rpboss] rpboss·rpexo
     // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (k === 'toggle') { L.open = !L.open; if (!IS_MOBILE) try { localStorage.setItem('pq_lab_open', L.open ? '1' : '0'); } catch {} }   // 옵션 패널 펼치기/접기 (PC는 저장)
@@ -338,6 +339,7 @@ function labOption(k) {
   if (k === 'cavern') { if (game.stage?.cavern) game.labCavernNext(); else { game.labCavern(); L.open = false; } }   // [cavern] 대공동 시험장 / 안에서는 다음 장치 앞으로
   if (k === 'cvshock') { game.labCavernShock(); if (IS_MOBILE) L.open = false; }   // [cavern] 웅덩이 감전 시험   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (k === 'club') { game.labClub(); L.open = false; }   // [nightclub] 지옥 나이트클럽 시험 플레이 (방 무작위 조립 → 앱스 보스)
+  if (k === 'lzfoes') game.labLzFoes();   // [lizard] 황금 리자드맨 소환 순환 (lizard_foes.js LAB_LZ_SETS)
   if (k === 'rpfoes') game.labRpFoes();   // [rpfoes] 뮤턴트 로봇 공장 적 소환 순환 (적 공격 자동 켬, robotpark_foes.js LAB_RP_SETS)
   if (k === 'rpscorp') game.labRpScorp();
   if (k === 'mate') game.labSetMate(game.bot?.scorpMate && !game.bot.hidden ? 'pearl' : 'scorpion');   // [scorpmate] 동료를 펄리수 ↔ 전갈로 바로 바꿈 (저장 안 함, 깨어 있는 상태로)
@@ -801,6 +803,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && !e.shiftKey) labOption('ncfoes');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyZ') labOption(e.shiftKey ? 'mateReset' : 'mate');   // [scorpmate] Z = 동료 바꾸기, Shift+Z = 전갈 해금 초기화
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'PageDown') { e.preventDefault(); labOption('lzfoes'); }   // [lizard] 황금 리자드맨 소환 순환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyT') labOption(e.shiftKey ? 'rpscorp' : 'rpfoes');   // [rpfoes] T = 로봇 공장 적 소환 순환, Shift+T = 빈 전갈
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && e.shiftKey) labOption('ncacro');   // [acro] 여전사 체술 켜고 끄기   // [ncfoes] 나이트클럽 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyU') labOption('traps');   // [traps] 공장 함정 세우기

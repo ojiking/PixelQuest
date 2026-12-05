@@ -2238,10 +2238,10 @@ export const CAVERN_ZONES = [
   { id: 4, name: '화물 엘리베이터', lift: 'cargo' },
   { id: 5, name: '지하철 무덤', trigger: 111, cx: 115, waves: [['nc_mohawk', 'nc_mohawk', 'nc_bob', 'nc_bob'], ['nc_shocker', 'nc_shocker', 'nc_pig', 'nc_pigring'], ['@beast']] },
   { id: 6, name: '에스컬레이터', trigger: 130, cx: 137, waves: [['nc_dreads', 'nc_dreads', 'thrower', 'thrower'], ['nc_gate', 'nc_mohawk', 'nc_mohawk']], enter: ['right', null] },   // 레게 여전사는 위(오른쪽)에서 내려옴, 드럼통도 굴러옴
-  { id: 7, name: '폭포 웅덩이', trigger: 168, cx: 175, waves: [['rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny'], ['nc_shocker', 'nc_shocker', 'rp_brawler', 'rp_brawler', 'rp_brawler'], ['rb_drone', 'rb_drone', 'rb_drone']], enter: ['water', null, null] },   // 전류 폭탄이 물에 떨어지면 웅덩이 전체 감전
-  { id: 8, name: '웅덩이 둑', trigger: 198, cx: 204, waves: [['rb_scorpion', 'rp_remote', 'rb_drill', 'rb_drill'], ['rp_brute', 'rp_brute', 'rb_horse']] },   // 전갈 기수를 떨어뜨리면 빼앗아 탐
-  { id: 9, name: '지붕 오르막', trigger: 219, cx: 223, waves: [['rp_riveter', 'rp_riveter', 'rb_skull', 'rb_skull', 'rb_skull'], ['@beast', '@beast']], enter: ['right', null] },   // 리벳총은 위(지붕 쪽)에서 쏨
-  { id: 10, name: '지붕 위 총동원', trigger: 233, cx: 234, waves: [['brute', 'handler', 'humanpig', 'humanpig', 'humanpig', 'humanpig'], ['nc_champ', 'rp_brute', 'rp_welder', 'rp_welder'], ['@beast', 'grunt', 'grunt', 'grunt', 'grunt']], enter: ['left', 'drop', 'left'] },   // 오른쪽은 미끄럼이라 왼쪽·위에서만
+  { id: 7, name: '폭포 웅덩이', trigger: 168, cx: 175, waves: [['rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny'], ['nc_shocker', 'nc_shocker', 'rp_brawler', 'rp_brawler', 'rp_brawler'], ['rb_drone', 'rb_drone', 'rb_drone'], ['lz_warrior', 'lz_warrior', 'lz_spitter']], enter: ['water', null, null, 'water'] },   // [lizard] 마지막: 드래곤의 정찰병이 물속에서 일어남   // 전류 폭탄이 물에 떨어지면 웅덩이 전체 감전
+  { id: 8, name: '웅덩이 둑', trigger: 198, cx: 204, waves: [['rb_scorpion', 'rp_remote', 'rb_drill', 'rb_drill'], ['rp_brute', 'rp_brute', 'rb_horse'], ['lz_spear', 'lz_spear', 'lz_warrior', 'lz_spitter']] },   // [lizard] 리자드맨 창잡이 부대   // 전갈 기수를 떨어뜨리면 빼앗아 탐
+  { id: 9, name: '지붕 오르막', trigger: 219, cx: 223, waves: [['rp_riveter', 'rp_riveter', 'rb_skull', 'rb_skull', 'rb_skull'], ['@beast', '@beast'], ['lz_guard', 'lz_warrior', 'lz_spitter', 'lz_spitter']], enter: ['right', null, 'drop'] },   // [lizard] 수호병이 지붕 위에서 뛰어내림   // 리벳총은 위(지붕 쪽)에서 쏨
+  { id: 10, name: '지붕 위 총동원', trigger: 233, cx: 234, waves: [['brute', 'handler', 'humanpig', 'humanpig', 'humanpig', 'humanpig'], ['nc_champ', 'rp_brute', 'rp_welder', 'rp_welder'], ['@beast', 'grunt', 'grunt', 'grunt', 'grunt'], ['lz_guard', 'lz_guard', 'lz_spear', 'lz_spear', 'lz_warrior', 'lz_warrior', 'lz_spitter']], enter: ['left', 'drop', 'left', 'drop'] },   // 오른쪽은 미끄럼이라 왼쪽·위에서만
 ];
    // [cavern] 대공동 (만드는 중): 개발자 챕터 선택 6으로만 들어감 · chMul 적 강화 배율(로봇 공장 3 다음)
 export const ROBOTPARK_CHAPTER = { chapter: 5, chMul: 3, boss: 'rp_boss' };   // chMul: 적 강화 챕터 배율(공장 1 · 나이트클럽 2 다음) · boss: 뮤턴트 두목 (boss_mutant.js — 1차 맨몸 → 2차 외골격) [rpboss]
@@ -2828,3 +2828,37 @@ export const CAVERN = {
   },
 };
 GORE_BONUS.cvDrop = CAVERN.liftFallBonus; GORE_BONUS.cvDrum = CAVERN.drums.bonus; GORE_BONUS.cvShock = CAVERN.pool.bonus;   // [cavern] 고어 보너스 (작은 노란 글씨)
+
+// ================================================================ [lizard] 황금 리자드맨 — 트리플 골든 드래곤의 직접 부하 (2026-12-05, 챕터 6 대공동)
+//  사용자: "트리플 골드 드래곤의 직접 부하들도 만들어줘." · "황금색 리자드맨이 어울릴거 같아"
+//  모델 js/chars_lizard.js (원화 docs/art/chapter6/lizard/lizard_b.webp — 구부정한 짐승형, 긴 꼬리·등 가시), AI js/lizard_foes.js (ai 'lizard', 종류 lz)
+//  무기방 PageDown = 소환 순환
+export const LIZARD = {
+  warrior: { cool: [.8, 1.4], tailP: .28, behindTail: .8, combo: .45 },   // 발톱 전사: 공격 간격(초) · 꼬리 휩쓸기 확률 · 등 뒤에 적이 있으면 꼬리 확률 · 두 번 할퀴기 확률
+  spear:   { keep: [2.0, 2.6], cool: [1.0, 1.6], throwP: .35, throwRange: [3.5, 8], back: 1.3, first: [.6, 1.6], javCd: [3.5, 5.5],   // 창잡이: 거리 유지(m) · 간격 · 투창 확률(프레임당) · 투창 거리 · 너무 가까우면 물러나는 거리 · 첫 투창까지 · 투창 간격(초)
+             far: { keep: [4.2, 5.2], back: 3.6 } },   //  투창 차례가 되면 이만큼 물러나 던짐
+  javelin: { speed: 11, life: 1.4, dmg: 9, knock: 3.5, depth: .45 },       // 투창 (곧게 날아감)
+  spitter: { keep: [4.0, 6.0], cool: [1.6, 2.4], first: [1.0, 2.0], range: [2.8, 8], back: 2.2 },   // 불침쟁이: 거리 · 간격 · 첫 침까지 · 쏘는 거리 · 물러나는 거리
+  spit:    { time: .85, arcH: 1.6, r: 1.0, burn: 3.2, dmg: 4, tick: .5, ignite: 2.4, light: 1 },   // 불침: 날아가는 시간(초) · 포물선 높이 · 불바다 반지름 · 타는 시간 · 피해 · 판정 간격 · 붙는 불 시간
+  guard:   { cool: [1.2, 1.9], tailP: .35, turn: .6 },                   // 방패 수호병: 간격 · 꼬리 철퇴 확률 · 돌아서는 데 걸리는 시간
+  slam:    { r: 2.2, dmg: 10, knock: 5 },                                // 꼬리 철퇴 내려찍기 충격파 (반지름 m — 점프하면 피함)
+};
+Object.assign(ATTACKS, {
+  lzClaw:   { startup: .30, active: .08, recovery: .34, range: [.1, 1.25], depth: .5,  dmg: 8,  knock: 2,   zone: 'high', mode: 'cut', sever: .7, hitstop: .06, anim: 'punchF', needArms: true },   // 발톱 할퀴기 (베기)
+  lzClaw2:  { startup: .18, active: .08, recovery: .42, range: [.1, 1.3],  depth: .5,  dmg: 9,  knock: 3.5, zone: 'high', mode: 'cut', sever: .8, hitstop: .07, anim: 'punchB', needArms: true },   // 이어지는 반대 손 할퀴기
+  lzTail:   { startup: .55, active: .26, recovery: .55, range: [-2.0, 1.5], depth: .8, dmg: 9, knock: 5.5, zone: 'low', aoe: true, hitstop: .08, anim: 'lztail', knockdown: true, telegraph: true },   // 몸을 한 바퀴 돌려 꼬리로 다리 휩쓸기 (앞뒤 모두)
+  lzThrust: { startup: .42, active: .14, recovery: .50, range: [.3, 2.5],  depth: .4,  dmg: 11, knock: 3.5, zone: 'mid', mode: 'cut', sever: .9, hitstop: .08, anim: 'lzthrust', dash: 4, telegraph: true, needArms: true },   // 창 길게 찌르기
+  lzJavelin:{ startup: .55, active: .10, recovery: .55, anim: 'lzthrow', telegraph: true, needArms: true, foe: 'lz', lz: 'javelin' },   // 등에서 투창을 뽑아 던짐
+  lzSpit:   { startup: .60, active: .12, recovery: .50, anim: 'lzspit', telegraph: true, foe: 'lz', lz: 'spit' },   // 목 주머니를 부풀려 불침 (떨어진 자리 불바다 — 적도 탐)
+  lzBite:   { startup: .26, active: .08, recovery: .40, range: [.1, 1.0],  depth: .45, dmg: 6,  knock: 2,   zone: 'high', mode: 'cut', sever: .5, hitstop: .05, anim: 'lzbite' },   // 가까이 오면 물기
+  lzBash:   { startup: .40, active: .16, recovery: .55, range: [-.1, 1.2], depth: .6,  dmg: 10, knock: 6,   zone: 'mid', hitstop: .09, anim: 'dashAtk', knockdown: true, telegraph: true, dash: 6 },   // 비늘 방패로 밀쳐 넘어뜨림
+  lzMace:   { startup: .85, active: .12, recovery: .80, range: [-2.4, -.2], depth: .8, dmg: 18, knock: 6, zone: 'high', mode: 'crush', sever: 1.2, hitstop: .13, shake: .3, anim: 'lzmace', knockdown: true, telegraph: true, foe: 'lz', lz: 'mace' },   // 돌아서서 꼬리 철퇴 내려찍기 + 충격파
+});
+Object.assign(ENEMIES, {
+  lz_warrior: { name: '황금 발톱 전사', model: 'lz_warrior', hp: 44, speed: 3.3, scale: 1,   ai: 'lizard', lz: 'warrior', attacks: ['lzClaw', 'lzClaw2', 'lzTail'], scrap: [2, 3] },
+  lz_spear:   { name: '황금 창잡이',    model: 'lz_spear',   hp: 36, speed: 3.6, scale: 1,   ai: 'lizard', lz: 'spear',   attacks: ['lzThrust', 'lzJavelin', 'lzTail'], scrap: [2, 3] },
+  lz_spitter: { name: '황금 불침쟁이',  model: 'lz_spitter', hp: 30, speed: 3.2, scale: 1,   ai: 'lizard', lz: 'spitter', attacks: ['lzSpit', 'lzBite'], scrap: [2, 3] },
+  lz_guard:   { name: '비늘 방패 수호병', model: 'lz_guard', hp: 110, speed: 2.2, scale: 1.05, ai: 'lizard', lz: 'guard', attacks: ['lzBash', 'lzMace', 'lzTail'], scrap: [3, 5], shield: true, poise: 18 },
+});
+BURN.noPanic.push('lz_spitter', 'lz_guard');   // 불을 뿜는 놈·거구는 불붙어도 패닉 없음
+Object.assign(SCREAM.voice, { lz_warrior: .78, lz_spear: .86, lz_spitter: .94, lz_guard: .6 });   // 쉿쉿거리는 낮은 비명

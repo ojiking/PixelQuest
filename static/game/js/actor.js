@@ -1063,7 +1063,7 @@ export class Actor {
       mat4.translate(WM, -0.05, 0, 0);
       r.drawMesh(getModel(r, 'moto').mesh, WM, tint);
     }
-    if (this.shieldUp()) {
+    if (this.shieldUp() && !this.model.ownShield) {   // [lizard] 방패를 손에 든 모델(비늘 방패 수호병)은 맨홀을 그리지 않음
       // 맨홀 방패: 몸 앞쪽에
       mat4.copy(WM, root);
       mat4.translate(WM, 0.55, 0.95, 0.32);   // 몸 앞에 똑바로 세우고 카메라 쪽 팔까지 가림 (두 팔은 원판 뒤) — 턱~무릎을 가리는 큰 원판
