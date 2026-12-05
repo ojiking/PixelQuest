@@ -20,6 +20,8 @@ async function open(hq) {
   await page.addStyleTag({ content: '#labui, #labtags, #banner { display: none !important; }' });
   await page.keyboard.press('End');   // 무기방 End 키 = 대공동 시험장
   await page.waitForTimeout(800);
+  // [cvzones] 이 테스트는 길 장치만 봄 — 전투 구역은 화물 엘리베이터 하나만 남김 (구역 10개는 cavern_zones.js)
+  await page.evaluate(() => { const s = window.__game.stage, L = s.cvLifts.find(l => l.def.combat); s.zones = [L.zone]; L.zone.idx = 0; });
   await page.evaluate(() => {
     const g = window.__game;
     window.__T = {

@@ -2223,7 +2223,27 @@ export const NIGHTCLUB_FOES = {
 // 결정 docs/art/robotpark/README.md · 레벨 기획 docs/level/robotpark/index.html (순서 고정 4구간 9구역, 약 190 m — 무작위 조립 안 함)
 // 아트: 흙빛·녹·햇볕에 바랜 놀이공원 색. 선명한 건 피·로봇 붉은 눈·용접 불꽃·경광등뿐. 마스코트는 우리만의 녹슨 웃는 광대 로봇
 // 파일: robotpark.js(배치·바닥·스테이지 붙이기) · robotpark_scene.js(배경 구조물·돌아가는 놀이기구) · robotpark_traps.js(놀이시설 함정)
-export const CAVERN_CHAPTER = { chapter: 6, chMul: 4 };   // [cavern] 대공동 (만드는 중): 개발자 챕터 선택 6으로만 들어감 · chMul 적 강화 배율(로봇 공장 3 다음)
+export const CAVERN_CHAPTER = { chapter: 6, chMul: 4 };
+// ================= [cvzones] 챕터 6 '대공동' 전투 구역 10개 (cavern.js cavernZones) =================
+// 사용자 2026-12-05 "이제 챕터6의 전투를 본격적으로 만들때가 된거 같다." → 레벨 기획서('챕터 6 레벨 기획서 — 대공동')의 웨이브 표를 지금 길(CAVERN.path)에 맞춰 배치
+//  내려갈수록 최근 챕터의 적: 거리(1·2) → 육포 공장(3·4) → 나이트클럽(5·6) → 로봇 공장(7·8·9) → 혼합 정예(10). 길이 짧아 기획서의 '미끄럼 아래 광장'은 웅덩이 둑(8)·지붕 위(10)로 옮김
+//  trigger 이 x에 오면 화면 잠김 · cx 잠긴 화면 가운데 x · waves 웨이브(앞 웨이브를 다 잡으면 다음) · lift 엘리베이터 전투(웨이브는 CAVERN.lift.cargo)
+//  enter 웨이브마다 등장 방식: null 화면 양 끝에서 걸어 들어옴 · 'left'/'right' 그쪽 끝에서만 · 'drop' 화면 안 위에서 뛰어내림 · 'water' 웅덩이 물속에서 일어남
+//  '@beast' = 마개조 중장갑 '고철 짐승' 자리 — 아직 없어서 CAVERN_ZONES_BEAST(말머리 거구)로 대신 나옴 (다음 작업에서 교체)
+export const CAVERN_ZONES_BEAST = 'rb_horse';
+export const CAVERN_ZONES = [
+  { id: 1, name: '균열 거리', trigger: 16, cx: 22, waves: [['grunt', 'grunt', 'grunt', 'grunt'], ['grunt', 'grunt', 'thrower', 'thrower', 'bomber', 'bomber']] },
+  { id: 2, name: '고속도로 경사로', trigger: 50, cx: 56, waves: [['biker', 'biker', 'biker'], ['charger', 'charger', 'shield', 'shield'], ['brute', 'grunt', 'grunt', 'grunt']], enter: ['left', null, null] },   // 폭주족은 경사로 위에서 질주해 내려옴
+  { id: 3, name: '거꾸로 사무실', trigger: 74, cx: 79, waves: [['ninja', 'ninja', 'ninja'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'handler'], ['cannibal', 'cannibal', 'skinner']], enter: ['drop', null, null] },   // 닌자는 천장에서 떨어짐
+  { id: 4, name: '화물 엘리베이터', lift: 'cargo' },
+  { id: 5, name: '지하철 무덤', trigger: 111, cx: 115, waves: [['nc_mohawk', 'nc_mohawk', 'nc_bob', 'nc_bob'], ['nc_shocker', 'nc_shocker', 'nc_pig', 'nc_pigring'], ['@beast']] },
+  { id: 6, name: '에스컬레이터', trigger: 130, cx: 137, waves: [['nc_dreads', 'nc_dreads', 'thrower', 'thrower'], ['nc_gate', 'nc_mohawk', 'nc_mohawk']], enter: ['right', null] },   // 레게 여전사는 위(오른쪽)에서 내려옴, 드럼통도 굴러옴
+  { id: 7, name: '폭포 웅덩이', trigger: 168, cx: 175, waves: [['rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny'], ['nc_shocker', 'nc_shocker', 'rp_brawler', 'rp_brawler', 'rp_brawler'], ['rb_drone', 'rb_drone', 'rb_drone']], enter: ['water', null, null] },   // 전류 폭탄이 물에 떨어지면 웅덩이 전체 감전
+  { id: 8, name: '웅덩이 둑', trigger: 198, cx: 204, waves: [['rb_scorpion', 'rp_remote', 'rb_drill', 'rb_drill'], ['rp_brute', 'rp_brute', 'rb_horse']] },   // 전갈 기수를 떨어뜨리면 빼앗아 탐
+  { id: 9, name: '지붕 오르막', trigger: 219, cx: 223, waves: [['rp_riveter', 'rp_riveter', 'rb_skull', 'rb_skull', 'rb_skull'], ['@beast', '@beast']], enter: ['right', null] },   // 리벳총은 위(지붕 쪽)에서 쏨
+  { id: 10, name: '지붕 위 총동원', trigger: 233, cx: 234, waves: [['brute', 'handler', 'humanpig', 'humanpig', 'humanpig', 'humanpig'], ['nc_champ', 'rp_brute', 'rp_welder', 'rp_welder'], ['@beast', 'grunt', 'grunt', 'grunt', 'grunt']], enter: ['left', 'drop', 'left'] },   // 오른쪽은 미끄럼이라 왼쪽·위에서만
+];
+   // [cavern] 대공동 (만드는 중): 개발자 챕터 선택 6으로만 들어감 · chMul 적 강화 배율(로봇 공장 3 다음)
 export const ROBOTPARK_CHAPTER = { chapter: 5, chMul: 3, boss: 'rp_boss' };   // chMul: 적 강화 챕터 배율(공장 1 · 나이트클럽 2 다음) · boss: 뮤턴트 두목 (boss_mutant.js — 1차 맨몸 → 2차 외골격) [rpboss]
 export const ROBOTPARK_BIOME = {
   ...BIOMES.city, city: false, nyc: false, name: '뮤턴트 로봇 공장',
@@ -2642,11 +2662,13 @@ export const CAVERN = {
   lift: {
     // 2026-12-05 사용자 "엘레베이터 하강 속도는 너무 느려서 박력이 없어" · "하강속도를 늘리고, 하강 길이를 더 길게해서 지금하고 비슷한 시간 하강하게" → 화물 8 m/45초 → 40 m/40초(약 5.5배 빠름), 둥지 6 m/30초 → 30 m/28초 (그 뒤 길 높이도 모두 그만큼 내려감), 중간에 덜컥 멈칫(jolts: 진행률 u에서 stop초 멈춤 + 큰 떨림·불꽃) · rumble 내려가는 동안 계속 떨림 · sparks 레일 불꽃(초당) · rush 위로 스치는 먼지 줄(초당)
     cargo: { top: -6, bottom: -46, dur: 40, startDelay: 1.2, jolts: [{ u: .3, stop: .45 }, { u: .68, stop: .35 }], joltShake: .45, rumble: .06, sparks: 16, rush: 30, band: [-2.6, 4.0], gateW: .5, door: 3, combat: true, cx: 99,
-      waves: [['grunt', 'grunt'], ['humanpig', 'humanpig', 'grunt']], drops: [['grunt', 'humanpig'], ['humanpig', 'humanpig', 'humanpig'], ['brute'], ['grunt', 'grunt']],
+      waves: [['humanpig', 'humanpig', 'humanpig', 'humanpig'], ['skinner', 'skinner'], ['cannibal', 'brute']], drops: [['humanpig', 'humanpig'], ['cannibal'], ['humanpig', 'humanpig', 'humanpig'], ['skinner']],   // [cvzones] 기획서 구역 4: 인간돼지 떼 → 해체꾼 → 도살꾼·철거 덩치
+     
       dropEvery: 5, maxAlive: 4, dropH: 4.5, shake: .25 },
     nest: { top: -52, bottom: -82, dur: 28, startDelay: 1.5, jolts: [{ u: .5, stop: .4 }], joltShake: .35, rumble: .04, sparks: 10, rush: 22, band: [-2.6, 4.0], gateW: .5, door: 3, combat: false, shake: .2, glow: true },
   },
-  liftFallBonus: { label: '승강로 추락', v: 2 },   // 엘리베이터 난간 밖으로 날아가 떨어진 적 (작은 노란 골드 글씨)
+  liftFallBonus: { label: '승강로 추락', v: 2 },
+  zoneDrop: { h: 5, waterLie: 1.2 },   // [cvzones] 구역 등장: 'drop' 몇 m 위에서 뛰어내림 · 'water' 물속에 엎드려 있는 시간(초, 0~이 값 무작위 + 넘어짐 기본 0.8초)   // 엘리베이터 난간 밖으로 날아가 떨어진 적 (작은 노란 골드 글씨)
   // 에스컬레이터 굴러오는 드럼통: every 간격(초) · speed 굴러 내려오는 처음 속도(m/s, 비탈에서 accel m/s²만큼 빨라짐) · roll 평지에서 더 구르는 거리(m)
   //  from 주인공이 이 x 범위에 있을 때만 굴러옴 · dmg 주인공·펄리수 피해 · enemyDmg 적 피해 · knock 밀림 · launch 띄움 · hp 부수는 데 필요한 피해 · r 반지름 · bonus 깔려 죽은 적
   drums: { every: 3.6, speed: 3.2, accel: 2.4, roll: 7, from: [108, 136], dmg: 14, enemyDmg: 40, knock: 7, launch: 4, hp: 1, r: .45, bonus: { label: '드럼통 볼링', v: 2 } },

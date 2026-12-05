@@ -198,7 +198,7 @@ export class Game {
     const L = this.lab;
     this.updateZones(dt);
     if (L.trialEndT >= 0) { L.trialEndT -= dt; if (L.trialEndT < 0) { L.trial = false; L.floors = !!L.club || !!this.stage?.rpark || !!this.stage?.cavern; L.club = false; this.labFloors(); } return; }   // [robotpark] 로봇 공장도 무기방 마당으로   // 끝 → 층 시험장 ([nightclub] 나이트클럽은 평범한 무기방 마당으로)
-    if (this.stage?.cavern) { const cp = CAVERN_SPOTS.filter(s => this.player.x > s[0] - .5).pop(); if (cp) L.cvCheck = cp[0]; if (this.player.x < this.stage.L - 6) return; }   // [cavern] 끝까지 걸어가야 클리어 (구역은 엘리베이터 하나뿐) · 지난 장치 기억
+    if (this.stage?.cavern) { const cp = CAVERN_SPOTS.filter(s => this.player.x > s[0] - .5).pop(); if (cp) L.cvCheck = cp[0]; if (this.player.x < this.stage.L - 6) return; }   // [cavern] 끝까지 걸어가야 클리어 ([cvzones] 구역 10개를 깬 뒤 길 끝까지) · 지난 장치 기억
     if (!this.lock && this.zoneIdx >= this.stage.zones.length) { L.trialEndT = 3; this.banner(L.club || this.stage?.rpark || this.stage?.cavern ? '시험 클리어 — 무기방으로' : '시험 클리어 — 층 시험장으로', 2.6); }   // [robotpark]
   }
 

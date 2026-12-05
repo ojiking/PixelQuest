@@ -7,7 +7,7 @@
 //   엘리베이터 자리는 지금 판 높이(Lift.y)를 돌려줌 → 위에 선 몸이 같이 내려감. 판 앞뒤 난간 밖은 승강로 낭떠러지(stage.voidAt), 아래 출구는 도착 전엔 철문(벽)
 //  이 파일: 배치·높이 함수 · 바닥 메시(16 m 토막) · 뒤 배경(암벽·쓰러진 마천루·승강로 벽·난간·작업등·황금 더미) · CavernScene(바닥·판·철문·물·폭포 그리기)
 //  장치의 움직임·판정은 cavern_devices.js. 수치 config.js CAVERN · CAVERN_BIOME. 테스트 tools/tests/cavern_path.js
-import { CAVERN as C, CAVERN_BIOME } from './config.js';
+import { CAVERN as C, CAVERN_BIOME, CAVERN_ZONES, CAVERN_ZONES_BEAST, LANE } from './config.js';
 import { MeshBuilder, FACES, hash3 } from './voxel.js';
 import { Chunks, grid, box, rgb, shadeC, mixC, vnoise, emitGrid } from './env.js';
 import { Prop, Item } from './props.js';
@@ -439,7 +439,7 @@ export function initCavernStage(stage, game, lay) {
   stage.beltAt = x => (x >= slide.a && x < slide.b ? C.slide.v : 0);   // 미끄럼: 바닥에 붙은 몸·조각을 아래로 (actor.js·gibs.js)
   cavernWreckSolids(stage);   // [cvwreck] (웅덩이보다 먼저 — 웅덩이가 차 밑을 피함)
   stage.puddles = buildCavernPuddles(game.r, stage, path, liftAt, pool);   // [cvpuddle] 넓은 빗물 웅덩이 (가벼운 화면은 game.render가 건너뜀)
-  stage.onSpawn = (e, g) => { for (const L of lifts) L.onSpawn(e, g); };   // 엘리베이터 전투: 새 적은 위에서 뛰어듦 (game.spawnEnemy)
+  stage.onSpawn = (e, g) => { for (const L of lifts) L.onSpawn(e, g); cavernEnter(e, g, path, pool); };   // 엘리베이터 전투: 새 적은 위에서 뛰어듦 · [cvzones] 구역별 등장 방식 (game.spawnEnemy)
   // 낭떠러지 어둠(gl.js uDeepY)의 기준: 화면 근처 가장 낮은 바닥 — 짧은 낭떠러지 아래 웅덩이·승강로 바닥이 칠흑으로 안 보이게 (끝없는 낭떠러지로 읽히지 않게)
   const lowAt = new Map();
   stage.deepY = (cy, camX) => { const k = Math.round(camX); let v = lowAt.get(k); if (v === undefined) { v = Infinity; for (let x = k - 12; x <= k + 12; x += .5) v = Math.min(v, staticY(path, x)); lowAt.set(k, v); } return Math.min(0, cy, v); };
@@ -453,8 +453,7 @@ export function initCavernStage(stage, game, lay) {
   stage.floorDecor = { chunks: [], puddles: [], slabChunks: [], heads: [], stainH: 6, stainY0: -.5 }; stage.floorDecorOff = true;   // 핏자국 맵: 높이 6 m 창 (층을 옮기면 따라감)
   stage.hazardN = 0;
   const cargo = lifts.find(L => L.def.combat);
-  stage.zones = [{ trigger: cargo.a + 3, cx: cargo.def.cx, boss: false, after: null, idx: 0, name: cargo.name, waves: cargo.def.waves.map(w => [...w]) }];
-  cargo.zone = stage.zones[0];
+  stage.zones = cavernZones(cargo);   // [cvzones] 전투 구역 10개 (CAVERN_ZONES — 화물 엘리베이터가 구역 4)
   stage.traps.push(new CavernScene(game, stage, sc), ...lifts, new DrumChute(), pool, new SlideFx(slide));
   // 소품: 폭발 드럼통·상자 (그 자리 바닥 높이), 무기
   for (const [x, z] of [[30, -2.4], [68, 3.2], [114, -2.2], [146, 3.4], [205, -1.8], [233, 2.6], [272, -2.2]]) stage.props.push(new Prop('barrel', x, z, staticY(path, x)));
@@ -463,6 +462,28 @@ export function initCavernStage(stage, game, lay) {
   const got = [C.start];
   for (const x of [60, 112, 150, 200, 230]) { const w = rollWeapon(got); got.push(w); stage.items.push(new Item('weapon', w, x, 1.5, { y: staticY(path, x) })); }
   stage.buildMs = { terrain: Math.round(performance.now() - t0), obstacles: 0, env: sc.faces, vista: stage.cvVista.quads };
+}
+// [cvzones] 전투 구역: CAVERN_ZONES → stage.zones ('@beast'는 고철 짐승 자리 — 아직 없어 대신할 적, lift는 화물 엘리베이터 웨이브)
+function cavernZones(cargo) {
+  const zs = CAVERN_ZONES.map((d, idx) => {
+    if (d.lift) { const z = { trigger: cargo.a + 3, cx: cargo.def.cx, boss: false, after: null, idx, name: d.name, cvId: d.id, waves: cargo.def.waves.map(w => [...w]) }; cargo.zone = z; return z; }
+    return { trigger: d.trigger, cx: d.cx, boss: !!d.boss, after: null, idx, name: d.name, cvId: d.id, enter: d.enter ?? null, waves: d.waves.map(w => w.map(t => (t === '@beast' ? CAVERN_ZONES_BEAST : t))) };
+  });
+  return zs.sort((a, b) => a.trigger - b.trigger).map((z, i) => ((z.idx = i), z));
+}
+// [cvzones] 등장 방식 (구역 웨이브의 enter): 'left'/'right' 그쪽 화면 끝 · 'drop' 화면 안 위에서 뛰어내림 · 'water' 웅덩이 물속에서 일어남
+function cavernEnter(e, g, path, pool) {
+  const L = g.lock, how = L?.zone?.enter?.[L.wave]; if (!how || e._cvDrop) return;
+  const P = g.player, cx = L.cx, vh = g.viewHalf;
+  const put = (x, z) => { e.x = x; e.z = z; const fy = g.floorAt(x, z); e.y = e.groundY = fy; };
+  if (how === 'left' || how === 'right') { const sd = how === 'left' ? -1 : 1; put(cx + sd * (vh + 1.2), e.z); return; }
+  let x = 0;
+  for (let k = 0; k < 8; k++) { x = cx + (Math.random() * 2 - 1) * (vh - 1.5); if (how === 'water') x = Math.max(pool.P.a + 1, Math.min(pool.P.b - 1, x)); if (Math.abs(x - P.x) > 2.4) break; }
+  const z = LANE.zMin + .4 + Math.random() * (LANE.zMax - LANE.zMin - .8);
+  if (how === 'drop') { put(x, z); e.y += C.zoneDrop.h; e.vx = e.vz = e.vy = 0; e.grounded = false; e.entered = true; e._cvDrop = true; e._cvZoneDrop = true; return; }
+  if (how === 'water' && pool.inPool(x)) {   // 물속에 엎드려 있다가 일어남 (물보라)
+    put(x, z); e.entered = true; e.setState('down'); e.downT = -C.zoneDrop.waterLie * Math.random(); pool.splash(g, x, z, .9);
+  }
 }
 export function disposeCavernStage(r, stage) {
   if (!stage.cavern) return;
