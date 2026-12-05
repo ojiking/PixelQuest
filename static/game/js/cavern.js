@@ -17,6 +17,7 @@ import { Lift, DrumChute, Pool, SlideFx } from './cavern_devices.js';
 import { buildCavernDress, corpseMesh, plankMesh, isOpen, inWalls, edgeZAt, clawAt } from './cavern_dress.js';   // [cvart] 장면별 장식
 import { ruinColor, buildCavernRuin } from './cavern_ruin.js';
 import { CavernWeather } from './cavern_weather.js';   // [cvrain] 비와 번개   // [cvruin] 폐허 바닥
+import { buildCavernPuddles } from './cavern_puddles.js';   // [cvpuddle] 넓은 빗물 웅덩이
 import { buildCavernVista, drawCavernVista, disposeCavernVista } from './cavern_vista.js';      // [cvart] 길 뒤 먼 풍경
 
 const K = C.color;
@@ -307,6 +308,7 @@ export class CavernScene {
   draw(r, g) {
     const cam = g.camX, st = this.stage, vis = c => { const hw = (15.5 - c.zMin) * .58 + 1.5; return c.x1 > cam - hw && c.x0 < cam + hw; };
     for (const c of st.cvFloor) if (vis(c)) r.drawMesh(c.mesh, IDENT, null, 8, 1, null, true);
+    if (!r.software) g.drawPuddles(r);   // [cvpuddle] 넓은 빗물 웅덩이 (반투명 — 바닥 다음에)
     for (const c of this.sc.glow) if (c.x1 > cam - 22 && c.x0 < cam + 22) r.drawMesh(c.mesh, IDENT, GLOW, 0, 1, null, false);
     const cy = g.camY ?? 0;   // [cvart] 승강로 장식(잘린 마천루 층·철골 틀): 카메라 높이 근처 띠만
     for (const b of this.sc.shaftBands) if (b.y1 > cy + C.dress.office.see[0] && b.y0 < cy + C.dress.office.see[1]) for (const c of b.chunks) if (vis(c)) r.drawMesh(c.mesh, IDENT, null, 0, 1, null, true);
@@ -434,6 +436,7 @@ export function initCavernStage(stage, game, lay) {
   stage.wadeAt = x => (pool.inPool(x) ? C.pool.wade : 1);   // 물속 이동 속도 (actor.js)
   const slide = path.find(s => s.kind === 'slide');
   stage.beltAt = x => (x >= slide.a && x < slide.b ? C.slide.v : 0);   // 미끄럼: 바닥에 붙은 몸·조각을 아래로 (actor.js·gibs.js)
+  stage.puddles = buildCavernPuddles(game.r, stage, path, liftAt, pool);   // [cvpuddle] 넓은 빗물 웅덩이 (가벼운 화면은 game.render가 건너뜀)
   stage.onSpawn = (e, g) => { for (const L of lifts) L.onSpawn(e, g); };   // 엘리베이터 전투: 새 적은 위에서 뛰어듦 (game.spawnEnemy)
   // 낭떠러지 어둠(gl.js uDeepY)의 기준: 화면 근처 가장 낮은 바닥 — 짧은 낭떠러지 아래 웅덩이·승강로 바닥이 칠흑으로 안 보이게 (끝없는 낭떠러지로 읽히지 않게)
   const lowAt = new Map();
@@ -446,7 +449,7 @@ export function initCavernStage(stage, game, lay) {
   for (const l of stage.lamps) Object.assign(l, C.mood.lamps[l.fire ? 'fire' : l.gold ? 'gold' : 'work']);   // [cvmood] 불빛 종류별 색·세기
   { const B = stage.biome; B.sky = [...B.sky]; B.fog = [...B.fog]; B.hfog = [...B.hfog]; stage.cvMoodInit = false; }   // 공유 바이옴 배열은 건드리지 않음
   stage.floorDecor = { chunks: [], puddles: [], slabChunks: [], heads: [], stainH: 6, stainY0: -.5 }; stage.floorDecorOff = true;   // 핏자국 맵: 높이 6 m 창 (층을 옮기면 따라감)
-  stage.hazardN = 0; stage.puddles = null;
+  stage.hazardN = 0;
   const cargo = lifts.find(L => L.def.combat);
   stage.zones = [{ trigger: cargo.a + 3, cx: cargo.def.cx, boss: false, after: null, idx: 0, name: cargo.name, waves: cargo.def.waves.map(w => [...w]) }];
   cargo.zone = stage.zones[0];

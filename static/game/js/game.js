@@ -2239,16 +2239,7 @@ export class Game {
     if (st.roadMarks) r.drawMesh(st.roadMarks, OFF, null, 0);
     const lite = r.software;                                   // 그래픽카드 없는(소프트웨어) 환경: 장식층은 건너뜀 (가볍게)
     if (!lite) chunks(st.envGround, true);                     // 바닥 무늬 (핏자국이 묻음)
-    if (!lite) {                                               // 얕은 물웅덩이 (반투명이라 바닥 무늬 다음에, 첫 그림 때 만듦: 함정·차 위치를 피하려고)
-      if (st.puddles === undefined) st.puddles = buildPuddles(r, st, st.biome.puddles);
-      if (st.puddles) {
-        if (r.canReflect) {                                    // 웅덩이 자리 표시 → 근처 캐릭터를 뒤집어 비춤 → 그 위에 어두운 수면
-          r.pass = 'mask'; r.drawMesh(st.puddles.mesh, OFF); r.pass = null;
-          this.drawReflections(r);
-        }
-        r.drawMesh(st.puddles.mesh, OFF, null, 0, st.puddles.alpha, null, true);
-      }
-    }
+    if (!lite && !st.cavern) this.drawPuddles(r, OFF);         // 얕은 물웅덩이 (반투명이라 바닥 무늬 다음에) — [cvpuddle] 대공동은 바닥을 나중에 그려서 CavernScene.draw가 바닥 다음에 부름
     chunks(st.obstacles, true);                                // 벽·잔해·바리케이드
     chunks(st.pitEdges, false);                                // 낭떠러지 단면
     chunks(st.envNear, true);                                  // 길 뒤 건물·울타리·소품
@@ -2278,14 +2269,26 @@ export class Game {
     if (st.wireCount && !off) r.drawInstances(st.wires, st.wireCount);
   }
 
+  // 얕은 물웅덩이 (첫 그림 때 만듦: 함정·차 위치를 피하려고). 반투명이라 깊이를 안 씀 → 반드시 바닥 다음에
+  drawPuddles(r, OFF = IDENT) {
+    const st = this.stage;
+    if (st.puddles === undefined) st.puddles = buildPuddles(r, st, st.biome.puddles);
+    if (!st.puddles) return;
+    if (r.canReflect) {                                    // 웅덩이 자리 표시 → 근처 캐릭터를 뒤집어 비춤 → 그 위에 어두운 수면
+      r.pass = 'mask'; r.drawMesh(st.puddles.mesh, OFF); r.pass = null;
+      this.drawReflections(r);
+    }
+    r.drawMesh(st.puddles.mesh, OFF, null, 0, st.puddles.alpha, null, true);
+  }
   // 물웅덩이에 비친 캐릭터: 웅덩이 근처(가로 3m·앞뒤 2.5m 안)에 있는 캐릭터만 위아래로 뒤집어 한 번 더 그림
   drawReflections(r) {
     const P = this.stage.puddles;
     if (!P?.centers?.length) return;
-    const nearPuddle = a => P.centers.some(c => c[2] > 0 && Math.abs(a.x - c[0]) < 3 && Math.abs(a.z - c[1]) < 2.5);
+    const R = P.near ?? [3, 2.5];   // 웅덩이 중심에서 이 안(가로·앞뒤 m)에 있으면 비침 ([cvpuddle] 넓은 웅덩이는 더 넓게)
+    const nearPuddle = a => P.centers.find(c => c[2] > 0 && Math.abs(a.x - c[0]) < R[0] && Math.abs(a.z - c[1]) < R[1] && Math.abs(a.y - (c[3] ?? 0)) < 1.5);
     r.pass = 'reflect'; r.mirror = true; r.rim = 0;
-    for (const a of this.actors) if (!a.remove && !a.hidden && Math.abs(a.x - this.camX) < this.viewHalf + 2 && nearPuddle(a)) a.draw(r);
-    r.pass = null; r.mirror = false;
+    for (const a of this.actors) { if (a.remove || a.hidden || Math.abs(a.x - this.camX) >= this.viewHalf + 2) continue; const c = nearPuddle(a); if (!c) continue; r.mirrorY0 = c[3] ?? 0; a.draw(r); }
+    r.pass = null; r.mirror = false; r.mirrorY0 = 0;
   }
 
   // 알파 포그: 반투명 안개막 (뒤에서 앞으로), 색은 안개색 그대로

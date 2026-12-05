@@ -2654,6 +2654,10 @@ export const CAVERN = {
   //  labZone 무기방 시험(Shift+End) 전기 바닥 · bonus 감전으로 죽은 적
   // 2026-12-05 사용자 "웅덩이로 뛰어내리는거는 gogogo -> 표시등으로 유도 할수 잇는데. 웅덩이가 물같기가 않았어" → guide 낭떠러지 앞 몇 m부터 GO ▶·경고등 · 물: 깊이 .35→.6(정강이까지 잠김)·청록 탁한 물빛·물결 반짝임·발 둘레 물결 고리·폭포 아래 거품·물가 거품 줄·떠다니는 잔해
   //  glint 수면 반짝임 개수 · foam 거품 색 · lamp 경고등 색
+  // [cvpuddle] 바닥의 넓은 빗물 웅덩이 (2026-12-05 사용자 "바닥에 더 넓은 물웅덩이들을 넣어줘") — cavern_puddles.js
+  //  per10m 10m당 시도 수 · size 가로 반지름 범위(m, 보통 스테이지 .45~1.5보다 넓게) · zr 앞뒤 반지름 비율 · dryK 비가 약한 곳 크기 배율 · minK 비가 약한 곳 생길 확률
+  //  poolGap 폭포 웅덩이 양 끝에서 띄울 거리 · tint 물 색 · rim 젖은 가장자리 · alpha 불투명도 · ripple 물결 · refl 하늘 반사 · near 캐릭터가 비치는 거리 [가로, 앞뒤] · seed 배치
+  puddles: { per10m: 2.2, size: [1.3, 3.2], zr: [.4, .7], dryK: .55, minK: .25, poolGap: 2, tint: [.13, .15, .17], rim: [.07, .066, .062], alpha: .72, ripple: 1, refl: .5, near: [4.5, 2.6], seed: 4127 },
   pool: { a: 160, b: 192, depth: .6, wade: .55, splash: 6, ripple: 10, tint: [.17, .27, .28], alpha: .8, drop: { x: 160, w: 9 }, guide: 14, glint: 70, foam: [.72, .76, .74], lamp: [1.6, .9, .25],
     elec: { stun: 1.1, dmg: 6, enemyDmg: 12, tick: .8, minDur: 2.5 }, labZone: { r: 1.3, warn: .6, dur: 3.5 }, bonus: { label: '감전', v: 1 } },
   waterfall: { x: 166, w: 4, z: -12.2, top: 14, n: 220, speed: 9 },   // 웅덩이 뒤 폭포: x·너비(m)·z·웅덩이 위 높이(m)·물줄기 입자 수·떨어지는 빠르기(m/s)
