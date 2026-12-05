@@ -876,7 +876,7 @@ function updateHud(dt) {
   if (game.run.lab) setText('stage-info', `무기방 (개발자) · 적 공격 ${game.lab.attack ? '켬' : '끔'} · 적 ${game.lab.count}명`); else
   setText('stage-info', `CHAPTER ${game.run.chapter || 1} · STAGE ${game.run.stage + 1}/${stageCount(game.run)} · ${game.stage.biome.name} · 구역 ${Math.min(game.zoneIdx + 1, z)}/${z}`);
   setText('ptitle', game.stats.title ? `「${game.stats.title}」 ` : '');
-  const boss = game.enemies.find(e => e.isBoss && !e.dead);
+  const boss = game.enemies.find(e => e.isBoss && !e.dead) ?? game.enemies.find(e => e.def?.beast && !e.dead && e.onScreen?.(1));   // [beast] 고철 짐승도 보스 체력바
   $('boss').classList.toggle('hidden', !boss);
   if (boss) { setText('boss-name', boss.def.name); setWidth('hp-boss', boss.hp / boss.maxHp); }
   $('go').classList.toggle('hidden', !(game.goT > 0 && Math.floor(game.time * 3) % 2 === 0));

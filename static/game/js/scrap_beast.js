@@ -16,6 +16,7 @@ import { BS_POINTS } from './chars_beast.js';
 const M = mat4.create(), PM = mat4.create(), V3 = [0, 0, 0];
 const live = e => e && !e.dead && !e.remove && e.alive;
 const isBeast = e => !!e?.def?.beast;
+const raged = e => e.hp < e.maxHp * B.rage.at;
 const log = (g, k) => { const L = (g.bsLog ??= {}); L[k] = (L[k] || 0) + 1; };   // 테스트·확인용 횟수 (tools/tests/scrap_beast.js)
 
 function pt(e, key, out = V3) {   // 부위 안 지점(BS_POINTS)의 월드 위치 — 부위가 떨어졌으면 몸통 근처
@@ -38,6 +39,9 @@ function hitAll(g, e, v, h) { const ok = applyHit(g, v, { attacker: e, ...h }); 
 // ================================================================ 노릴 상대 고르기
 function pickTarget(e) {
   const g = e.game, T = B.target;
+  // [무자비] 가까이 쓰러진 몸이 있으면 먼저 짓밟으러 감 (주인공·펄리수·적 가리지 않음)
+  const down = victims(g, e).find(a => a.team !== 'neutral' && a.state === 'down' && Math.abs(a.x - e.x) < B.stomp.reach && Math.abs(a.z - e.z) < 1.6);
+  if (down) { e.bsTarget = down; e.bsTargetT = g.time + .8; return down; }
   if (live(e.bsTarget) && g.time < e.bsTargetT) return e.bsTarget;
   let best = null, bd = 1e9;
   for (const a of victims(g, e)) {
@@ -56,21 +60,27 @@ function beastAI(e, dt) {
   const g = e.game;
   if (e.bsStunT > 0) { e.vx *= .8; e.vz *= .8; if (Math.random() < dt * 10) { const p = pt(e, 'eye'); g.debris.sparks(p[0], p[1], p[2] + .1, 0xffd27a, 2, 2); } return; }
   for (const k of ['bsGunCd', 'bsMslCd']) if (e[k] != null) e[k] -= dt;
-  e.bsGunCd ??= rand(.8, 1.6); e.bsMslCd ??= rand(...B.missile.first);
+  e.bsGunCd ??= rand(.4, .9); e.bsMslCd ??= rand(...B.missile.first);
+  const rg = raged(e), cm = rg ? B.rage.cd : 1;
+  if (rg && !e.bsRaged) {   // [무자비] 과열: 한 번만 — 증기·불꽃, 바로 미사일
+    e.bsRaged = true; e.bsMslCd = 0; e.cool = 0;
+    const p = pt(e, 'eye'); g.debris.sparks(p[0], p[1], p[2], 0xff5a2a, 30, 5); g.shake?.(.3);
+    g.texts.add(e.x, e.y + 3.4 * e.scale, e.z, '과열', 'item'); log(g, 'rage');
+  }
   const t = pickTarget(e); if (!t) return;
   const dx = Math.abs(t.x - e.x), dz = Math.abs(t.z - e.z), legs = e.legCount() > 0;
   e.face(t);
   if (e.cool <= 0) {
     const close = victims(g, e).some(a => a.team !== 'neutral' && Math.abs(a.x - e.x) < B.near * e.scale * .8 && Math.abs(a.z - e.z) < .9);
-    if (close && legs) { e.doAttack('bsStomp'); e.cool = rand(...B.cool); return; }
-    if (e.bsMslCd <= 0 && dx > 2.5 && e.parts.head.alive && e.onScreen(ONSCREEN.aiMargin)) { e.doAttack('bsMissile'); e.bsMslCd = rand(...B.missile.cd); e.cool = rand(...B.cool); return; }
-    if (e.bsGunCd <= 0 && dx < 10 && (e.parts.handF.alive || e.parts.handB.alive) && e.onScreen(ONSCREEN.aiMargin)) { e.doAttack('bsGuns'); e.bsGunCd = rand(...B.guns.cd); e.cool = rand(...B.cool); return; }
-    if (legs && dx > 2.6 && dx < B.ram.dist && dz < .5 && Math.random() < dt * 1.2) { e.doAttack('bsRam'); e.cool = rand(...B.cool) + .5; return; }
+    if (close && legs) { e.doAttack('bsStomp'); e.cool = .05; e.bsGunCd = Math.min(e.bsGunCd, .1); return; }   // [무자비] 짓밟고 바로 기관총
+    if (e.bsMslCd <= 0 && dx > 2.5 && e.parts.head.alive && e.onScreen(ONSCREEN.aiMargin)) { e.doAttack('bsMissile'); e.bsMslCd = rand(...B.missile.cd) * cm; e.cool = rand(...B.cool); return; }
+    if (e.bsGunCd <= 0 && dx < 10 && (e.parts.handF.alive || e.parts.handB.alive) && e.onScreen(ONSCREEN.aiMargin)) { e.doAttack('bsGuns'); e.bsGunCd = rand(...B.guns.cd) * cm; e.cool = rand(...B.cool); return; }
+    if (legs && dx > 2.6 && dx < B.ram.dist && dz < .8 && Math.random() < dt * B.ram.chance) { e.doAttack('bsRam'); e.cool = rand(...B.cool); e.bsMslCd = Math.min(e.bsMslCd, .4); return; }   // 돌진 뒤 바로 미사일
   }
   // 상대와 거리 두기: 너무 가까우면 물러나고 멀면 다가감 (느리고 무거운 걸음)
   const side = e.x < t.x ? -1 : 1, want = clamp(dx, B.keep[0], B.keep[1]);
   const tz = e.inLane(t.z);
-  e.moveToward(e.inScreen(t.x + side * want, 1.5, tz), tz, e.def.speed);
+  e.moveToward(e.inScreen(t.x + side * want, 1.5, tz), tz, e.def.speed * (rg ? B.rage.speed : 1));
   e.face(t);
 }
 
@@ -82,7 +92,9 @@ function bsActive(e, a, dt) {
       const G = B.guns;
       a.gapT = (a.gapT ?? 0) - dt;
       a.u = (a.u ?? 0) + dt;
-      e.vx = -e.facing * .2;   // 반동
+      const tg = live(e.bsTarget) ? e.bsTarget : null;   // [무자비] 쏘면서 상대 깊이를 따라 조준하고 밀고 들어옴
+      a.aimZ ??= tg?.z ?? e.z; if (tg) a.aimZ += (tg.z - a.aimZ) * Math.min(1, G.track * dt);
+      e.vx = e.facing * G.advance * (tg && Math.abs(tg.x - e.x) > 2.2 ? 1 : 0); e.vz = tg ? clamp((tg.z - e.z) * 1.2, -.8, .8) : 0;
       while (a.gapT <= 0) {
         a.gapT += G.gap; a.k = (a.k ?? 0) + 1;
         const key = a.k % 2 && e.parts.handF.alive ? 'gunF' : e.parts.handB.alive ? 'gunB' : 'gunF';
@@ -100,8 +112,8 @@ function bsActive(e, a, dt) {
     case 'missile': {
       const Mi = B.missile;
       a.gapT = (a.gapT ?? 0) - dt; a.n ??= 0;
-      if (a.gapT <= 0 && a.n < Mi.n && e.parts.head.alive) {
-        a.gapT = Mi.gap; a.n++;
+      if (a.gapT <= 0 && a.n < (raged(e) ? B.rage.missiles : Mi.n) && e.parts.head.alive) {
+        a.gapT = raged(e) ? .08 : Mi.gap; a.n++;   // 과열: 짧은 간격으로 열 발
         const p = pt(e, 'pod'), cand = victims(g, e).filter(v => v.team !== 'neutral' && Math.abs(v.x - e.x) < 12);
         const tgt = a.n === 1 || !cand.length ? (e.bsTarget ?? g.player) : cand[Math.floor(Math.random() * cand.length)];
         R.missiles.push({ x: p[0], y: p[1], z: p[2], vx: e.facing * 2 + rand(-.6, .6), vy: Mi.up, vz: rand(-1.4, 1.4), t: 0, owner: e, tgt });
@@ -116,7 +128,10 @@ function bsActive(e, a, dt) {
       const S0 = B.stomp, x = e.x + e.facing * .5 * e.scale, fy = e.floor ?? e.y;
       for (const v of victims(g, e)) {
         if (v.y > (v.floor ?? 0) + .35 || Math.hypot(v.x - x, (v.z - e.z) * 1.3) > S0.r) continue;
-        hitAll(g, e, v, { dmg: S0.dmg * (e.power ?? 1), knock: S0.knock, dir: sign(v.x - x) || e.facing, zone: 'low', knockdown: true, launch: S0.launch, sever: .3, hitstop: .08, shake: .2 });
+        const dn = v.state === 'down';   // [무자비] 쓰러진 몸을 짓밟음
+        if (dn && Math.hypot(v.x - x, v.z - e.z) > S0.r * .6) continue;
+        hitAll(g, e, v, { dmg: S0.dmg * (dn ? S0.downMul : 1) * (e.power ?? 1), knock: dn ? 1 : S0.knock, dir: sign(v.x - x) || e.facing, zone: 'low', knockdown: true, launch: dn ? 0 : S0.launch, sever: dn ? 1.2 : .3, mode: dn ? 'crush' : undefined, otg: true, hitstop: .08, shake: .2 });
+        if (dn) log(g, 'trample');
       }
       g.shake?.(.45); g.sfx?.('crush');
       g.debris.puff(x, fy + .1, e.z, [0x9a8a6a, 0x7a6c54, 0x5a5044], 34, 5, .22, .7, .5);
@@ -132,7 +147,7 @@ function bsActive(e, a, dt) {
         const ax = (v.x - e.x) * f;
         if (ax < -.2 || ax > 1.1 * e.scale || Math.abs(v.z - e.z) > .7) continue;
         a.hitSet.add(v);
-        log(g, 'ramHit'); hitAll(g, e, v, { dmg: 18 * (e.power ?? 1), knock: 8, dir: f, zone: 'mid', mode: 'crush', knockdown: true, launch: 5, sever: .6, hitstop: .1, shake: .25 });
+        log(g, 'ramHit'); hitAll(g, e, v, { dmg: Rm.dmg * (e.power ?? 1), otg: true, knock: 8, dir: f, zone: 'mid', mode: 'crush', knockdown: true, launch: 5, sever: .6, hitstop: .1, shake: .25 });
       }
       if (Math.random() < .6) g.debris.puff(e.x - f * .8, e.y + .1, e.z, [0xbdb6a6, 0x9c958a], 1, 1.4, .14, .4, -.1);
       const ax = e.x + f * 1.1 * e.scale, b = g.screenBounds?.(e);
