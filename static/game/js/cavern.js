@@ -14,7 +14,7 @@ import { Prop, Item } from './props.js';
 import { mat4 } from './math.js';
 import { rollWeapon } from './game.js';
 import { Lift, DrumChute, Pool, SlideFx } from './cavern_devices.js';
-import { buildCavernDress, corpseMesh, isOpen, inWalls, edgeZAt, clawAt } from './cavern_dress.js';   // [cvart] 장면별 장식
+import { buildCavernDress, corpseMesh, plankMesh, isOpen, inWalls, edgeZAt, clawAt } from './cavern_dress.js';   // [cvart] 장면별 장식
 import { buildCavernVista, drawCavernVista, disposeCavernVista } from './cavern_vista.js';      // [cvart] 길 뒤 먼 풍경
 
 const K = C.color;
@@ -129,7 +129,7 @@ function rockWall(c, path, x0, w, H = C.rock.h) {
       }
     }
   });
-  if (nest) for (let wx = x0; wx < x0 + w; wx += .25) for (let wy = lo0; wy < lo0 + 10; wy += .25) if (clawAt(wx + .1, wy + .1, lo0) === 2) V(c.glow, .25, wx, wy, C.backZ, .25, .25, .12, g => g.set(0, 0, 0, K.gold[2]));   // [cvart] 발톱 자국 속 빛나는 금
+  if (nest) for (let wx = x0; wx < x0 + w; wx += .25) for (let wy = lo0; wy < lo0 + 10; wy += .25) if (clawAt(wx + .1, wy + .1, lo0) === 2) V(c.glow, .25, wx, wy, C.backZ, .25, .25, .12, g => g.set(0, 0, 0, 0xd08a34));   // [cvart] 발톱 자국 속 빛나는 금 ([cvart r2] 주황빛 — 노란 비처럼 보이지 않게)
   if (x0 > 248) for (let i = 0; i < 1; i++) {   // 둥지 근처: 빛나는 황금 줄기 (암벽 앞면 — [cvart] 발톱 자국과 겹쳐 비 오듯 보여 10 → 1)
     const gx = x0 + hv(x0, i, 1) * w, gy = lo0 + .5 + hv(x0, i, 2) * 6, len = 1 + hv(x0, i, 3) * 2.5;
     V(c.glow, .25, gx, gy, C.backZ - .2, .25, len, .25, g => box(g, 0, 0, 0, g.w - 1, g.h - 1, 0, (ix, iy) => (hv(gx, iy, 4) < .3 ? -2 : K.gold[2])));
@@ -264,7 +264,7 @@ export class CavernScene {
     this.pool = stage.cvPool; this.water = waterMesh(game.r, this.pool.y);
     this.inst = new Float32Array(900 * 7); this.wave = new Float32Array(600 * 7); this.mist = new Float32Array(60 * 7);
     this.fall = Array.from({ length: C.waterfall.n }, (_, i) => ({ u: Math.random(), ph: Math.random(), k: .8 + Math.random() * .45, z: Math.random() }));
-    this.vista = stage.cvVista; this.corpse = corpseMesh(game.r); this.flat = new Float32Array(500 * 7);   // [cvart] 먼 풍경 · 떠다니는 시체 · 빛 계산 없는 입자(불꽃·먼지·금 반짝임)
+    this.vista = stage.cvVista; this.corpse = corpseMesh(game.r); this.plank = plankMesh(game.r); this.flat = new Float32Array(500 * 7);   // [cvart] 먼 풍경 · 떠다니는 시체 · 빛 계산 없는 입자(불꽃·먼지·금 반짝임)
   }
   update(dt, g) { for (const { L } of this.lifts) L.landFx(g); }
   draw(r, g) {
@@ -373,6 +373,7 @@ CavernScene.prototype.drawDressFx = function (r, g) {
     let m = 0; const ib = this.wave;
     for (let i = 0; i < 18; i++) { const a = i * 2.4 + t * .3, rr = .5 + (i % 4) * .35, o = m * 7; ib[o] = x + Math.cos(a) * rr * 1.3; ib[o + 1] = P.y + C.pool.depth + .015; ib[o + 2] = Cp.z + Math.sin(a) * rr * .7; ib[o + 3] = .28; ib[o + 4] = .32; ib[o + 5] = .05; ib[o + 6] = .05; m++; }
     r.drawInstances(ib, m, .45);
+    for (const [px, pz, pa] of C.dress.planks) { mat4.identity(M); mat4.translate(M, px + Math.sin(t * .4 + px) * .3, P.y + C.pool.depth - .06 + Math.sin(t * 1.1 + pz) * .03, pz); mat4.rotateY(M, pa + Math.sin(t * .3 + px) * .15); r.drawMesh(this.plank, M); }   // [cvart r2] 떠다니는 널빤지
   }
 };
 
@@ -424,7 +425,7 @@ export function disposeCavernStage(r, stage) {
   for (const c of stage.cvFloor ?? []) r.deleteMesh(c.mesh);
   for (const c of stage.cvGlow ?? []) r.deleteMesh(c.mesh);
   for (const b of stage.cvShaft ?? []) for (const c of b.chunks) r.deleteMesh(c.mesh);
-  for (const t of stage.traps) if (t instanceof CavernScene) { r.deleteMesh(t.water); r.deleteMesh(t.corpse); for (const { m } of t.lifts) { r.deleteMesh(m.plat); r.deleteMesh(m.door); } }
+  for (const t of stage.traps) if (t instanceof CavernScene) { r.deleteMesh(t.water); r.deleteMesh(t.corpse); r.deleteMesh(t.plank); for (const { m } of t.lifts) { r.deleteMesh(m.plat); r.deleteMesh(m.door); } }
   disposeCavernVista(r, stage.cvVista);
 }
 // 무기방 '다음 장치로' 자리 (End 키를 시험장 안에서 누르면 순환): [x, 이름]

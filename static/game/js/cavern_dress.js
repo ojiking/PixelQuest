@@ -189,8 +189,8 @@ function shore(ctx) {
 // 폭포 물줄기 판 (암벽 기둥 앞, 세로 줄무늬 · 군데군데 끊김) — 떨어지는 입자는 CavernScene
 function fallSheet(ctx) {
   const Wf = C.waterfall, y = ctx.Y(Wf.x) + C.pool.depth, H = Wf.top + 2;
-  V(ctx.c.near, .25, Wf.x - .2, y, Wf.z - .55, Wf.w + .4, H, .5, g => {
-    for (let ix = 0; ix < g.w; ix++) { const edge = ix < 2 || ix >= g.w - 2; for (let iy = 0; iy < g.h; iy++) { const h = hv(ix, Math.floor(iy / 3), 3); if (edge && h < .5) continue; const b = h < .35 ? 0xb4b8b2 : h < .7 ? 0xc8ccc6 : 0xdcdfd8; g.set(ix, iy, 1, edge ? 0x9a9e98 : b); if (h < .2) g.set(ix, iy, 0, 0xa8aca6); } }
+  V(ctx.c.glow, .25, Wf.x - .2, y, Wf.z - .55, Wf.w + .4, H, .5, g => {   // [cvart r2] 빛 계산 없는 청크 → 어두운 동굴에서도 흰 물줄기가 또렷 (2차 컨셉)
+    for (let ix = 0; ix < g.w; ix++) { const edge = ix < 2 || ix >= g.w - 2; for (let iy = 0; iy < g.h; iy++) { const h = hv(ix, Math.floor(iy / 3), 3); if (edge && h < .5) continue; const b = h < .35 ? 0x76848c : h < .7 ? 0x909ea6 : 0xaebcc2; g.set(ix, iy, 1, edge ? 0x66727a : b); if (h < .2) g.set(ix, iy, 0, 0x7a8890); } }   // 차가운 물빛 (화면 색 보정이 따뜻해서)
   }, { bottom: false });
 }
 // 반쯤 잠긴 차 (앞 끝, 낮게) · 반쯤 잠긴 기울어진 빌딩 (뒤)
@@ -221,6 +221,14 @@ export function corpseMesh(r) {
   box(g, 0, 0, 3, 3, 1, 4, 0x3a3a44); box(g, 0, 0, 5, 3, 1, 6, 0x3a3a44);                   // 다리
   box(g, 9, 0, 0, 11, 1, 1, 0x8a6a56); box(g, 9, 0, 7, 12, 1, 8, 0x8a6a56);                 // 팔 (벌어짐)
   emitGrid(mb, g, s, -.9, 0, -.45, { cull: false });
+  return mb.build(r);
+}
+
+// [cvart r2] 떠다니는 널빤지 (웅덩이 위 둥둥 — CavernScene이 흔들며 그림)
+export function plankMesh(r) {
+  const g = grid(16, 1, 4), mb = new MeshBuilder();
+  box(g, 0, 0, 0, 15, 0, 3, (ix, iy, iz) => (iz === 3 && ix % 5 === 2 ? K.rubber : pick(K.wood, hv(ix, iz, 3))));   // 나뭇결 + 못 자국
+  emitGrid(mb, g, .125, -1, 0, -.25, { cull: false });
   return mb.build(r);
 }
 
