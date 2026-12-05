@@ -60,7 +60,7 @@ const hideout = new Hideout(renderer);
 
 const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
-  onStageStart: (i, o) => { if (game.run?.lab) { if (game.lab?.trial) playMusic(o?.nightclub ? 'nightclub' : o?.robotpark || o?.cavern ? (MUSIC.biome.robotpark ?? MUSIC.fallback) : 'factory'); else stopMusic(); return; }   // [robotpark] 로봇 공장 시험 플레이 곡   // 무기방은 조용히 — 육포 공장 시험 플레이(G)만 스테이지 곡
+  onStageStart: (i, o) => { if (game.run?.lab) { if (game.lab?.trial) playMusic(o?.nightclub ? 'nightclub' : o?.robotpark ? (MUSIC.biome.robotpark ?? MUSIC.fallback) : o?.cavern ? (MUSIC.biome.cavern ?? MUSIC.fallback) : 'factory'); else stopMusic(); return; }   // [robotpark] 로봇 공장 시험 플레이 곡   // 무기방은 조용히 — 육포 공장 시험 플레이(G)만 스테이지 곡
     if (mode !== 'run' && mode !== 'perk' && mode !== 'tally') return;   // 타이틀 뒤에서 미리 만든 판은 조용히
     playMusic(MUSIC.biome[game.run?.biomes?.[i]] ?? MUSIC.fallback); },   // 지역(바이옴)별 곡 (무기방은 조용히)
   onBossZone: type => { if (!game.run?.lab || game.lab?.trial) playMusic(MUSIC.boss[type] ?? MUSIC.boss.boss); },   // 보스 구역에 들어서면 보스 곡
