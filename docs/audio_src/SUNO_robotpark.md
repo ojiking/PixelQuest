@@ -12,72 +12,74 @@
 - `MUSIC.boss.rp_boss = 'boss_mutant'` (지금은 `'boss_butcher'` 임시)
 - 끝의 페이드만 잘라 반복, LUFS 재서 `vol` 맞춤 — 다른 곡과 같은 방식.
 
-## 1. 스테이지 곡 — 'Rust Coaster' (v2)
+> v3 (2026-12-05) 사용자: "이번에는 너무 정직한 놀이동산 같은 음악이고 액션물 같지 않아." → **액션이 주인공, 놀이동산은 양념**. 멜로디·리듬은 오락실 벨트스크롤 액션(디스토션 기타 리프 + FM 리드 + 빠른 드럼)이 끌고, 놀이동산 소리는 일그러지고 음침하게 비틀어 인트로·브레이크·필인에만 잠깐(멜로디를 맡기지 않음). 왈츠·밝은 차임·'heroic but eerie' 같은 밝은 말은 뺌.
+
+## 1. 스테이지 곡 — 'Scrap Yard Riot' (v3)
 
 **[Style]**
 ```
-80s 90s arcade beat 'em up stage theme, bright catchy FM synth lead melody with fast arpeggios and pitch bends, early-90s arcade FM sound chip timbre, punchy gated arcade drums with snappy snare, slap FM bass driving eighth notes, 140 BPM, A minor, haunted abandoned amusement park flavor: detuned merry-go-round band organ playing a broken waltz counter-melody, roller coaster lift-chain clack and drop whoosh, ride bell chimes, coin-op game cabinet bleeps, rusty factory machine hits on the backbeat (piston hiss, metal clank), heroic but eerie mood, memorable hook repeated, loop-friendly, no fade-out, punchy retro production with modern clarity, instrumental
-Avoid: vocals, lyrics, spoken words, circus march, ringmaster fanfare, oom-pah bass, clown music, orchestral, ambient, fade-out ending
+hard-hitting 90s arcade beat 'em up action theme, aggressive driving tempo 150 BPM, E minor, distorted palm-muted guitar riffs locked with a punchy slap FM synth bass, fast energetic drums with heavy snare and double-time hi-hats, fierce early-90s arcade FM synth lead playing a tough memorable street-fighting hook with pitch bends, industrial metal hits on the beat (piston slams, anvil clanks, grinding machinery), dark warped amusement park textures only as background seasoning: a few seconds of detuned slowed-down carousel organ, rusty roller coaster chain grinding, glitched ride announcement chime, tense gritty urban ruin mood, relentless forward momentum, loop-friendly, no fade-out, punchy mix with modern clarity, instrumental
+Avoid: vocals, lyrics, spoken words, cheerful theme park music, waltz, circus march, happy chimes, whimsical, orchestral, ambient, slow sections, fade-out ending
 ```
 
 **[Lyrics]**
 ```
-[mood: eerie but heroic, abandoned amusement park at night] [energy: driving arcade stage] [sound: FM synth lead, arcade drums, broken carousel organ]
+[mood: gritty, aggressive, dangerous ruined theme park factory] [energy: high, relentless arcade action] [sound: distorted guitar riff, FM synth lead, slap bass, machine hits]
 
 [Intro]
-[Coin insert bleep, roller coaster lift chain clacking up, broken carousel organ waltz fades in]
+[Slowed detuned carousel organ for two bars, then a heavy machine slam cuts it off]
 
 [Verse 1]
-[Instrumental - catchy FM synth lead melody over gated arcade drums and slap FM bass]
-
-[Pre-Chorus]
-[Carousel organ answers the lead, rising arpeggios, piston hiss on the beat]
+[Instrumental - palm-muted guitar riff and slap FM bass, punchy drums, piston slams on the backbeat]
 
 [Chorus]
-[Main hook - FM lead doubled an octave up, coaster drop whoosh, full drums]
+[Main hook - fierce FM synth lead with guitar doubling, full drums]
+
+[Verse 2]
+[Riff gets heavier, anvil clanks, short FM stabs]
 
 [Instrumental Break]
-[Detuned carousel waltz alone, ride bell chimes, metal clanks, game cabinet bleeps]
+[Drums and bass only, rusty coaster chain grinding, glitched chime, building tension]
 
 [Build-Up]
-[Fast FM arpeggio climb, snare roll]
+[Snare roll, rising FM arpeggio]
 
 [Chorus]
-[Main hook returns brighter, pitch-bend lead solo]
+[Main hook returns harder, pitch-bend FM lead solo over the riff]
 
 [Outro]
-[Hard cut back to the verse groove for looping]
+[Hard cut back to the verse riff for looping]
 ```
 
-## 2. 보스전 곡 — 'Mutant Machine' (v2, 뮤턴트 두목: 1차 맨몸 → 2차 외골격 로봇)
+## 2. 보스전 곡 — 'Iron Ringleader' (v3, 뮤턴트 두목: 1차 맨몸 → 2차 외골격 로봇)
 
 **[Style]**
 ```
-80s 90s arcade boss battle theme, aggressive FM synth lead with fast minor-key riffs and screaming pitch bends, early-90s arcade FM sound chip timbre, distorted FM brass stabs, hard rock arcade drums with double kick bursts, fast slap FM bass, 160 BPM, D minor, menacing broken amusement park undertone: warped carousel organ stabs, roller coaster chain grinding, giant machine stomp hits, hydraulic hiss, gatling gun rattle on fills, urgent life-or-death tension, memorable boss riff hook, loop-friendly, no fade-out, punchy retro production with modern clarity, instrumental
-Avoid: vocals, lyrics, spoken words, circus march, ringmaster fanfare, oom-pah, clown music, orchestral, slow tempo, fade-out ending
+brutal 90s arcade boss battle action theme, 165 BPM, D minor, heavy down-tuned chugging guitar riffs with tight double kick bursts, screaming early-90s arcade FM synth lead and distorted FM brass stabs in unison on a menacing boss hook, fast slap FM bass, crashing industrial percussion (hydraulic stomps, giant claw clamps, gatling gun rattle fills), a single warped slowed carousel organ stab as an evil sting before each drop, life-or-death urgency, unrelenting intensity, loop-friendly, no fade-out, punchy mix with modern clarity, instrumental
+Avoid: vocals, lyrics, spoken words, cheerful theme park music, waltz, circus march, whimsical, orchestral, slow tempo, calm sections, fade-out ending
 ```
 
 **[Lyrics]**
 ```
-[mood: menacing, urgent, monstrous machine] [energy: maximum arcade boss] [sound: FM lead riffs, FM brass, double kick drums]
+[mood: menacing, brutal, monstrous machine] [energy: maximum boss fight] [sound: chugging guitars, FM lead and brass, double kick, hydraulic stomps]
 
 [Intro]
-[Warning siren bleeps, heavy machine stomp, warped carousel organ stab]
+[Warped carousel organ stab, warning siren bleeps, giant hydraulic stomp]
 
 [Verse 1]
-[Instrumental - aggressive FM lead boss riff over double kick drums and slap FM bass]
+[Instrumental - chugging guitar riff, double kick bursts, slap FM bass]
 
 [Chorus]
-[Boss hook - FM brass stabs and lead in unison, gatling rattle fills]
+[Boss hook - screaming FM lead and FM brass in unison, gatling rattle fills]
 
 [Instrumental Break]
-[Hydraulic hiss, grinding coaster chain, short organ stabs, bass riff alone]
+[Half-time heavy breakdown, hydraulic hiss, claw clamp clangs]
 
 [Build-Up]
-[Machine power-up whine rising, fast FM arpeggios, snare roll]
+[Machine power-up whine rising, snare roll]
 
 [Chorus]
-[Boss hook heavier, screaming pitch-bend lead solo]
+[Boss hook heavier and faster, shredding pitch-bend FM solo]
 
 [Outro]
 [Hard cut back to the first verse riff for looping]
