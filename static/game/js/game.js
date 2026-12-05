@@ -424,7 +424,7 @@ export class Game {
       if (this.bot.state === 'ko') { this.bot.setState('idle'); this.bot.hp = Math.round(this.bot.maxHp * 0.5); }
     }
     this.actors = [this.player, this.bot];
-    this.camX = 0; this.camMax = 0; this.lock = null; this.zoneIdx = 0;
+    this.camX = 0; this.camMax = 0; this.zoomK = 1; this.zoomWant = 1; this.lock = null; this.zoneIdx = 0;
     this.lastSafe = { x: 3, z: 0, y: 0 };
     this.curSeg = null;
     this.running = true;
@@ -614,8 +614,12 @@ export class Game {
 
   // ------------------------------------------------ [onscreen] 화면 안에서 싸우기 (수치 config.js ONSCREEN)
   // 깊이 z(높이 y)에서 화면에 보이는 반폭(m). 원근 카메라라 앞쪽(z가 큼)일수록 좁음 — viewHalf는 z≈2 근처 값
+  // [tgdragon] 실제 카메라 줌 = 설정값 × 장면 줌(zoomK — 거대 보스가 있으면 뒤로 빠짐, updateCamera가 zoomWant로 부드럽게 따라감)
+  get camZoom() { return CAMERA.zoom * (this.zoomK ?? 1); }
+  //  뒤로 빠질 때 바라보는 점도 뒤(−z)로 옮김: 앞쪽 바닥 끝 너머 빈 곳 대신 위쪽(거대한 보스)에 화면을 씀. zoomShift = 줌 1 → 0 사이 1당 옮기는 거리(m)
+  get camLookZ() { return CAMERA.look[1] - (1 - (this.zoomK ?? 1)) * (this.zoomShift ?? 0); }
   halfAt(z, y = 0.9) {
-    const Z = CAMERA.zoom, ly = CAMERA.look[0], lz = CAMERA.look[1];
+    const Z = this.camZoom, ly = CAMERA.look[0], lz = this.camLookZ;
     const hy = (CAMERA.eye[0] - ly) / Z, hz = (CAMERA.eye[1] - lz) / Z, n = Math.hypot(hy, hz);
     const cy = this.stage?.elev ? (this.camY ?? 0) : 0;
     const depth = ((cy + ly + hy - y) * hy + (lz + hz - z) * hz) / n;   // 카메라 앞 방향 거리
@@ -632,6 +636,7 @@ export class Game {
     if (a.team === 'hero') {
       if (a.state === 'ko') return null;
       const c = this.lock ? this.lock.cx : this.camX, m = O.heroMargin;
+      if (this.lock && (this.zoomK ?? 1) < 1) { const hk = h * this.zoomK; return [c - hk + m, c + hk - m]; }   // [tgdzoom] 카메라가 뒤로 빠져도 싸우는 구역은 평소 넓이 그대로
       if (a === this.player && !this.lock) return this.run?.lab ? null : [c - h + m, Infinity];   // 자유 스크롤: 카메라가 주인공을 따라감 (뒤로는 못 감)
       return [c - h + m, c + h - m];
     }
@@ -659,9 +664,11 @@ export class Game {
   }
 
   updateCamera(dt) {
-    this.viewHalf = Math.min(10.5, 5.3 * this.aspect - 0.6) / CAMERA.zoom;   // 화면에 보이는 반폭 (카메라를 당기면 좁아짐)
+    this.zoomK = (this.zoomK ?? 1) + ((this.zoomWant ?? 1) - (this.zoomK ?? 1)) * Math.min(1, dt * 1.6);   // [tgdragon] 장면 줌 (용이 화면에 있으면 뒤로 빠짐)
+    this.viewHalf = Math.min(10.5, 5.3 * this.aspect - 0.6) / this.camZoom;   // 화면에 보이는 반폭 (카메라를 당기면 좁아짐)
     let target = this.bonus ? this.bonus.camTarget() : this.lock ? this.lock.cx : this.run?.lab ? this.player.x : Math.max(this.camX, this.player.x + 1.2);   // 무기방은 좌우 자유 / 보너스는 차를 따라감 (각도·높이·거리는 그대로)
-    target = clamp(target, this.viewHalf - 1.5, this.stage.L - this.viewHalf + 1);
+    const vhK = this.viewHalf * (this.zoomK ?? 1);   // [tgdzoom] 카메라가 뒤로 빠져도 무대 끝 제한은 평소 화면 폭 기준 (끝에 있는 보스 구역에서 보스가 화면 끝으로 밀리지 않게)
+    target = clamp(target, vhK - 1.5, this.stage.L - vhK + 1);
     if (this.camX === 0) this.camX = target;
     this.camX += (target - this.camX) * Math.min(1, dt * (this.bonus ? 8 : 4));
     // 층(육포 공장): 카메라는 각도 그대로 높이만 주인공이 딛은 층을 따라감 + 핏자국 맵도 그 층으로 옮김
@@ -2349,14 +2356,14 @@ export class Game {
     this.aspect = r.resize();
     const sx = (Math.random() - .5) * this.shakeMag + this.camK[0], sy = (Math.random() - .5) * this.shakeMag + this.camK[1];   // 무작위 흔들림 + 방향 있는 밀림(새 방식)
     this.flushHitSnap();
-    const Z = CAMERA.zoom, ly = CAMERA.look[0], lz = CAMERA.look[1];   // 바라보는 점에서 카메라까지의 거리를 zoom만큼 줄임
+    const Z = this.camZoom, ly = CAMERA.look[0], lz = this.camLookZ;   // 바라보는 점에서 카메라까지의 거리를 zoom만큼 줄임
     const cy = this.stage.elev ? (this.camY ?? 0) : 0;   // 층 높이 (각도는 그대로, 위아래로만 평행 이동)
     const eye = [this.camX + sx, cy + ly + (CAMERA.eye[0] - ly) / Z + sy, lz + (CAMERA.eye[1] - lz) / Z];
     mat4.perspective(this.proj, CAMERA.fov * Math.PI / 180, this.aspect, 0.3, 140);
     mat4.lookAt(this.view, eye, [this.camX + sx * .5, cy + ly, lz], [0, 1, 0]);
     mat4.multiply(this.vp, this.proj, this.view);
     const b = this.stage.biome;
-    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: b.fogNear ?? 34, fogFar: b.fogFar ?? 80, hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: this.stage.deepY ? this.stage.deepY(cy, this.camX) : Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리
+    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: (b.fogNear ?? 34) / (this.zoomK ?? 1), fogFar: (b.fogFar ?? 80) / (this.zoomK ?? 1),   /* [tgdzoom] 카메라가 뒤로 빠지면 안개도 그만큼 멀리 */ hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: this.stage.deepY ? this.stage.deepY(cy, this.camX) : Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리
     this.stains.flush();
     for (const off of this.periodOffsets()) r.drawMesh(this.stage.terrain, off ? this.offM(off) : IDENT, null, 8, 1, null, true);
     for (const b of this.stage.beltMeshes ?? []) {   // 육포 공장: 컨베이어 줄무늬가 벨트 속도로 흐름 (1m 간격이라 1m마다 제자리)

@@ -126,7 +126,7 @@ export const ATTACKS = {
   eSawSweep: { startup: .55, active: .14, recovery: .65, range: [-.3, 1.95], depth: .85, dmg: 20, knock: 6.5, zone: 'mid', mode: 'saw', sever: 2.2, anim: 'hslash', knockdown: true, telegraph: true, hitstop: .1, shake: .2 },
   // 철거반장: 벽돌 대신 폭탄 드럼통을 머리 위로 번쩍 들어 던짐 (2026-12-01 사용자: '큰 덩치 보스가 코딱지만한 벽돌을 던지는 건 안 어울린다')
   //  들고 있는 동안 맞아서 끊기면 드럼통을 떨어뜨림 → 주인공이 주워 되던질 수 있음. 닿으면 폭발 (같은 편 졸개는 안 다침)
-  eHurl:   { startup: .95, active: .05, recovery: .7, anim: 'hurl', projectile: 'barrel', telegraph: true, needArms: true, carry: 'barrel', blast: { radius: 2.2, dmg: 18 } },   // blast: 터질 때 반경(m)·피해
+  eHurl:   { startup: .95, active: .05, recovery: .7, anim: 'hurl', projectile: 'barrel', telegraph: true, needArms: true, carry: 'barrel', blast: { radius: 2.5, dmg: 18 } },   // blast: 터질 때 반경(m)·피해
   eThrow:  { startup: .50, active: .05, recovery: .60, anim: 'throw', projectile: 'brick', dmg: 6, needArms: true },
   eFuse:   { startup: .80, active: .05, recovery: 0, anim: 'fuse', telegraph: true, explode: { radius: 1.9, dmg: 24 } },
   // ======== 육포 공장 적 개성 공격 (2026-12-01 사용자: '적들의 공격 패턴에 개성이 없다') — 동작은 js/factory_foes.js, 수치 FACTORY_FOES
@@ -2903,28 +2903,31 @@ BURN.noPanic.push('scrap_beast');
 //   → 체력 rage.at 아래: 포효(리자드맨 호출) → sky2(다시 날아오름, 천장에서 녹은 황금이 쏟아짐, 드럼통 rage.wingHits번) → fall → rage(빨라진 땅 싸움 + 황금 폭포 계속)
 //  피해 규칙: 땅에 있을 때 몸통·다리·꼬리는 armor배만 들어감, 고간 머리(앞에서 가까이·낮게)는 다 들어가고 '고통'이 쌓임 → 크게 고통스러워하며 휘청(stagger), pain.collapseAt번째마다 주저앉음
 export const TGD = {
-  lab: { hpMul: 2 },                       // 무기방 Delete로 부르면 챕터 6 체력(적 강화 ×2)으로
-  radius: 1.25,                            // 몸 판정 반경(m) — 큰 몸
+  lab: { hpMul: 2 },
+  // [tgdzoom] 2026-12-05 사용자: "차라리 카메라를 줌 아웃하고. 트리플 골든 드래곤을 최대한 거대하게 표현해" — 배율 1.3 → 2.8, 거리 수치도 몸에 맞춰 약 1.8배
+  cam: { zoom: .52, near: 28, back: 6 },   // 용이 카메라에서 near(m) 안에 살아 있으면 카메라가 뒤로 빠짐 (1 = 평소, 작을수록 멀리 — 화면 폭·높이 약 1/zoom배) · 그때 바라보는 점을 뒤로 옮기는 거리(m) — 앞쪽 빈 곳 대신 위쪽에 화면을 씀                       // 무기방 Delete로 부르면 챕터 6 체력(적 강화 ×2)으로
+  light: { r: 11, k: 1.1, up: 1.6, front: [1.5, 3.5] },   // [tgdzoom] 몸을 비추는 금빛 조명: 반경(m) · 세기 · 높이(배율 곱) · 앞(x)·카메라 쪽(z) 거리
+  radius: 2.5,                             // 몸 판정 반경(m) — 큰 몸
   intro: { h: 9, dur: 2.4 },               // 등장: 이 높이(m)에서 내려와 하늘 자리로 (초)
-  sky: { y: [1.0, 1.5], z: -3.2, side: 4.2, speed: 3.4, bob: .35, flapHz: 1.6, armor: .1, hitX: 1.9, hitZ: 4.2, wingHits: 3, low: .8 },   // 하늘: 몸 높이(바닥 위 m) 범위 — 고정 카메라 화면 위 끝에 머리가 걸리지 않게 · 깊이 z(길 뒤 끝) · 주인공 옆 거리 · 빠르기 · 출렁임 · 날갯짓(초당) · 이때 받는 피해 배수 · 던진 드럼통이 몸에 닿는 거리(x·z) · 떨어뜨리는 데 필요한 드럼통 수 · 브레스·급강하 때 내려오는 높이
+  sky: { y: [1.3, 2.2], z: -3.2, side: 7.5, speed: 3.4, bob: .35, flapHz: 1.6, armor: .1, hitX: 3.6, hitZ: 4.6, wingHits: 3, low: 1.1 },   // 하늘: 몸 높이(바닥 위 m) 범위 — 고정 카메라 화면 위 끝에 머리가 걸리지 않게 · 깊이 z(길 뒤 끝) · 주인공 옆 거리 · 빠르기 · 출렁임 · 날갯짓(초당) · 이때 받는 피해 배수 · 던진 드럼통이 몸에 닿는 거리(x·z) · 떨어뜨리는 데 필요한 드럼통 수 · 브레스·급강하 때 내려오는 높이
   drums: { max: 2, every: [4.5, 7], warn: 1.1, h: 8.5, dmg: 16, r: 1.0, first: 1.5 },   // 폭탄 드럼통: 하늘 단계 동안 천장에서 떨어짐 — 동시에 최대 · 간격(초) · 그림자 예고(초) · 떨어지는 높이 · 깔리면 피해 · 깔리는 반경 · 첫 드럼통까지
-  fall: { stun: 4.2, mul: 1.6, dmg: 26, r: 3.0, rise: 1.0 },   // 추락: 멍한 시간(초) · 그동안 받는 피해 배수(어디든) · 떨어진 자리 아래 피해·반경 · 일어나는 시간
+  fall: { stun: 4.2, mul: 1.6, dmg: 26, r: 5.0, rise: 1.0 },   // 추락: 멍한 시간(초) · 그동안 받는 피해 배수(어디든) · 떨어진 자리 아래 피해·반경 · 일어나는 시간
   armor: .2,                               // 땅에서 고간 머리 말고 다른 곳을 맞으면 받는 피해 배수
-  crotch: { reach: 3.6, y: 1.6, mul: 1.0 }, // 고간 머리 판정: 공격자가 앞쪽 이 거리 안·이 높이 아래면 고간 머리를 맞힌 것 · 피해 배수
+  crotch: { reach: 6.2, y: 1.6, mul: 1.0 }, // 고간 머리 판정: 공격자가 앞쪽 이 거리 안·이 높이 아래면 고간 머리를 맞힌 것 · 피해 배수
   pain: { th: .05, win: 2.2, stagger: 1.4, collapseAt: 3, collapse: 3.4, collapseMul: 1.5 },   // 고통: win초 안에 최대 체력의 th만큼 고간 머리를 맞으면 휘청(초) · 몇 번째마다 주저앉음 · 주저앉은 시간 · 그동안 피해 배수
   rage: { at: .5, wingHits: 2, cd: .65, speed: 1.3, summon: ['lz_warrior', 'lz_spear'] },   // 격노: 체력 비율 · 다시 떨어뜨리는 데 필요한 드럼통 · 공격 간격 배수 · 걸음 배수 · 포효로 부르는 리자드맨
   cool: [.55, 1.1],                        // 공격 사이 쉬는 시간(초)
-  keep: [2.6, 4.6],                        // 땅에서 상대와 두려는 거리(m)
-  speed: 1.5,                              // 땅 걸음(m/s)
-  breath: { len: 8, w: .55, tick: .12, dmg: 5, ignite: 2.5, track: .7, burn: 3.2, burnR: .75, burnDmg: 3, burnTick: .3, gap: .9 },   // 브레스: 길이(m) · 불길 반폭 · 피해 간격(초) · 피해 · 불붙이기 · 조준이 따라오는 빠르기(m/s) · 남는 불바다(초·반경·피해·간격) · 불바다 간격(m)
-  fan: { len: 5.5, ang: .7, tick: .14, dmg: 6 },     // 땅 브레스: 앞 부채꼴 (길이 m · 반각 rad)
-  fireball: { n: 5, gap: .22, flight: 1.05, r: 1.5, dmg: 15, up: 5 },   // 불덩이: 개수 · 간격 · 날아가는 시간 · 폭발 반경·피해 · 솟는 속도
-  swoop: { y: .35, speed: 12, dmg: 22, knock: 8, w: 1.1 },   // 급강하: 바닥 위 높이 · 빠르기 · 피해 · 넉백 · 몸 폭(z)
-  bite: { reach: [1.8, 5.2], dmg: 24, knock: 6, w: .9 },     // 위 머리 물기: 앞 거리 범위 · 피해 · 넉백 · 깊이 폭
-  snap: { reach: 3.2, dmg: 14, knock: 4 },                   // 고간 머리 물기 (가까이 앞)
-  tail: { r: 4.8, dmg: 18, knock: 7 },                       // 꼬리 휩쓸기 (뒤쪽 반원)
-  stomp: { r: 4.2, dmg: 20, knock: 6, launch: 4 },           // 발 구르기 충격파 (점프로 피함)
-  goldfall: { every: [1.5, 2.4], warn: 1.25, dur: 2.2, r: 1.05, dmg: 8, tick: .25, ignite: 2, pool: 4, poolR: 1.2, poolDmg: 4, near: 3.5 },   // 천장 황금 폭포: 간격 · 예고 · 쏟아지는 시간 · 반경 · 피해·간격·불붙이기 · 남는 녹은 황금 웅덩이(초·반경·피해) · 주인공 둘레 어디에
+  keep: [4.4, 8.0],                        // 땅에서 상대와 두려는 거리(m)
+  speed: 2.3,                              // 땅 걸음(m/s)
+  breath: { len: 13, w: .8, tick: .12, dmg: 5, ignite: 2.5, track: .7, burn: 3.2, burnR: 1.0, burnDmg: 3, burnTick: .3, gap: .9 },   // 브레스: 길이(m) · 불길 반폭 · 피해 간격(초) · 피해 · 불붙이기 · 조준이 따라오는 빠르기(m/s) · 남는 불바다(초·반경·피해·간격) · 불바다 간격(m)
+  fan: { len: 9.5, ang: .55, tick: .14, dmg: 6 },     // 땅 브레스: 앞 부채꼴 (길이 m · 반각 rad)
+  fireball: { n: 6, gap: .2, flight: 1.05, r: 2.0, dmg: 15, up: 5 },   // 불덩이: 개수 · 간격 · 날아가는 시간 · 폭발 반경·피해 · 솟는 속도
+  swoop: { y: .5, speed: 15, dmg: 22, knock: 8, w: 1.8 },   // 급강하: 바닥 위 높이 · 빠르기 · 피해 · 넉백 · 몸 폭(z)
+  bite: { reach: [3.0, 9.0], dmg: 24, knock: 6, w: 1.3 },     // 위 머리 물기: 앞 거리 범위 · 피해 · 넉백 · 깊이 폭
+  snap: { reach: 5.6, dmg: 14, knock: 4 },                   // 고간 머리 물기 (가까이 앞)
+  tail: { r: 8.5, dmg: 18, knock: 7 },                       // 꼬리 휩쓸기 (뒤쪽 반원)
+  stomp: { r: 7.0, dmg: 20, knock: 6, launch: 4 },           // 발 구르기 충격파 (점프로 피함)
+  goldfall: { every: [1.3, 2.1], warn: 1.25, dur: 2.2, r: 1.4, dmg: 8, tick: .25, ignite: 2, pool: 4, poolR: 1.6, poolDmg: 4, near: 6 },   // 천장 황금 폭포: 간격 · 예고 · 쏟아지는 시간 · 반경 · 피해·간격·불붙이기 · 남는 녹은 황금 웅덩이(초·반경·피해) · 주인공 둘레 어디에
   death: { coins: 46 },                    // 쓰러지면 쏟아지는 금화 (골드)
 };
 Object.assign(ATTACKS, {
@@ -2939,7 +2942,7 @@ Object.assign(ATTACKS, {
   tgRoar:     { startup: .3, active: 1.6, recovery: .3, anim: 'tgroar', foe: 'tg', tg: 'roar' },                          // 격노 포효 (리자드맨 호출 → 다시 날아오름)
 });
 Object.assign(ENEMIES, {
-  tg_dragon: { name: '트리플 골든 드래곤', model: 'tg_dragon', hp: 1100, speed: 1.5, scale: 1.3, ai: 'tgd', tgd: true, boss: true, noGrab: true, attacks: ['tgBreath', 'tgFireball', 'tgSwoop', 'tgBite', 'tgFan', 'tgSnap', 'tgTail', 'tgStomp'], scrap: [60, 80], poise: 999 },   // hp 1100 × 챕터 6 배율 2 ≈ 2200 (땅에서는 고간 머리만 제대로 들어감) · 배율 1.3 — 고정 카메라에서 위 머리가 화면 위로 잘리지 않게
+  tg_dragon: { name: '트리플 골든 드래곤', model: 'tg_dragon', hp: 1100, speed: 2.3, scale: 2.8, ai: 'tgd', tgd: true, boss: true, noGrab: true, attacks: ['tgBreath', 'tgFireball', 'tgSwoop', 'tgBite', 'tgFan', 'tgSnap', 'tgTail', 'tgStomp'], scrap: [60, 80], poise: 999 },   // hp 1100 × 챕터 6 배율 2 ≈ 2200 (땅에서는 고간 머리만 제대로 들어감) · 배율 2.8 — 싸우는 동안 카메라가 뒤로 빠짐(TGD.cam)
 });
 BURN.noPanic.push('tg_dragon');
 BOSS_INTRO.tg_dragon = { img: 'img/boss/tg_dragon.webp', tag: '세계를 무너뜨린 최흉의 병기 — 하늘을 나는 머리 셋 황금용, 고간의 머리가 약점' };   // 원화 docs/art/chapter6/ch6_boss4.webp

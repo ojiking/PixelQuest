@@ -40,7 +40,12 @@ function S(g) {
 const floorY = (g, x, z, d = 0) => { const f = g.floorAt(x, z); return f > -90 ? f : d; };
 const victims = (g, e) => g.actors.filter(a => a !== e && live(a) && !a.hidden && !a.seated && !isTg(a));
 // 싸움터: 잠긴 화면(보스 구역) 안, 없으면(무기방) 카메라 둘레
-function arena(g) { const c = g.lock?.cx ?? g.camX, h = g.viewHalf - 1.2; return [c - h, c + h]; }
+function arena(g) {   // [tgdzoom] 보이는 화면(카메라) 안 + 잠긴 구역의 평소 넓이 안 + 무대 끝 안쪽
+  const h = g.viewHalf - 1.2, L = g.stage?.L ?? 1e9;
+  let lo = g.camX - h, hi = Math.min(g.camX + h, L - 1.5 - B.radius * .6);
+  if (g.lock) { const hk = g.viewHalf * (g.zoomK ?? 1); lo = Math.max(lo, g.lock.cx - hk); hi = Math.min(hi, g.lock.cx + hk); }
+  return [lo, Math.max(lo + 1, hi)];
+}
 const laneZ = z => clamp(z, LANE.zMin + .3, LANE.zMax - .6);
 function hit(g, e, v, h) { const ok = applyHit(g, v, { attacker: e, ...h }); if (ok) log(g, h.log || 'hit'); return ok; }
 
@@ -89,9 +94,9 @@ function tgAI(e, dt, t) {
   if (T.turnT > (T.raged ? .45 : .7)) { e.face(t); T.turnT = 0; }
   if (e.cool <= 0) {
     let k;
-    if (behind && adx < B.tail.r && dz < 1.8) k = 'tgTail';
-    else if (adx < 3.2 && dz < 1.3) { const r = Math.random(); k = r < .42 ? 'tgSnap' : r < .72 ? 'tgStomp' : 'tgBite'; }
-    else if (adx < 5.6 && !behind) k = Math.random() < .55 ? 'tgBite' : 'tgFan';
+    if (behind && adx < B.tail.r && dz < 2.4) k = 'tgTail';
+    else if (adx < B.snap.reach && dz < 2) { const r = Math.random(); k = r < .42 ? 'tgSnap' : r < .72 ? 'tgStomp' : 'tgBite'; }
+    else if (adx < B.bite.reach[1] && !behind) k = Math.random() < .55 ? 'tgBite' : 'tgFan';
     else if (!behind) k = Math.random() < .5 ? 'tgFan' : 'tgFireball';
     if (k) { e.doAttack(k); if (e.attack) e.attack.aimZ = t.z; e.cool = rand(...B.cool) * cm; return; }
   }
@@ -107,7 +112,7 @@ function tgActive(e, a, dt) {
   const tg = live(e.target) ? e.target : g.player;
   switch (d.tg) {
     case 'breath': {   // 하늘 브레스: 불길 앞끝이 가까운 쪽에서 먼 쪽으로 바닥을 훑고, 지난 자리에 불바다
-      const Bb = B.breath; a.x0 ??= e.x + f * .6;
+      const Bb = B.breath; a.x0 ??= e.x + f * e.radius * .5;
       a.aimZ = laneZ((a.aimZ ?? tg.z) + clamp(tg.z - (a.aimZ ?? tg.z), -Bb.track * dt, Bb.track * dt));
       const front = Bb.len * Math.min(1, u * 1.7);
       a.fireAt ??= 0;
@@ -121,8 +126,8 @@ function tgActive(e, a, dt) {
     }
     case 'fan': {   // 땅 브레스: 세 입에서 앞 부채꼴로
       const F = B.fan;
-      tickArea(g, e, a, F.tick, v => { const ax = (v.x - e.x) * f; return ax > .6 && ax < F.len && Math.abs(v.z - e.z) < ax * Math.tan(F.ang) + .4 && v.y < floorY(g, v.x, v.z) + 1.6; }, { dmg: F.dmg, ignite: B.breath.ignite, knock: 1.4, zone: 'mid', hitstun: .2, log: 'fan' });
-      if (!a.burnt && u > .5) { a.burnt = true; for (let i = 0; i < 4; i++) { const x = e.x + f * rand(2, F.len - .5), z = laneZ(e.z + rand(-1.6, 1.6)); addFire(g, e, x, z, B.breath.burnR, B.breath.burn * .7, B.breath.burnDmg, B.breath.burnTick); } }
+      tickArea(g, e, a, F.tick, v => { const ax = (v.x - e.x) * f; return ax > e.radius * .4 && ax < F.len && Math.abs(v.z - e.z) < ax * Math.tan(F.ang) + .4 && v.y < floorY(g, v.x, v.z) + 1.6; }, { dmg: F.dmg, ignite: B.breath.ignite, knock: 1.4, zone: 'mid', hitstun: .2, log: 'fan' });
+      if (!a.burnt && u > .5) { a.burnt = true; for (let i = 0; i < 4; i++) { const x = e.x + f * rand(e.radius, F.len - .5), z = laneZ(e.z + rand(-2.2, 2.2)); addFire(g, e, x, z, B.breath.burnR, B.breath.burn * .7, B.breath.burnDmg, B.breath.burnTick); } }
       if (!a.sfx) { a.sfx = true; g.fileSfx?.('flame') || g.sfx?.('swing'); }
       return true;
     }
@@ -131,7 +136,7 @@ function tgActive(e, a, dt) {
       if (a.gapT <= 0 && a.n < Fb.n) {
         a.gapT = Fb.gap; a.n++;
         const key = ['mouthF', 'mouthB', 'mouthC'][a.n % 3], p = pt(e, key), [lo, hi] = arena(g);
-        const tx = clamp(a.n === 1 ? tg.x : tg.x + rand(-2.8, 2.8), lo, hi), tz = laneZ(a.n === 1 ? tg.z : tg.z + rand(-1.8, 1.8)), ty = floorY(g, tx, tz);
+        const tx = clamp(a.n === 1 ? tg.x : tg.x + rand(-4, 4), lo, hi), tz = laneZ(a.n === 1 ? tg.z : tg.z + rand(-2.2, 2.2)), ty = floorY(g, tx, tz);
         const T = Fb.flight;
         R.balls.push({ x: p[0], y: p[1], z: p[2], vx: (tx - p[0]) / T, vz: (tz - p[2]) / T, vy: (ty - p[1]) / T + 7 * T, t: 0, T, tx, ty, tz, owner: e });
         g.sfx?.('swing'); log(g, 'fireball');
@@ -140,7 +145,7 @@ function tgActive(e, a, dt) {
     }
     case 'swoop': {   // 급강하: 상대를 지나 반대편까지 낮게 날며 쓸어 감
       const Sw = B.swoop;
-      if (!a.sw) { a.sw = { dir: f, end: clamp(tg.x + f * 5, ...arena(g)), set: new Set() }; log(g, 'swoop'); g.shake?.(.2); }
+      if (!a.sw) { a.sw = { dir: f, end: clamp(tg.x + f * 7, ...arena(g)), set: new Set() }; log(g, 'swoop'); g.shake?.(.2); }
       e.vx = a.sw.dir * Sw.speed;
       for (const v of victims(g, e)) {
         if (a.sw.set.has(v) || Math.abs(v.x - e.x) > e.radius + .5 || Math.abs(v.z - e.z) > Sw.w || v.y > e.y + 2) continue;
@@ -157,7 +162,7 @@ function tgActive(e, a, dt) {
     }
     case 'snap': {   // 고간 머리 물기
       if (a.done) return true; a.done = true; e.vx = f * 3;
-      for (const v of victims(g, e)) { const ax = (v.x - e.x) * f; if (ax < 0 || ax > B.snap.reach || Math.abs(v.z - e.z) > 1 || v.y > floorY(g, v.x, v.z) + 1.4) continue; hit(g, e, v, { dmg: B.snap.dmg * (e.power ?? 1), knock: B.snap.knock, dir: f, zone: 'low', knockdown: true, sever: 1, mode: 'cut', hitstop: .08, shake: .15, log: 'snap' }); }
+      for (const v of victims(g, e)) { const ax = (v.x - e.x) * f; if (ax < 0 || ax > B.snap.reach || Math.abs(v.z - e.z) > 1.5 || v.y > floorY(g, v.x, v.z) + 1.4) continue; hit(g, e, v, { dmg: B.snap.dmg * (e.power ?? 1), knock: B.snap.knock, dir: f, zone: 'low', knockdown: true, sever: 1, mode: 'cut', hitstop: .08, shake: .15, log: 'snap' }); }
       g.sfx?.('cut'); return true;
     }
     case 'tail': {   // 꼬리 휩쓸기: 몸을 한 바퀴 돌림 · 뒤쪽 반원 (점프로 피함)
@@ -168,7 +173,7 @@ function tgActive(e, a, dt) {
     }
     case 'stomp': {   // 발 구르기 충격파 (점프로 피함)
       if (a.done) return true; a.done = true;
-      const St = B.stomp, x = e.x + f * .8;
+      const St = B.stomp, x = e.x + f * e.radius * .4;
       for (const v of victims(g, e)) { if (v.y > floorY(g, v.x, v.z) + .4 || Math.hypot(v.x - x, (v.z - e.z) * 1.3) > St.r) continue; hit(g, e, v, { dmg: St.dmg * (e.power ?? 1), knock: St.knock, dir: sign(v.x - x) || f, zone: 'low', knockdown: true, launch: St.launch, sever: .3, otg: true, hitstop: .08, shake: .2, log: 'stomp' }); }
       g.shake?.(.5); g.sfx?.('crush'); g.debris.puff(x, floorY(g, x, e.z) + .1, e.z, [0x9a8a6a, 0x7a6c54, 0xb89a4a], 40, 6, .24, .8, .5);
       return true;
@@ -199,10 +204,17 @@ function addFire(g, e, x, z, r, t, dmg, tick, gold = false) { S(g).fires.push({ 
 // ================================================================ 매 프레임 (actor 갱신 뒤): 날기·추락·드럼통·불덩이·불바다·황금 폭포
 export function updateTgd(g, dt) {
   const R = S(g);
+  // [tgdzoom] 살아 있는 용이 카메라 가까이 있으면 카메라가 뒤로 빠짐 (game.updateCamera가 zoomWant로 부드럽게)
+  g.zoomWant = g.enemies.some(e => isTg(e) && !e.dead && !e.remove && Math.abs(e.x - g.camX) < B.cam.near) ? B.cam.zoom : 1;
+  g.zoomShift = B.cam.back / (1 - B.cam.zoom);
   for (const e of g.enemies) {
     if (!isTg(e) || e.dead) continue;
     if (!e.tg) init(e);
     const T = e.tg; T.t += dt; e.radius = B.radius;
+    // [tgdzoom] 몸을 비추는 금빛 조명 하나 (어두운 둥지 뒷벽에 묻히지 않게) — 같은 불빛을 매 프레임 이어 씀
+    const Lt = B.light; T.lt ??= { x: 0, y: 0, z: 0, r: Lt.r, k: Lt.k, t: 1, life: 1 };
+    Object.assign(T.lt, { x: e.x + e.facing * Lt.front[0], y: e.y + Lt.up * e.scale, z: e.z + Lt.front[1], t: 1, life: 1 });
+    if (!(g.flashes ||= []).includes(T.lt)) g.flashes.push(T.lt);
     const fy = floorY(g, e.x, laneZ(e.z), e.groundY ?? 0), [lo, hi] = arena(g);
     e.x = clamp(e.x, lo, hi);
     // 격노로 넘어감
@@ -349,13 +361,13 @@ export function fillTgd(g, buf, n, cap) {
     if (!isTg(e) || e.dead || !e.tg) continue;
     const T = e.tg, fy = floorY(g, e.x, laneZ(e.z)), at = e.attack, d = at?.def, ph = at ? e.attackPhase() : null, f = e.facing;
     if (FLY.has(T.ph) || T.ph === 'fall') {   // 하늘에 뜬 몸의 그림자 (높을수록 옅고 넓게)
-      const h = Math.max(0, e.y - fy), r = 1.6 + h * .15, k = clamp(1 - h / 9, .25, 1);
+      const h = Math.max(0, e.y - fy), r = 2.6 + h * .15, k = clamp(1 - h / 9, .25, 1);
       for (let i = 0; i < 26; i++) { const an = i * 2.4, rr = r * Math.sqrt((i + .5) / 26); put(e.x + Math.cos(an) * rr * 1.4, fy + .02, laneZ(e.z) + Math.sin(an) * rr * .6, .22, SHADOW, k); }
     }
     if (!d || d.foe !== 'tg') continue;
     const mouths = ['mouthF', 'mouthB', 'mouthC'].filter(k => e.parts[TGD_POINTS[k][0]]?.alive).map(k => [...pt(e, k)]);
     if (d.tg === 'breath') {
-      const x0 = at.x0 ?? e.x + f * .6, z = at.aimZ ?? e.z, y = floorY(g, x0, z) + .04;
+      const x0 = at.x0 ?? e.x + f * e.radius * .5, z = at.aimZ ?? e.z, y = floorY(g, x0, z) + .04;
       if (ph === 'startup') for (let i = 0; i < 40; i++) { if ((i + tick) % 3 === 0) continue; const x = x0 + f * i * B.breath.len / 40; put(x, y, z, .08, ORANGE, blink); put(x, y, z + B.breath.w, .05, ORANGE, blink * .7); put(x, y, z - B.breath.w, .05, ORANGE, blink * .7); }
       else if (ph === 'active' && at.front != null) {   // 입 → 불길 앞끝까지 불줄기 + 바닥 불길
         const fx = x0 + f * at.front;
@@ -369,7 +381,7 @@ export function fillTgd(g, buf, n, cap) {
       else if (ph === 'active') for (const m of mouths) for (let i = 0; i < 16; i++) { const s = i / 16, an = Math.sin(g.time * 6 + i * .9 + m[2]) * A, x = m[0] + f * L * s * Math.cos(an), zz = m[2] + L * s * Math.sin(an); put(x, m[1] + (y + .3 - m[1]) * s, zz, .12 + s * .22, FIRE[(i + tick) % 4], 1.3); }
     }
     if (d.tg === 'swoop' && ph === 'startup') { const z = laneZ(at.aimZ ?? e.z), y = floorY(g, e.x, z) + .04; for (let i = -40; i <= 40; i++) { if ((i + tick) % 3 === 0) continue; put(e.x + f * (i + 40) * .2, y, z, .09, RED, blink); } }
-    if (ph === 'startup' && (d.tg === 'stomp')) ring(e.x + f * .8, fy + .04, e.z, B.stomp.r, ORANGE, blink, 40);
+    if (ph === 'startup' && (d.tg === 'stomp')) ring(e.x + f * e.radius * .4, fy + .04, e.z, B.stomp.r, ORANGE, blink, 40);
     if (ph === 'startup' && d.tg === 'tail') for (let i = 0; i < 30; i++) { if ((i + tick) % 3 === 0) continue; const an = Math.PI / 2 + i / 29 * Math.PI; put(e.x + Math.cos(an) * B.tail.r * f * -1 * -1 * (Math.cos(an) < 0 ? 1 : 1), fy + .04, e.z + Math.sin(an) * B.tail.r * .75, .07, ORANGE, blink); }
     if (ph === 'startup' && d.tg === 'bite') for (let i = 0; i < 14; i++) { if ((i + tick) % 3 === 0) continue; const x = e.x + f * (B.bite.reach[0] + (B.bite.reach[1] - B.bite.reach[0]) * i / 13); for (const sd of [-1, 1]) put(x, fy + .04, e.z + sd * (B.bite.w + .3), .06, ORANGE, blink); }
     if (ph === 'startup' && d.tg === 'snap') for (let i = 0; i < 8; i++) put(e.x + f * (.6 + i * .35), fy + .04, e.z, .07, RED, blink);
