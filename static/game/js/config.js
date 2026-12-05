@@ -986,6 +986,7 @@ export const MUSIC = {
     nightclub: { src: 'audio/bgm/nightclub.mp3', vol: .42, loop: true },   // 지옥 나이트클럽 스테이지 (2026-12-03 사용자 Suno — 세기말 인더스트리얼 테크노·EBM, -14.3 LUFS, 137 BPM 108마디 189.2초로 잘라 반복, 원본 docs/audio_src/music_nightclub_suno.mp3)
     factory: { src: 'audio/bgm/factory.mp3', vol: .48, loop: true },              // 육포 공장 'Jerky Line' (2026-12-02 사용자 Suno, 빅비트+글리치, -15.6 LUFS, 끝 페이드를 잘라 132 BPM 70마디 127.27초로 반복)
     boss_butcher: { src: 'audio/bgm/boss_butcher.mp3', vol: .45, loop: true },     // 보스전: 강철 가면 도살자 'Steel Mask Butcher' (-14.9 LUFS, 145 BPM 91마디 150.62초)
+    boss_mutant: { src: 'audio/bgm/boss_mutant.mp3', vol: .48, loop: true },   // 보스전: 뮤턴트 두목 (2026-12-05 사용자 Suno — 서론 14.8초를 잘라 바로 비트로 시작, 172 BPM 121마디 168.77초, 끝 마무리도 잘라 반복, -15.8 LUFS, 원본 docs/audio_src/music_boss_mutant_suno.mp3)
     robotpark: { src: 'audio/bgm/robotpark.mp3', vol: .46, loop: true },   // 뮤턴트 로봇 공장 스테이지 (2026-12-05 사용자 Suno '뮤턴트-놀이공원' — 뒤틀린 장난감 행진 + 오락실 격투·빅비트·군악, -15.1 LUFS, 끝의 마무리(190.4초 뒤)를 잘라 반복, 원본 docs/audio_src/music_robotpark_suno.mp3, 프롬프트 docs/audio_src/SUNO_robotpark.md)
     bonus: { src: 'audio/bgm/bonus.mp3', vol: .51, loop: true },   // 보너스 스테이지 '캐딜락 돌진'
     hideout: { src: 'audio/bgm/hideout.mp3', vol: .51, loop: true }, // 아지트 (무너진 벽돌 정비소)
@@ -2459,7 +2460,7 @@ export const RPBOSS = {
 GORE_BONUS.rpRam = { label: '들이받힘', v: 2 };      // [rpboss] 두목 돌진·던진 졸개에 휘말린 졸개
 GORE_BONUS.rpShred = { label: '벌집', v: 2 };        // [rpboss] 회전포·화염에 휘말린 졸개
 GORE_BONUS.rpPilot = { label: '두목 끝장', v: 8 };    // [rpboss] 조종석에서 나온 두목을 마무리
-MUSIC.boss.rp_boss = 'boss_butcher';   // [rpboss] 전용 곡이 생기면 바꿀 자리 (지금은 도살자 곡 임시)
+MUSIC.boss.rp_boss = 'boss_mutant';   // [rpboss] 뮤턴트 두목 전용 곡 (2026-12-05 사용자 Suno '뮤턴트-놀이공원-보스전')
 SCREAM.voice.rp_boss = .55;            // [rpboss] 비명 목소리 높낮이 (거구 — 낮게)
 BOSS_INTRO.rp_boss = { img: 'img/boss/rp_boss.png', tag: '놀이공원을 로봇 공장으로 바꾼 파란 뮤턴트들의 우두머리 — 맨주먹, 그리고 거대 로봇' };   // [rpboss] 등장 일러스트 (2026-12-04 사용자 "2번으로 가자" — 외골격 탑승·회전포, 원본 docs/art/boss/rpboss_1_src.webp, 생성 generate_rpboss.sh rpboss_b)
 // ================================================================ [rpfoes] 뮤턴트 로봇 공장 적 (2026-12-04, 챕터 5 예정)

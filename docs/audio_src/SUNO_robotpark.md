@@ -92,3 +92,7 @@ Avoid: intro, slow build, ambient opening, solo music box opening, vocals, lyric
 ```
 
 > 2차전(외골격)에 곡을 따로 바꾸고 싶으면 보스 곡을 두 개(`boss_mutant`·`boss_mutant_exo`)로 만들어 단계가 바뀔 때 갈아 끼울 수 있음 — 원하면 말해 줄 것.
+
+
+## 결과 (2026-12-05)
+- 보스 곡: 사용자 업로드 '뮤턴트-놀이공원-보스전' → "보스전이다 서론은 네가 적당히 생략시켜줘". 서론 14.8초를 자르고 172 BPM 121마디(14.80–183.54초)만 써서 반복 → `static/game/audio/bgm/boss_mutant.mp3`, 원본 `docs/audio_src/music_boss_mutant_suno.mp3`.
