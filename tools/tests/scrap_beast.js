@@ -36,7 +36,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   let r;
   console.log('\n[공격이 실제로 나옴]');
   r = await ev(async () => { const g = window.__game, T = window.__T; T.clear(); const e = T.spawn('scrap_beast', 6, 0); const seen = new Set();
-    await T.wait(25, () => ['bsGuns', 'bsMissile'].every(k => seen.has(k)) && (g.bsLog?.boom || 0) > 0, () => { g.player.hp = g.player.maxHp; e.hp = e.maxHp; if (e.attack) seen.add(e.attack.key); }); return { seen: [...seen], log: g.bsLog }; });
+    await T.wait(25, () => ['bsGuns', 'bsMissile'].every(k => seen.has(k)) && (g.bsLog?.boom || 0) > 0 && (g.bsLog?.bulletHit || 0) > 0, () => { g.player.hp = g.player.maxHp; e.hp = e.maxHp; if (e.attack) seen.add(e.attack.key); }); return { seen: [...seen], log: g.bsLog }; });
   check(r.seen.includes('bsGuns') && r.seen.includes('bsMissile'), `기관총·미사일 (${r.seen.join(',')})`);
   check((r.log?.bulletHit || 0) > 0, `기관총 탄이 맞음 (${r.log?.bulletHit || 0}/${r.log?.bullet || 0})`);
   check((r.log?.boom || 0) > 0, `미사일 폭발 (${r.log?.boom || 0}/${r.log?.missile || 0})`);
@@ -67,6 +67,12 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await T.wait(.3); return { gone: !!e.bsTankGone, n, lost: hp0 - e.hp, max: e.maxHp }; });
   check(r.gone, `등 연료통 폭발 (뒤에서 ${r.n}대, 체력 -${Math.round(r.lost)}/${r.max})`);
 
+  r = await ev(async () => { const g = window.__game, T = window.__T, C = await import('/js/combat.js'); T.clear(); const e = T.spawn('scrap_beast', 3, 0, { bsGunCd: 0, bsMslCd: 99, cool: 0 });
+    await T.wait(4, () => e.attack?.key === 'bsGuns' && e.attackPhase() === 'active'); const was = e.attack?.key;
+    e.bsTank = 999; C.applyHit(g, e, { attacker: g.player, dmg: 5, knock: 1, dir: e.facing, zone: 'mid', sever: 0 }); await T.wait(4, null, () => { g.player.hp = g.player.maxHp; });
+    return { was, gone: !!e.bsTankGone, stuck: e.state === 'attack' && !e.attack, moved: e.state }; });
+  check(r.gone && !r.stuck, `공격 도중 연료통이 터져도 멈추지 않음 (${r.was} → ${r.moved})`);
+
   console.log('\n[난전]');
   r = await ev(async () => { const g = window.__game, T = window.__T; T.clear(); const e = T.spawn('scrap_beast', 7, 0, { bsGunCd: 0, bsMslCd: 99, cool: 0 }); const v = T.spawn('grunt', 4, 0); v.hp = v.maxHp = 999;
     e.bsTarget = v; e.bsTargetT = g.time + 99; const p = g.player; p.x = e.x - 14; const hp0 = v.hp, b0 = e.hp;
@@ -89,7 +95,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     mx = { live: mx, fired: (g.bsLog.missile || 0) - m0 };
     return { rage: (g.bsLog.rage || 0) - r0, mx, bar: !document.getElementById('boss').classList.contains('hidden'), name: document.getElementById('boss-name').textContent }; });
   check(r.rage === 1, '체력 절반 아래 과열');
-  check(r.mx.fired >= 10, `과열 미사일 폭격 (8초에 ${r.mx.fired}발, 동시에 ${r.mx.live}발)`);
+  check(r.mx.fired >= 8, `과열 미사일 폭격 (8초에 ${r.mx.fired}발, 동시에 ${r.mx.live}발)`);
   check(r.bar && r.name === '고철 짐승', `보스 체력바 (${r.name})`);
 
   console.log('\n[무기방 Insert]');

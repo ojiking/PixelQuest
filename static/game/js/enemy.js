@@ -169,6 +169,7 @@ export class Enemy extends Actor {
         this.ninjaFlip(this.x < p.x ? -1 : 1); this.pose(dt); return;
       }
     }
+    if (this.state === 'attack' && !this.attack) this.setState('idle');   // [beast] 안전장치: 공격이 지워졌는데 상태만 남으면 아래에서 멈춤
     if (this.state === 'attack') {
       if ((this.attack.def.dash || this.attack.def.rush) && this.attackPhase() === 'startup') this.vx = 0;
       if (this.def.ai === 'butcher') butcherAttackTick(this, dt);   // 도살자: 칼 박힘·끌기 불꽃·시체 집기·이어 쓰기 (boss_butcher.js)

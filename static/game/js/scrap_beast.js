@@ -273,7 +273,7 @@ function tankBoom(g, e, h) {
   g.explode(ex, ez, T.radius, T.dmg, e);
   for (let i = 0; i < 3; i++) g.debris.puff(p[0], p[1], p[2], [0x2a2622, 0x3a3630, 0x55504a], 12, 2.8, .24, 1.5, -.6);
   if (h?.attacker === g.player || h?.attacker?.team === 'hero') g.goreBonus(e, 'tank');
-  e.bsStunT = T.stun; e.interrupt?.(); if (e.attack) e.endAttack?.();
+  e.bsStunT = T.stun; if (e.attack) e.endAttack(); else if (e.state === 'attack') e.setState('idle');   // interrupt()는 상태를 'attack'으로 남겨 enemy.js가 멈춤 → endAttack으로 상태까지 정리
   e.hp -= e.maxHp * T.selfDmg;
   g.texts.add(e.x, e.y + 3.4 * e.scale, e.z, '연료통 폭발', 'item');
   log(g, 'tank');
