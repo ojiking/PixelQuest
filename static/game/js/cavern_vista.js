@@ -113,7 +113,7 @@ function ground(P) {
 }
 // 고정 카메라에서 길 뒤로 보이는 띠 (카메라 바닥 기준 높이): topRay(z) = 화면 위 끝 · edgeRay(z) = 바닥 뒤 끝 바로 위 — 그 사이에 보임
 const cA = Math.atan2(CAMERA.eye[0] - CAMERA.look[0], CAMERA.eye[1] - CAMERA.look[1]), hf = CAMERA.fov * Math.PI / 360, EY = CAMERA.eye[0], EZ = CAMERA.eye[1];
-const topRay = z => EY - Math.tan(cA - hf) * (EZ - z), edgeRay = z => EY - EY / (EZ - (VS.edgeZ - .5)) * (EZ - z);
+export const topRay = z => EY - Math.tan(cA - hf) * (EZ - z), edgeRay = z => EY - EY / (EZ - (VS.edgeZ - .5)) * (EZ - z);
 const atBand = (z, f) => edgeRay(z) + f * (topRay(z) - edgeRay(z));
 // 안개막(반투명): 띠의 아래쪽에 낮게 깔린 흰 안개 — 알파별로 메시 하나씩
 function mistMeshes(r) {

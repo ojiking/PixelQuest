@@ -85,7 +85,7 @@ async function open(hq) {
     let flung = null;
     await T.wait(6, () => { flung = g.enemies.find(e => !e.dead && e.grounded && Math.abs(e.y - L.y) < .3 && e.x > L.a + 1 && e.x < L.b - 1); return !!flung; });
     if (flung) { const { applyHit } = await import('./js/combat.js'); applyHit(g, flung, { attacker: p, dmg: 1, knock: 1, dir: 1, zone: 'mid', knockdown: true, launch: 3, sever: 0 }); flung.vz = 9; flung.vx = .5; flung.hp = flung.maxHp = 1e4;   // 날아가기 전에 펄리수·주인공 공격에 죽으면 판 위에서 쓰러져 버림 (가끔 실패하던 원인)
-      await T.wait(1.5, () => flung.z > L.def.band[1] + .3 || flung.y < L.y - .5, () => { if (flung.z <= L.def.band[1] + .3 && flung.y > L.y - .5) { flung.vz = 9; if (flung.state !== 'down') flung.setState?.('down'); } }); }
+      await T.wait(1.5, () => flung.z > L.def.band[1] + .3 || flung.y < L.y - .5, () => { if (flung.z <= L.def.band[1] + .3 && flung.y > L.y - .5) { flung.vz = 9; if (flung.grounded) { flung.vy = 5; flung.grounded = false; } if (flung.state !== 'down') flung.setState?.('down'); } }); }
     last = L.y;
     const arrived = await T.wait(50, () => L.state === "arrived", () => {
       maxStep = Math.max(maxStep, Math.abs(L.y - last)); last = L.y;
@@ -194,7 +194,8 @@ async function open(hq) {
     const g = window.__game, T = window.__T, p = g.player;
     g.cavernGo(238); p.invuln = 1e9; T.put(p, 241, .4); T.put(g.bot, 239, 1.2);
     const { applyHit } = await import('./js/combat.js');
-    const e = T.spawn('grunt', 243, -1.5); e.cool = 99; applyHit(g, e, { attacker: p, dmg: 999, knock: .5, dir: 1, zone: 'mid', knockdown: true, launch: 1, sever: 3 });
+    for (let i = 0; i < 4 && !g.gibs.list.some(q => q.pos[0] > 238 && q.pos[0] < 262); i++) {   // 절단은 확률이라 가끔 조각이 안 나옴 → 나올 때까지 다시
+      const e = T.spawn('grunt', 243, -1.5); e.cool = 99; applyHit(g, e, { attacker: p, dmg: 999, knock: .5, dir: 1, zone: 'mid', knockdown: true, launch: 1, sever: 3 }); await T.wait(.05); }
     const x0 = p.x; let worst = 0;
     const done = await T.wait(6, () => p.x > 251.8, () => { worst = Math.min(worst, p.y - g.floorAt(p.x, p.z)); });   // 아무 키도 안 누름
     await T.wait(2);

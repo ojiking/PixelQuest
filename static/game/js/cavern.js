@@ -15,7 +15,8 @@ import { mat4 } from './math.js';
 import { rollWeapon } from './game.js';
 import { Lift, DrumChute, Pool, SlideFx } from './cavern_devices.js';
 import { buildCavernDress, corpseMesh, plankMesh, isOpen, inWalls, edgeZAt, clawAt } from './cavern_dress.js';   // [cvart] 장면별 장식
-import { ruinColor, buildCavernRuin } from './cavern_ruin.js';   // [cvruin] 폐허 바닥
+import { ruinColor, buildCavernRuin } from './cavern_ruin.js';
+import { CavernWeather } from './cavern_weather.js';   // [cvrain] 비와 번개   // [cvruin] 폐허 바닥
 import { buildCavernVista, drawCavernVista, disposeCavernVista } from './cavern_vista.js';      // [cvart] 길 뒤 먼 풍경
 
 const K = C.color;
@@ -279,11 +280,17 @@ function moodAt(x) {
   const m = (p, q) => p.map((v, j) => v + (q[j] - v) * t), n = (p, q) => p + (q - p) * t;
   return { sky: m(a.sky, b.sky), fog: m(a.fog, b.fog), near: n(a.near, b.near), far: n(a.far, b.far), hfog: m(a.hfog, b.hfog), light: { sky: m(a.light.sky, b.light.sky), ground: m(a.light.ground, b.light.ground), sun: m(a.light.sun, b.light.sun) } };
 }
-export function applyMood(st, g, dt) {
+//  flash: 번개 번쩍임(0~1, cavern_weather.js) — 섞인 무드(st.cvMood) 위에 잠깐 더해서 stage.biome에 씀
+export function applyMood(st, g, dt, flash = 0) {
   const B = st.biome, T = moodAt(moodX(st, g)), k = st.cvMoodInit ? Math.min(1, dt * C.mood.rate) : 1;
+  const M = st.cvMood ??= JSON.parse(JSON.stringify(T));
   const mv = (dst, src) => { for (let j = 0; j < src.length; j++) dst[j] += (src[j] - dst[j]) * k; };
-  mv(B.sky, T.sky); mv(B.fog, T.fog); mv(B.hfog, T.hfog); mv(B.light.sky, T.light.sky); mv(B.light.ground, T.light.ground); mv(B.light.sun, T.light.sun);
-  B.fogNear += (T.near - B.fogNear) * k; B.fogFar += (T.far - B.fogFar) * k; st.cvMoodInit = true;
+  mv(M.sky, T.sky); mv(M.fog, T.fog); mv(M.hfog, T.hfog); mv(M.light.sky, T.light.sky); mv(M.light.ground, T.light.ground); mv(M.light.sun, T.light.sun);
+  M.near += (T.near - M.near) * k; M.far += (T.far - M.far) * k; st.cvMoodInit = true;
+  const L = C.rain.lightning, F = L.flash, put = (dst, src, add, a = 1) => { for (let j = 0; j < src.length; j++) dst[j] = src[j] + (add ? add[j] : a) * flash; };
+  put(B.sky, M.sky, null, L.skyAdd); put(B.fog, M.fog, null, L.skyAdd * .6); for (let j = 0; j < 2; j++) B.hfog[j] = M.hfog[j];
+  put(B.light.sky, M.light.sky, F.sky); put(B.light.sun, M.light.sun, F.sun); put(B.light.ground, M.light.ground, null, 0);
+  B.fogNear = M.near; B.fogFar = M.far + 20 * flash;
 }
 
 export class CavernScene {
@@ -293,9 +300,10 @@ export class CavernScene {
     this.pool = stage.cvPool; this.water = waterMesh(game.r, this.pool.y);
     this.inst = new Float32Array(900 * 7); this.wave = new Float32Array(600 * 7); this.mist = new Float32Array(60 * 7);
     this.fall = Array.from({ length: C.waterfall.n }, (_, i) => ({ u: Math.random(), ph: Math.random(), k: .8 + Math.random() * .45, z: Math.random() }));
+    this.weather = new CavernWeather();   // [cvrain]
     this.vista = stage.cvVista; this.corpse = corpseMesh(game.r); this.plank = plankMesh(game.r); this.flat = new Float32Array(500 * 7);   // [cvart] 먼 풍경 · 떠다니는 시체 · 빛 계산 없는 입자(불꽃·먼지·금 반짝임)
   }
-  update(dt, g) { for (const { L } of this.lifts) L.landFx(g); applyMood(this.stage, g, dt); }
+  update(dt, g) { for (const { L } of this.lifts) L.landFx(g); this.weather.update(dt, g); applyMood(this.stage, g, dt, this.weather.flash); }
   draw(r, g) {
     const cam = g.camX, st = this.stage, vis = c => { const hw = (15.5 - c.zMin) * .58 + 1.5; return c.x1 > cam - hw && c.x0 < cam + hw; };
     for (const c of st.cvFloor) if (vis(c)) r.drawMesh(c.mesh, IDENT, null, 8, 1, null, true);
@@ -368,7 +376,7 @@ export class CavernScene {
     if (cam > C.pool.a - 22 && cam < C.pool.b + 22) {
       r.drawMesh(this.water, IDENT, null, 0, C.pool.alpha, null, true);
       if (P.elecT > 0 && Math.random() < .6) { const k = .12 + Math.random() * .25; r.drawMesh(this.water, IDENT, [.6, .85, 1, k], 0, .35); }   // 번쩍번쩍 (늘 덮지 않게)
-    }
+    }    this.weather.draw(r, g);   // [cvrain] 비·번개 (반투명이라 맨 끝)
   }
 }
 

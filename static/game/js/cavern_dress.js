@@ -7,6 +7,7 @@
 import { CAVERN as C } from './config.js';
 import { MeshBuilder, FACES, hash3 } from './voxel.js';
 import { grid, box, line, cyl, rgb, shadeC, vnoise, emitGrid, Chunks } from './env.js';
+import { buildStrata } from './cavern_strata.js';   // [cvstrata] 승강로 오른쪽 단면 절벽
 
 const K = C.color, D = C.dress, VS = C.vista;
 const TOP = FACES[2], PX = FACES[0], NX = FACES[1], PZ = FACES[4];
@@ -363,7 +364,9 @@ export function buildCavernDress(ctx) {
     if (!Lf.def.combat) continue;
     const Dd = Lf.def, z0 = Dd.band[0] - 1.8;
     officeWall(ctx, Lf.a - D.office.depth, Dd.bottom - .6, Dd.top - .02, 1, z0);
-    officeWall(ctx, Lf.b, Dd.bottom + Dd.door, Dd.top + 3, -1, z0);
+    buildStrata(y => band(ctx, y));   // [cvstrata] 오른쪽 = 세상이 무너진 단면 절벽 (위 = 최근 → 아래 = 처음, 예전 오른쪽 잘린 사무실 층 자리)
+    { const S = C.strata, x0 = S.x[0], zl = S.zF + .6;   // 단면 절벽 불빛: 지하철 객차 안 불씨 · 용의 굴 속 금빛
+      ctx.lamps.push({ x: x0 + 9, y: S.layers[1] + 2.4, z: zl, fire: true }, { x: x0 + S.bore[0], y: S.bore[1] - 1.5, z: zl, gold: true }); }
   }
   // ④ 낭떠러지 화살표 · 뒤 고가도로 · 물가 · 잠긴 차·빌딩
   for (const a of D.arrows) arrow(ctx, a);
