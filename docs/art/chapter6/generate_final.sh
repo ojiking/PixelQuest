@@ -1,0 +1,11 @@
+#!/bin/bash
+# 챕터 6 확정 방향 키아트 (2026-12-05 사용자 설정: 한때 대도시였던 거대 공동, 빌딩들의 무덤을 내려감 · 머리 셋 황금용 '트리플 골든 드래곤'(둘은 위, 하나는 고간에서 자람 — 약점) · 마개조 중장갑 병기)
+#  실존 작품의 괴수·로봇을 흉내 내지 않음 — 이름 없이 글로만 독창적으로 묘사. 인물은 작은 뒷모습 실루엣만(여동생은 그리지 않음)
+cd /home/user/pixelquest
+D=${OUT:-docs/art/chapter6/out}; mkdir -p $D
+S="Epic final-chapter key art for a brutal voxel 3D side-scrolling beat 'em up, chunky visible voxel cubes, cinematic and solemn, a last stand. Desaturated earthy muted palette (ash grey, rust, ochre, dirty brown, bone); the only vivid colors are blood red, molten gold of the dragon and warm fire. No neon rainbow. No text, no letters, no logos, no UI, no borders. Original designs only."
+gen() { name=$1; p=$2
+  higgsfield generate create gpt_image_2_6 --prompt "$p $S" --aspect_ratio 16:9 --resolution 2k --quality high --wait --wait-timeout 20m --json > $D/$name.json 2> $D/$name.err; echo "$name done $?"; }
+gen ch6_cavern "A colossal underground cavern that was once a great metropolis swallowed by the earth: a graveyard of toppled and upside-down skyscrapers jutting from the cavern walls and floor as dark silhouettes, broken highways spiraling down, several waterfalls pouring from cracks in the cavern ceiling into the abyss with mist, piles of explosive barrels and fuel tanks wedged among the ruins, faint golden glow far below at the bottom hinting at something huge. In the foreground a small lone brawler seen from behind on a broken ledge road leading downward, a mob of mixed gang enemies (street thugs, butchers, whip women, blue mutants) waiting below, and a hulking original heavily armored bipedal war machine with chicken-walker legs, missile pods and twin machine guns firing wildly at everyone including the gang. Gore: bodies and blood." &
+gen ch6_boss "Dynamic boss splash, extreme low angle: an original colossal three-headed golden dragon of molten gold scales and ragged wings, two long-necked heads rising from its shoulders roaring, and a third grotesque smaller head growing from its groin snapping its jaws, flying over the ruins of a buried city inside a gigantic cavern, breathing a torrent of golden fire down across toppled skyscrapers, waterfalls and explosions behind, a tiny brawler silhouette below for scale. Strong backlight, deep shadows, glowing gold and blood." &
+wait
