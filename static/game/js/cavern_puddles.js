@@ -16,7 +16,7 @@ export function buildCavernPuddles(r, stage, path, liftAt, pool) {
   const rnd = (a, b) => { s = (s * 16807) % 2147483647; return a + (s / 2147483647) * (b - a); };   // 정해진 배치 (매번 같은 자리)
   const kindAt = x => path.find(q => x >= q.a && x < q.b)?.kind;
   const ok0 = (x, z, y) => Math.abs(staticY(path, x) - y) < .01 && !liftAt(x) && !(x > pool.P.a - P.poolGap && x < pool.P.b + P.poolGap)
-    && !(stage.beltAt?.(x) > 0) && z > LANE.zMin + .15 && z < LANE.zMax - .1 && (!isOpen(kindAt(x), x) || z > edgeZAt(x) + .35);
+    && !(stage.beltAt?.(x) > 0) && !stage.solid?.has(Math.floor(x) + ',' + Math.floor(z)) && z > LANE.zMin + .15 && z < LANE.zMax - .1 && (!isOpen(kindAt(x), x) || z > edgeZAt(x) + .35);
   const mb = new MeshBuilder(), centers = [];
   let cells = 0;
   const n = Math.round(stage.L / 10 * P.per10m);

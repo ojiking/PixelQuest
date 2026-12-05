@@ -17,7 +17,8 @@ import { Lift, DrumChute, Pool, SlideFx } from './cavern_devices.js';
 import { buildCavernDress, corpseMesh, plankMesh, isOpen, inWalls, edgeZAt, clawAt } from './cavern_dress.js';   // [cvart] 장면별 장식
 import { ruinColor, buildCavernRuin } from './cavern_ruin.js';
 import { CavernWeather } from './cavern_weather.js';   // [cvrain] 비와 번개   // [cvruin] 폐허 바닥
-import { buildCavernPuddles } from './cavern_puddles.js';   // [cvpuddle] 넓은 빗물 웅덩이
+import { buildCavernPuddles } from './cavern_puddles.js';
+import { cavernWreckSolids } from './cavern_wrecks.js';   // [cvwreck] 걷는 길에 걸친 차 판정   // [cvpuddle] 넓은 빗물 웅덩이
 import { buildCavernVista, drawCavernVista, disposeCavernVista } from './cavern_vista.js';      // [cvart] 길 뒤 먼 풍경
 
 const K = C.color;
@@ -436,6 +437,7 @@ export function initCavernStage(stage, game, lay) {
   stage.wadeAt = x => (pool.inPool(x) ? C.pool.wade : 1);   // 물속 이동 속도 (actor.js)
   const slide = path.find(s => s.kind === 'slide');
   stage.beltAt = x => (x >= slide.a && x < slide.b ? C.slide.v : 0);   // 미끄럼: 바닥에 붙은 몸·조각을 아래로 (actor.js·gibs.js)
+  cavernWreckSolids(stage);   // [cvwreck] (웅덩이보다 먼저 — 웅덩이가 차 밑을 피함)
   stage.puddles = buildCavernPuddles(game.r, stage, path, liftAt, pool);   // [cvpuddle] 넓은 빗물 웅덩이 (가벼운 화면은 game.render가 건너뜀)
   stage.onSpawn = (e, g) => { for (const L of lifts) L.onSpawn(e, g); };   // 엘리베이터 전투: 새 적은 위에서 뛰어듦 (game.spawnEnemy)
   // 낭떠러지 어둠(gl.js uDeepY)의 기준: 화면 근처 가장 낮은 바닥 — 짧은 낭떠러지 아래 웅덩이·승강로 바닥이 칠흑으로 안 보이게 (끝없는 낭떠러지로 읽히지 않게)

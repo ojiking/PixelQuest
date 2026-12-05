@@ -7,7 +7,8 @@
 import { CAVERN as C } from './config.js';
 import { MeshBuilder, FACES, hash3 } from './voxel.js';
 import { grid, box, line, cyl, rgb, shadeC, vnoise, emitGrid, Chunks } from './env.js';
-import { buildStrata } from './cavern_strata.js';   // [cvstrata] 승강로 오른쪽 단면 절벽
+import { buildStrata } from './cavern_strata.js';
+import { buildCavernWrecks } from './cavern_wrecks.js';   // [cvwreck] 부서지고 뒤집힌 자동차   // [cvstrata] 승강로 오른쪽 단면 절벽
 
 const K = C.color, D = C.dress, VS = C.vista;
 const TOP = FACES[2], PX = FACES[0], NX = FACES[1], PZ = FACES[4];
@@ -356,6 +357,7 @@ export function buildCavernDress(ctx) {
   // ① 경사로: 뒤집힌 버스·차, 휜 가로등, 불타는 드럼통
   for (const [x, z, len] of D.bus) wreck(ctx, x, z, len, 'bus');
   for (const [x, z, len] of D.cars) wreck(ctx, x, z, len, 'car');
+  buildCavernWrecks(ctx);   // [cvwreck] 거리·턱·상가·중이층·둑·지붕·둥지의 부서진 차 (터지지 않음)
   for (const l of D.streetLamps) streetLamp(ctx, l);
   for (const f of D.fireBarrels) fireBarrel(ctx, f);
   // ② 화물 승강로: 양옆 잘린 마천루 층 + 뒤 철골 틀 (둥지 리프트는 철골 틀만)

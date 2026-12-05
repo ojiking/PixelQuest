@@ -83,9 +83,14 @@ async function open(hq) {
     g.input.down.delete('KeyD');
     // 판 위에 선 적 하나를 난간 밖(앞쪽 z)으로 날려 보냄
     let flung = null;
-    await T.wait(6, () => { flung = g.enemies.find(e => !e.dead && e.grounded && Math.abs(e.y - L.y) < .3 && e.x > L.a + 1 && e.x < L.b - 1); return !!flung; });
-    if (flung) { const { applyHit } = await import('./js/combat.js'); applyHit(g, flung, { attacker: p, dmg: 1, knock: 1, dir: 1, zone: 'mid', knockdown: true, launch: 3, sever: 0 }); flung.vz = 9; flung.vx = .5; flung.hp = flung.maxHp = 1e4;   // 날아가기 전에 펄리수·주인공 공격에 죽으면 판 위에서 쓰러져 버림 (가끔 실패하던 원인)
-      await T.wait(1.5, () => flung.z > L.def.band[1] + .3 || flung.y < L.y - .5, () => { if (flung.z <= L.def.band[1] + .3 && flung.y > L.y - .5) { flung.vz = 9; if (flung.grounded) { flung.vy = 5; flung.grounded = false; } if (flung.state !== 'down') flung.setState?.('down'); } }); }
+    for (let tries = 0; tries < 3 && !(flung && (flung._cvFell || flung.remove)); tries++) {   // 가끔 판 위로 되돌아옴(펄리수에게 맞아 방향이 바뀜 등) → 다른 적으로 다시
+      flung = null;
+      await T.wait(6, () => { flung = g.enemies.find(e => !e.dead && !e._cvFell && e.grounded && Math.abs(e.y - L.y) < .3 && e.x > L.a + 1 && e.x < L.b - 1); return !!flung; });
+      if (!flung) break;
+      const { applyHit } = await import('./js/combat.js'); applyHit(g, flung, { attacker: p, dmg: 1, knock: 1, dir: 1, zone: 'mid', knockdown: true, launch: 3, sever: 0 }); flung.vz = 9; flung.vx = .5; flung.hp = flung.maxHp = 1e4;   // 날아가기 전에 펄리수·주인공 공격에 죽으면 판 위에서 쓰러져 버림
+      await T.wait(1.5, () => flung.z > L.def.band[1] + .3 || flung.y < L.y - .5, () => { if (flung.z <= L.def.band[1] + .3 && flung.y > L.y - .5) { flung.vz = 9; if (flung.grounded) { flung.vy = 5; flung.grounded = false; } if (flung.state !== 'down') flung.setState?.('down'); } });
+      await T.wait(1.2, () => flung._cvFell || flung.remove);
+    }
     last = L.y;
     const arrived = await T.wait(50, () => L.state === "arrived", () => {
       maxStep = Math.max(maxStep, Math.abs(L.y - last)); last = L.y;
