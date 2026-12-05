@@ -3,85 +3,84 @@
 사용자 2026-12-05: "챕터5의 주제가나 보스주제가 를 아직 안정한거 같다". 지금 챕터 5 스테이지는 예전 곡(`stage1`, fallback)이, 보스 뮤턴트 두목은 도살자 곡(`boss_butcher`, 임시)이 나옴.
 스테이지 곡 1개 + 보스전 곡 1개. 둘 다 연주곡(가사 없음), 게임에서 반복 재생하므로 페이드아웃 없이.
 
-**다른 챕터와 구별되는 소리**: 육포 공장 = 빅비트·글리치, 나이트클럽 = 인더스트리얼 테크노·EBM → 로봇 공장은 **버려진 놀이공원의 일그러진 칼리오페(증기 오르간)·오르골·서커스 행진 + 쇳소리 공장 리듬**. 놀이공원 멜로디가 녹슬어 음정이 어긋나고, 그 밑을 기계가 두들기는 느낌.
+**다른 챕터와 구별되는 소리**: 육포 공장 = 빅비트·글리치, 나이트클럽 = 인더스트리얼 테크노·EBM → 로봇 공장은 **80·90년대 오락실 FM 신스 리드가 주인공 + 버려진 놀이동산(회전목마 오르간 왈츠·롤러코스터·놀이기구 안내 차임·오락실 기계 소리) + 공장 쇳소리 리듬**.
+
+> v2 (2026-12-05) 사용자: "이건 놀이동산 보다는 서커스가 연상되는 느낌인데, 그리고 80년대 90년대 오락실의감성은 많이 죽은거 같아" → 서커스 행진·링마스터 팡파르·움파 베이스를 빼고, 오락실 FM 음원 리드·짧고 귀에 박히는 멜로디·오락실 드럼을 앞에 세움. 놀이동산 색은 회전목마 왈츠 오르간·롤러코스터 체인·놀이기구 차임으로.
 
 완성되면 `static/game/audio/bgm/robotpark.mp3`, `boss_mutant.mp3`로 넣고 `config.js` `MUSIC`에 연결:
 - `MUSIC.biome.robotpark = 'robotpark'` (지금은 없음 → fallback)
 - `MUSIC.boss.rp_boss = 'boss_mutant'` (지금은 `'boss_butcher'` 임시)
 - 끝의 페이드만 잘라 반복, LUFS 재서 `vol` 맞춤 — 다른 곡과 같은 방식.
 
-## 1. 스테이지 곡 — 'Rust Carnival'
+## 1. 스테이지 곡 — 'Rust Coaster' (v2)
 
 **[Style]**
 ```
-industrial carnival breakbeat, warped detuned calliope steam-organ melody and wobbly music-box arpeggios like a broken amusement park, 128 BPM, E minor, oom-pah circus bass played on distorted sawtooth synth, punchy breakbeat drums with heavy snare, factory machine percussion as rhythm (servo motor whirs, pneumatic piston hiss, riveting gun bursts, roller coaster chain clack, welding sparks crackle), tape warble and pitch wobble on the organ, robotic beeps and vocoder-style synth chops without words, gritty 90s arcade FM synth counter-melody, sinister playful mood, creepy fun-house energy, relentless driving groove, loop-friendly, no fade-out, punchy clean production, wide stereo, good instrument separation, instrumental
-Avoid: vocals, lyrics, spoken words, happy clean circus, soft ambient pads only, fade-out ending
+80s 90s arcade beat 'em up stage theme, bright catchy FM synth lead melody with fast arpeggios and pitch bends, early-90s arcade FM sound chip timbre, punchy gated arcade drums with snappy snare, slap FM bass driving eighth notes, 140 BPM, A minor, haunted abandoned amusement park flavor: detuned merry-go-round band organ playing a broken waltz counter-melody, roller coaster lift-chain clack and drop whoosh, ride bell chimes, coin-op game cabinet bleeps, rusty factory machine hits on the backbeat (piston hiss, metal clank), heroic but eerie mood, memorable hook repeated, loop-friendly, no fade-out, punchy retro production with modern clarity, instrumental
+Avoid: vocals, lyrics, spoken words, circus march, ringmaster fanfare, oom-pah bass, clown music, orchestral, ambient, fade-out ending
 ```
 
 **[Lyrics]**
 ```
-[mood: creepy fun-house, sinister but playful] [energy: driving, builds in waves] [sound: warped calliope, breakbeats, machine clanks]
+[mood: eerie but heroic, abandoned amusement park at night] [energy: driving arcade stage] [sound: FM synth lead, arcade drums, broken carousel organ]
 
 [Intro]
-[Broken music box melody slowing down, servo whir, roller coaster chain clack]
+[Coin insert bleep, roller coaster lift chain clacking up, broken carousel organ waltz fades in]
 
 [Verse 1]
-[Instrumental - detuned calliope melody over breakbeat, oom-pah distorted bass, riveting gun bursts on the offbeat]
+[Instrumental - catchy FM synth lead melody over gated arcade drums and slap FM bass]
 
-[Build-Up]
-[Organ pitch bends upward, piston hiss rhythm speeds up, snare roll]
+[Pre-Chorus]
+[Carousel organ answers the lead, rising arpeggios, piston hiss on the beat]
 
-[Drop]
-[Full groove, FM synth counter-melody, calliope hook doubled]
+[Chorus]
+[Main hook - FM lead doubled an octave up, coaster drop whoosh, full drums]
 
 [Instrumental Break]
-[Breakdown - only music box and machine percussion, robotic beep chops]
+[Detuned carousel waltz alone, ride bell chimes, metal clanks, game cabinet bleeps]
 
 [Build-Up]
-[Circus march snare, rising wobbly organ]
+[Fast FM arpeggio climb, snare roll]
 
-[Drop]
-[Main calliope hook returns heavier, double-time hi-hats]
+[Chorus]
+[Main hook returns brighter, pitch-bend lead solo]
 
 [Outro]
-[Hard cut back to the intro groove for looping]
+[Hard cut back to the verse groove for looping]
 ```
 
-## 2. 보스전 곡 — 'Mutant Ringmaster' (뮤턴트 두목: 1차 맨몸 → 2차 외골격 로봇)
+## 2. 보스전 곡 — 'Mutant Machine' (v2, 뮤턴트 두목: 1차 맨몸 → 2차 외골격 로봇)
 
 **[Style]**
 ```
-heavy circus metal boss battle, menacing detuned calliope organ and twisted ringmaster circus march theme, 150 BPM, C minor, chugging down-tuned metal guitar riffs, booming industrial drums with double kick bursts like gatling gun fire, hydraulic stomp hits and giant claw clamp clangs as percussion, flamethrower whoosh swells, distorted sawtooth bass, glitchy robotic vocoder-style synth stabs without words, brass-like FM synth fanfare, sinister carnival fanfare turned monstrous, relentless boss fight intensity, loop-friendly, no fade-out, punchy clean mix, wide stereo, good instrument separation, instrumental
-Avoid: vocals, lyrics, spoken words, slow tempo, calm sections, fade-out ending
+80s 90s arcade boss battle theme, aggressive FM synth lead with fast minor-key riffs and screaming pitch bends, early-90s arcade FM sound chip timbre, distorted FM brass stabs, hard rock arcade drums with double kick bursts, fast slap FM bass, 160 BPM, D minor, menacing broken amusement park undertone: warped carousel organ stabs, roller coaster chain grinding, giant machine stomp hits, hydraulic hiss, gatling gun rattle on fills, urgent life-or-death tension, memorable boss riff hook, loop-friendly, no fade-out, punchy retro production with modern clarity, instrumental
+Avoid: vocals, lyrics, spoken words, circus march, ringmaster fanfare, oom-pah, clown music, orchestral, slow tempo, fade-out ending
 ```
 
 **[Lyrics]**
 ```
-[mood: monstrous and grotesque, twisted carnival] [energy: maximum, unrelenting] [sound: calliope organ, metal riffs, gatling drums]
+[mood: menacing, urgent, monstrous machine] [energy: maximum arcade boss] [sound: FM lead riffs, FM brass, double kick drums]
 
 [Intro]
-[Ringmaster fanfare on warped organ, heavy stomp, distorted bass swell]
-
-[Drop]
-[Full assault, chugging guitar riff, circus march boss theme on FM brass]
+[Warning siren bleeps, heavy machine stomp, warped carousel organ stab]
 
 [Verse 1]
-[Instrumental - double kick gatling bursts, claw clamp clangs, organ stabs]
+[Instrumental - aggressive FM lead boss riff over double kick drums and slap FM bass]
 
-[Build-Up]
-[Machine power-up whine rising, snare roll, sirens]
-
-[Drop]
-[Boss theme doubled, heavier and faster, flamethrower swells]
+[Chorus]
+[Boss hook - FM brass stabs and lead in unison, gatling rattle fills]
 
 [Instrumental Break]
-[Glitch breakdown - robotic synth stutters, hydraulic hiss, broken music box]
+[Hydraulic hiss, grinding coaster chain, short organ stabs, bass riff alone]
 
-[Drop]
-[Final heaviest drop, everything together]
+[Build-Up]
+[Machine power-up whine rising, fast FM arpeggios, snare roll]
+
+[Chorus]
+[Boss hook heavier, screaming pitch-bend lead solo]
 
 [Outro]
-[Hard cut back to the first drop for looping]
+[Hard cut back to the first verse riff for looping]
 ```
 
-> 2차전(외골격)에 따로 곡을 바꾸고 싶으면 보스 곡을 두 개(`boss_mutant`·`boss_mutant_exo`)로 만들어 단계가 바뀔 때 갈아 끼울 수 있음 — 원하면 말해 줄 것.
+> 2차전(외골격)에 곡을 따로 바꾸고 싶으면 보스 곡을 두 개(`boss_mutant`·`boss_mutant_exo`)로 만들어 단계가 바뀔 때 갈아 끼울 수 있음 — 원하면 말해 줄 것.
