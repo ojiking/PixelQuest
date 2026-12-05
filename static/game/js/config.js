@@ -2242,6 +2242,7 @@ export const CAVERN_ZONES = [
   { id: 8, name: '웅덩이 둑', trigger: 198, cx: 204, waves: [['rb_scorpion', 'rp_remote', 'rb_drill', 'rb_drill'], ['rp_brute', 'rp_brute', 'rb_horse'], ['lz_spear', 'lz_spear', 'lz_warrior', 'lz_spitter']] },   // [lizard] 리자드맨 창잡이 부대   // 전갈 기수를 떨어뜨리면 빼앗아 탐
   { id: 9, name: '지붕 오르막', trigger: 219, cx: 223, waves: [['rp_riveter', 'rp_riveter', 'rb_skull', 'rb_skull', 'rb_skull'], ['@beast', '@beast'], ['lz_guard', 'lz_warrior', 'lz_spitter', 'lz_spitter']], enter: ['right', null, 'drop'] },   // [lizard] 수호병이 지붕 위에서 뛰어내림   // 리벳총은 위(지붕 쪽)에서 쏨
   { id: 10, name: '지붕 위 총동원', trigger: 233, cx: 234, waves: [['brute', 'handler', 'humanpig', 'humanpig', 'humanpig', 'humanpig'], ['nc_champ', 'rp_brute', 'rp_welder', 'rp_welder'], ['@beast', 'grunt', 'grunt', 'grunt', 'grunt'], ['lz_guard', 'lz_guard', 'lz_spear', 'lz_spear', 'lz_warrior', 'lz_warrior', 'lz_spitter']], enter: ['left', 'drop', 'left', 'drop'] },   // 오른쪽은 미끄럼이라 왼쪽·위에서만
+  { id: 11, name: '용의 둥지', trigger: 270, cx: 277.5, boss: true, waves: [['tg_dragon']] },   // [tgdragon] 최종 보스 트리플 골든 드래곤 (둥지 리프트에서 내린 뒤 — boss_dragon.js)
 ];
    // [cavern] 대공동 (만드는 중): 개발자 챕터 선택 6으로만 들어감 · chMul 적 강화 배율(로봇 공장 3 다음)
 export const ROBOTPARK_CHAPTER = { chapter: 5, chMul: 3, boss: 'rp_boss' };   // chMul: 적 강화 챕터 배율(공장 1 · 나이트클럽 2 다음) · boss: 뮤턴트 두목 (boss_mutant.js — 1차 맨몸 → 2차 외골격) [rpboss]
@@ -2894,3 +2895,52 @@ Object.assign(ENEMIES, {
   scrap_beast: { name: '고철 짐승', model: 'scrap_beast', hp: 450, speed: 1.9, scale: 1.25, ai: 'beast', beast: true, robot: true, noGrab: true, attacks: ['bsGuns', 'bsMissile', 'bsStomp', 'bsRam'], scrap: [8, 12], poise: 999 },   // hp 450 × 챕터 6 배율 2 ≈ 900, 받는 피해 0.8배 (2026-12-05 "내구성을 좀 줄여줘") (거의 보스급 — 사용자 "거의 보스급이고 무자비해야해")
 });
 BURN.noPanic.push('scrap_beast');
+
+// ================= [tgdragon] 최종 보스 '트리플 골든 드래곤' (boss_dragon.js · 모델 chars_dragon.js) =================
+// 2026-12-05 사용자: "보스 트리플 골든 드래곤 만들어줘" — 기획(DESIGN.md 챕터 6): 머리 셋 황금용(둘은 어깨 위, 하나는 고간 — 약점), 날아다니며 브레스,
+//  레벨 기획서: 하늘 → 폭발물 드럼으로 떨어뜨려 착지 · 고간 머리만 제대로 다침 → 격노 · 녹는 황금 · 천장 폭포
+//  단계: intro(위에서 내려옴) → sky(날며 브레스·불덩이·급강하, 드럼통을 맞혀 떨어뜨림) → fall(추락·멍함 — 어디를 때려도 크게) → ground(땅에서 물기·브레스·꼬리·발 구르기·고간 머리 물기)
+//   → 체력 rage.at 아래: 포효(리자드맨 호출) → sky2(다시 날아오름, 천장에서 녹은 황금이 쏟아짐, 드럼통 rage.wingHits번) → fall → rage(빨라진 땅 싸움 + 황금 폭포 계속)
+//  피해 규칙: 땅에 있을 때 몸통·다리·꼬리는 armor배만 들어감, 고간 머리(앞에서 가까이·낮게)는 다 들어가고 '고통'이 쌓임 → 크게 고통스러워하며 휘청(stagger), pain.collapseAt번째마다 주저앉음
+export const TGD = {
+  lab: { hpMul: 2 },                       // 무기방 Delete로 부르면 챕터 6 체력(적 강화 ×2)으로
+  radius: 1.25,                            // 몸 판정 반경(m) — 큰 몸
+  intro: { h: 9, dur: 2.4 },               // 등장: 이 높이(m)에서 내려와 하늘 자리로 (초)
+  sky: { y: [1.0, 1.5], z: -3.2, side: 4.2, speed: 3.4, bob: .35, flapHz: 1.6, armor: .1, hitX: 1.9, hitZ: 4.2, wingHits: 3, low: .8 },   // 하늘: 몸 높이(바닥 위 m) 범위 — 고정 카메라 화면 위 끝에 머리가 걸리지 않게 · 깊이 z(길 뒤 끝) · 주인공 옆 거리 · 빠르기 · 출렁임 · 날갯짓(초당) · 이때 받는 피해 배수 · 던진 드럼통이 몸에 닿는 거리(x·z) · 떨어뜨리는 데 필요한 드럼통 수 · 브레스·급강하 때 내려오는 높이
+  drums: { max: 2, every: [4.5, 7], warn: 1.1, h: 8.5, dmg: 16, r: 1.0, first: 1.5 },   // 폭탄 드럼통: 하늘 단계 동안 천장에서 떨어짐 — 동시에 최대 · 간격(초) · 그림자 예고(초) · 떨어지는 높이 · 깔리면 피해 · 깔리는 반경 · 첫 드럼통까지
+  fall: { stun: 4.2, mul: 1.6, dmg: 26, r: 3.0, rise: 1.0 },   // 추락: 멍한 시간(초) · 그동안 받는 피해 배수(어디든) · 떨어진 자리 아래 피해·반경 · 일어나는 시간
+  armor: .2,                               // 땅에서 고간 머리 말고 다른 곳을 맞으면 받는 피해 배수
+  crotch: { reach: 3.6, y: 1.6, mul: 1.0 }, // 고간 머리 판정: 공격자가 앞쪽 이 거리 안·이 높이 아래면 고간 머리를 맞힌 것 · 피해 배수
+  pain: { th: .05, win: 2.2, stagger: 1.4, collapseAt: 3, collapse: 3.4, collapseMul: 1.5 },   // 고통: win초 안에 최대 체력의 th만큼 고간 머리를 맞으면 휘청(초) · 몇 번째마다 주저앉음 · 주저앉은 시간 · 그동안 피해 배수
+  rage: { at: .5, wingHits: 2, cd: .65, speed: 1.3, summon: ['lz_warrior', 'lz_spear'] },   // 격노: 체력 비율 · 다시 떨어뜨리는 데 필요한 드럼통 · 공격 간격 배수 · 걸음 배수 · 포효로 부르는 리자드맨
+  cool: [.55, 1.1],                        // 공격 사이 쉬는 시간(초)
+  keep: [2.6, 4.6],                        // 땅에서 상대와 두려는 거리(m)
+  speed: 1.5,                              // 땅 걸음(m/s)
+  breath: { len: 8, w: .55, tick: .12, dmg: 5, ignite: 2.5, track: .7, burn: 3.2, burnR: .75, burnDmg: 3, burnTick: .3, gap: .9 },   // 브레스: 길이(m) · 불길 반폭 · 피해 간격(초) · 피해 · 불붙이기 · 조준이 따라오는 빠르기(m/s) · 남는 불바다(초·반경·피해·간격) · 불바다 간격(m)
+  fan: { len: 5.5, ang: .7, tick: .14, dmg: 6 },     // 땅 브레스: 앞 부채꼴 (길이 m · 반각 rad)
+  fireball: { n: 5, gap: .22, flight: 1.05, r: 1.5, dmg: 15, up: 5 },   // 불덩이: 개수 · 간격 · 날아가는 시간 · 폭발 반경·피해 · 솟는 속도
+  swoop: { y: .35, speed: 12, dmg: 22, knock: 8, w: 1.1 },   // 급강하: 바닥 위 높이 · 빠르기 · 피해 · 넉백 · 몸 폭(z)
+  bite: { reach: [1.8, 5.2], dmg: 24, knock: 6, w: .9 },     // 위 머리 물기: 앞 거리 범위 · 피해 · 넉백 · 깊이 폭
+  snap: { reach: 3.2, dmg: 14, knock: 4 },                   // 고간 머리 물기 (가까이 앞)
+  tail: { r: 4.8, dmg: 18, knock: 7 },                       // 꼬리 휩쓸기 (뒤쪽 반원)
+  stomp: { r: 4.2, dmg: 20, knock: 6, launch: 4 },           // 발 구르기 충격파 (점프로 피함)
+  goldfall: { every: [1.5, 2.4], warn: 1.25, dur: 2.2, r: 1.05, dmg: 8, tick: .25, ignite: 2, pool: 4, poolR: 1.2, poolDmg: 4, near: 3.5 },   // 천장 황금 폭포: 간격 · 예고 · 쏟아지는 시간 · 반경 · 피해·간격·불붙이기 · 남는 녹은 황금 웅덩이(초·반경·피해) · 주인공 둘레 어디에
+  death: { coins: 46 },                    // 쓰러지면 쏟아지는 금화 (골드)
+};
+Object.assign(ATTACKS, {
+  tgBreath:   { startup: 1.0, active: 1.7, recovery: .6, anim: 'tgbreath', telegraph: true, foe: 'tg', tg: 'breath' },     // 하늘 브레스: 바닥에 주황 점선 → 불길이 바닥을 따라 훑음 (조준이 천천히 따라옴, 불바다를 남김)
+  tgFireball: { startup: .8, active: 1.3, recovery: .5, anim: 'tgspit', telegraph: true, foe: 'tg', tg: 'fireball' },     // 불덩이 뱉기: 떨어질 자리에 고리 → 폭발
+  tgSwoop:    { startup: .9, active: 1.7, recovery: .4, anim: 'tgswoop', telegraph: true, foe: 'tg', tg: 'swoop' },       // 급강하: 바닥에 그림자 줄 → 낮게 가로질러 날며 발톱으로 쓸어 감
+  tgBite:     { startup: .75, active: .22, recovery: .7, anim: 'tgbite', telegraph: true, foe: 'tg', tg: 'bite' },        // 위 머리 물기 (목을 뒤로 젖혔다 내리꽂음)
+  tgFan:      { startup: .9, active: 1.4, recovery: .6, anim: 'tgfan', telegraph: true, foe: 'tg', tg: 'fan' },           // 땅 브레스: 세 머리가 앞 부채꼴에 불
+  tgSnap:     { startup: .38, active: .15, recovery: .45, anim: 'tgsnap', telegraph: true, foe: 'tg', tg: 'snap' },       // 고간 머리 물기
+  tgTail:     { startup: .8, active: .3, recovery: .7, anim: 'tgtail', telegraph: true, foe: 'tg', tg: 'tail' },          // 꼬리 휩쓸기 (뒤쪽)
+  tgStomp:    { startup: .8, active: .12, recovery: .6, anim: 'tgstomp', telegraph: true, foe: 'tg', tg: 'stomp' },       // 발 구르기 충격파
+  tgRoar:     { startup: .3, active: 1.6, recovery: .3, anim: 'tgroar', foe: 'tg', tg: 'roar' },                          // 격노 포효 (리자드맨 호출 → 다시 날아오름)
+});
+Object.assign(ENEMIES, {
+  tg_dragon: { name: '트리플 골든 드래곤', model: 'tg_dragon', hp: 1100, speed: 1.5, scale: 1.3, ai: 'tgd', tgd: true, boss: true, noGrab: true, attacks: ['tgBreath', 'tgFireball', 'tgSwoop', 'tgBite', 'tgFan', 'tgSnap', 'tgTail', 'tgStomp'], scrap: [60, 80], poise: 999 },   // hp 1100 × 챕터 6 배율 2 ≈ 2200 (땅에서는 고간 머리만 제대로 들어감) · 배율 1.3 — 고정 카메라에서 위 머리가 화면 위로 잘리지 않게
+});
+BURN.noPanic.push('tg_dragon');
+BOSS_INTRO.tg_dragon = { img: 'img/boss/tg_dragon.webp', tag: '세계를 무너뜨린 최흉의 병기 — 하늘을 나는 머리 셋 황금용, 고간의 머리가 약점' };   // 원화 docs/art/chapter6/ch6_boss4.webp
+GORE_BONUS.tgDrop = { label: '용 추락', v: 6 };   // 드럼통으로 용을 떨어뜨림

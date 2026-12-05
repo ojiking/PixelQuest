@@ -23,7 +23,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     const zs = g.stage.zones; return { cavern: !!g.stage.cavern, n: zs.length, names: zs.map(z => z.name), trig: zs.map(z => z.trigger),
       unknown: [...new Set(zs.flatMap(z => z.waves.flat()).filter(t => !C.ENEMIES[t]))], liftIdx: zs.findIndex(z => z === g.stage.cvLifts.find(L => L.def.combat).zone) }; });
   console.log('구역:', JSON.stringify(st));
-  check(st.cavern && st.n === 10, `대공동 구역 10개 (${st.n})`);
+  check(st.cavern && st.n === 11, `대공동 구역 11개(⑪ 용의 둥지 보스 — [tgdragon]) (${st.n})`);
   check(st.trig.every((t, i) => !i || t > st.trig[i - 1]), '구역이 길 순서대로');
   check(st.unknown.length === 0, `웨이브 적이 모두 있는 적 (${st.unknown})`);
   check(st.liftIdx === 3, `화물 엘리베이터가 구역 4 (${st.liftIdx + 1})`);

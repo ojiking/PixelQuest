@@ -36,7 +36,8 @@ import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사�
 import { drawRpBossFx } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목: 빈 로봇·잔해·떨어진 부위·바닥 예고·예광탄·충격파
 import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
 import { makeBot, installScorpMate } from './scorp_mate.js';   // [scorpmate] 동료 전갈 로봇 (펄리수 대신)
-import { installBeast, updateBeast, fillBeast, labSpawnBeast } from './scrap_beast.js';   // [beast] 고철 짐승 (중립 중장갑 — 주인공 편·적 가리지 않음)
+import { installBeast, updateBeast, fillBeast, labSpawnBeast } from './scrap_beast.js';
+import { installTgd, updateTgd, fillTgd, drawTgdFx, labSpawnTgd } from './boss_dragon.js';   // [tgdragon] 최종 보스 트리플 골든 드래곤   // [beast] 고철 짐승 (중립 중장갑 — 주인공 편·적 가리지 않음)
 import { installLz, updateLzFoes, fillLzFoes, labSpawnLzFoes, labLzNext } from './lizard_foes.js';   // [lizard] 황금 리자드맨 (트리플 골든 드래곤의 부하)
 import { installRp, updateRpFoes, drawRpFoes, labSpawnRpFoes, labEmptyScorpion, labRpNext } from './robotpark_foes.js';   // [rpfoes] 뮤턴트 로봇 공장 적 (기름 고어·전갈 탑승·하반신 파괴)
 
@@ -290,7 +291,8 @@ export class Game {
   labRpNext() { return labRpNext(this); }   // [rpfoes]
   labLzFoes() { if (this.run?.lab && !this.bonus) return labSpawnLzFoes(this); }   // [lizard] 무기방 PageDown
   labLzNext() { return labLzNext(this); }   // [lizard]
-  labBeast(crowd) { if (this.run?.lab && !this.bonus) return labSpawnBeast(this, crowd); }   // [beast] 무기방 Insert
+  labBeast(crowd) { if (this.run?.lab && !this.bonus) return labSpawnBeast(this, crowd); }
+  labTgd(ground) { if (this.run?.lab && !this.bonus) return labSpawnTgd(this, ground); }   // [tgdragon] 무기방 Delete / Shift+Delete   // [beast] 무기방 Insert
   labNcNext() { return LAB_NC_SETS[((this.lab?.ncSet ?? -1) + 1) % LAB_NC_SETS.length].name; }
   // [traps] 무기방 U 키: 주인공 앞에 육포 공장 함정 세우기 순환 (분쇄기 해치 → 고기 압착기 → 바닥 원형 톱, factory_traps.js)
   labTraps() { if (this.run?.lab && !this.bonus) return labSpawnTrap(this); }
@@ -508,6 +510,7 @@ export class Game {
     this.updateProjectiles(dt);
     updateFoeShots(this, dt);   // [foes] 해체꾼 갈고리·조련사 사슬 끌어오기·날아가는 식칼
     updateNcFoes(this, dt);   // [ncfoes] 전류 폭탄·던진 관객·감전 응징 창·이름표
+    updateTgd(this, dt);   // [tgdragon] 날기·추락·드럼통·불덩이·불바다·황금 폭포
     updateBeast(this, dt);   // [beast] 기관총 탄·유도 미사일·배기 연기·발소리
     updateLzFoes(this, dt);   // [lizard] 투창·불침·불바다
     updateRpFoes(this, dt);   // [rpfoes] 안장 위 기수·주인공, 리벳·총알, 기름 웅덩이, 드론에 매달린 상대
@@ -2393,12 +2396,14 @@ export class Game {
       drawButcherFx(r, this);   // [bossfix] 회전 베기 예고 고리·궤적
       drawQueenFx(r, this);   // [queen] 여왕 철구·사슬 + 바닥 예고
       drawRpBossFx(r, this);   // [rpboss]
+      drawTgdFx(r, this);   // [tgdragon] 날개
       this.gibs.draw(r);
       this.drawDust(r);
       let rn = 0;
       for (const a of this.actors) rn = a.fillRope(this.ropeBuf, rn, 1200);
       rn = fillFoeShots(this, this.ropeBuf, rn, 1200);   // [foes] 갈고리 사슬·조련사 휩쓸기 사슬
-      rn = fillBeast(this, this.ropeBuf, rn, 1200);   // [beast] 예고 점선·미사일 고리·탄
+      rn = fillBeast(this, this.ropeBuf, rn, 1200);
+      rn = fillTgd(this, this.ropeBuf, rn, 1200);   // [tgdragon] 예고·불길·불덩이·황금 폭포·드럼통·그림자   // [beast] 예고 점선·미사일 고리·탄
       rn = fillLzFoes(this, this.ropeBuf, rn, 1200);   // [lizard] 투창·불침·예고 고리·불바다 불씨
       rn = fillNcFoes(this, this.ropeBuf, rn, 1200);   // [ncfoes] 폭탄 착지 예고 고리·감아 당기는 채찍·조련 대장 사슬·챔피언 가시 갑옷
       r.drawInstances(this.ropeBuf, rn);
@@ -2539,5 +2544,6 @@ export class Game {
 
 installRp(Game, Enemy, Player);
 installLz(Enemy);
-installBeast(Game, Enemy);   // [beast] 고철 짐승 AI·자세·연료통·적의 원한 (scrap_beast.js)   // [lizard] 황금 리자드맨 AI·자세 (lizard_foes.js)
+installBeast(Game, Enemy);
+installTgd(Game, Enemy);   // [tgdragon] 트리플 골든 드래곤 AI·피해 규칙 (boss_dragon.js)   // [beast] 고철 짐승 AI·자세·연료통·적의 원한 (scrap_beast.js)   // [lizard] 황금 리자드맨 AI·자세 (lizard_foes.js)
 installScorpMate(Game);   // [scorpmate] 동료 전갈: 해금·스테이지 이동 때 내리기·무기방 바꾸기 (scorp_mate.js)   // [rpfoes] 로봇 기름 고어·전갈 탑승·하반신 기어가기 (robotpark_foes.js)
