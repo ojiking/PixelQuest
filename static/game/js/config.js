@@ -1639,8 +1639,9 @@ export const DEV_CHAPTERS = {
     { ch: 3, name: '챕터 3', desc: '육포 공장 · 도살자' },
     { ch: 4, name: '챕터 4', desc: '지옥 나이트클럽 · 여왕' },
     { ch: 5, name: '챕터 5', desc: '뮤턴트 로봇 공장 · (잠정) 사이보그 폭주왕' },   // [robotpark]
+    { ch: 6, name: '챕터 6', desc: '대공동 (만드는 중 — 길 연출 장치, 보스 없음)' },   // [cavern] 개발자 챕터 선택으로만 (보통 판의 챕터 6은 그대로)
   ],
-  weapon: { 1: null, 2: 'bat', 3: 'machete', 4: 'katana', 5: 'katana' },   // [robotpark] 5   // 고른 챕터 시작 무기 (BASE_UNLOCKS 안에서)
+  weapon: { 1: null, 2: 'bat', 3: 'machete', 4: 'katana', 5: 'katana', 6: 'katana' },   // [robotpark] 5   // 고른 챕터 시작 무기 (BASE_UNLOCKS 안에서)
 };
 
 // ================= [nightclub] 지옥 나이트클럽 (다음 스테이지, 무기방 O 키 = 시험 플레이) =================
@@ -2220,6 +2221,7 @@ export const NIGHTCLUB_FOES = {
 // 결정 docs/art/robotpark/README.md · 레벨 기획 docs/level/robotpark/index.html (순서 고정 4구간 9구역, 약 190 m — 무작위 조립 안 함)
 // 아트: 흙빛·녹·햇볕에 바랜 놀이공원 색. 선명한 건 피·로봇 붉은 눈·용접 불꽃·경광등뿐. 마스코트는 우리만의 녹슨 웃는 광대 로봇
 // 파일: robotpark.js(배치·바닥·스테이지 붙이기) · robotpark_scene.js(배경 구조물·돌아가는 놀이기구) · robotpark_traps.js(놀이시설 함정)
+export const CAVERN_CHAPTER = { chapter: 6, chMul: 4 };   // [cavern] 대공동 (만드는 중): 개발자 챕터 선택 6으로만 들어감 · chMul 적 강화 배율(로봇 공장 3 다음)
 export const ROBOTPARK_CHAPTER = { chapter: 5, chMul: 3, boss: 'rp_boss' };   // chMul: 적 강화 챕터 배율(공장 1 · 나이트클럽 2 다음) · boss: 뮤턴트 두목 (boss_mutant.js — 1차 맨몸 → 2차 외골격) [rpboss]
 export const ROBOTPARK_BIOME = {
   ...BIOMES.city, city: false, nyc: false, name: '뮤턴트 로봇 공장',

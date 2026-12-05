@@ -130,7 +130,7 @@ function buildTerrain(r, L, biome, seed, hmap, plan, deck, period = 0) {
 }
 
 export const STAGE_COUNT = 2;
-export const stageCount = run => run?.factory || run?.nightclub || run?.robotpark ? 1 : STAGE_COUNT;   // [robotpark] 로봇 공장도 긴 스테이지 하나   // [devch] 나이트클럽도   // 챕터 3 육포 공장은 긴 스테이지 하나
+export const stageCount = run => run?.factory || run?.nightclub || run?.robotpark || run?.cavern ? 1 : STAGE_COUNT;   // [robotpark] 로봇 공장도 긴 스테이지 하나   // [devch] 나이트클럽도   // 챕터 3 육포 공장은 긴 스테이지 하나
 // 스테이지별 전투 구역 위치 (마지막 스테이지는 보스 구역 하나 더)
 export const stageTriggers = i => i === STAGE_COUNT - 1 ? [18, 42, 66, 90] : [20, 46, 72];
 // 런 전체에서 이 구역의 진행도 0~1 (보스 구역 제외)

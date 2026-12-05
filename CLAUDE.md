@@ -104,5 +104,5 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 - 스테이지 클리어 뒤에는 결과 화면(STAGE CLEAR!!)이 있어 Enter 두 번이 필요 — 새 테스트에서 잊지 말 것 (`full_run.js`의 `passTally`).
 - 인수인계·현재 상태·다음 할 일은 `docs/HANDOFF.md`.
 - 무기방 버튼·B 키는 개발자 모드(주소 `?dev=1`, 저장 `pq_dev`, 자동 테스트는 늘 켜짐)에서만 보임 — 테스터에게 숨김.
-- **개발자 챕터 선택**(`[devch]`, 개발자 모드에서만): 타이틀·아지트의 `챕터 선택 [1~4]`(4 = 지옥 나이트클럽 + 여왕, `run.nightclub` · 5 = 뮤턴트 로봇 공장, `run.robotpark` [robotpark])과 쓰러짐 화면 `이 챕터부터 다시`. 건너뛴 챕터 보상(특성·시작 무기·적 강화)은 `config.js` `DEV_CHAPTERS`·`game.startDevChapter`. 일반 모드는 아무 변화 없어야 함 — 바꾸면 `dev_chapters.js`로 확인.
+- **개발자 챕터 선택**(`[devch]`, 개발자 모드에서만): 타이틀·아지트의 `챕터 선택 [1~6]`(4 = 지옥 나이트클럽 + 여왕, `run.nightclub` · 5 = 뮤턴트 로봇 공장, `run.robotpark` [robotpark] · 6 = 대공동(만드는 중, `run.cavern` — 개발자 챕터 선택으로만, 보통 판의 챕터 6은 그대로) [cavern])과 쓰러짐 화면 `이 챕터부터 다시`. 건너뛴 챕터 보상(특성·시작 무기·적 강화)은 `config.js` `DEV_CHAPTERS`·`game.startDevChapter`. 일반 모드는 아무 변화 없어야 함 — 바꾸면 `dev_chapters.js`로 확인.
 - **전투 시스템을 바꾸거나 새로 넣으면 무기방(개발자 전용 실험실)에서도 똑같이 동작해야 한다.** 사용자가 무기방에서 시스템을 실험함. 필요하면 무기방 옵션(`main.js`의 `renderLabUI`/`labOption`, 숫자키)에 바로 시험할 수 있는 버튼을 추가한다 (예: 4번 = 즉시 광폭).

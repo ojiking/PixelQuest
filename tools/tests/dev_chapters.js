@@ -1,5 +1,5 @@
 // [devch] 개발자 챕터 선택 (?dev=1 일 때만, 2026-12-03 기획 '일단은 개발자모드로 진행하고, 챕터를 자유롭게 고를지 여부는 좀 있다가 정하자')
-// ① 개발자 모드: 타이틀 [챕터 1~5] 버튼마다 맞는 스테이지(챕터 번호·육포 공장/나이트클럽·보스 종류)·곡·건너뛴 챕터 보상(특성 수·시작 무기·적 강화)
+// ① 개발자 모드: 타이틀 [챕터 1~6] 버튼마다 맞는 스테이지(챕터 번호·육포 공장/나이트클럽·보스 종류)·곡·건너뛴 챕터 보상(특성 수·시작 무기·적 강화)
 // ② 챕터 4: 꼭대기 앱스 보스 구역으로 옮김 → 여왕 등장 + 여왕 곡 → 처치 → BOSS DOWN!! → CHAPTER 4 클리어 → 아지트 (최고 챕터 기록은 안 오름) → 챕터 5 = 뮤턴트 로봇 공장
 // [robotpark] ②-5 챕터 5(뮤턴트 로봇 공장): 천막 격납고 보스 구역 → (잠정) 사이보그 폭주왕 처치 → CHAPTER 5 클리어 → 챕터 6은 평범한 지역
 // ③ 쓰러짐 화면 '이 챕터부터 다시' → 같은 챕터·같은 보상으로 다시 / 아지트(새 게임)에도 챕터 선택 줄
@@ -25,7 +25,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const state = page => page.evaluate(async () => {
     const g = window.__game, r = g.run, C = await import('./js/config.js');
     const e = g.spawnEnemy('grunt', 1), mul = e.maxHp / C.ENEMIES.grunt.hp; e.dead = true; e.remove = true;   // 적 강화 배율 (스테이지 0·난이도 0이면 챕터 배율만)
-    return { ch: r.chapter, dev: r.dev?.chapter, factory: !!r.factory, nightclub: !!r.nightclub, robotpark: !!r.robotpark, stageRpark: !!g.stage.rpark, boss: r.boss, perks: r.perks.size, weapon: g.player.weapon?.type ?? null,
+    return { ch: r.chapter, dev: r.dev?.chapter, factory: !!r.factory, nightclub: !!r.nightclub, robotpark: !!r.robotpark, stageRpark: !!g.stage.rpark, cavern: !!r.cavern, stageCavern: !!g.stage.cavern, boss: r.boss, perks: r.perks.size, weapon: g.player.weapon?.type ?? null,
       bonus: !!g.bonus, stageFactory: !!g.stage.factory, stageClub: !!g.stage.club, zones: g.stage.zones.length, heat: g.heat, hpMul: +mul.toFixed(3),
       info: document.getElementById('stage-info')?.textContent, plays: window.__plays.slice() };
   });
@@ -37,18 +37,21 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     3: { factory: true, nightclub: false, perks: 2, weapon: 'machete', boss: 'butcher', music: 'factory.mp3', mul: 1.25 },   // 육포 공장 chMul 1
     4: { factory: false, nightclub: true, perks: 2, weapon: 'katana', boss: 'queen', music: 'nightclub.mp3', mul: 1.5 },     // 나이트클럽 chMul 2
     5: { factory: false, nightclub: false, robotpark: true, perks: 2, weapon: 'katana', boss: 'rp_boss', mul: 1.75 },          // [robotpark] 로봇 공장 chMul 3 · 보스 뮤턴트 두목
+    6: { factory: false, nightclub: false, cavern: true, perks: 2, weapon: 'katana', mul: 2 },                                // [cavern] 대공동 (만드는 중) chMul 4
   };
   let page4 = null, page5 = null;   // [robotpark]
-  for (const ch of [1, 2, 3, 4, 5]) {   // [robotpark] 5
+  for (const ch of [1, 2, 3, 4, 5, 6]) {   // [robotpark] 5
     const page = await open();
     const btns = await page.evaluate(() => [...document.querySelectorAll('[data-act^="devch"]')].map(b => b.dataset.act));
-    if (ch === 1) { console.log('타이틀 챕터 버튼:', btns.join(',')); if (btns.join(',') !== 'devch1,devch2,devch3,devch4,devch5') fails.push('타이틀에 챕터 선택 버튼 1~5가 없음'); await page.screenshot({ path: `${SP}/devch_title.png` }); }
+    if (ch === 1) { console.log('타이틀 챕터 버튼:', btns.join(',')); if (btns.join(',') !== 'devch1,devch2,devch3,devch4,devch5,devch6') fails.push('타이틀에 챕터 선택 버튼 1~6이 없음'); await page.screenshot({ path: `${SP}/devch_title.png` }); }
     await page.click(`[data-act="devch${ch}"]`); await page.waitForTimeout(1500);
     const s = await state(page), w = want[ch];
     console.log(`챕터 ${ch}:`, JSON.stringify({ ...s, plays: s.plays.join('>') }));
     if (s.ch !== ch || s.dev !== ch) fails.push(`챕터 ${ch}: 챕터 번호 ${s.ch}`);
     if (s.factory !== w.factory || s.nightclub !== w.nightclub || s.stageFactory !== (w.factory && !s.bonus) || s.stageClub !== w.nightclub) fails.push(`챕터 ${ch}: 육포 공장/나이트클럽 표시가 틀림`);
     if (!!w.robotpark !== s.robotpark || !!w.robotpark !== s.stageRpark) fails.push(`챕터 ${ch}: 로봇 공장 표시가 틀림`);   // [robotpark]
+    if (!!w.cavern !== s.cavern || !!w.cavern !== s.stageCavern) fails.push(`챕터 ${ch}: 대공동 표시가 틀림`);   // [cavern]
+    if (ch === 6 && !/대공동/.test(s.info || '')) fails.push('챕터 6: 스테이지 이름이 대공동이 아님: ' + s.info);   // [cavern]
     if (w.boss && s.boss !== w.boss) fails.push(`챕터 ${ch}: 보스가 ${s.boss}`);
     if (s.perks !== w.perks) fails.push(`챕터 ${ch}: 특성 ${s.perks}개 (기대 ${w.perks})`);
     if (!s.bonus && s.weapon !== w.weapon) fails.push(`챕터 ${ch}: 시작 무기 ${s.weapon} (기대 ${w.weapon})`);
@@ -84,7 +87,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       const hub = await page.evaluate(() => ({ hub: !document.getElementById('hubui').classList.contains('hidden'), row: [...document.querySelectorAll('#hubui [data-act^="devch"]')].length }));
       console.log(' 아지트:', JSON.stringify(hub));
       await page.screenshot({ path: `${SP}/devch_hub.png` });
-      if (!hub.hub || hub.row !== 5) fails.push('아지트에 챕터 선택 줄이 없음');
+      if (!hub.hub || hub.row !== 6) fails.push('아지트에 챕터 선택 줄이 없음');
       const best = await page.evaluate(() => JSON.parse(localStorage.getItem('pixelquest_meta_v1') || '{}').bestChapter || 0);
       if (best) fails.push('개발자 챕터 선택 판이 최고 챕터를 올림: ' + best);
     }

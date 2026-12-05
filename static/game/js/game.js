@@ -30,7 +30,7 @@ import { NIGHTCLUB_TRIAL } from './config.js';   // [nightclub]
 import { ROBOTPARK_CHAPTER, ROBOTPARK } from './config.js';   // [robotpark] 뮤턴트 로봇 공장 (챕터 5)
 import { assembleRobotPark } from './robotpark.js';   // [robotpark]
 import { cavernLayout, CAVERN_SPOTS } from './cavern.js';   // [cavern] 챕터 6 대공동 길 연출 시험장
-import { CAVERN } from './config.js';   // [cavern]
+import { CAVERN, CAVERN_CHAPTER } from './config.js';   // [cavern]
 import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
 import { drawRpBossFx } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목: 빈 로봇·잔해·떨어진 부위·바닥 예고·예광탄·충격파
@@ -136,7 +136,7 @@ export class Game {
     for (let c = 1; c < ch; c++) n += c === FACTORY_CHAPTER.chapter || c === NIGHTCLUB_CHAPTER.chapter || c === ROBOTPARK_CHAPTER.chapter ? 0 : stageCount({}) - 1;   // [robotpark]
     for (const p of shuffle([...PERKS]).slice(0, n)) r.perks.add(p.id);   // 즉시 효과(강인함 등)는 continueRun의 applyPerks가 새 주인공에 적용
     r.chapter = ch - 1;
-    this.continueRun(stats, { factory: ch === FACTORY_CHAPTER.chapter, nightclub: ch === NIGHTCLUB_CHAPTER.chapter, devWeapon: DEV_CHAPTERS.weapon[ch] });   // [robotpark] 챕터 5는 continueRun이 챕터 번호로 고름
+    this.continueRun(stats, { factory: ch === FACTORY_CHAPTER.chapter, nightclub: ch === NIGHTCLUB_CHAPTER.chapter, cavern: ch === CAVERN_CHAPTER.chapter, devWeapon: DEV_CHAPTERS.weapon[ch] });   // [cavern] 6 = 대공동   // [robotpark] 챕터 5는 continueRun이 챕터 번호로 고름
     return r;
   }
   // ------------------------------------------------ 무기방 (개발자 전용 실험실)
@@ -344,6 +344,8 @@ export class Game {
     if (r.nightclub) { r.biomes = ['nightclub']; r.boss = 'queen'; }
     r.robotpark = r.chapter === ROBOTPARK_CHAPTER.chapter;   // [robotpark] 챕터 5 = 뮤턴트 로봇 공장 (순서 고정 긴 스테이지 하나 → 천막 격납고 보스, 6 이후는 다시 무작위)
     if (r.robotpark) { r.biomes = ['robotpark']; r.boss = ROBOTPARK_CHAPTER.boss; }
+    r.cavern = r.chapter === CAVERN_CHAPTER.chapter && !!force.cavern;   // [cavern] 챕터 6 대공동 (만드는 중): 개발자 챕터 선택으로만 — 보통 판의 챕터 6은 예전처럼 무작위
+    if (r.cavern) r.biomes = ['cavern'];
     this.player = new Player(this, stats.player);
     this.bot = makeBot(this, stats.bot);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
     this.applyPerks();
@@ -385,6 +387,7 @@ export class Game {
   loadStage(i, opts = {}) {
     if (this.run?.factory && !this.run.lab && !opts.factory) opts = { ...opts, factory: assembleFactory((Math.random() * 1e9) | 0), zones: true };
     if (this.run?.nightclub && !this.run.lab && !opts.nightclub) { const seed = (Math.random() * 1e9) | 0; if (typeof window !== 'undefined') window.__clubSeed = seed; opts = { ...opts, nightclub: assembleNightclub(seed) }; }   // [devch] 챕터 4 지옥 나이트클럽: 매번 방 무작위 조립 (구역·앱스 여왕은 시험 플레이와 같음)   // 챕터 3 육포 공장: 매번 파트를 무작위로 조립 (구역·탈출 우리·붕괴 피날레는 시험 플레이와 같음)
+    if (this.run?.cavern && !this.run.lab && !opts.cavern) opts = { ...opts, cavern: cavernLayout() };   // [cavern] 챕터 6 대공동 (개발자 챕터 선택)
     if (this.run?.robotpark && !this.run.lab && !opts.robotpark) { const seed = (Math.random() * 1e9) | 0; opts = { ...opts, robotpark: assembleRobotPark(seed) }; }   // [robotpark] 챕터 5 뮤턴트 로봇 공장
     if (this.stage) this.stage.dispose(this.r);
     this.bonus = null;
@@ -1049,7 +1052,7 @@ export class Game {
     let spot = this.stage.safeSpot(cx + side * (this.viewHalf + 1.2), rand(LANE.zMin + 0.2, LANE.zMax - 0.2));
     // 플레이어 쪽으로 걸어올 길이 낭떠러지로 끊겨 있으면 화면 가장자리 안쪽에서 등장
     if (!this.reachable(spot.x, cx, spot.z)) spot = this.stage.safeSpot(cx + side * (this.viewHalf - 1.2), spot.z);
-    const ch = this.run.factory ? FACTORY_CHAPTER.chMul : this.run.nightclub ? NIGHTCLUB_CHAPTER.chMul : this.run.robotpark ? ROBOTPARK_CHAPTER.chMul : (this.run.chapter || 1) - 1;   // [robotpark]   // [devch] 나이트클럽도 정한 배율   // 육포 공장은 시험 플레이로 맞춘 난이도 근처로
+    const ch = this.run.factory ? FACTORY_CHAPTER.chMul : this.run.nightclub ? NIGHTCLUB_CHAPTER.chMul : this.run.robotpark ? ROBOTPARK_CHAPTER.chMul : this.run.cavern ? CAVERN_CHAPTER.chMul : (this.run.chapter || 1) - 1;   // [robotpark]   // [devch] 나이트클럽도 정한 배율   // 육포 공장은 시험 플레이로 맞춘 난이도 근처로
     const e = new Enemy(this, type, spot.x, spot.z, (1 + this.run.stage * 0.15) * (1 + HEAT.enemyHp * this.heat) * (1 + CHAPTER.enemyHp * ch));
     e.power *= (1 + HEAT.enemyPow * this.heat) * (1 + CHAPTER.enemyPow * ch);   // 난이도 · 챕터
     if (this.stage.elev) { const fy = this.floorAt(spot.x, spot.z); if (fy > -90) { e.y = fy; e.groundY = fy; } }   // 층(육포 공장): 그 자리 바닥 높이에서 시작 (깊은 시체 구덩이에서 '떨어져 죽지' 않게)
