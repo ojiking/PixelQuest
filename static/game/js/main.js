@@ -60,7 +60,7 @@ const hideout = new Hideout(renderer);
 
 const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
-  onStageStart: (i, o) => { if (game.run?.lab) { if (game.lab?.trial) playMusic(o?.nightclub ? 'nightclub' : o?.robotpark ? (MUSIC.biome.robotpark ?? MUSIC.fallback) : 'factory'); else stopMusic(); return; }   // [robotpark] 로봇 공장 시험 플레이 곡   // 무기방은 조용히 — 육포 공장 시험 플레이(G)만 스테이지 곡
+  onStageStart: (i, o) => { if (game.run?.lab) { if (game.lab?.trial) playMusic(o?.nightclub ? 'nightclub' : o?.robotpark || o?.cavern ? (MUSIC.biome.robotpark ?? MUSIC.fallback) : 'factory'); else stopMusic(); return; }   // [robotpark] 로봇 공장 시험 플레이 곡   // 무기방은 조용히 — 육포 공장 시험 플레이(G)만 스테이지 곡
     if (mode !== 'run' && mode !== 'perk' && mode !== 'tally') return;   // 타이틀 뒤에서 미리 만든 판은 조용히
     playMusic(MUSIC.biome[game.run?.biomes?.[i]] ?? MUSIC.fallback); },   // 지역(바이옴)별 곡 (무기방은 조용히)
   onBossZone: type => { if (!game.run?.lab || game.lab?.trial) playMusic(MUSIC.boss[type] ?? MUSIC.boss.boss); },   // 보스 구역에 들어서면 보스 곡
@@ -285,6 +285,7 @@ function renderLabUI() {
       ...GUNSFX_KEYS.map(([k, which, kind], i) => B(k, `${which === 'gun' ? '총소리' : '전기'} ${({ rivet: '리벳총', mg: '해골 기관총', cannon: '보스 회전포', impact: '탄 맞음', floor: '전기 바닥', bomb: '전류 폭탄', hero: '주인공 감전', flail: '여왕 철구' })[kind]}: <b>${gunElecLabel(which, kind)}</b> (Shift+${i < 4 ? i + 1 : i + 2})`)),   // [gunsfx][elecsfx]
       B('gunTest', '총소리 들어 보기 (Shift+5)'), B('elecTest', '전기 소리 들어 보기 (Shift+0)')]],   // [gunsfx][elecsfx]
     ['로봇 공장', [B('rpark', '뮤턴트 로봇 공장 시험 플레이 — 놀이시설 함정 9구역 (Home)')]],   // [robotpark]
+    ['대공동', [B('cavern', game.stage?.cavern ? '대공동: 다음 장치 앞으로 (End)' : '대공동 시험장 — 길 연출 장치 7가지 (End)'), B('cvshock', '웅덩이 감전 시험: 웅덩이에 적 + 전기 바닥 (Shift+End)')]],   // [cavern]
   ];
   if (L.tab == null) { try { L.tab = +(localStorage.getItem('pq_lab_tab') ?? 0) || 0; } catch { L.tab = 0; } }
   L.tab = Math.max(0, Math.min(tabs.length - 1, L.tab | 0));
@@ -332,7 +333,9 @@ function labOption(k) {
   if (k === 'floors') game.labFloors();
   if (k === 'traps') game.labTraps();   // [traps] 육포 공장 함정 세우기 순환: 분쇄기 해치 → 고기 압착기 → 바닥 원형 톱 (주인공 앞)
   if (k === 'foes') game.labFoes();   // [foes] 육포 공장 적 소환 순환: 인간돼지 무리 → 도살꾼 → 해체꾼 → 조련사+돼지 → 섞인 무리 (적 공격 자동 켬)
-  if (k === 'rpark') { game.labRobotPark(); L.open = false; }   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
+  if (k === 'rpark') { game.labRobotPark(); L.open = false; }
+  if (k === 'cavern') { if (game.stage?.cavern) game.labCavernNext(); else { game.labCavern(); L.open = false; } }   // [cavern] 대공동 시험장 / 안에서는 다음 장치 앞으로
+  if (k === 'cvshock') { game.labCavernShock(); if (IS_MOBILE) L.open = false; }   // [cavern] 웅덩이 감전 시험   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (k === 'club') { game.labClub(); L.open = false; }   // [nightclub] 지옥 나이트클럽 시험 플레이 (방 무작위 조립 → 앱스 보스)
   if (k === 'rpfoes') game.labRpFoes();   // [rpfoes] 뮤턴트 로봇 공장 적 소환 순환 (적 공격 자동 켬, robotpark_foes.js LAB_RP_SETS)
   if (k === 'rpscorp') game.labRpScorp();
@@ -790,7 +793,8 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyR') labOption(e.shiftKey ? 'rpexo' : 'qnrage');   // [rpboss] Shift+R = 두목 바로 2차전(외골격)
     // [queen] 여왕 바로 격노
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
-  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Home') labOption('rpark');   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Home') labOption('rpark');
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'End') labOption(e.shiftKey ? 'cvshock' : 'cavern');   // [cavern] End = 대공동 시험장(안에서는 다음 장치) · Shift+End = 웅덩이 감전 시험   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyO') labOption('club');   // [nightclub] 지옥 나이트클럽 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && !e.shiftKey) labOption('ncfoes');

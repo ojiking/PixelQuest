@@ -16,7 +16,8 @@ import { buildFactoryVista, disposeFactoryVista } from './factory_vista.js';   /
 import { buildFactoryFloor, disposeFactoryFloor } from './factory_floor.js';   // [floor] 바닥 핏자국·웅덩이·조각·꼬챙이 머리
 import { makeTrap } from './factory_traps.js';   // [traps] 육포 공장 함정
 import { initNightclubStage, disposeNightclubStage } from './nightclub_stage.js';   // [nightclub] 지옥 나이트클럽
-import { initRobotParkStage, disposeRobotParkStage } from './robotpark.js';   // [robotpark] 뮤턴트 로봇 공장
+import { initRobotParkStage, disposeRobotParkStage } from './robotpark.js';
+import { initCavernStage, disposeCavernStage } from './cavern.js';   // [cavern] 챕터 6 대공동 길 연출 시험장   // [robotpark] 뮤턴트 로봇 공장
 
 const AIR = 0, GRASS = 1, DIRT = 2, LANEB = 3, STONE = 4, WALL = 5, WALL2 = 6, GLASS = 7, WOOD = 8, LEAVES = 9, VOID = 10;
 const SIDE = 11, TRIM = 12, FAR = 13, RAIL = 14, GHOST = 15, BUILD0 = 20;   // GHOST: 장애물 칸 (그리지 않고 틈새 그늘만) // 도시용 블록 (BUILD0~ 건물 외벽 색)
@@ -217,7 +218,8 @@ export class Stage {
     this.segments = [];
     this.elev = null;   // 층 높이 함수 (육포 공장 factory.js). 없으면 바닥 = 0
     if (opts.nightclub) { initNightclubStage(this, game, opts.nightclub); return; }   // [nightclub] 지옥 나이트클럽 (방 무작위 조립 + 전투 구역)
-    if (opts.robotpark) { initRobotParkStage(this, game, opts.robotpark); return; }   // [robotpark] 뮤턴트 로봇 공장 (순서 고정 4구간 9구역 + 놀이시설 함정)
+    if (opts.robotpark) { initRobotParkStage(this, game, opts.robotpark); return; }
+    if (opts.cavern) { initCavernStage(this, game, opts.cavern); return; }   // [cavern] 대공동 길 연출 장치 시험장 (엘리베이터·에스컬레이터·낭떠러지 웅덩이·미끄럼)   // [robotpark] 뮤턴트 로봇 공장 (순서 고정 4구간 9구역 + 놀이시설 함정)
     if (opts.factory) { this.initFactory(game, opts.factory); if (opts.trial || opts.zones) this.zones = opts.factory.zones.map(z => ({ trigger: z.trigger, cx: z.cx, boss: z.boss, after: z.after, idx: opts.factory.zones.indexOf(z), waves: z.waves.map(w => [...w]) })); return; }   // 시험 플레이: 파트마다 정해진 전투 구역
 
     const triggers = this.lab || this.bonus ? [] : stageTriggers(index);
@@ -526,6 +528,7 @@ export class Stage {
     disposeFactoryFloor(r, this.floorDecor);   // [floor]
     disposeNightclubStage(r, this);   // [nightclub]
     disposeRobotParkStage(r, this);   // [robotpark]
+    disposeCavernStage(r, this);   // [cavern]
     if (this.roadMarks) r.deleteMesh(this.roadMarks);
     for (const s of this.signs ?? []) r.deleteMesh(s.mesh);
     for (const f of this.facades ?? []) r.deleteMesh(f.mesh);

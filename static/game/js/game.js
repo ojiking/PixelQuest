@@ -29,6 +29,8 @@ import { spawnElectricZone, MOB as NC_MOB } from './nightclub_lights.js';   // [
 import { NIGHTCLUB_TRIAL } from './config.js';   // [nightclub]
 import { ROBOTPARK_CHAPTER, ROBOTPARK } from './config.js';   // [robotpark] 뮤턴트 로봇 공장 (챕터 5)
 import { assembleRobotPark } from './robotpark.js';   // [robotpark]
+import { cavernLayout, CAVERN_SPOTS } from './cavern.js';   // [cavern] 챕터 6 대공동 길 연출 시험장
+import { CAVERN } from './config.js';   // [cavern]
 import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
 import { drawRpBossFx } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목: 빈 로봇·잔해·떨어진 부위·바닥 예고·예광탄·충격파
@@ -172,7 +174,8 @@ export class Game {
   //  seed: 배치 번호 (안 주면 무작위). 버그 재현용으로 window.__factorySeed·배너·콘솔에 남김
   labTrial(seed = null, keep = false) {
     if (!this.run?.lab) return;
-    if (keep && this.stage?.rpark) return this.labRobotPark(seed, true);   // [robotpark] 로봇 공장 시험 중 쓰러짐 → 처음부터 다시
+    if (keep && this.stage?.rpark) return this.labRobotPark(seed, true);
+    if (keep && this.stage?.cavern) return this.labCavern(this.lab.cvCheck ?? 0);   // [cavern] 대공동: 마지막으로 지난 장치 앞에서 다시   // [robotpark] 로봇 공장 시험 중 쓰러짐 → 처음부터 다시
     if (keep && this.lab.club) return this.labClub(seed, true);   // [nightclub] 나이트클럽 시험 중 쓰러짐 → 같은 배치로 다시
     const L = this.lab; L.club = false; L.floors = true; L.trial = true; L.attack = true; L.count = 0; L.trialEndT = -1;
     this.run.boss = 'butcher'; this.run.seen = new Set(['grunt']);
@@ -190,8 +193,9 @@ export class Game {
   updateTrial(dt) {
     const L = this.lab;
     this.updateZones(dt);
-    if (L.trialEndT >= 0) { L.trialEndT -= dt; if (L.trialEndT < 0) { L.trial = false; L.floors = !!L.club || !!this.stage?.rpark; L.club = false; this.labFloors(); } return; }   // [robotpark] 로봇 공장도 무기방 마당으로   // 끝 → 층 시험장 ([nightclub] 나이트클럽은 평범한 무기방 마당으로)
-    if (!this.lock && this.zoneIdx >= this.stage.zones.length) { L.trialEndT = 3; this.banner(L.club || this.stage?.rpark ? '시험 클리어 — 무기방으로' : '시험 클리어 — 층 시험장으로', 2.6); }   // [robotpark]
+    if (L.trialEndT >= 0) { L.trialEndT -= dt; if (L.trialEndT < 0) { L.trial = false; L.floors = !!L.club || !!this.stage?.rpark || !!this.stage?.cavern; L.club = false; this.labFloors(); } return; }   // [robotpark] 로봇 공장도 무기방 마당으로   // 끝 → 층 시험장 ([nightclub] 나이트클럽은 평범한 무기방 마당으로)
+    if (this.stage?.cavern) { const cp = CAVERN_SPOTS.filter(s => this.player.x > s[0] - .5).pop(); if (cp) L.cvCheck = cp[0]; if (this.player.x < this.stage.L - 6) return; }   // [cavern] 끝까지 걸어가야 클리어 (구역은 엘리베이터 하나뿐) · 지난 장치 기억
+    if (!this.lock && this.zoneIdx >= this.stage.zones.length) { L.trialEndT = 3; this.banner(L.club || this.stage?.rpark || this.stage?.cavern ? '시험 클리어 — 무기방으로' : '시험 클리어 — 층 시험장으로', 2.6); }   // [robotpark]
   }
 
   // [nightclub] 무기방 '지옥 나이트클럽 시험 플레이'(O 키): 방 무작위 조립(assembleNightclub) + 방마다 전투 구역 → 앱스(오르간 DJ 제단) 보스
@@ -227,6 +231,44 @@ export class Game {
     this.items.push(new Item('weapon', ROBOTPARK.start, 4.5, 0.5));
     if (at > 0) { this.zoneIdx = this.stage.zones.filter(z => z.trigger < at).length; this.player.x = at; this.bot.x = at - 1.4; this.camX = at; for (const h of [this.player, this.bot]) h.y = h.groundY = this.floorAt(h.x, h.z); }   // [rplevels] 지하에서 시작해도 그 바닥에
     this.banner('뮤턴트 로봇 공장 — 시험 플레이', 2.2);
+  }
+  // [cavern] 무기방 '대공동 시험장'(End 키): 챕터 6 길 연출 장치 일곱 가지 (고속도로 경사로 → 화물 엘리베이터 전투 → 에스컬레이터 오르막·드럼통 → 낭떠러지 웅덩이 → 지붕 오르막 → 무너지는 지붕 미끄럼 → 둥지 리프트)
+  //  적 공격 켜짐·펄리수 같이 싸움. 쓰러지면 마지막으로 지난 장치 앞에서 다시, 끝까지 가면 '시험 클리어' 후 무기방 마당으로. at: 시작 x (그 앞 구역은 끝난 것으로)
+  labCavern(at = 0) {
+    if (!this.run?.lab) return;
+    const L = this.lab; L.floors = false; L.trial = true; L.club = false; L.attack = true; L.count = 0; L.trialEndT = -1; L.cvCheck = at;
+    this.run.boss = 'boss'; this.run.seen = new Set(['grunt']);
+    this.loadStage(0, { cavern: cavernLayout(), trial: true });
+    Object.assign(this.bot, { hidden: false, koT: 0, x: 1.6, z: 0.9 }); this.bot.hp = this.bot.maxHp; this.bot.setState('idle');
+    for (const s of L.slots) s.item = null;
+    this.player.hp = this.player.maxHp; this.player.weapon = null;
+    this.items.push(new Item('weapon', CAVERN.start, 4.5, 0.5, { y: this.floorAt(4.5, .5) }));
+    if (at > 0) this.cavernGo(at);
+    this.banner('대공동 — 길 연출 장치 시험장', 2.2);
+  }
+  // [cavern] 시험장 안에서 x로 옮김 (그 앞 구역은 끝난 것으로, 엘리베이터는 그 자리에 맞게 위·아래로)
+  cavernGo(x) {
+    const st = this.stage; if (!st?.cavern) return;
+    this.lock = null; this.zoneIdx = st.zones.filter(z => z.trigger < x).length;
+    for (const a of this.actors) if (a.team !== 'hero') { a.dead = true; a.remove = true; this.releaseToken(a); }
+    for (const Lf of st.cvLifts) { if (x < Lf.b) Lf.reset(); else { Lf.reset(); Lf.y = Lf.def.bottom; Lf.state = 'arrived'; Lf.openK = 1; } }
+    this.player.x = x; this.bot.x = x - 1.4; this.camX = x; this.camMax = x;
+    for (const h of [this.player, this.bot]) { h.vx = h.vy = h.vz = 0; h.y = h.groundY = this.floorAt(h.x, h.z); h.grounded = true; }
+    this.camY = this.player.y; this.lab.cvCheck = x;
+  }
+  labCavernNext() {   // End 키 (시험장 안): 다음 장치 앞으로
+    if (!this.stage?.cavern) return this.labCavern();
+    const L = this.lab, i = L.cvSpot = ((L.cvSpot ?? -1) + 1) % CAVERN_SPOTS.length, [x, name] = CAVERN_SPOTS[i];
+    this.cavernGo(x); this.banner(`대공동 — ${name}`, 1.6);
+  }
+  labCavernShock() {   // Shift+End: 웅덩이에 적 셋 + 전기 바닥 (웅덩이 전체 감전 시험)
+    if (!this.stage?.cavern) { this.labCavern(); }
+    const P = CAVERN.pool, Z = P.labZone;
+    if (this.player.x < P.a - 8 || this.player.x > P.b + 8) this.cavernGo(P.a + 4);
+    const p = this.player, cx = Math.min(P.b - 3, Math.max(P.a + 3, p.x + 5));
+    for (let i = 0; i < 3; i++) { const e = this.spawnEnemy(i ? 'grunt' : 'humanpig', 1); e.x = cx + 1 + i * 1.3; e.z = -1.5 + i * 1.5; e.y = e.groundY = this.floorAt(e.x, e.z); e.entered = true; e.cool = 2; }
+    this.banner('웅덩이 감전 시험 — 전기 바닥이 물에 닿으면 웅덩이 전체', 1.8);
+    return spawnElectricZone(this, cx + 2.5, 0, { r: Z.r, warn: Z.warn, dur: Z.dur });
   }
   // [nightclub] 무기방: 조명 분위기 순환 (자동 → 파티 → 경보 → 보스 → 자동) / 주인공 앞에 전기 바닥 (예고 뒤 감전)
   labClubMood() { const nc = this.stage?.nightclub; if (!nc) return null; const o = [null, 'party', 'alarm', 'boss'], i = (o.indexOf(nc.forced) + 1) % o.length; nc.setMood(o[i]); this.banner(`조명: ${o[i] ?? '자동'}`, 1.2); return o[i]; }
@@ -1012,6 +1054,7 @@ export class Game {
       this.run.seen.add(type);
       if (!['grunt', 'thrower'].includes(type) && !ENEMIES[type].boss) this.banner(`새로운 적: ${ENEMIES[type].name}`, 1.8);
     }
+    this.stage.onSpawn?.(e, this);   // [cavern] 화물 엘리베이터 전투: 새 적은 판 위로 뛰어듦
     this.actors.push(e);
     this.enemies.push(e);
     return e;
@@ -2263,7 +2306,7 @@ export class Game {
       else if (sand) { d.x += d.v * dt; d.y += Math.sin(this.time * 2 + d.ph) * .25 * dt; if (d.y < .05) d.y = 2.5; }
       else { d.x += d.v * dt; d.y += Math.sin(this.time * .8 + d.ph) * .08 * dt; }
       const wx = this.camX + ((d.x % 28) + 28) % 28 - 14;
-      b.set([wx, d.y, d.z, P.size * (1 + (i % 3) * .4), c[0], c[1], c[2]], i * 7);
+      b.set([wx, d.y + (this.stage.cavern ? this.camY ?? 0 : 0), d.z, P.size * (1 + (i % 3) * .4), c[0], c[1], c[2]], i * 7);
     });
     r.drawInstances(b, N, P.alpha, true);
   }
@@ -2292,7 +2335,7 @@ export class Game {
     mat4.lookAt(this.view, eye, [this.camX + sx * .5, cy + ly, lz], [0, 1, 0]);
     mat4.multiply(this.vp, this.proj, this.view);
     const b = this.stage.biome;
-    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: b.fogNear ?? 34, fogFar: b.fogFar ?? 80, hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리
+    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: b.fogNear ?? 34, fogFar: b.fogFar ?? 80, hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: this.stage.deepY ? this.stage.deepY(cy, this.camX) : Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리
     this.stains.flush();
     for (const off of this.periodOffsets()) r.drawMesh(this.stage.terrain, off ? this.offM(off) : IDENT, null, 8, 1, null, true);
     for (const b of this.stage.beltMeshes ?? []) {   // 육포 공장: 컨베이어 줄무늬가 벨트 속도로 흐름 (1m 간격이라 1m마다 제자리)

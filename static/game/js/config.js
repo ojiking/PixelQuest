@@ -2567,3 +2567,78 @@ export const SCORP_MATE = {   // [scorpmate]
 // [scorpride] 주인공이 탄 전갈 대쉬 공격: 집게를 앞으로 벌려 내밀고 들이받으며 미끄러짐 (적·상자·드럼통 모두, 넘어뜨림). 판정은 공용 tryHits (dash = 미는 속도 m/s)
 ATTACKS.rpScDash = { startup: .05, active: .28, recovery: .30, range: [0, 1.7], depth: .85, dmg: 24, knock: 14, zone: 'mid', hitstop: .13, anim: 'rpscdash', knockdown: true, launch: 4.5, dash: 9.5, shake: .3 };
 ATTACKS.scTailMate = { startup: .24, active: .30, recovery: .34, anim: 'rptail', foe: 'rp', rp: 'tail' };   // [scorpmate] 동료 전갈 꼬리 휘두르기 (바닥 예고 없이 빠르게, 적만 맞음) · [scorpanim] 타이밍
+
+// ================= [cavern] 챕터 6 '대공동' 길 연출 장치 — 무기방 End 키 = '대공동 시험장' (cavern.js · cavern_devices.js) =================
+// 사용자 2026-12-05: "무조건 아래로 내려가기만 하지말고, 내려가는 방식도 계단만 쓸게 아니라. 엘레베이트 등도 이용하고, 잠깐 올라가는 구간도 있게 하는등 다채롭게 구성해 줘"
+//  · "짧은 낭떠러지로 뛰어내리게 하는것도 좋다. 아래쪽에 물이 고여있고"
+// 지상(0) → 지하 26 m를 일곱 가지 방법으로 오르내림: ① 무너진 고속도로 경사로 ② 화물 엘리베이터(위에서 싸움) ③ 멈춘 에스컬레이터 오르막(굴러오는 드럼통)
+//  ④ 짧은 낭떠러지 → 폭포 웅덩이(물속은 느림, 전기가 닿으면 웅덩이 전체 감전) ⑤ 기울어진 빌딩 지붕 오르막 ⑥ 무너지는 지붕 미끄럼 ⑦ 둥지 리프트
+// 높이는 x로만 바뀜 (stage.elev — 엘리베이터 자리는 그때그때 판 높이). 본 게임 챕터 흐름에는 아직 안 넣음 (무기방 시험장만)
+export const CAVERN_BIOME = {
+  ...BIOMES.city, city: false, nyc: false, name: '대공동', puddles: null,
+  sky: [0.34, 0.31, 0.27], fog: [0.33, 0.29, 0.25], fogNear: 20, fogFar: 70, hfog: [0.5, 3.0],   // 흙먼지 낀 어두운 지하 공동 (채도 낮은 흙빛 — 선명한 색은 피와 아래 황금빛뿐)
+  light: { sky: [.4, .38, .38], ground: [.29, .23, .17], sun: [.66, .52, .37] },                   // 천장 구멍으로 드는 흐린 빛
+  particles: { kind: 'dust', n: 60, size: .035, color: [.5, .45, .4], speed: .25, alpha: .4 },
+};
+export const CAVERN = {
+  L: 290,               // 시험장 길이(m) — 끝 6 m 안쪽에 오면 시험 클리어
+  start: 'pipe',        // 시작 무기
+  backZ: -12.5,         // 걷는 길 뒤 바닥 끝 = 뒤 암벽 앞면 z
+  frontZ: 7,            // 바닥 앞 끝 z (앞면은 깊이 아래까지)
+  bottomY: -36,         // 바닥 앞면·옆면이 내려가는 깊이(화면 아래 끝보다 아래)
+  col: .5,              // 바닥 기둥 너비(m) — 경사로는 이 칸마다 계단처럼 보임 (판정은 매끈한 비탈)
+  chunk: 16,            // 바닥·배경 토막(m) — 화면 근처만 그림
+  // 길 (x 구간): y 평평 · from→to 비탈 · lift 엘리베이터(CAVERN.lift의 이름). kind = 바닥 색·장식 종류
+  path: [
+    { a: 0, b: 40, y: 0, kind: 'street', name: '무너진 거리 (지상)' },
+    { a: 40, b: 55, from: 0, to: -6, kind: 'highway', name: '① 무너진 고속도로 경사로' },
+    { a: 55, b: 92, y: -6, kind: 'ledge', name: '공동 위 턱' },
+    { a: 92, b: 106, lift: 'cargo', kind: 'lift', name: '② 화물 엘리베이터' },
+    { a: 106, b: 125, y: -14, kind: 'hall', name: '지하 상가 홀' },
+    { a: 125, b: 135, from: -14, to: -10, kind: 'escalator', name: '③ 멈춘 에스컬레이터 (오르막)' },
+    { a: 135, b: 160, y: -10, kind: 'mezz', name: '중이층 — 낭떠러지 끝' },
+    { a: 160, b: 192, y: -17, kind: 'pool', name: '④ 폭포 웅덩이' },
+    { a: 192, b: 215, y: -16.65, kind: 'bank', name: '웅덩이 둑 (수면 높이)' },
+    { a: 215, b: 225, from: -16.65, to: -13, kind: 'roof', name: '⑤ 기울어진 빌딩 지붕 (오르막)' },
+    { a: 225, b: 240, y: -13, kind: 'roof', name: '지붕 위' },
+    { a: 240, b: 252, from: -13, to: -20, kind: 'slide', name: '⑥ 무너지는 지붕 미끄럼' },
+    { a: 252, b: 255, y: -20, kind: 'rubble', name: '잔해 턱' },
+    { a: 255, b: 265, lift: 'nest', kind: 'lift', name: '⑦ 둥지 리프트' },
+    { a: 265, b: 290, y: -26, kind: 'nest', name: '용의 둥지 앞 (보스 자리)' },
+  ],
+  // 엘리베이터: top→bottom(m) · dur 내려가는 시간(초, 처음·끝은 천천히) · startDelay 올라선 뒤 출발까지(초) · band 판 위 걷는 폭(z — 밖은 승강로 낭떠러지, 난간)
+  //  gateW 아래 출구 철문 두께(m, 도착 전엔 벽) · door 철문 높이(m) · combat 전투 구역(화면 잠김) · cx 잠긴 화면 가운데 x · waves 처음 웨이브
+  //  drops 내려가는 동안 위에서 뛰어드는 무리(돌아가며) · dropEvery 뛰어드는 간격(초, 살아 있는 적이 maxAlive 아래일 때) · dropH 판 위 몇 m에서 뛰어내림
+  //  shake 출발·도착 덜컹 세기 · glow 아래 황금빛(둥지)
+  lift: {
+    cargo: { top: -6, bottom: -14, dur: 45, startDelay: 1.2, band: [-2.6, 4.0], gateW: .5, door: 3, combat: true, cx: 99,
+      waves: [['grunt', 'grunt'], ['humanpig', 'humanpig', 'grunt']], drops: [['grunt', 'humanpig'], ['humanpig', 'humanpig', 'humanpig'], ['brute'], ['grunt', 'grunt']],
+      dropEvery: 6, maxAlive: 4, dropH: 4.5, shake: .25 },
+    nest: { top: -20, bottom: -26, dur: 30, startDelay: 1.5, band: [-2.6, 4.0], gateW: .5, door: 3, combat: false, shake: .2, glow: true },
+  },
+  liftFallBonus: { label: '승강로 추락', v: 2 },   // 엘리베이터 난간 밖으로 날아가 떨어진 적 (작은 노란 골드 글씨)
+  // 에스컬레이터 굴러오는 드럼통: every 간격(초) · speed 굴러 내려오는 처음 속도(m/s, 비탈에서 accel m/s²만큼 빨라짐) · roll 평지에서 더 구르는 거리(m)
+  //  from 주인공이 이 x 범위에 있을 때만 굴러옴 · dmg 주인공·펄리수 피해 · enemyDmg 적 피해 · knock 밀림 · launch 띄움 · hp 부수는 데 필요한 피해 · r 반지름 · bonus 깔려 죽은 적
+  drums: { every: 3.6, speed: 3.2, accel: 2.4, roll: 7, from: [108, 136], dmg: 14, enemyDmg: 40, knock: 7, launch: 4, hp: 1, r: .45, bonus: { label: '드럼통 볼링', v: 2 } },
+  // 폭포 웅덩이: a~b x 물 · depth 수면 높이(바닥 위 m — 발이 잠김) · wade 물속 이동 속도 배율 · splash 이 속도(m/s) 넘게 떨어지면 큰 물보라 · ripple 걸을 때 물살 입자(초당)
+  //  drop 낭떠러지 x와 너비(이 구간 공중의 몸은 '추락사' 판정을 하지 않음 — 정해진 짧은 낙하라 피해 없음)
+  //  elec 전기 바닥이 웅덩이에 닿으면 웅덩이 전체 감전: stun 경직(초) · dmg 주인공 피해 · enemyDmg 적 피해 · tick 같은 몸 다시 감전 간격 · minDur 최소 시간
+  //  labZone 무기방 시험(Shift+End) 전기 바닥 · bonus 감전으로 죽은 적
+  pool: { a: 160, b: 192, depth: .35, wade: .55, splash: 6, ripple: 10, tint: [.15, .16, .14], alpha: .72, drop: { x: 160, w: 9 },
+    elec: { stun: 1.1, dmg: 6, enemyDmg: 12, tick: .8, minDur: 2.5 }, labZone: { r: 1.3, warn: .6, dur: 3.5 }, bonus: { label: '감전', v: 1 } },
+  waterfall: { x: 166, w: 4, z: -12.2, top: 14, n: 220, speed: 9 },   // 웅덩이 뒤 폭포: x·너비(m)·z·웅덩이 위 높이(m)·물줄기 입자 수·떨어지는 빠르기(m/s)
+  slide: { v: 5.2, rubble: 6, shake: .04 },   // 무너지는 지붕: 바닥에 붙은 모두(조각 포함)를 아래로 미는 속도(m/s) · 초당 떨어지는 잔해 · 위에 있을 때 화면 떨림
+  lampEvery: 14, lampH: 3.2,                  // 길 위 작업등 간격(m)·높이(바닥 위) — 불빛은 game.collectLights(stage.lamps)
+  // 뒤 배경: 암벽(복셀 s m, 바닥 위 높이 h m, 두께 depth m) · 쓰러진 마천루 실루엣 [x, 너비, 길이, 기울기(도, 음수는 왼쪽으로)]
+  rock: { s: .5, h: 13, depth: 2.5 },
+  towers: [[18, 5, 20, 24], [74, 6, 22, -28], [112, 5, 18, 34], [146, 5.5, 20, -22], [196, 5, 22, 26], [236, 4.5, 16, -32], [270, 6, 20, 20]],   // 낮게 누워 있어야 화면 위 끝(길 뒤 약 5 m) 안에 실루엣이 들어옴
+  // 색 (흙빛 · 채도 낮게, 황금빛은 둥지 근처에만)
+  color: {
+    asphalt: [0x3e3a36, 0x45403b, 0x38342f], line: 0x8a7a50, concrete: [0x6e675e, 0x645e56, 0x5a554e, 0x77706a], concreteD: 0x403b36,
+    steel: [0x4a4a48, 0x555350, 0x3e3d3b], stripe: [0x9e8648, 0x2e2a26], tread: [0x4a4744, 0x3c3a38], rubber: 0x221f1d,
+    mud: [0x3a332b, 0x433a30, 0x342e27], tar: [0x34302c, 0x3c3732, 0x2e2a27], tile: [0x6a5a4a, 0x5e5044, 0x72604e], gravel: 0x55504a,
+    rock: [0x6a6258, 0x5e574e, 0x746b60, 0x524c45, 0x80776a], rockD: 0x3e3934, brick: [0x6a4434, 0x5e3c2e, 0x74503e], window: 0x1e1c1a,
+    tower: [0x7a746c, 0x6c665f, 0x847d74], gold: [0xc8a040, 0xb08830, 0xe0b850], pit: 0x1a1816, water: 0xc8ccc6, foam: 0xe8eae4, rail: 0x7a5a3a,
+  },
+};
+GORE_BONUS.cvDrop = CAVERN.liftFallBonus; GORE_BONUS.cvDrum = CAVERN.drums.bonus; GORE_BONUS.cvShock = CAVERN.pool.bonus;   // [cavern] 고어 보너스 (작은 노란 글씨)

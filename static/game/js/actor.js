@@ -299,7 +299,8 @@ export class Actor {
     const belt = this.grounded ? (g.stage.beltAt?.(this.x, this.z) ?? 0) : 0;
     if (belt && !g.wallAt(this.x + belt * dt, this.z, this.y)) this.x += belt * dt;
     // 좌우 이동 (벽에 막힘. 날아가던 몸은 벽에 튕김)
-    let nx = this.x + this.vx * dt;
+    const wade = this.grounded ? (g.stage.wadeAt?.(this.x, this.z) ?? 1) : 1;   // [cavern] 물웅덩이 속은 느림
+    let nx = this.x + this.vx * dt * wade;
     if (g.screenWall) nx = g.screenWall(this, nx);   // [onscreen] 화면 끝 보이지 않는 벽 (날아가던 살아 있는 몸은 튕겨 돌아옴)
     if (g.wallAt(nx, this.z, this.y)) {
       if (this.state === 'down' || this.state === 'dying') {
@@ -307,10 +308,10 @@ export class Actor {
         this.vx *= -0.3;
       } else this.vx = 0;
     } else this.x = nx;
-    const zr = g.stage.zRange?.(this.x);   // [stairs] 나이트클럽 계단탑: 좁은 계단 폭 안으로만
-    const nz = zr ? clamp(this.z + this.vz * dt, Math.max(LANE.zMin, zr[0]), Math.min(LANE.zMax, zr[1])) : clamp(this.z + this.vz * dt, LANE.zMin, LANE.zMax);
+    const zr = g.stage.zRange?.(this.x, this);   // [cavern] 몸을 넘김 (엘리베이터 난간: 날아가는 적은 넘어감)   // [stairs] 나이트클럽 계단탑: 좁은 계단 폭 안으로만
+    const nz = zr ? clamp(this.z + this.vz * dt * wade, Math.max(LANE.zMin, zr[0]), Math.min(LANE.zMax, zr[1])) : clamp(this.z + this.vz * dt * wade, LANE.zMin, LANE.zMax);
     // [onscreen] 걷는 길 앞뒤 끝도 벽: 날아가던 살아 있는 몸은 깊이 방향으로도 튕김
-    if (nz !== this.z + this.vz * dt && !this.dead && (this.state === 'down' || this.state === 'hurt') && Math.abs(this.vz) > ONSCREEN.bounceMin) this.vz = -this.vz * ONSCREEN.bounce;
+    if (nz !== this.z + this.vz * dt * wade && !this.dead && (this.state === 'down' || this.state === 'hurt') && Math.abs(this.vz) > ONSCREEN.bounceMin) this.vz = -this.vz * ONSCREEN.bounce;
     if (g.wallAt(this.x, nz, this.y)) this.vz = 0; else this.z = nz;
     // 바닥 (낭떠러지면 끝없이 떨어짐)
     const fl = g.floorAt(this.x, this.z);
