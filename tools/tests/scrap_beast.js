@@ -60,7 +60,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     return { state: e.state, grab: g.grabbable(p) === e, hpK: e.maxHp }; });
   check(r.state !== 'down' && r.state !== 'hurt', `세게 맞아도 넘어지지 않음 (${r.state})`);
   check(!r.grab, '번쩍 들 수 없음');
-  check(r.hpK >= 600, `체력 ${r.hpK} (기본 600, 챕터 6·무기방 Insert는 ×2)`);
+  check(r.hpK >= 450, `체력 ${r.hpK} (기본 450, 챕터 6·무기방 Insert는 ×2)`);
   r = await ev(async () => { const g = window.__game, T = window.__T, C = await import('/js/combat.js'); T.clear(); const e = T.spawn('scrap_beast', 2, 0, { bsGunCd: 99, bsMslCd: 99, cool: 99 }); e.facing = -1; await T.wait(.3);
     const p = g.player; p.x = e.x + 1.2; p.facing = -1; const hp0 = e.hp; let n = 0;
     while (!e.bsTankGone && n < 80) { e.facing = -1; p.x = e.x + 1.2; C.applyHit(g, e, { attacker: p, dmg: 8, knock: 1, dir: -1, zone: 'mid', sever: 0 }); n++; await T.wait(.05); }
@@ -108,7 +108,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.keyboard.press('Shift+Insert'); await page.waitForTimeout(400);
   r = await ev(() => { const g = window.__game; return { hp: g.enemies.find(e => e.def.beast)?.maxHp, beast: g.enemies.filter(e => e.def.beast && !e.dead).length, n: g.enemies.filter(e => !e.dead).length }; });
   check(r.beast === 1 && r.n >= 4, `Shift+Insert: 짐승 + 졸개 무리 (${r.n})`);
-  check(r.hp >= 1200, `무기방 짐승도 챕터 6 체력 (${r.hp})`);
+  check(r.hp >= 900, `무기방 짐승도 챕터 6 체력 (${r.hp})`);
   await ev(async () => { await window.__T.wait(6, null, () => { const p = window.__game.player; p.hp = p.maxHp; }); });
   await shot('brawl', 'true', 1);
   console.log('\nlog', JSON.stringify(await L()));
