@@ -57,6 +57,8 @@ export class Lift {
       this.y = ny;
       for (const gb of g.gibs.list) if (gb.rest && gb.pos[0] > this.a && gb.pos[0] < this.b && this.inBand(gb.pos[2])) gb.pos[1] += dy;   // 멈춘 조각도 판에 실려 내려감
       if (this.holdT <= 0 && Math.random() < dt * (D.sparks ?? 3)) g.debris.sparks(Math.random() < .5 ? this.a + .3 : this.b - .3, this.y + .2, D.band[0] - .2, 0xffd27a, 3, 2);   // 안내 레일에 긁히는 불꽃
+      // 내려가는 동안 주인공 편은 판 좌우 끝을 못 넘게 (맞아 밀리거나 매달린 적에게 끌려가며 철문·위층 턱 '안'으로 들어가면 벽 위로 올라서 승강로 밖으로 빠져나가던 문제)
+      for (const a of [g.player, g.bot]) if (a && !a.remove && a.y > this.y - .3 && a.y < this.y + 2.7 && a.x > this.a - .6 && a.x < this.b + D.gateW) a.x = Math.min(this.b - .25, Math.max(this.a + .25, a.x));
       if (u >= 1) { this.state = 'arrived'; g.shake(D.shake); g.sfx?.('thud'); }
     } else if (this.state === 'arrived') this.openK = Math.min(1, this.openK + dt / 1.2);   // 아래 출구 철문이 열림
     if (D.combat) this.combat(dt, g);
