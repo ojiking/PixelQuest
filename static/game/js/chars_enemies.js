@@ -11,7 +11,8 @@ import { CANNIBAL_BUILDERS } from './chars_cannibals.js';   // 육포 공장 식
 import { NIGHTCLUB_BUILDERS } from './chars_nightclub.js';   // 지옥 나이트클럽 여전사·폭탄수·애완 인간돼지·여왕·춤추는 손님
 import { RPBOSS_BUILDERS } from './chars_rpboss.js';   // [rpboss] 챕터 5 보스 뮤턴트 두목·거대 로봇 외골격
 import { ROBOTPARK_BUILDERS } from './chars_robotpark.js';   // [rpfoes] 뮤턴트 로봇 공장 뮤턴트 일곱·로봇 넷
-import { LIZARD_BUILDERS } from './chars_lizard.js';   // [lizard] 트리플 골든 드래곤의 부하 황금 리자드맨 (챕터 6)
+import { LIZARD_BUILDERS } from './chars_lizard.js';
+import { BEAST_BUILDERS } from './chars_beast.js';   // [beast] 챕터 6 중립 중장갑 '고철 짐승'   // [lizard] 트리플 골든 드래곤의 부하 황금 리자드맨 (챕터 6)
 
 // ---------------------------------------------------------------- 공통 색
 const SK = { tan: 0xcf9466, pale: 0xdca478, dark: 0xa86c44, olive: 0xbf8758, kid: 0xe8b48a, ruddy: 0xd39272 };
@@ -760,4 +761,5 @@ export const CHAR_BUILDERS = {
   ...RPBOSS_BUILDERS,     // [rpboss] 뮤턴트 두목 (chars_rpboss.js)
   ...ROBOTPARK_BUILDERS,  // [rpfoes] 뮤턴트 로봇 공장 (chars_robotpark.js)
   ...LIZARD_BUILDERS,     // [lizard] 황금 리자드맨 (chars_lizard.js)
+  ...BEAST_BUILDERS,      // [beast] 고철 짐승 (chars_beast.js)
 };

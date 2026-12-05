@@ -2229,8 +2229,8 @@ export const CAVERN_CHAPTER = { chapter: 6, chMul: 4 };
 //  내려갈수록 최근 챕터의 적: 거리(1·2) → 육포 공장(3·4) → 나이트클럽(5·6) → 로봇 공장(7·8·9) → 혼합 정예(10). 길이 짧아 기획서의 '미끄럼 아래 광장'은 웅덩이 둑(8)·지붕 위(10)로 옮김
 //  trigger 이 x에 오면 화면 잠김 · cx 잠긴 화면 가운데 x · waves 웨이브(앞 웨이브를 다 잡으면 다음) · lift 엘리베이터 전투(웨이브는 CAVERN.lift.cargo)
 //  enter 웨이브마다 등장 방식: null 화면 양 끝에서 걸어 들어옴 · 'left'/'right' 그쪽 끝에서만 · 'drop' 화면 안 위에서 뛰어내림 · 'water' 웅덩이 물속에서 일어남
-//  '@beast' = 마개조 중장갑 '고철 짐승' 자리 — 아직 없어서 CAVERN_ZONES_BEAST(말머리 거구)로 대신 나옴 (다음 작업에서 교체)
-export const CAVERN_ZONES_BEAST = 'rb_horse';
+//  '@beast' = 마개조 중장갑 '고철 짐승'(scrap_beast.js, [beast] 2026-12-05) — CAVERN_ZONES_BEAST로 바꿔 넣음 (구역 5에 하나 · 9에 둘 · 10에 하나 = 넷)
+export const CAVERN_ZONES_BEAST = 'scrap_beast';
 export const CAVERN_ZONES = [
   { id: 1, name: '균열 거리', trigger: 16, cx: 22, waves: [['grunt', 'grunt', 'grunt', 'grunt'], ['grunt', 'grunt', 'thrower', 'thrower', 'bomber', 'bomber']] },
   { id: 2, name: '고속도로 경사로', trigger: 50, cx: 56, waves: [['biker', 'biker', 'biker'], ['charger', 'charger', 'shield', 'shield'], ['brute', 'grunt', 'grunt', 'grunt']], enter: ['left', null, null] },   // 폭주족은 경사로 위에서 질주해 내려옴
@@ -2862,3 +2862,31 @@ Object.assign(ENEMIES, {
 });
 BURN.noPanic.push('lz_spitter', 'lz_guard');   // 불을 뿜는 놈·거구는 불붙어도 패닉 없음
 Object.assign(SCREAM.voice, { lz_warrior: .78, lz_spear: .86, lz_spitter: .94, lz_guard: .6 });   // 쉿쉿거리는 낮은 비명
+
+// ================================================================ [beast] 고철 짐승 — 챕터 6 중립 중장갑 병기 (2026-12-05)
+//  사용자: "고철 짐승도 만들어줘" · 기획(DESIGN.md 챕터 6): 두 다리 중장갑, 작은 보스급, 유도 미사일·기관총 난사, **주인공 편과 적을 가리지 않는 중립 적대**(난전), 체력 450, 등 연료통 약점
+//  모델 js/chars_beast.js (원화 docs/art/chapter6/beast/), AI js/scrap_beast.js (ai 'beast'), 무기방 Insert = 소환 (Shift+Insert = 졸개 무리와 같이)
+//  팀은 'enemy' 그대로(구역 완료·펄리수 목표·골드가 평소처럼) — 대신 짐승의 공격은 모두를 맞히고, 짐승에게 맞은 적은 화가 나서 짐승을 노림 (combat.js tryHits 'beast' 예외)
+export const BEAST = {
+  target: { stick: [2.5, 4], heroBias: 1.4, range: 14 },   // 노릴 상대: 바꾸기 전까지 유지하는 시간(초) · 주인공 편 거리 가중(클수록 덜 노림 → 적도 자주 노림) · 찾는 거리(m)
+  keep: [3.5, 6.5],                // 상대와 두려는 거리(m) — 기관총·미사일 거리
+  cool: [.7, 1.3],                 // 공격 뒤 쉬는 시간(초)
+  near: 2.2,                       // 이보다 가까우면 발 구르기·들이받기
+  guns: { cd: [2.6, 3.8], gap: .065, speed: 17, life: .9, dmg: 3.2, knock: 1.2, spread: .45, sweep: .9, sweepHz: 1.1 },   // 쌍기관총: 다시 쏘기(초) · 발사 간격 · 탄속 · 사거리 시간 · 피해 · 넉백 · 깊이 흩어짐 · 좌우(깊이) 휩쓸기 폭(m) · 휩쓸기 빠르기
+  missile: { cd: [5.5, 7.5], first: [2.5, 4], n: 4, gap: .2, up: 7, speed: 7.5, turn: 2.6, life: 3.2, radius: 1.7, dmg: 16, arm: .35 },   // 유도 미사일: 간격 · 첫 발까지 · 한 번에 · 발사 간격 · 처음 솟는 속도 · 날아가는 속도 · 꺾는 빠르기(라디안/초) · 수명 · 폭발 반지름 · 피해 · 이 시간 뒤부터 꺾음
+  stomp: { r: 2.6, dmg: 14, knock: 6, launch: 4 },         // 발 구르기 충격파 (점프로 피함)
+  ram: { speed: 8.5, accel: 18, dist: 6, stun: 1.6 },      // 범퍼 돌진: 최고 속도 · 가속 · 최대 거리(m) · 벽에 박히면 멍한 시간
+  tank: { hp: 90, back: 1.0, radius: 3.2, dmg: 40, selfDmg: .22, stun: 2.6 },   // 등 연료통 약점: 뒤에서 맞은 피해가 hp를 넘으면 폭발(주변 모두) · 짐승 체력 비율 피해 · 멍한 시간
+  grudge: 7,                       // 짐승에게 맞은 적이 짐승을 노리는 시간(초)
+  death: { radius: 3.6, dmg: 30 }, // 쓰러질 때 폭발
+};
+Object.assign(ATTACKS, {
+  bsGuns:    { startup: .75, active: 1.7, recovery: .5, anim: 'bsaim', telegraph: true, foe: 'bs', bs: 'guns' },          // 총열이 '위잉' 돌며 예고 → 쌍기관총 난사 (깊이 방향으로 휩쓸기)
+  bsMissile: { startup: .8, active: .9, recovery: .6, anim: 'bspod', telegraph: true, foe: 'bs', bs: 'missile' },        // 등 미사일 상자가 열리며 예고 → 유도 미사일 넷
+  bsStomp:   { startup: .7, active: .12, recovery: .7, anim: 'bsstomp', telegraph: true, foe: 'bs', bs: 'stomp' },       // 한 발을 높이 들었다 쾅 (둘레 충격파)
+  bsRam:     { startup: .65, active: 1.1, recovery: .5, anim: 'bsram', telegraph: true, foe: 'bs', bs: 'ram' },          // 범퍼로 직선 돌진 (길 위 모두 들이받음)
+});
+Object.assign(ENEMIES, {
+  scrap_beast: { name: '고철 짐승', model: 'scrap_beast', hp: 225, speed: 1.7, scale: 1.25, ai: 'beast', beast: true, robot: true, noGrab: true, attacks: ['bsGuns', 'bsMissile', 'bsStomp', 'bsRam'], scrap: [8, 12], poise: 999 },   // hp 225 × 챕터 6 배율 2 ≈ 450
+});
+BURN.noPanic.push('scrap_beast');

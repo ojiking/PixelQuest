@@ -92,7 +92,8 @@ export function tryHits(game, att, a) {
   }
   for (const v of game.actors) {
     const ff = att.isBoss && d.bossFF && v !== att && v.team === att.team;   // 보스 내려찍기: 졸개도 휘말림 (config.js BOSS_FF)
-    if ((v.team === att.team && !ff) || a.hit.has(v)) continue;
+    const brawl = v !== att && (v.def?.beast || att.def?.beast);   // [beast] 고철 짐승은 중립 적대: 같은 'enemy' 팀이어도 서로 맞음
+    if ((v.team === att.team && !ff && !brawl) || a.hit.has(v)) continue;
     if (!inBox(att, v, d, r0, reach, false, big ? Math.max(d.depth, DASH_HIT.bodyK * ((att.radius ?? .32) + (v.radius ?? .32))) : d.depth, back)) continue;
     const hit = buildHit(att, d, v);
     if (ff) hit.ff = att;

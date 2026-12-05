@@ -738,3 +738,5 @@ export const ROBOTPARK_BUILDERS = {
   mt_riveter: r => mutant(r, { build: 'n', toolF: toolRiveter, mouth: 'frown' }),
   rb_skull: skull, rb_drill: drill, rb_drone: drone, rb_horse: horse, rb_scorpion: scorpion,
 };
+// [beast] 고철 짐승(chars_beast.js)이 같은 고물 로봇 틀을 씀
+export { pg, rig, box, cylY, discZ, rivet, cable, metal, haz };

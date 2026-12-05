@@ -1,0 +1,314 @@
+// [beast] 고철 짐승 — 챕터 6 대공동의 중립 중장갑 병기 (2026-12-05 사용자: "고철 짐승도 만들어줘")
+//  기획(DESIGN.md 챕터 6): 두 다리 중장갑, 작은 보스급, 유도 미사일·쌍기관총 난사, **주인공 편과 적을 가리지 않는 중립 적대** — 난전, 등 연료통 약점
+//  · 노리는 상대: 주인공·펄리수·다른 적 가리지 않고 가까운 것 (몇 초마다 바꿈, 수치 BEAST.target)
+//  · 쌍기관총 난사(총열이 돌며 붉은 점선 예고 → 깊이 방향으로 휩쓸며 연사) · 유도 미사일 넷(미사일 상자가 열림 → 솟았다가 꺾어 날아옴, 노린 자리에 붉은 고리 — 대쉬·점프로 비킴)
+//  · 발 구르기 충격파(붙으면, 점프로 피함) · 범퍼 돌진(길 위 모두 들이받음, 벽에 박히면 멍함)
+//  · 슈퍼아머: 움찔·넘어짐 없음 (hitGuard). 등 연료통: 뒤에서 때린 만큼 쌓여 넘치면 폭발 → 주변 모두 휘말림 + 짐승 큰 피해·멍함, 주인공 몫이면 '폭발 +3'
+//  · 짐승에게 맞은 적은 화가 나서 한동안 짐승을 노리고, 적의 공격도 짐승에게 들어감 (combat.js tryHits · game.pickTarget 예외)
+//  · 팔(기관총)·머리(미사일 상자)·다리가 잘리면 그 무기·걸음이 사라짐 — 로봇이라 피 대신 기름·나사 (robotpark_foes.js 로봇 고어 그대로)
+//  · 쓰러지면 큰 폭발. 팀은 'enemy' 그대로라 구역 완료·펄리수 목표·골드는 평소처럼
+//  붙이는 법: game.js 맨 아래 installBeast(Game, Enemy) · 수치 config.js BEAST · ATTACKS.bs* · ENEMIES.scrap_beast, 모델 chars_beast.js, 무기방 Insert
+import { BEAST as B, LANE, LIGHT, ONSCREEN } from './config.js';
+import { clamp, rand, sign, mat4 } from './math.js';
+import { applyHit } from './combat.js';
+import { BS_POINTS } from './chars_beast.js';
+
+const M = mat4.create(), PM = mat4.create(), V3 = [0, 0, 0];
+const live = e => e && !e.dead && !e.remove && e.alive;
+const isBeast = e => !!e?.def?.beast;
+const log = (g, k) => { const L = (g.bsLog ??= {}); L[k] = (L[k] || 0) + 1; };   // 테스트·확인용 횟수 (tools/tests/scrap_beast.js)
+
+function pt(e, key, out = V3) {   // 부위 안 지점(BS_POINTS)의 월드 위치 — 부위가 떨어졌으면 몸통 근처
+  const P = BS_POINTS[key];
+  if (!P || !e.parts[P[0]]?.alive) { out[0] = e.x + e.facing * .5 * e.scale; out[1] = e.y + 1.8 * e.scale; out[2] = e.z + .1; return out; }
+  const root = e.rootMatrix(M); e.partMatrix(P[0], root, PM);
+  mat4.point(out, PM, P[1][0], P[1][1], P[1][2]);
+  return out;
+}
+function S(g) {
+  if (!g.bs || g.bs.stage !== g.stage) g.bs = { stage: g.stage, bullets: [], missiles: [] };
+  return g.bs;
+}
+// 짐승이 맞힐 수 있는 몸: 자기 말고 살아 있는 모든 것 (관객 포함)
+const victims = (g, e) => g.actors.filter(a => a !== e && live(a) && !a.hidden && !a.seated);
+// 짐승에게 맞은 적은 화가 남
+function grudge(g, e, v) { if (v.team === 'enemy' && !isBeast(v)) { v.bsGrudge = e; v.bsGrudgeT = g.time + B.grudge; } }
+function hitAll(g, e, v, h) { const ok = applyHit(g, v, { attacker: e, ...h }); if (ok) { grudge(g, e, v); if (v.team !== 'hero') log(g, 'ff'); } return ok; }
+
+// ================================================================ 노릴 상대 고르기
+function pickTarget(e) {
+  const g = e.game, T = B.target;
+  if (live(e.bsTarget) && g.time < e.bsTargetT) return e.bsTarget;
+  let best = null, bd = 1e9;
+  for (const a of victims(g, e)) {
+    if (a.team === 'neutral' || a.state === 'dying') continue;
+    const d = Math.abs(a.x - e.x) + Math.abs(a.z - e.z) * 1.5;
+    if (d > T.range) continue;
+    const s = d * (a.team === 'hero' ? T.heroBias : 1) + rand(0, 1.5);
+    if (s < bd) { bd = s; best = a; }
+  }
+  e.bsTarget = best ?? g.player; e.bsTargetT = g.time + rand(...T.stick);
+  return e.bsTarget;
+}
+
+// ================================================================ AI (ai 'beast')
+function beastAI(e, dt) {
+  const g = e.game;
+  if (e.bsStunT > 0) { e.vx *= .8; e.vz *= .8; if (Math.random() < dt * 10) { const p = pt(e, 'eye'); g.debris.sparks(p[0], p[1], p[2] + .1, 0xffd27a, 2, 2); } return; }
+  for (const k of ['bsGunCd', 'bsMslCd']) if (e[k] != null) e[k] -= dt;
+  e.bsGunCd ??= rand(.8, 1.6); e.bsMslCd ??= rand(...B.missile.first);
+  const t = pickTarget(e); if (!t) return;
+  const dx = Math.abs(t.x - e.x), dz = Math.abs(t.z - e.z), legs = e.legCount() > 0;
+  e.face(t);
+  if (e.cool <= 0) {
+    const close = victims(g, e).some(a => a.team !== 'neutral' && Math.abs(a.x - e.x) < B.near * e.scale * .8 && Math.abs(a.z - e.z) < .9);
+    if (close && legs) { e.doAttack('bsStomp'); e.cool = rand(...B.cool); return; }
+    if (e.bsMslCd <= 0 && dx > 2.5 && e.parts.head.alive && e.onScreen(ONSCREEN.aiMargin)) { e.doAttack('bsMissile'); e.bsMslCd = rand(...B.missile.cd); e.cool = rand(...B.cool); return; }
+    if (e.bsGunCd <= 0 && dx < 10 && (e.parts.handF.alive || e.parts.handB.alive) && e.onScreen(ONSCREEN.aiMargin)) { e.doAttack('bsGuns'); e.bsGunCd = rand(...B.guns.cd); e.cool = rand(...B.cool); return; }
+    if (legs && dx > 2.6 && dx < B.ram.dist && dz < .5 && Math.random() < dt * 1.2) { e.doAttack('bsRam'); e.cool = rand(...B.cool) + .5; return; }
+  }
+  // 상대와 거리 두기: 너무 가까우면 물러나고 멀면 다가감 (느리고 무거운 걸음)
+  const side = e.x < t.x ? -1 : 1, want = clamp(dx, B.keep[0], B.keep[1]);
+  const tz = e.inLane(t.z);
+  e.moveToward(e.inScreen(t.x + side * want, 1.5, tz), tz, e.def.speed);
+  e.face(t);
+}
+
+// ================================================================ 공격 진행 (actor.js activeFrame → foeActive)
+function bsActive(e, a, dt) {
+  const d = a.def, g = e.game, R = S(g);
+  switch (d.bs) {
+    case 'guns': {   // 쌍기관총: 살아 있는 총으로 번갈아 쏘며 깊이 방향으로 휩쓸기
+      const G = B.guns;
+      a.gapT = (a.gapT ?? 0) - dt;
+      a.u = (a.u ?? 0) + dt;
+      e.vx = -e.facing * .2;   // 반동
+      while (a.gapT <= 0) {
+        a.gapT += G.gap; a.k = (a.k ?? 0) + 1;
+        const key = a.k % 2 && e.parts.handF.alive ? 'gunF' : e.parts.handB.alive ? 'gunB' : 'gunF';
+        if (!e.parts[key === 'gunF' ? 'handF' : 'handB'].alive) continue;
+        const p = pt(e, key), z0 = a.aimZ ?? e.z, zt = z0 + Math.sin(a.u * G.sweepHz * Math.PI * 2) * G.sweep;
+        const T = G.life * .55;
+        R.bullets.push({ x: p[0], y: p[1], z: p[2], vx: e.facing * G.speed, vz: (zt - p[2]) / T + rand(-G.spread, G.spread), life: G.life, owner: e, dmg: G.dmg * (e.power ?? 1) });
+        g.debris.sparks(p[0] + e.facing * .15, p[1], p[2], 0xfff0a0, 2, 2.5);
+        if (Math.random() < .3) g.flashLight?.(p[0] + e.facing * .2, p[1], p[2], LIGHT.muzzle);
+        if (!g.gunSfx?.('mg', { x: p[0], owner: e }) && Math.random() < .25) g.sfx?.('clang');
+        log(g, 'bullet');
+      }
+      return true;
+    }
+    case 'missile': {
+      const Mi = B.missile;
+      a.gapT = (a.gapT ?? 0) - dt; a.n ??= 0;
+      if (a.gapT <= 0 && a.n < Mi.n && e.parts.head.alive) {
+        a.gapT = Mi.gap; a.n++;
+        const p = pt(e, 'pod'), cand = victims(g, e).filter(v => v.team !== 'neutral' && Math.abs(v.x - e.x) < 12);
+        const tgt = a.n === 1 || !cand.length ? (e.bsTarget ?? g.player) : cand[Math.floor(Math.random() * cand.length)];
+        R.missiles.push({ x: p[0], y: p[1], z: p[2], vx: e.facing * 2 + rand(-.6, .6), vy: Mi.up, vz: rand(-1.4, 1.4), t: 0, owner: e, tgt });
+        g.debris.puff(p[0], p[1], p[2], [0x8a8478, 0x5a554e], 6, 1.2, .16, .5, -.2);
+        g.sfx?.('swing'); log(g, 'missile');
+      }
+      return true;
+    }
+    case 'stomp': {
+      if (a.spawned) return true;
+      a.spawned = true;
+      const S0 = B.stomp, x = e.x + e.facing * .5 * e.scale, fy = e.floor ?? e.y;
+      for (const v of victims(g, e)) {
+        if (v.y > (v.floor ?? 0) + .35 || Math.hypot(v.x - x, (v.z - e.z) * 1.3) > S0.r) continue;
+        hitAll(g, e, v, { dmg: S0.dmg * (e.power ?? 1), knock: S0.knock, dir: sign(v.x - x) || e.facing, zone: 'low', knockdown: true, launch: S0.launch, sever: .3, hitstop: .08, shake: .2 });
+      }
+      g.shake?.(.45); g.sfx?.('crush');
+      g.debris.puff(x, fy + .1, e.z, [0x9a8a6a, 0x7a6c54, 0x5a5044], 34, 5, .22, .7, .5);
+      log(g, 'stomp');
+      return true;
+    }
+    case 'ram': {   // 범퍼 돌진: 가속하며 길 위 모두 들이받음, 벽·화면 끝·최대 거리에서 멈춤
+      const Rm = B.ram, f = e.facing;
+      a.x0 ??= e.x; a.hitSet ??= new Set();
+      e.vx = f * Math.min(Rm.speed, Math.abs(e.vx) + Rm.accel * dt); e.vz = 0;
+      for (const v of victims(g, e)) {
+        if (a.hitSet.has(v)) continue;
+        const ax = (v.x - e.x) * f;
+        if (ax < -.2 || ax > 1.1 * e.scale || Math.abs(v.z - e.z) > .7) continue;
+        a.hitSet.add(v);
+        log(g, 'ramHit'); hitAll(g, e, v, { dmg: 18 * (e.power ?? 1), knock: 8, dir: f, zone: 'mid', mode: 'crush', knockdown: true, launch: 5, sever: .6, hitstop: .1, shake: .25 });
+      }
+      if (Math.random() < .6) g.debris.puff(e.x - f * .8, e.y + .1, e.z, [0xbdb6a6, 0x9c958a], 1, 1.4, .14, .4, -.1);
+      const ax = e.x + f * 1.1 * e.scale, b = g.screenBounds?.(e);
+      const wall = g.wallAt(ax, e.z, e.y) || g.floorAt(ax, e.z) > e.y + .4 || (b && (f > 0 ? e.x >= b[1] - .05 : e.x <= b[0] + .05));
+      if (wall || Math.abs(e.x - a.x0) > Rm.dist) {
+        if (wall) { e.vx = -f * 1.5; e.bsStunT = Rm.stun; g.shake(.35); g.sfx?.('crush'); g.debris.sparks(ax, e.y + .8, e.z + .1, 0xffd27a, 22, 5); log(g, 'ramWall'); }
+        else e.vx = 0;
+        e.endAttack();
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+// ================================================================ 탄·미사일 (game.update에서 매 프레임)
+export function updateBeast(g, dt) {
+  const R = S(g);
+  for (const b of R.bullets) {
+    b.life -= dt; b.x += b.vx * dt; b.z += b.vz * dt;
+    if (b.life <= 0 || g.wallAt(b.x, b.z, b.y - .5)) { b.dead = true; g.debris.sparks(b.x, b.y, b.z, 0xffd27a, 2, 2); continue; }
+    for (const v of g.actors) {
+      if (v === b.owner || !live(v) || v.hidden) continue;
+      if (Math.abs(v.x - b.x) > (v.radius ?? .3) + .1 || Math.abs(v.z - b.z) > .35 || b.y < v.y || b.y > v.y + (v.model.height ?? 1.8) * v.scale + .1) continue;
+      hitAll(g, b.owner, v, { dmg: b.dmg, knock: B.guns.knock, dir: sign(b.vx), zone: 'high', hitstun: .16, hitstop: .01, sever: .25 });
+      b.dead = true; log(g, 'bulletHit'); break;
+    }
+  }
+  R.bullets = R.bullets.filter(b => !b.dead);
+  const Mi = B.missile;
+  for (const m of R.missiles) {
+    m.t += dt;
+    const tg = live(m.tgt) ? m.tgt : null;
+    if (m.t > Mi.arm && tg) {   // 목표 쪽으로 꺾음 (꺾는 빠르기 제한 → 비켜서면 빗나감)
+      if (m.t > Mi.arm + .6 && m.lock == null) m.lock = [tg.x, tg.y + .9, tg.z];   // 마지막 0.6초 전에 자리를 정함 → 그 뒤 비키면 빗나감
+      const L = m.lock ?? [tg.x, tg.y + .9, tg.z];
+      const sp = Math.hypot(m.vx, m.vy, m.vz) || 1, want = [L[0] - m.x, L[1] - m.y, L[2] - m.z], wl = Math.hypot(...want) || 1;
+      const k = Math.min(1, Mi.turn * dt);
+      m.vx += (want[0] / wl * Mi.speed - m.vx) * k; m.vy += (want[1] / wl * Mi.speed - m.vy) * k; m.vz += (want[2] / wl * Mi.speed - m.vz) * k;
+      const s2 = Math.hypot(m.vx, m.vy, m.vz) || 1, ts = Math.min(Mi.speed, sp + 8 * dt); m.vx *= ts / s2; m.vy *= ts / s2; m.vz *= ts / s2;
+    } else if (m.t <= Mi.arm) m.vy -= 6 * dt;
+    m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vz * dt;
+    m.z = clamp(m.z, LANE.zMin - 1, LANE.zMax + 1);
+    if (Math.random() < .9) g.debris.spawn(m.x - m.vx * .03, m.y, m.z, rand(-.3, .3), rand(.2, .8), rand(-.3, .3), .42, .4, .37, .14 + Math.random() * .08, .6, -.25);
+    if (Math.random() < .7) g.debris.spawn(m.x, m.y, m.z, -m.vx * .1, 0, 0, 1, .7, .2, .09, .12, 0);
+    const fy = g.floorAt(m.x, m.z), hit = tg && Math.hypot(tg.x - m.x, tg.y + .9 - m.y, tg.z - m.z) < .55;
+    if (hit || m.t > Mi.life || (m.t > Mi.arm && m.y <= (fy > -90 ? fy : 0) + .1) || g.wallAt(m.x, m.z, m.y - .3)) {
+      m.dead = true;
+      const ex = m.x, ez = m.z;
+      for (const v of victims(g, m.owner)) if (Math.hypot(v.x - ex, v.z - ez) < Mi.radius + .4) grudge(g, m.owner, v);
+      g.explode(ex, ez, Mi.radius, Mi.dmg * (m.owner.power ?? 1), m.owner);
+      log(g, 'boom');
+    }
+  }
+  R.missiles = R.missiles.filter(m => !m.dead);
+  // 짐승 몸: 멍함 시간 · 배기관 검은 연기 · 연료통 터진 자리의 불 · 무거운 발소리
+  for (const e of g.enemies) {
+    if (!isBeast(e) || e.dead) continue;
+    if (e.bsStunT > 0) e.bsStunT -= dt;
+    if (Math.random() < dt * (e.state === 'attack' ? 9 : 4)) { const p = pt(e, 'pipe'); g.debris.spawn(p[0], p[1], p[2], rand(-.2, .2), rand(.8, 1.5), rand(-.2, .2), .16, .15, .14, .2 + Math.random() * .1, 1.1, -.25); }
+    if (e.bsTankGone && Math.random() < dt * 30) { const p = pt(e, 'tank'); const c = [[1, .7, .15], [1, .5, .08], [.92, .3, .06]][(Math.random() * 3) | 0]; g.debris.spawn(p[0] + rand(-.3, .3), p[1] + rand(-.2, .3), p[2] + rand(-.4, .4), 0, rand(1, 2.2), 0, c[0], c[1], c[2], .12 + Math.random() * .1, .4, -.4); }
+    const ph = Math.floor(e.walkPhase / Math.PI);
+    if (e.state === 'walk' && ph !== e.bsStep) { e.bsStep = ph; if (e.onScreen?.(0)) { g.shake?.(.06); g.debris.puff(e.x, (e.floor ?? e.y) + .05, e.z, [0x9a8a6a, 0x7a6c54], 4, 1, .14, .4, .3); } }
+  }
+}
+
+// 붉은 점선 예고(기관총 줄) · 미사일이 노린 자리 고리 · 탄
+const RED = [1, .2, .1], RED_D = [.55, .1, .06], TRACER = [1, .85, .45], MSL = [.5, .48, .42], WAR = [.8, .18, .12];
+export function fillBeast(g, buf, n, cap) {
+  const R = g.bs; if (!R || R.stage !== g.stage) return n;
+  const put = (x, y, z, size, c, k = 1) => { if (n >= cap) return; const o = n * 7; buf[o] = x; buf[o + 1] = y; buf[o + 2] = z; buf[o + 3] = size; buf[o + 4] = c[0] * k; buf[o + 5] = c[1] * k; buf[o + 6] = c[2] * k; n++; };
+  const blink = Math.floor(g.time * 14) % 2 ? 1.25 : .6;
+  for (const b of R.bullets) for (let i = 0; i < 3; i++) put(b.x - sign(b.vx) * i * .1, b.y, b.z - b.vz / b.vx * sign(b.vx) * i * .1 * sign(b.vx), .05 - i * .012, TRACER);
+  for (const m of R.missiles) {
+    const sp = Math.hypot(m.vx, m.vy, m.vz) || 1;
+    for (let i = 0; i < 5; i++) put(m.x - m.vx / sp * i * .08, m.y - m.vy / sp * i * .08, m.z - m.vz / sp * i * .08, .07, i === 0 ? WAR : MSL);
+    const tg = m.lock ? { x: m.lock[0], z: m.lock[2] } : live(m.tgt) ? m.tgt : null;
+    if (tg) { const fy = g.floorAt(tg.x, tg.z), y = (fy > -90 ? fy : 0) + .04, r = B.missile.radius * .7; for (let i = 0; i < 18; i++) { if ((i + Math.floor(g.time * 10)) % 3 === 0) continue; const an = i / 18 * Math.PI * 2; put(tg.x + Math.cos(an) * r, y, tg.z + Math.sin(an) * r * .7, .07, RED, blink); } put(tg.x, y + .01, tg.z, .12, RED, blink); }
+  }
+  for (const e of g.enemies) {   // 기관총 예고: 총구에서 앞으로 붉은 점선
+    if (!isBeast(e) || e.dead || e.attack?.def.bs !== 'guns' || e.attackPhase() !== 'startup') continue;
+    const fy = (e.floor ?? e.y) + .04, z = e.attack.aimZ ?? e.z;
+    for (let i = 2; i < 40; i++) { if ((i + Math.floor(g.time * 16)) % 3 === 0) continue; const x = e.x + e.facing * i * .25; put(x, fy, z + Math.sin(i * .35) * B.guns.sweep * .6, .06, i % 4 ? RED : RED_D, blink); }
+  }
+  for (const e of g.enemies) {   // 발 구르기 예고: 둘레 고리
+    if (!isBeast(e) || e.dead || e.attack?.def.bs !== 'stomp' || e.attackPhase() !== 'startup') continue;
+    const fy = (e.floor ?? e.y) + .04, x = e.x + e.facing * .5 * e.scale, r = B.stomp.r;
+    for (let i = 0; i < 40; i++) { if ((i + Math.floor(g.time * 10)) % 4 === 0) continue; const an = i / 40 * Math.PI * 2; put(x + Math.cos(an) * r, fy, e.z + Math.sin(an) * r / 1.3, .07, [.85, .72, .45], blink); }
+  }
+  return n;
+}
+
+// ================================================================ 자세 (actor.pose 뒤에 덧씌움): 기관총은 늘 앞으로, 공격마다 몸짓
+const blend = (P, k, v, f) => { if (P[k]?.alive) P[k].rz += (v - P[k].rz) * f; };
+function beastPose(e, dt) {
+  const P = e.parts, g = e.game, f = Math.min(1, dt * 14), t = g.time, at = e.attack, d = at?.def, ph = e.attackPhase?.();
+  if (e.dead || e.state === 'dying') return;
+  const u = d ? (ph === 'startup' ? clamp(at.t / d.startup, 0, 1) : 1) : 0;
+  const jit = Math.sin(t * 50) * .03;
+  blend(P, 'armF', 1.45, f); blend(P, 'armB', 1.45, f); blend(P, 'handF', 0, f); blend(P, 'handB', 0, f);   // 총은 늘 앞으로
+  blend(P, 'torso', -.12, f);   // 앞으로 숙인 몸
+  if (e.bsStunT > 0) { blend(P, 'torso', .25 + jit, f); blend(P, 'head', .3, f); blend(P, 'armF', .4, f); blend(P, 'armB', .4, f); return; }
+  if (!d?.bs || e.state !== 'attack') { blend(P, 'head', 0, f); return; }
+  switch (d.bs) {
+    case 'guns': if (ph === 'active') { blend(P, 'armF', 1.45 + Math.sin(t * 60) * .04, f); blend(P, 'armB', 1.45 + Math.cos(t * 60) * .04, f); blend(P, 'torso', -.05, f); } else blend(P, 'torso', -.2 + jit, f); break;
+    case 'missile': blend(P, 'head', ph === 'startup' ? -.5 * u + jit : -.55, f); blend(P, 'torso', .05, f); break;   // 미사일 상자를 위로 젖힘
+    case 'stomp':   // 앞발을 높이 들었다 쾅
+      if (ph === 'startup') { blend(P, 'legF', 1.1 * u, f); blend(P, 'shinF', -1.2 * u, f); blend(P, 'torso', .15 * u, f); e.lowered = 0; }
+      else { blend(P, 'legF', .1, f * 2); blend(P, 'shinF', 0, f * 2); blend(P, 'torso', -.25, f); }
+      break;
+    case 'ram': blend(P, 'torso', ph === 'startup' ? -.1 - .25 * u + jit : -.45, f); blend(P, 'head', .2, f);
+      if (ph === 'active') { const w = Math.sin(t * 16); blend(P, 'legF', w * .7, f); blend(P, 'legB', -w * .7, f); blend(P, 'shinF', -.3 - Math.max(0, w) * .5, f); blend(P, 'shinB', -.3 - Math.max(0, -w) * .5, f); }
+      break;
+  }
+}
+
+// ================================================================ 등 연료통 폭발
+function tankBoom(g, e, h) {
+  if (e.bsTankGone || e.dead || e.remove) return;
+  e.bsTankGone = true;
+  const T = B.tank, p = pt(e, 'tank'), ex = p[0], ez = p[2];
+  for (const v of victims(g, e)) if (Math.hypot(v.x - ex, v.z - ez) < T.radius + .4) grudge(g, e, v);
+  g.explode(ex, ez, T.radius, T.dmg, e);
+  for (let i = 0; i < 3; i++) g.debris.puff(p[0], p[1], p[2], [0x2a2622, 0x3a3630, 0x55504a], 12, 2.8, .24, 1.5, -.6);
+  if (h?.attacker === g.player || h?.attacker?.team === 'hero') g.goreBonus(e, 'tank');
+  e.bsStunT = T.stun; e.interrupt?.(); if (e.attack) e.endAttack?.();
+  e.hp -= e.maxHp * T.selfDmg;
+  g.texts.add(e.x, e.y + 3.4 * e.scale, e.z, '연료통 폭발', 'item');
+  log(g, 'tank');
+  if (e.hp <= 0) g.kill(e, { dir: h?.dir || 1, knock: 4, explosion: true, attacker: h?.attacker });
+}
+
+// ================================================================ 붙이기
+export function installBeast(Game, Enemy) {
+  const E = Enemy.prototype, fa = E.foeActive, po = E.pose, ok = E.onKilled;
+  E.foeActive = function (a, dt) { return a.def.bs ? bsActive(this, a, dt) : fa?.call(this, a, dt); };
+  E.pose = function (dt) { po.call(this, dt); if (isBeast(this)) beastPose(this, dt); };
+  E.beast = function (dt) { beastAI(this, dt); };
+  const hg = E.hitGuard;
+  E.hitGuard = function (dmg, h) { return isBeast(this) || hg.call(this, dmg, h); };   // 슈퍼아머 (움찔·넘어짐 없음)
+  E.onKilled = function (h) {
+    ok?.call(this, h);
+    if (!isBeast(this) || this.bsBoomed) return;
+    this.bsBoomed = true;
+    const g = this.game, D = B.death;
+    setTimeout(() => { g.explode(this.x, this.z, D.radius, D.dmg, this); g.shake?.(.6); log(g, 'death'); }, 0);
+  };
+  const G = Game.prototype, od = G.onDamage, pk = G.pickTarget;
+  G.onDamage = function (v, dmg, h, back) {
+    if (isBeast(v) && !v.dead && !v.bsTankGone && (back || h.explosion) && h.attacker !== v) {   // 등 연료통: 뒤에서 맞은 만큼 쌓임
+      v.bsTank = (v.bsTank ?? 0) + dmg * (back ? B.tank.back : .4);
+      if (v.bsTank >= B.tank.hp) setTimeout(() => tankBoom(this, v, h), 0);
+    }
+    return od.call(this, v, dmg, h, back);
+  };
+  G.pickTarget = function (e) {   // 짐승에게 화난 적은 짐승을 노림
+    if (live(e.bsGrudge) && this.time < e.bsGrudgeT && Math.abs(e.bsGrudge.x - e.x) < 12) return e.bsGrudge;
+    return pk.call(this, e);
+  };
+}
+
+// ================================================================ 무기방 Insert: 고철 짐승 소환 (Shift = 졸개 무리와 같이 → 난전)
+export function labSpawnBeast(g, crowd = false) {
+  const L = g.lab; if (!L) return null;
+  const p = g.player;
+  for (const a of g.actors) if (a.team !== 'hero') { a.dead = true; a.remove = true; a.team = 'enemy'; g.releaseToken(a); }
+  S(g).bullets = []; S(g).missiles = [];
+  L.attack = true; L.count = 0;
+  const put = (type, dx, dz = 0) => {
+    const e = g.spawnEnemy(type, dx > 0 ? 1 : -1);
+    e.x = p.x + dx; e.z = clamp(p.z + dz, LANE.zMin + .3, LANE.zMax - .3);
+    const fy = g.floorAt(e.x, e.z); if (fy > -90) { e.y = fy; e.groundY = fy; }
+    e.facing = dx > 0 ? -1 : 1; e.entered = true; return e;
+  };
+  put('scrap_beast', 6);
+  if (crowd) { put('grunt', 3, -.6); put('grunt', 3.5, .6); put('lz_warrior', -3.5, 0); put('rp_brawler', -4, .7); }
+  g.banner(crowd ? '무기방: 고철 짐승 + 졸개 무리 — 난전 (Shift+Insert)' : '무기방: 고철 짐승 (Insert)', 1.8);
+  return 'scrap_beast';
+}
