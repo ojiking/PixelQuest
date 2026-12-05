@@ -14,66 +14,69 @@
 
 > v3 (2026-12-05) 사용자: "이번에는 너무 정직한 놀이동산 같은 음악이고 액션물 같지 않아." → **액션이 주인공, 놀이동산은 양념**. 멜로디·리듬은 오락실 벨트스크롤 액션(디스토션 기타 리프 + FM 리드 + 빠른 드럼)이 끌고, 놀이동산 소리는 일그러지고 음침하게 비틀어 인트로·브레이크·필인에만 잠깐(멜로디를 맡기지 않음). 왈츠·밝은 차임·'heroic but eerie' 같은 밝은 말은 뺌.
 
-## 1. 스테이지 곡 — 'Scrap Yard Riot' (v3)
+> v4 (2026-12-05) 사용자가 참고 영상(유명 놀이공원 보트 놀이기구의 순진한 동요풍 행진곡 — 인형 오케스트라·글로켄슈필·오르골·아코디언·피치카토)을 주며: "나는 이런 음악이 뒤틀어져서 격투용 음악이 된 느낌을 만들고 싶다". → 순진한 놀이기구 동요풍 **우리만의 새 멜로디**가 인트로에 잠깐 나오다 테이프가 늘어지며 단조로 뒤틀리고, 그 **같은 멜로디가 디스토션 기타·오락실 FM 리드로 격투 후렴이 됨**. 놀이기구 악기(오르골·글로켄슈필·장난감 피아노·아코디언)는 망가진 채 리프 사이사이에.
+> 주의: 실제 곡 이름·회사 이름은 프롬프트에 넣지 않음(Suno가 막고, 남의 곡 흉내가 됨) — 분위기만 말로 설명하고 멜로디는 새로.
+
+## 1. 스테이지 곡 — 'Toy Parade Riot' (v4)
 
 **[Style]**
 ```
-hard-hitting 90s arcade beat 'em up action theme, aggressive driving tempo 150 BPM, E minor, distorted palm-muted guitar riffs locked with a punchy slap FM synth bass, fast energetic drums with heavy snare and double-time hi-hats, fierce early-90s arcade FM synth lead playing a tough memorable street-fighting hook with pitch bends, industrial metal hits on the beat (piston slams, anvil clanks, grinding machinery), dark warped amusement park textures only as background seasoning: a few seconds of detuned slowed-down carousel organ, rusty roller coaster chain grinding, glitched ride announcement chime, tense gritty urban ruin mood, relentless forward momentum, loop-friendly, no fade-out, punchy mix with modern clarity, instrumental
-Avoid: vocals, lyrics, spoken words, cheerful theme park music, waltz, circus march, happy chimes, whimsical, orchestral, ambient, slow sections, fade-out ending
+twisted children's theme park ride tune turned into a 90s arcade fighting stage theme, starts as an innocent sing-song nursery-rhyme style march on toy orchestra (glockenspiel, music box, toy piano, accordion, pizzicato strings), then the tape warps, slows and detunes into a sinister minor key and slams into heavy action: distorted palm-muted guitar riffs, punchy slap FM bass, fast hard-hitting drums, the same simple childlike melody becomes the fighting hook played by a fierce early-90s arcade FM synth lead and distorted guitar, broken toy instruments and creepy music box fragments popping in between riffs, mechanical clanks on the backbeat, 150 BPM, E minor, creepy-cute gone violent, catchy and relentless, loop-friendly, no fade-out, punchy clean mix, instrumental
+Avoid: vocals, lyrics, spoken words, children singing, happy ending, circus march, orchestral film score, ambient, slow sections after the intro, fade-out ending
 ```
 
 **[Lyrics]**
 ```
-[mood: gritty, aggressive, dangerous ruined theme park factory] [energy: high, relentless arcade action] [sound: distorted guitar riff, FM synth lead, slap bass, machine hits]
+[mood: innocent toy-land ride turned violent] [energy: cute intro then relentless fight] [sound: toy orchestra, distorted guitar, FM synth lead]
 
 [Intro]
-[Slowed detuned carousel organ for two bars, then a heavy machine slam cuts it off]
+[Innocent sing-song toy orchestra melody, glockenspiel and music box, cheerful for four bars]
+
+[Tape Stop]
+[Melody warps, slows down and drops into a detuned minor key, music box breaks]
 
 [Verse 1]
-[Instrumental - palm-muted guitar riff and slap FM bass, punchy drums, piston slams on the backbeat]
+[Instrumental - heavy palm-muted riff and slap FM bass, punchy drums, broken toy piano stabs between riffs]
 
 [Chorus]
-[Main hook - fierce FM synth lead with guitar doubling, full drums]
-
-[Verse 2]
-[Riff gets heavier, anvil clanks, short FM stabs]
+[The same childlike melody as a fierce FM synth lead and distorted guitar in minor key, full drums]
 
 [Instrumental Break]
-[Drums and bass only, rusty coaster chain grinding, glitched chime, building tension]
+[Creepy slowed music box alone with machine clanks, then a heavy slam]
 
 [Build-Up]
-[Snare roll, rising FM arpeggio]
+[Glockenspiel and FM arpeggio racing up together, snare roll]
 
 [Chorus]
-[Main hook returns harder, pitch-bend FM lead solo over the riff]
+[Twisted toy melody hook harder and faster, pitch-bend FM solo over the riff]
 
 [Outro]
 [Hard cut back to the verse riff for looping]
 ```
 
-## 2. 보스전 곡 — 'Iron Ringleader' (v3, 뮤턴트 두목: 1차 맨몸 → 2차 외골격 로봇)
+## 2. 보스전 곡 — 'Broken Toybox Tyrant' (v4, 뮤턴트 두목: 1차 맨몸 → 2차 외골격 로봇)
 
 **[Style]**
 ```
-brutal 90s arcade boss battle action theme, 165 BPM, D minor, heavy down-tuned chugging guitar riffs with tight double kick bursts, screaming early-90s arcade FM synth lead and distorted FM brass stabs in unison on a menacing boss hook, fast slap FM bass, crashing industrial percussion (hydraulic stomps, giant claw clamps, gatling gun rattle fills), a single warped slowed carousel organ stab as an evil sting before each drop, life-or-death urgency, unrelenting intensity, loop-friendly, no fade-out, punchy mix with modern clarity, instrumental
-Avoid: vocals, lyrics, spoken words, cheerful theme park music, waltz, circus march, whimsical, orchestral, slow tempo, calm sections, fade-out ending
+monstrous boss battle version of a twisted children's theme park ride tune, a simple sing-song nursery-rhyme style melody reharmonized in a dark minor key and played as a brutal boss hook by screaming early-90s arcade FM synth lead, distorted FM brass and down-tuned chugging guitars, double kick bursts, fast slap FM bass, crashing industrial hits (hydraulic stomps, giant claw clamps, gatling rattle fills), warped detuned music box and toy glockenspiel fragments as evil stings, tape slowdowns before each drop, 165 BPM, D minor, nightmare toy-land gone mechanical, life-or-death intensity, loop-friendly, no fade-out, punchy clean mix, instrumental
+Avoid: vocals, lyrics, spoken words, children singing, cheerful, circus march, orchestral film score, slow tempo, calm sections, fade-out ending
 ```
 
 **[Lyrics]**
 ```
-[mood: menacing, brutal, monstrous machine] [energy: maximum boss fight] [sound: chugging guitars, FM lead and brass, double kick, hydraulic stomps]
+[mood: nightmare toy-land, monstrous machine] [energy: maximum boss fight] [sound: twisted nursery melody on FM lead, chugging guitars, double kick]
 
 [Intro]
-[Warped carousel organ stab, warning siren bleeps, giant hydraulic stomp]
+[Detuned music box plays the childlike tune slowly, then a giant hydraulic stomp]
 
 [Verse 1]
-[Instrumental - chugging guitar riff, double kick bursts, slap FM bass]
+[Instrumental - chugging guitar riff, double kick bursts, slap FM bass, toy glockenspiel stabs]
 
 [Chorus]
-[Boss hook - screaming FM lead and FM brass in unison, gatling rattle fills]
+[The childlike tune as a menacing boss hook - FM lead and FM brass in unison, gatling fills]
 
 [Instrumental Break]
-[Half-time heavy breakdown, hydraulic hiss, claw clamp clangs]
+[Tape slowdown, broken music box, half-time heavy breakdown]
 
 [Build-Up]
 [Machine power-up whine rising, snare roll]
