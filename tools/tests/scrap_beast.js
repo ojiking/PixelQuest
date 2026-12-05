@@ -60,10 +60,10 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     return { state: e.state, grab: g.grabbable(p) === e, hpK: e.maxHp }; });
   check(r.state !== 'down' && r.state !== 'hurt', `세게 맞아도 넘어지지 않음 (${r.state})`);
   check(!r.grab, '번쩍 들 수 없음');
-  check(r.hpK >= 400, `체력 ${r.hpK} (무기방 기준 400, 챕터 6 적 강화 ×2 = 약 800)`);
+  check(r.hpK >= 600, `체력 ${r.hpK} (기본 600, 챕터 6·무기방 Insert는 ×2)`);
   r = await ev(async () => { const g = window.__game, T = window.__T, C = await import('/js/combat.js'); T.clear(); const e = T.spawn('scrap_beast', 2, 0, { bsGunCd: 99, bsMslCd: 99, cool: 99 }); e.facing = -1; await T.wait(.3);
     const p = g.player; p.x = e.x + 1.2; p.facing = -1; const hp0 = e.hp; let n = 0;
-    while (!e.bsTankGone && n < 30) { e.facing = -1; p.x = e.x + 1.2; C.applyHit(g, e, { attacker: p, dmg: 8, knock: 1, dir: -1, zone: 'mid', sever: 0 }); n++; await T.wait(.05); }
+    while (!e.bsTankGone && n < 80) { e.facing = -1; p.x = e.x + 1.2; C.applyHit(g, e, { attacker: p, dmg: 8, knock: 1, dir: -1, zone: 'mid', sever: 0 }); n++; await T.wait(.05); }
     await T.wait(.3); return { gone: !!e.bsTankGone, n, lost: hp0 - e.hp, max: e.maxHp }; });
   check(r.gone, `등 연료통 폭발 (뒤에서 ${r.n}대, 체력 -${Math.round(r.lost)}/${r.max})`);
 
@@ -73,10 +73,16 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     return { was, gone: !!e.bsTankGone, stuck: e.state === 'attack' && !e.attack, moved: e.state }; });
   check(r.gone && !r.stuck, `공격 도중 연료통이 터져도 멈추지 않음 (${r.was} → ${r.moved})`);
 
+  r = await ev(async () => { const g = window.__game, T = window.__T, C = await import('/js/combat.js'); T.clear(); const e = T.spawn('scrap_beast', 1.4, 0, { bsGunCd: 99, bsMslCd: 99, cool: 99 }); await T.wait(.3);
+    const s0 = g.bsLog.shrug || 0, hp0 = e.hp; let n = 0;
+    while ((g.bsLog.shrug || 0) === s0 && n < 20) { C.applyHit(g, e, { attacker: g.player, dmg: 12, knock: 1, dir: 1, zone: 'mid', sever: 0 }); n++; await T.wait(.08); }
+    return { shrug: (g.bsLog.shrug || 0) - s0, n, per: Math.round((hp0 - e.hp) / n * 10) / 10 }; });
+  check(r.shrug === 1, `연타하면 떨쳐내기 발 구르기 (${r.n}대 만에, 한 대 ${r.per} ← 12)`);
+
   console.log('\n[난전]');
   r = await ev(async () => { const g = window.__game, T = window.__T; T.clear(); const e = T.spawn('scrap_beast', 7, 0, { bsGunCd: 0, bsMslCd: 99, cool: 0 }); const v = T.spawn('grunt', 4, 0); v.hp = v.maxHp = 999;
     e.bsTarget = v; e.bsTargetT = g.time + 99; const p = g.player; p.x = e.x - 14; const hp0 = v.hp, b0 = e.hp;
-    await T.wait(20, () => v.hp < hp0 && e.hp < b0, () => { p.hp = p.maxHp; e.bsTarget = v; e.bsTargetT = g.time + 99; if (e.hp < e.maxHp * .3) e.hp = e.maxHp; });
+    await T.wait(20, () => v.hp < hp0 && e.hp < b0, () => { p.hp = p.maxHp; e.bsTarget = v; e.bsTargetT = g.time + 99; if (e.hp < e.maxHp * .3) e.hp = e.maxHp; if (v.hp < hp0) { e.bsGunCd = 99; e.bsMslCd = 99; e.cool = 99; } });   // 맞힌 뒤엔 짐승을 쉬게 해서 졸개가 다가올 틈
     return { enemyHurt: v.hp < hp0, grudge: v.bsGrudge === e, beastHurt: e.hp < b0, ff: g.bsLog.ff || 0 }; });
   check(r.enemyHurt, `짐승이 다른 적도 쏨 (적 피격 ${r.ff})`);
   check(r.grudge, '맞은 적이 짐승에게 화남');
@@ -100,8 +106,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
   console.log('\n[무기방 Insert]');
   await page.keyboard.press('Shift+Insert'); await page.waitForTimeout(400);
-  r = await ev(() => { const g = window.__game; return { beast: g.enemies.filter(e => e.def.beast && !e.dead).length, n: g.enemies.filter(e => !e.dead).length }; });
+  r = await ev(() => { const g = window.__game; return { hp: g.enemies.find(e => e.def.beast)?.maxHp, beast: g.enemies.filter(e => e.def.beast && !e.dead).length, n: g.enemies.filter(e => !e.dead).length }; });
   check(r.beast === 1 && r.n >= 4, `Shift+Insert: 짐승 + 졸개 무리 (${r.n})`);
+  check(r.hp >= 1200, `무기방 짐승도 챕터 6 체력 (${r.hp})`);
   await ev(async () => { await window.__T.wait(6, null, () => { const p = window.__game.player; p.hp = p.maxHp; }); });
   await shot('brawl', 'true', 1);
   console.log('\nlog', JSON.stringify(await L()));

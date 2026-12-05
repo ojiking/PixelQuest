@@ -70,6 +70,8 @@ function beastAI(e, dt) {
   const t = pickTarget(e); if (!t) return;
   const dx = Math.abs(t.x - e.x), dz = Math.abs(t.z - e.z), legs = e.legCount() > 0;
   e.face(t);
+  // [강화] 떨쳐내기: 짧은 시간에 많이 맞으면 쉬는 틈 없이 바로 발 구르기
+  if (e.bsShrug && legs) { e.bsShrug = false; e.bsShrugCd = B.shrug.cd; e.doAttack('bsStomp'); e.cool = .05; e.bsGunCd = Math.min(e.bsGunCd, .1); log(g, 'shrug'); return; }
   if (e.cool <= 0) {
     const close = victims(g, e).some(a => a.team !== 'neutral' && Math.abs(a.x - e.x) < B.near * e.scale * .8 && Math.abs(a.z - e.z) < .9);
     if (close && legs) { e.doAttack('bsStomp'); e.cool = .05; e.bsGunCd = Math.min(e.bsGunCd, .1); return; }   // [무자비] 짓밟고 바로 기관총
@@ -207,6 +209,8 @@ export function updateBeast(g, dt) {
   for (const e of g.enemies) {
     if (!isBeast(e) || e.dead) continue;
     if (e.bsStunT > 0) e.bsStunT -= dt;
+    e.dmgTakenMul = e.bsStunT > 0 ? B.armor.stun : B.armor.mul;   // [강화] 두꺼운 장갑 — 멍할 때만 제대로 들어감
+    if (e.bsShrugCd > 0) e.bsShrugCd -= dt;
     if (Math.random() < dt * (e.state === 'attack' ? 9 : 4)) { const p = pt(e, 'pipe'); g.debris.spawn(p[0], p[1], p[2], rand(-.2, .2), rand(.8, 1.5), rand(-.2, .2), .16, .15, .14, .2 + Math.random() * .1, 1.1, -.25); }
     if (e.bsTankGone && Math.random() < dt * 30) { const p = pt(e, 'tank'); const c = [[1, .7, .15], [1, .5, .08], [.92, .3, .06]][(Math.random() * 3) | 0]; g.debris.spawn(p[0] + rand(-.3, .3), p[1] + rand(-.2, .3), p[2] + rand(-.4, .4), 0, rand(1, 2.2), 0, c[0], c[1], c[2], .12 + Math.random() * .1, .4, -.4); }
     const ph = Math.floor(e.walkPhase / Math.PI);
@@ -297,6 +301,11 @@ export function installBeast(Game, Enemy) {
   };
   const G = Game.prototype, od = G.onDamage, pk = G.pickTarget;
   G.onDamage = function (v, dmg, h, back) {
+    if (isBeast(v) && !v.dead && h.attacker !== v) {   // [강화] 떨쳐내기용 피해 누적 (B.shrug)
+      if (this.time - (v.bsHurtT ?? -99) > B.shrug.win) { v.bsHurt = 0; v.bsHurtT = this.time; }   // 창이 지나면 새로 셈
+      v.bsHurt += dmg;
+      if (v.bsHurt >= B.shrug.dmg && !(v.bsShrugCd > 0) && !v.bsStunT) { v.bsShrug = true; v.bsHurt = 0; v.bsHurtT = this.time; }
+    }
     if (isBeast(v) && !v.dead && !v.bsTankGone && (back || h.explosion) && h.attacker !== v) {   // 등 연료통: 뒤에서 맞은 만큼 쌓임
       v.bsTank = (v.bsTank ?? 0) + dmg * (back ? B.tank.back : .4);
       if (v.bsTank >= B.tank.hp) setTimeout(() => tankBoom(this, v, h), 0);
@@ -322,7 +331,7 @@ export function labSpawnBeast(g, crowd = false) {
     const fy = g.floorAt(e.x, e.z); if (fy > -90) { e.y = fy; e.groundY = fy; }
     e.facing = dx > 0 ? -1 : 1; e.entered = true; return e;
   };
-  put('scrap_beast', 6);
+  const bz = put('scrap_beast', 6); bz.maxHp *= B.lab.hpMul; bz.hp = bz.maxHp;
   if (crowd) { put('grunt', 3, -.6); put('grunt', 3.5, .6); put('lz_warrior', -3.5, 0); put('rp_brawler', -4, .7); }
   g.banner(crowd ? '무기방: 고철 짐승 + 졸개 무리 — 난전 (Shift+Insert)' : '무기방: 고철 짐승 (Insert)', 1.8);
   return 'scrap_beast';
