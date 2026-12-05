@@ -213,6 +213,33 @@ export const ITEM_BUILDERS = {
     for (let y = 1; y <= 16; y++) { const bend = Math.round(((y - 8.5) / 7.5) ** 2 * 3); for (let x = 22 - bend; x <= 24 - bend; x++) for (let z = 0; z <= 1; z++) g.set(x, y, z, y <= 2 || y >= 15 ? STEEL_L : rusty(steelT, .12)(x, y, z)); }
     g.fill(21, 7, 0, 25, 10, 1, 0x4a4e55);
   }),
+  // ---------------- [goldaxe] 황금 대도끼 (이스터에그): 감은 가죽 긴 자루(금띠) + 양쪽 초승달 금빛 날 + 가운데 붉은 보석 + 끝 금 가시
+  //  길이 약 2.4 m (소방 도끼 1.4 m) · 원점 = 자루 아래쪽 두 손 쥐는 곳(x 8) · 날은 ±y 양쪽 (휘두르는 면 = 위쪽 날)
+  w_goldaxe: r => single(r, 54, 31, 4, [8, 15.5, 2], g => {
+    const GOLD = 0xe2b02a, GOLD_D = 0xa87818, GOLD_L = 0xffd65a, EDGE_G = 0xfff1b8, GROOVE = 0x8a5e10, GEM = 0xa8141c, GEM_L = 0xff5a48;
+    const goldT = tone(GOLD, .28, .16, .86, 1.12), yc = 15, cx = 40;
+    // 자루: 검게 그을린 가죽을 비스듬히 감음 (x 3..35), 금띠 4줄
+    for (let x = 3; x <= 35; x++) for (let y = yc - 1; y <= yc + 1; y++) for (let z = 1; z <= 2; z++) g.set(x, y, z, (x + y + z) % 4 === 0 ? 0x170e0a : pick(x, y, z, 0x2e1e14, 0x22160e, 0x3c2a1c, .3, .16));
+    for (const bx of [3, 13, 24, 34]) for (let y = yc - 2; y <= yc + 2; y++) for (let z = 0; z <= 3; z++) if (!((y === yc - 2 || y === yc + 2) && (z === 0 || z === 3))) g.set(bx, y, z, y === yc + 2 ? GOLD_L : goldT(bx, y, z));
+    // 자루 끝 금 손잡이 머리 (둥근 덩이)
+    rbox(g, 0, yc - 2, 0, 2, yc + 2, 3, (x, y, z) => y >= yc + 1 ? GOLD_L : goldT(x, y, z), 1);
+    // 날: 양쪽(±y)으로 초승달 — 목(자루 가까이)은 좁고 바깥으로 갈수록 넓어지며, 바깥 날끝은 가운데가 불룩한 호
+    const R = 12.5;                                                  // 날 가로 반폭 (복셀)
+    const reachY = x => { const u = (x - cx) / R; return u * u >= 1 ? -1 : 10 + 4.5 * Math.sqrt(1 - u * u); };   // 가로 위치별 날끝 높이
+    const neck = dy => 2.2 + (dy - 2) ** 2 * .062;                   // 자루에서 dy만큼 떨어진 곳의 반폭
+    for (const s of [1, -1]) for (let dy = 2; dy <= 15; dy++) for (let x = cx - 13; x <= cx + 13; x++) {
+      const top = reachY(x), ax = Math.abs(x - cx);
+      if (top < 0 || dy > top || ax > neck(dy)) continue;
+      const y = yc + s * dy, edge = dy >= top - 1.3, groove = Math.abs(dy - (top - 4)) < .5 && ax < neck(dy) - 1.5;
+      for (let z = 1; z <= 2; z++) g.set(x, y, z, edge ? (s > 0 ? EDGE_G : shade(EDGE_G, .9)) : groove ? GROOVE : dy <= 3 ? GOLD_D : goldT(x, y, z));
+    }
+    // 날 소켓 (자루를 감싸는 두꺼운 금 덩이) + 위아래 테
+    rbox(g, cx - 4, yc - 3, 0, cx + 4, yc + 3, 3, (x, y, z) => x === cx - 4 || x === cx + 4 ? GOLD_L : goldT(x, y, z), 1);
+    // 붉은 보석 (앞뒤 면 모두)
+    for (const z of [0, 3]) { g.fill(cx - 1, yc - 1, z, cx + 1, yc + 1, z, GEM); g.set(cx, yc + 1, z, GEM_L); g.set(cx - 1, yc, z, shade(GEM, .7)); }
+    // 끝 가시: 소켓 앞으로 뾰족하게
+    for (let x = cx + 5; x <= cx + 13; x++) { const k = x - cx - 5, r2 = k < 3 ? 1 : 0; for (let y = yc - r2; y <= yc + r2; y++) for (let z = 1; z <= 2; z++) g.set(x, y, z, x === cx + 13 ? EDGE_G : goldT(x, y, z)); }
+  }),
   // ---------------- 벽돌 (던지는 것): 구멍 세 개 뚫린 붉은 벽돌
   brick: r => single(r, 8, 4, 4, [4, 2, 2], g => {
     rbox(g, 0, 0, 0, 7, 3, 3, (x, y, z) => pick(x, y, z, 0xa8442e, 0x8a3624, 0xc0583e, .3, .16), 1);

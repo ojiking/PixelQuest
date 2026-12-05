@@ -53,6 +53,7 @@ function buildHit(att, d, v) {
     dmg = w.dmg * d.dmg; sever = w.sever; knock *= w.knock;
     zone = w.zone ?? zone; mode = w.mode; fling = w.fling ?? 1;
     if (d.finisher || d.hold) bisect = w.bisect ?? 0;
+    if (w.bossMul && v?.isBoss) { dmg *= w.bossMul; sever = w.bossSever ?? sever; }   // [goldaxe] 황금 대도끼: 보스는 한 방에 끝나지 않게, 부위 파괴도 보통 도끼 수준 (config.js WEAPONS.goldaxe.bossMul·bossSever)
   }
   if (!held && att.blade) { mode = 'cut'; sever = 2.2; }
   if (d.sever) sever = d.sever; // 공격형 볼트의 절단 블레이드

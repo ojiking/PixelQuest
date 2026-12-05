@@ -216,6 +216,11 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
 - 보상 수치는 `DEV_CHAPTERS`(시작 무기)·특성 수 계산은 `game.startDevChapter`. 개발자 선택 판(챕터 2 이상)은 `meta.bestChapter`를 올리지 않음(골드는 쌓임).
 - 공유 파일 수정은 `// [devch]` 표시: game.js · main.js · level.js(`stageCount`, 바이옴 이름) · config.js(FACTORY_BIOME 아래 블록) · style.css 끝. 테스트 `tools/tests/dev_chapters.js`(챕터 1~4·곡·보상·나이트클럽 여왕 → 아지트·다시 시작·개발자 모드 꺼짐 확인).
 
+## 9-9. 황금 대도끼 '[goldaxe]' — 엔딩 훅 (2026-12-05 — 기획 "엔딩을 보고 난뒤에 사용가능하지만 무기방에서는 미리써볼수 있게")
+- **엔딩을 만들 때 할 일: 엔딩을 본 순간 `meta.js`의 `markEndingSeen(meta)` 한 줄만 부르면 됨** (`meta.endingSeen = true` + `meta.unlocks.goldAxe = true` + 저장, 처음 보면 true를 돌려줌 → 그때 '황금 대도끼 해금' 같은 작은 알림을 띄우면 됨). 엔딩(챕터 6 하이퍼셀 선택)은 아직 없음.
+- 해금 뒤 얻는 길: `unlocked(meta)`가 무기 목록에 `goldaxe`를 넣고 `game.js` `rollWeapon`이 `GOLD_AXE.dropWeight`(0.3)로 아주 드물게 뽑음. 시작 무기·적 무기로는 안 나오고 적이 줍지도 않음(`noPickup`). 더 확실히 주고 싶으면 아지트 시작 무기 고르기 등으로 바꿀 자리.
+- 무기방: 진열대 '이스터에그' 묶음에 늘 있음 · **PageUp** = 본 게임 해금 켬/끔(`setGoldAxeOpen`, 저장됨 — 시험 뒤 끌 것). 수치 `config.js` `WEAPONS.goldaxe`·`ATTACKS.gaxe/gaxeF`·`GOLD_AXE`, 테스트 `tools/tests/gold_axe.js`(스크린샷 `out/gold_axe_*.jpg`).
+
 ## 10. 세션에서 한 일 (요약)
 **2026-11-30**: 효과음 개편 시도 — 힉스필드 효과음 생성(Mirelo)으로 타격음·기합·비명·로봇 소리 28개를 만들어 무기방에서 시험 → 사용자 반려(싱크·노이즈) → 기존 합성음을 여러 겹으로 강화한 '강화 타격음'을 만들어 무기방에서 시험 → 사용자 '전보다 낫다' → 본 게임 기본값. 타이틀 음악이 첫 입력에 바로 나오게 수정, 음악만 끄는 버튼(타이틀 ♪·일시정지 메뉴·N 키).
 

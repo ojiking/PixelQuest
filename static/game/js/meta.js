@@ -2,7 +2,7 @@
 import { PLAYER, BOT, UPGRADES, BASE_UNLOCKS, HEAT, TROPHIES, TROPHY_SLOTS } from './config.js';
 
 const KEY = 'pixelquest_meta_v1';
-const DEFAULT = () => ({ scrap: 0, up: {}, runs: 0, wins: 0, bestStage: 0, botClass: 'attack', heat: 0, bestChapter: 0, stats: {}, trophies: {}, equip: [], title: null, seen: [], unlocks: {}, mate: 'pearl' });   // [scorpmate] unlocks.scorpionMate · mate = 'pearl' | 'scorpion'
+const DEFAULT = () => ({ scrap: 0, up: {}, runs: 0, wins: 0, bestStage: 0, botClass: 'attack', heat: 0, bestChapter: 0, stats: {}, trophies: {}, equip: [], title: null, seen: [], unlocks: {}, mate: 'pearl', endingSeen: false });   // [goldaxe] endingSeen = 엔딩을 봄 (markEndingSeen)   // [scorpmate] unlocks.scorpionMate · mate = 'pearl' | 'scorpion'
 
 export function loadMeta() {
   let m;
@@ -56,8 +56,22 @@ export function unlocked(meta) {
     if (up.unlock.boss) u.bosses.push(up.unlock.boss);
     if (up.unlock.factory) u.factory = true;   // 챕터 3 = 육포 공장
   }
+  if (goldAxeOpen(meta)) u.weapons.push('goldaxe');   // [goldaxe] 엔딩을 본 뒤: 황금 대도끼가 무기 뽑기에 아주 드물게 섞임 (config.js GOLD_AXE)
   return u;
 }
+
+// [goldaxe] 황금 대도끼 해금 여부 (엔딩을 봤거나, 무기방 PageUp 키로 켬)
+export function goldAxeOpen(meta) { return !!meta?.unlocks?.goldAxe; }
+// [goldaxe] ★ 엔딩 훅: 엔딩(챕터 6 하이퍼셀 선택 — 아직 없음)을 본 순간 이것만 부르면 됨. 처음 보면 true (해금 알림을 띄울 때 씀)
+export function markEndingSeen(meta) {
+  const first = !meta.endingSeen;
+  meta.endingSeen = true;
+  meta.unlocks = { ...(meta.unlocks || {}), goldAxe: true };
+  saveMeta(meta);
+  return first;
+}
+// [goldaxe] 개발자 시험용: 황금 대도끼 해금만 켬/끔 (엔딩 기록 endingSeen은 그대로)
+export function setGoldAxeOpen(meta, on) { meta.unlocks = { ...(meta.unlocks || {}), goldAxe: !!on }; saveMeta(meta); }
 
 export function saveMeta(m) {
   try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* 저장 불가 환경 */ }

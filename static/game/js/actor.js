@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE } from './config.js';
 const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -736,6 +736,7 @@ export class Actor {
   // 양손 총기(샷건·화염 스프레이)는 늘어뜨리지 않고 총구를 앞쪽 아래로 향한 '로우 레디' 자세로 듦
   gunHold(T, t) {
     const w = this.weapon?.type;
+    if (w === 'goldaxe' && this.team === 'hero') { this.bigAxeHold(T, t); return; }   // [goldaxe]
     if (w !== 'shotgun' && w !== 'flamer') return;
     const bob = Math.sin(t * 3) * .03;
     // 허리 높이에서 총구를 앞으로 수평: 오른팔은 팔꿈치를 뒤로 접어 개머리판을 옆구리에 끼고, 왼팔은 앞에서 총열을 받침
@@ -743,6 +744,18 @@ export class Actor {
     T.armB = .75 + bob; T.handB = .85; T.twist = .42;   // 몸을 옆으로 돌려 총이 화면 가로로 보이게
                           // 왼손: 앞쪽 펌프를 받침
     T.torso = -.05;
+  }
+
+  // [goldaxe] 황금 대도끼를 휘두르는 동안 날 끝을 따라 금빛 잔상 (config.js GOLD_AXE.trail)
+  goldTrail(a, active) {
+    if (!active || this.weapon?.type !== 'goldaxe' || a.t - (a.trailed ?? -1) < GOLD_AXE.trail.every) return;
+    a.trailed = a.t; this.game.goldTrail?.(this);
+  }
+  // [goldaxe] 황금 대도끼: 늘어뜨리면 2.4 m 자루가 바닥을 뚫으므로, 두 손으로 쥐고 어깨에 걸쳐 멤 (날은 머리 뒤 위쪽) — 수치 config.js GOLD_AXE.hold
+  bigAxeHold(T, t) {
+    const H = GOLD_AXE.hold, bob = Math.sin(t * 3) * .03;
+    T.armF = H.arm + bob; T.handF = H.elbow; T.grip = H.th - (T.armF + T.handF);
+    T.armB = H.armB + bob; T.handB = H.elbowB; T.twist = H.twist; T.torso = H.torso;
   }
 
   attackPose(T) {
@@ -781,6 +794,13 @@ export class Actor {
       case 'slam': // 두 손 내려찍기 (오함마, 덩치)
         T.armF = T.armB = S ? 3.0 : A ? .7 : .5; T.handF = T.handB = S ? .3 : 0;
         T.torso = S ? .3 : -.45; T.legF = .4; T.shinF = -.4; T.legB = -.3; T.shinB = -.5; break;
+      case 'gslam': { // [goldaxe] 황금 대도끼 내려찍기: 두 손으로 머리 뒤까지 젖혔다가, 팔을 앞으로 뻗어 긴 자루 끝 날이 앞쪽 바닥을 때림 (도끼 방향 th — config.js GOLD_AXE.slam)
+        const G = GOLD_AXE.slam, P = S ? G.up : A ? G.hit : G.end;
+        T.armF = T.armB = P.arm; T.handF = T.handB = P.elbow; T.grip = P.th - (P.arm + P.elbow);
+        T.torso = P.torso; T.legF = .45; T.shinF = -.4; T.legB = -.35; T.shinB = -.5;
+        if (A) this.poseRate = 45;
+        this.goldTrail(a, A); break;
+      }
       case 'hslash': case 'hswing': // 몸을 비틀어 가로로 휘두름 (마체테, 배트, 쇠사슬)
         T.armF = S ? 1.2 : 1.45; T.handF = .1; T.grip = -1.57;
         T.armB = .6; T.handB = .8;
@@ -913,6 +933,7 @@ export class Actor {
         T.legF = .35; T.legB = -.3; T.shinB = -.3; T.torso = -.1;
         if (S) T.twist = 1.0;
         if (A) this.spin = ((a.t - d.startup) / d.active) * Math.PI * 2;
+        this.goldTrail(a, A);   // [goldaxe]
         break;
       default:   // 강철 가면 도살자 전용 공격 자세 (btChop·btSpin·btLunge·btScissor·btHurl — boss_butcher.js)
         if (d.anim?.startsWith('bt')) butcherPose(this, T, a, d, ph);

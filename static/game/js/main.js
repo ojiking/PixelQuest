@@ -12,7 +12,7 @@ import { spawnRpBoss, rpbossSkipToExo } from './boss_mutant.js';   // [rpboss] �
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT, stageCount } from './level.js';
-import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked, needMet, mateOf, unlockScorpMate } from './meta.js';   // [scorpmate] mateOf·unlockScorpMate
+import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked, needMet, mateOf, unlockScorpMate, goldAxeOpen, setGoldAxeOpen } from './meta.js';   // [scorpmate] mateOf·unlockScorpMate
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop, whip, whipOn, whipMode, setWhipMode, whipLabel, restoreWhip, labWhip, whipTest } from './sfx.js';   // [whipsfx] 채찍 소리
@@ -264,7 +264,8 @@ function renderLabUI() {
   const tabs = [
     ['전투', [B('attack', `적 공격: <b>${L.attack ? '켬' : '끔'}</b> (1)`), B('count', `적 수: <b>${L.count}</b> (2)`), B('infinite', `내구도: <b>${L.infinite ? '무한' : '정상'}</b> (3)`),
       B('rage', '피 뒤집어쓰기 → 광폭 (4)'), B('puddle', '발밑에 피 웅덩이 (5)'),
-      B('fire', '불 번짐 시험: 적 무리에 불붙이기 (\\)'), B('taunt', "갱스터 도발 시험 (')")]],
+      B('fire', '불 번짐 시험: 적 무리에 불붙이기 (\\)'), B('taunt', "갱스터 도발 시험 (')"),
+      B('goldaxe', `황금 대도끼 해금(엔딩 뒤 보상): <b>${goldAxeOpen(meta) ? '해금됨' : '잠김'}</b> (PgUp)`)]],   // [goldaxe] 본 게임 해금만 켬/끔 — 진열대에는 늘 있음
     ['조정', [B('hitstop', `히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)`),
       B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`)]],
     ['육포 공장', [B('trial', '육포 공장 시험 플레이 — 무작위 배치 (G)'), B('floors', `층 시험장: <b>${L.floors ? '켬' : '끔'}</b> (F)`),
@@ -340,6 +341,7 @@ function labOption(k) {
   if (k === 'rpfoes') game.labRpFoes();   // [rpfoes] 뮤턴트 로봇 공장 적 소환 순환 (적 공격 자동 켬, robotpark_foes.js LAB_RP_SETS)
   if (k === 'rpscorp') game.labRpScorp();
   if (k === 'mate') game.labSetMate(game.bot?.scorpMate && !game.bot.hidden ? 'pearl' : 'scorpion');   // [scorpmate] 동료를 펄리수 ↔ 전갈로 바로 바꿈 (저장 안 함, 깨어 있는 상태로)
+  if (k === 'goldaxe') { setGoldAxeOpen(meta, !goldAxeOpen(meta)); showBanner(`황금 대도끼 해금: ${goldAxeOpen(meta) ? '켬 — 본 게임 무기 뽑기에 드물게 나옴' : '끔'} (시험용)`, 1.4); }   // [goldaxe] 엔딩 해금 시험 (저장됨)
   if (k === 'mateReset') { meta.unlocks = { ...(meta.unlocks || {}), scorpionMate: false }; meta.mate = 'pearl'; saveMeta(meta); showBanner('전갈 동료 해금 초기화 (시험용)', 1.4); }   // [scorpmate]   // [rpfoes] 빈 전갈 + 뮤턴트 둘·해골 로봇 (적 공격 끔 — 하반신 파괴 바로 시험)
   if (k === 'ncfoes') game.labNcFoes();   // [ncfoes] 나이트클럽 적·층 주인 소환 순환 (적 공격 자동 켬, nightclub_foes.js LAB_NC_SETS)
   if (k === 'ncacro') { game.ncAcro = game.ncAcro === false; showBanner(`채찍 여전사 체술: ${game.ncAcro ? '켬' : '끔 (예전 치고 빠지기)'}`, 1.2); }   // [acro] 체술(재주넘기·순간 돌진·공중 채찍) 켜고 끄기 비교 (본 게임에도 적용, 저장 안 함)
@@ -802,6 +804,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyT') labOption(e.shiftKey ? 'rpscorp' : 'rpfoes');   // [rpfoes] T = 로봇 공장 적 소환 순환, Shift+T = 빈 전갈
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && e.shiftKey) labOption('ncacro');   // [acro] 여전사 체술 켜고 끄기   // [ncfoes] 나이트클럽 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyU') labOption('traps');   // [traps] 공장 함정 세우기
+  if (mode === 'run' && game.run?.lab && e.code === 'PageUp') labOption('goldaxe');   // [goldaxe] 황금 대도끼 해금 켬/끔 (시험용)
   if (mode === 'run' && game.run?.lab && e.code === 'Quote' && !e.shiftKey) labOption('taunt');
   if (mode === 'run' && game.run?.lab && e.code === 'Quote' && e.shiftKey) labOption('whipTest');   // [whipsfx] 채찍 소리 들어 보기
   if (mode === 'run' && game.run?.lab && e.code === 'Slash' && !e.shiftKey) labOption('rechits');

@@ -626,5 +626,6 @@ Object.assign(BUILDERS, FACTORY_PROP_BUILDERS);
 export const WEAPON_MODEL = {
   pipe: 'w_pipe', machete: 'w_machete', block: 'w_block', golf: 'w_golf', chainsaw: 'w_chainsaw',
   axe: 'w_axe', bat: 'w_bat', sledge: 'w_sledge', chain: 'w_chain', pickaxe: 'w_pickaxe', whip: 'w_whip', flail: 'w_flail', nunchaku: 'w_nunchaku', shotgun: 'w_shotgun', flamer: 'w_flamer', katana: 'w_katana', manhole: 'w_manhole', cleaver: 'w_cleaver',
+  goldaxe: 'w_goldaxe',   // [goldaxe] 황금 대도끼 (items_hd.js)
   nc_whip: 'w_whip', nc_whip_long: 'w_whip', nc_chainwhip: 'w_chain',   // [ncfoes] 나이트클럽 여전사 채찍 (바닥에 떨어진 모습은 보통 채찍·체인)
 };

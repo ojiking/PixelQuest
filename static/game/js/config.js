@@ -92,6 +92,11 @@ export const ATTACKS = {
   eWeaponH: { startup: .42, active: .12, recovery: .50, range: [.1, 1.0], depth: .55, dmg: .7, knock: 3,   zone: 'mid',  hitstop: .07, anim: 'hswing', weapon: true, needArms: true },
   sledge:  { startup: .42, active: .10, recovery: .50, range: [.1, 1.0], depth: .7,  dmg: 1.0, knock: 5,   zone: 'high', hitstop: .15, anim: 'slam', weapon: true, knockdown: true, finisher: true, shake: .38,
              shock: { radius: 1.9, dmg: .35, zone: 'low' } },
+  // [goldaxe] 황금 대도끼 (엔딩 뒤 이스터에그 무기, 수치 GOLD_AXE): 두 손으로 머리 위에서 크게 내려찍기 + 앞쪽 바닥 충격파(at = 몸에서 충격파 중심까지 m)
+  gaxe:    { startup: .34, active: .12, recovery: .40, range: [.1, 1.0], depth: .95, dmg: 1.0, knock: 7,   zone: 'mid',  hitstop: .16, anim: 'gslam', weapon: true, knockdown: true, finisher: true, shake: .4,
+             shock: { radius: 2.3, dmg: .3, zone: 'low', at: 1.9 } },
+  // [goldaxe] 마무리: 도끼를 수평으로 뻗고 제자리 한 바퀴 — 주변 360도를 모두 벰
+  gaxeF:   { startup: .22, active: .40, recovery: .42, range: [0, 1.0], depth: 1.35, dmg: 1.25, knock: 12, zone: 'all', hitstop: .18, anim: 'wspin', weapon: true, aoe: true, knockdown: true, finisher: true, shake: .35 },
   saw:     { startup: .12, active: 999, recovery: .15, range: [.1, .95], depth: .55, dmg: 1.0, knock: .3,  zone: 'all',  hitstop: 0, anim: 'saw', weapon: true, hold: true, tick: .09, hitstun: .22 },
   pThrow:  { startup: .10, active: .05, recovery: .22, anim: 'throw', projectile: 'weapon' },
   // 날아차기 해금 전의 약한 공중 공격
@@ -864,8 +869,24 @@ export const WEAPONS = {
   // 식칼(해체꾼만 들고 나옴, 상자에서 안 나옴): 짧고 무거운 정육 식칼 — 내려찍어 뼈째 자름
   cleaver:  { name: '식칼',          dmg: 15, reach: .25, dur: 12, sever: 3.0, knock: .9,  throwDmg: 20, mode: 'cut',   bisect: .3, weight: 0, combo: ['chop', 'chopF'] },
   pickaxe:  { name: '곡괭이',        dmg: 17, reach: .55, dur: 12, sever: 2.2, knock: 1,   throwDmg: 20, mode: 'crush', zone: 'head', weight: 2, combo: ['swing', 'smash'] },
+  // [goldaxe] 황금 대도끼: 엔딩을 본 뒤에만 나오는 이스터에그 무기 (말도 안 되는 리치·위력). 상자 가중치는 0 — 해금되면 GOLD_AXE.dropWeight로만 나옴
+  //  egg: 이스터에그 표시(rollWeapon이 따로 처리) · noPickup: 적이 주워 들지 않음 · bossMul: 보스에게는 피해를 이 배율만큼만 (한 방에 끝나지 않게, 보스 체력 520이면 약 10방)
+//  bossSever: 보스에게 쓰는 부위 파괴 배율 (소방 도끼 수준 — 보스 팔다리가 한두 방에 다 떨어져 전용 공격이 망가지지 않게)
+  goldaxe:  { name: '황금 대도끼',   dmg: 140, reach: 1.5, dur: 30, sever: 9,   knock: 1.6, throwDmg: 200, mode: 'cut', fling: 2.2, bisect: .95, slow: 1.2, weight: 0, combo: ['gaxe', 'gaxeF'], egg: true, noPickup: true, bossMul: .4, bossSever: 2.8 },
 };
 export const FIST_SEVER = .55;
+
+// [goldaxe] 황금 대도끼 해금·등장 (2026-12-05 사용자 "엔딩을 보고 난뒤에 사용가능하지만 무기방에서는 미리써볼수 있게")
+//  해금 = meta.unlocks.goldAxe (엔딩이 meta.js markEndingSeen(meta)를 부르면 켜짐 · 무기방 PageUp 키로 켬/끔 시험)
+//  해금 뒤에는 상자·바닥 무기 뽑기(rollWeapon)에 아주 드물게 섞여 나옴
+export const GOLD_AXE = {
+  dropWeight: .3,   // 무기 뽑기 가중치 (다른 무기는 1~3 — 처음 무기 목록 합 약 13 → 한 번 뽑을 때 약 2%, 무기를 다 해금하면 약 1%)
+  // 들고 서 있을 때(서기·걷기) 어깨에 메는 자세: 앞팔 들어 올림·팔꿈치 굽힘 / 뒷팔 / 도끼 방향 th (0 = 정면 수평, 1.57 = 위, 3.14 = 뒤) / 몸 비틀기·기울기
+  hold: { arm: .55, elbow: 1.75, armB: .35, elbowB: 1.6, th: 2.15, twist: .25, torso: -.04 },
+  // 내려찍기(gaxe) 자세: 들어 올림 up → 맞는 순간 hit → 마무리 end (arm 어깨, elbow 팔꿈치, th 도끼 방향, torso 상체 기울기)
+  slam: { up: { arm: 3.0, elbow: .35, th: 2.95, torso: .3 }, hit: { arm: 1.35, elbow: 0, th: -.3, torso: -.4 }, end: { arm: 1.1, elbow: 0, th: -.5, torso: -.35 } },
+  trail: { every: .012, lens: [1.95, 1.6, 1.3], size: .05 },   // 휘두를 때 날 금빛 잔상: 간격(초) · 쥔 곳에서 잔상 자리까지 거리(m, 가시 끝 약 2.0) · 알갱이 크기
+};
 
 // [labrack] 무기방 진열대: 종류별로 묶어 왼쪽부터 놓음 (묶음 사이는 gap m 더 띄움, 첫 무기 이름표에 묶음 이름).
 //  여기 없는 무기도 WEAPONS에 있으면(lab: false 제외) 맨 끝 '기타' 묶음에 자동으로 들어감 — 새 무기를 잊어도 빠지지 않게
@@ -876,6 +897,7 @@ export const LAB_RACK = {
     ['날붙이', ['machete', 'katana', 'axe', 'cleaver', 'pickaxe', 'chainsaw']],
     ['휘는 무기', ['nunchaku', 'chain', 'whip', 'nc_whip', 'nc_whip_long', 'nc_chainwhip']],
     ['총·화염', ['shotgun', 'flamer']],
+    ['이스터에그', ['goldaxe']],   // [goldaxe] 무기방에는 해금과 상관없이 늘 놓임
   ],
 };
 

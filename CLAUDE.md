@@ -54,7 +54,7 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 | `chars_rpboss.js` | [rpboss] 뮤턴트 두목 모델(chars_hd.js `assemble`): `rp_boss`(파란 피부 거구 뮤턴트, 쇠 팬티·흉터·두개골 볼트), `rp_boss_exo`(조종석에 두목이 탄 외골격 — 빨강·크림 줄무늬 차체, 전구 테 조종석, 별 간판 머리, 집게 팔 armF·6연장 회전포 armB, 분사구·경광등, 잘린 자리는 기름 묻은 쇠 단면), `rp_boss_exo_empty`(빈 로봇·잔해). 무기 위치 `RPBOSS_MODEL`(총구·집게 끝·분사구·조종석). 원화 `docs/art/robotpark/boss_a.webp` |
 | `gibs.js` | 떨어진 부위 조각(통통 튀기, 들기, 던지기, 골프 샷) |
 | `hideout.js` | 아지트(정비소) 3D 장면 |
-| `meta.js` | 영구 진행 저장(localStorage `pixelquest_meta_v1`), 업그레이드, 해금, 전리품 |
+| `meta.js` | 영구 진행 저장(localStorage `pixelquest_meta_v1`), 업그레이드, 해금, 전리품. **[goldaxe] 엔딩 훅 `markEndingSeen(meta)`** — 엔딩을 보면 부를 것(황금 대도끼 해금 `meta.unlocks.goldAxe`) |
 | `props.js` | 상자·드럼통·오토바이, 가시 함정, 바닥 아이템 |
 | `city.js` | (예전) 한국식 도심 건물·간판·전봇대. `makeSign`(캔버스 글씨 → 복셀 간판)은 계속 사용 |
 | `biomes.js` / `env.js` | 초원·공업지대·항구 배경 (`docs/art/ref/biome_*.webp`) / 환경 메시 공용 도구(덩어리 합치기·화면 밖 제외) |

@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { assembleFactory, factoryFixedLayout } from './factory.js';
 import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
@@ -46,7 +46,11 @@ let WEAPON_POOL = null, WEAPON_MUL = {};
 export const weaponOk = k => !WEAPON_POOL || WEAPON_POOL.includes(k);
 export function rollWeapon(exclude = []) {
   const w = {};
-  for (const [k, d] of Object.entries(WEAPONS)) if (!exclude.includes(k) && weaponOk(k)) w[k] = (d.weight ?? 1) * (WEAPON_MUL[k] ?? 1);
+  for (const [k, d] of Object.entries(WEAPONS)) {
+    if (exclude.includes(k) || !weaponOk(k)) continue;
+    if (d.egg) { if (WEAPON_POOL?.includes(k)) w[k] = GOLD_AXE.dropWeight; continue; }   // [goldaxe] 이스터에그 무기: 해금돼 이번 판 목록에 있을 때만 아주 드물게 (목록 없음 = 무기방 → 안 나옴)
+    w[k] = (d.weight ?? 1) * (WEAPON_MUL[k] ?? 1);
+  }
   if (!Object.values(w).some(v => v > 0)) return 'pipe';
   return weightedPick(w);
 }
@@ -1176,7 +1180,7 @@ export class Game {
   groundShock(att, a) {
     const d = a.def, w = WEAPONS[att.weapon?.type];
     if (!w) return;
-    const x = att.x + att.facing * 1.1 * att.scale, z = att.z;
+    const x = att.x + att.facing * (d.shock.at ?? 1.1) * att.scale, z = att.z;   // [goldaxe] at: 충격파 중심까지 거리 (긴 무기는 더 앞)
     this.debris.puff(x, att.y + 0.1, z, [0xbdb6a6, 0x9c958a, 0x7a7266], 30, 4, .2, .5, 0.6);
     this.shake(0.3);
     for (const v of this.actors) {
@@ -1185,8 +1189,8 @@ export class Game {
       if (dist > d.shock.radius) continue;
       a.hit.add(v);
       applyHit(this, v, {
-        attacker: att, dmg: w.dmg * d.shock.dmg * att.power, knock: 2, dir: sign(v.x - x) || att.facing, zone: d.shock.zone,
-        knockdown: false, sever: w.sever, mode: 'crush', hitstun: .45, hitstop: 0, shake: 0,
+        attacker: att, dmg: w.dmg * d.shock.dmg * att.power * (w.bossMul && v.isBoss ? w.bossMul : 1), knock: 2, dir: sign(v.x - x) || att.facing, zone: d.shock.zone,
+        knockdown: false, sever: w.bossMul && v.isBoss ? (w.bossSever ?? w.sever) : w.sever, mode: 'crush', hitstun: .45, hitstop: 0, shake: 0,
       });
     }
   }
@@ -2464,6 +2468,16 @@ export class Game {
     for (const len of [1.0, 0.75, 0.5]) {
       const p = a.weaponTip(len);
       this.debris.spawn(p[0], p[1], p[2], 0, 0, 0, 1, 1, 1, 0.09 * len + 0.03, 0.12, 0);
+    }
+  }
+
+  // [goldaxe] 황금 대도끼 잔상: 날 끝 궤적을 따라 금빛 알갱이 (채도 높은 금색 — 피 말고 유일하게 허락된 선명한 색)
+  goldTrail(a) {
+    if (!a.weaponTip) return;
+    const T = GOLD_AXE.trail;
+    for (const len of T.lens) {
+      const p = a.weaponTip(len), k = len / T.lens[0];
+      this.debris.spawn(p[0], p[1], p[2], 0, 0, 0, 1, .78 + .12 * k, .28, T.size * k + .03, .16, 0);
     }
   }
 
