@@ -13,7 +13,7 @@ import { Player } from './player.js';
 import { Companion } from './companion.js';
 import { Enemy } from './enemy.js';
 import { Stage, stageCount, PIT, SEG_HINTS } from './level.js';
-import { FACTORY_CHAPTER } from './config.js';
+import { FACTORY_CHAPTER, CHAPTER_BIOMES } from './config.js';
 import { NIGHTCLUB_CHAPTER, DEV_CHAPTERS, PERKS } from './config.js';   // [devch] 개발자 챕터 선택
 import { chunkVisible } from './env.js';
 import { drawFactoryVista } from './factory_vista.js';   // [vista] 육포 공장 먼 풍경
@@ -53,6 +53,11 @@ const M = mat4.create();
 const RAGE_M1 = mat4.create(), RAGE_M2 = mat4.create();
 
 // [nounlock] 챕터별 보스 (2026-12-04 사용자 "첫 보스는 공사장 보스, 두번째 보스는 폭주족 보스"): 1 = 철거반장, 2 = 사이보그 폭주왕, 5 이후는 무작위(직전 보스 제외 목록)
+// 챕터 지역 2곳: CHAPTER_BIOMES 후보(열린 지역만) 순서 무작위, 모자라면 나머지 지역에서 채움 (챕터 1 = 항구·초원, 2 = 뉴욕 거리·공업지대)
+function chapterBiomes(ch, U) {
+  const want = (CHAPTER_BIOMES[ch] || []).filter(b => U.biomes.includes(b));
+  return [...shuffle(want), ...shuffle(U.biomes.filter(b => !want.includes(b)))].slice(0, 2);
+}
 function bossFor(ch, list) { return ch === 1 ? 'boss' : ch === 2 ? 'cyborg' : pick(list); }
 
 export class Game {
@@ -95,7 +100,7 @@ export class Game {
     WEAPON_MUL = stats.player.fx?.has('golfLuck') ? { golf: 3 } : {};
     this.run = {
       chapter: 1, stat: {}, stage: 0, scrap: 0, kills: 0, severs: 0, maxCombo: 0, time: 0,
-      perks: new Set(), biomes: shuffle([...U.biomes]).slice(0, 2), boss: bossFor(1, U.bosses), introduced: new Set(), seen: new Set(), rescueUsed: false, // 바이옴 순서·최종 보스 무작위
+      perks: new Set(), biomes: chapterBiomes(1, U), boss: bossFor(1, U.bosses), introduced: new Set(), seen: new Set(), rescueUsed: false, // 바이옴 순서·최종 보스 무작위
     };
     this.player = new Player(this, stats.player);
     this.bot = makeBot(this, stats.bot);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
@@ -285,7 +290,7 @@ export class Game {
     this.heat = stats.heat || 0;
     const r = this.run;
     const bosses = U.bosses.length > 1 ? U.bosses.filter(b => b !== r.boss) : U.bosses;
-    Object.assign(r, { chapter: r.chapter + 1, stage: 0, scrap: 0, biomes: shuffle([...U.biomes]).slice(0, 2), boss: bossFor(r.chapter + 1, bosses), rescueUsed: false, fallSaved: false });
+    Object.assign(r, { chapter: r.chapter + 1, stage: 0, scrap: 0, biomes: chapterBiomes(r.chapter + 1, U), boss: bossFor(r.chapter + 1, bosses), rescueUsed: false, fallSaved: false });
     r.devWeapon = force.devWeapon || null;   // [devch] 개발자 챕터 선택 시작 무기 (다음 챕터부터는 없음)
     r.factory = r.chapter === FACTORY_CHAPTER.chapter && !!(U.factory || force.factory);   // [nounlock] 처음부터 켜짐 (BASE_UNLOCKS.factory)   // 챕터 3: 육포 공장 (긴 스테이지 하나 + 강철 가면 도살자)
     if (r.factory) { r.biomes = ['factory']; r.boss = 'butcher'; }

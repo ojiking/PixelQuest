@@ -205,6 +205,9 @@ export const GIB_BOUNCE = {
 export const BASE_UNLOCKS = { weapons: ['pipe', 'machete', 'block', 'golf', 'bat', 'katana', 'manhole'], biomes: ['plains', 'city', 'desert', 'snow'], bosses: ['boss', 'cyborg'], factory: true };   // [nounlock] 보스도 처음부터 (챕터 1 = 철거반장, 챕터 2 = 사이보그 폭주왕 — game.js bossFor). 2026-12-04 사용자 "스테이지 해금 요소를 없애는게 나을거 같아 — 초보자가 해금을 몰라 같은 곳만 플레이": 지역 4곳·육포 공장(챕터 3)은 처음부터
 // 챕터: 스테이지 2개 + 보스. 보스를 잡으면 아지트를 거쳐 다음 챕터로 (챕터마다 강해짐)
 export const CHAPTER = { enemyHp: .25, enemyPow: .12 };
+// 챕터별 지역(바이옴) 후보 — 이 안에서 순서만 무작위. 없는 챕터는 네 곳 중 무작위 2곳 (game.js chapterBiomes)
+//  2026-12-05 사용자: "뉴욕거리는 … 초보자에게 적합한 스테이지가 아니다. 폭발하는 차량이 잔뜩 나오기때문이다. 뉴욕보다 얼어붙은 항구나, 폐허 초원이 챕터1 용으로 적합하다"
+export const CHAPTER_BIOMES = { 1: ['plains', 'snow'], 2: ['city', 'desert'] };
 
 // 전리품 진열대: 조건을 달성하면 얻음. fx가 있는 것은 아지트에서 최대 3개까지 장착 (도움 또는 괴상한 효과)
 //  kind: title(호칭, HUD 이름 옆에 표시 가능) / item(진열 물건)
