@@ -14,6 +14,8 @@
 
 > v3 (2026-12-06) 사용자: "어두운 느낌은 유지해줘" → v2의 레트로 오락실 소리는 그대로, 밝은 말(heroic·bright·nostalgic)을 빼고 어둡고 음산하게: 프리지안 단조·반음 하강, 낮은 음역의 떨리는(디튠) FM 리드, 음침한 FM 오르간 패드, 무거운 하프타임 마디, 불길한 반음 긴장.
 
+> 완성 (2026-12-06, v3 프롬프트): 사용자 곡 'Dragons Lair' → `static/game/audio/bgm/cavern.mp3`(147 BPM, 126마디 205.37초로 잘라 반복, -15.5 LUFS, 음량 .48), 원본 `music_cavern_suno.mp3`, 연결 `MUSIC.biome.cavern`.
+
 ## 3. 스테이지 곡 — 'Golden Hollow' (v3, 어두운 레트로 오락실) ← 지금 쓸 것
 
 **[Style]**

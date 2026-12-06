@@ -980,7 +980,7 @@ export const INTRO = {
 export const MUSIC = {
   fade: .8,                                                        // 곡이 바뀌거나 멈출 때 서서히 줄어드는 시간(초)
   // 어느 장면에 어떤 곡: 지역(스테이지 바이옴)별 → 보스 구역에 들어가면 보스 곡 → 결과 화면 clear → 보너스·아지트. 곡이 없는 지역은 fallback
-  biome: { city: 'city', plains: 'plains', desert: 'desert', snow: 'snow', factory: 'factory', nightclub: 'nightclub', robotpark: 'robotpark' },   // nightclub: 지옥 나이트클럽(챕터 4 — 본 게임 연결 전엔 무기방 O 시험 플레이) · factory: 육포 공장(챕터 3 — 본 게임 연결 전엔 무기방 G 시험 플레이에서 나옴)
+  biome: { city: 'city', plains: 'plains', desert: 'desert', snow: 'snow', factory: 'factory', nightclub: 'nightclub', robotpark: 'robotpark', cavern: 'cavern' },   // nightclub: 지옥 나이트클럽(챕터 4 — 본 게임 연결 전엔 무기방 O 시험 플레이) · factory: 육포 공장(챕터 3 — 본 게임 연결 전엔 무기방 G 시험 플레이에서 나옴)
   boss: { boss: 'boss_demolition', cyborg: 'boss_cyborg', butcher: 'boss_butcher' },   // (트리플 골든 드래곤 tg_dragon은 아직 곡 없음 → 철거반장 곡 — 곡을 주시면 tg_dragon: '...' 추가)        // 최종 보스 종류 → 곡 (보스 구역에 들어서는 순간 바뀜)
   fallback: 'stage1',                                              // 곡이 정해지지 않은 지역 (예전 스테이지 1 곡)
   // 곡 목록: 모두 사용자가 Suno로 만든 곡 (2026-11-30). 음량은 곡마다 크기(LUFS)를 재서 체감 크기를 맞춤. 지역·보스·보너스·아지트 곡은 끝의 페이드를 잘라 반복
@@ -1003,6 +1003,7 @@ export const MUSIC = {
     robotpark: { src: 'audio/bgm/robotpark.mp3', vol: .46, loop: true },   // 뮤턴트 로봇 공장 스테이지 (2026-12-05 사용자 Suno '뮤턴트-놀이공원' — 뒤틀린 장난감 행진 + 오락실 격투·빅비트·군악, -15.1 LUFS, 끝의 마무리(190.4초 뒤)를 잘라 반복, 원본 docs/audio_src/music_robotpark_suno.mp3, 프롬프트 docs/audio_src/SUNO_robotpark.md)
     bonus: { src: 'audio/bgm/bonus.mp3', vol: .51, loop: true },   // 보너스 스테이지 '캐딜락 돌진'
     hideout: { src: 'audio/bgm/hideout.mp3', vol: .51, loop: true }, // 아지트 (무너진 벽돌 정비소)
+    cavern: { src: 'audio/bgm/cavern.mp3', vol: .48, loop: true },   // [cvmusic] 챕터 6 대공동 스테이지 'Dragons Lair' (2026-12-06 사용자 Suno — 어두운 레트로 오락실 FM, 프롬프트 docs/audio_src/SUNO_cavern.md v3, 147 BPM, -15.5 LUFS, 끝 페이드를 잘라 126마디 205.37초로 반복, 원본 docs/audio_src/music_cavern_suno.mp3)
     ending_pearl: { src: 'audio/bgm/ending_pearl.mp3', vol: .48, loop: true },   // [ending] 펄리수 엔딩(여동생을 구함) 곡 (2026-12-06 사용자 Suno — 타이틀 곡 Cover를 빅비트 EDM으로, 첫 박부터 꽉 참, -15.6 LUFS, 209초, 원본 docs/audio_src/music_ending_pearl_suno.mp3 · 사용자: '이건 여동생을 구했을때의 엔딩곡으로 하고')
   },
 };
