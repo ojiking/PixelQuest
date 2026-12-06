@@ -2556,7 +2556,7 @@ export class Game {
 }
 
 installRp(Game, Enemy, Player);
-installLz(Enemy);
+installLz(Enemy, Game);
 installBeast(Game, Enemy);
 installTgd(Game, Enemy);   // [tgdragon] 트리플 골든 드래곤 AI·피해 규칙 (boss_dragon.js)   // [beast] 고철 짐승 AI·자세·연료통·적의 원한 (scrap_beast.js)   // [lizard] 황금 리자드맨 AI·자세 (lizard_foes.js)
 installScorpMate(Game);   // [scorpmate] 동료 전갈: 해금·스테이지 이동 때 내리기·무기방 바꾸기 (scorp_mate.js)   // [rpfoes] 로봇 기름 고어·전갈 탑승·하반신 기어가기 (robotpark_foes.js)

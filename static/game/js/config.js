@@ -245,6 +245,7 @@ export const GORE_BONUS = {
   blast: { label: '폭사', v: 2 }, knee: { label: '내동댕이', v: 1 },
   burn: { label: '연쇄 화형', v: 1 },
   impale: { label: '꼬치', v: 3 },
+  lzScale: { label: '황금 비늘', v: 1 }, lzStrip: { label: '비늘 벗김', v: 3 },   // [lzscale] 리자드맨 비늘을 깎을 때마다 · 다 벗겼을 때
   mince: { label: '다짐육', v: 3 }, press: { label: '압착', v: 3 }, saw: { label: '톱질', v: 2 },   // 육포 공장 함정(factory_traps.js)으로 죽인 적: 분쇄기 해치 · 고기 압착기 · 바닥 원형 톱   // 육포 공장: 꼬챙이 구덩이에 떨어뜨림   // 내가 붙인 불이 다른 적에게 옮을 때마다
 };
 export const ZONE_HEAL = 0;
@@ -2971,6 +2972,18 @@ export const LIZARD = {
   spit:    { time: .85, arcH: 1.6, r: 1.0, burn: 3.2, dmg: 4, tick: .5, ignite: 2.4, light: 1 },   // 불침: 날아가는 시간(초) · 포물선 높이 · 불바다 반지름 · 타는 시간 · 피해 · 판정 간격 · 붙는 불 시간
   guard:   { cool: [1.2, 1.9], tailP: .35, turn: .6 },                   // 방패 수호병: 간격 · 꼬리 철퇴 확률 · 돌아서는 데 걸리는 시간
   slam:    { r: 2.2, dmg: 10, knock: 5 },                                // 꼬리 철퇴 내려찍기 충격파 (반지름 m — 점프하면 피함)
+  // [lzscale] 황금 비늘 갑옷 (2026-12-06 사용자: "골드드래곤의 친위대인 도마뱀들은 아무런 특성이 없어 보이는데" → 고른 것 '황금 비늘 갑옷')
+  //  맞을 때마다 황금 비늘이 떨어져 골드가 됨(작은 노란 글씨). 비늘이 남아 있는 동안은 단단하고, 다 벗기면 붉은 살이 드러나 훨씬 아픔
+  //  hp: 종류별 비늘 양(받은 원래 피해로 깎임) · armor: 비늘이 있을 때 받는 피해 배수 · flesh: 다 벗긴 뒤 받는 피해 배수
+  //  sever: 비늘이 있을 때 절단 배수(비늘이 칼을 막음) · blast: 폭발은 비늘을 이만큼 배로 깎음 · gold: 이만큼 비늘이 깎일 때마다 골드 1 (GORE_BONUS.lzScale)
+  //  gap: 같은 놈에게서 비늘 골드가 나오는 최소 간격(초) · flakes: 한 번 맞을 때 튀는 비늘 조각 수 · red: 벗겨질수록 물드는 살 색 [r,g,b,최대 정도]
+  scales: { hp: { warrior: 26, spear: 20, spitter: 16, guard: 44 }, armor: .5, flesh: 1.6, blast: 2.5, gold: 7, gap: .12, flakes: 7, red: [.78, .14, .1, .62] },
+  // [lzform] 친위대 진형 (같은 요청에서 고른 것 '친위대 진형'): 방패 수호병이 방패를 나란히 세워 벽을 만들고 창잡이가 그 뒤에서 긴 창으로 찌름
+  //  깨는 법: 수호병을 잡기 · 벽 앞에서 점프 · 벽 뒤로 돌아가기 · 수호병 가드 브레이크/쓰러짐 → 창잡이가 흩어져 어리둥절
+  //  need: 진형에 필요한 최소 수 [수호병, 창잡이] · gapZ: 방패 사이 앞뒤 간격(m) · behind: 창잡이가 방패 뒤에 서는 거리(m) · hold: 벽이 주인공 앞에 서는 거리(m)
+  //  step: 벽이 다가오는 속도 배수 · thrustCool: 창 찌르기 간격(초) · reach: 이 x 거리 안이면 방패 너머로 찌름(m)
+  //  jumpNear: 이 거리 안에서 주인공이 뜨면(높이 jumpH 위) 진형이 깨짐 · rear: 벽 뒤로 이만큼 넘어오면 깨짐 · broken: 깨진 뒤 다시 짜기까지(초) · daze: 창잡이가 어리둥절한 시간(초)
+  formation: { need: [1, 1], gapZ: .95, behind: 1.15, hold: 1.25, step: .55, thrustCool: [.9, 1.4], reach: 2.9, jumpNear: 3.2, jumpH: .45, rear: .25, broken: 6, daze: 1.3 },
 };
 Object.assign(ATTACKS, {
   lzClaw:   { startup: .30, active: .08, recovery: .34, range: [.1, 1.25], depth: .5,  dmg: 8,  knock: 2,   zone: 'high', mode: 'cut', sever: .7, hitstop: .06, anim: 'punchF', needArms: true },   // 발톱 할퀴기 (베기)

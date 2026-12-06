@@ -83,9 +83,41 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await T.wait(.5); return { hit: p.hp < hp0, dhp: hp0 - p.hp }; });
   check(!r.hit, `점프하면 꼬리 철퇴 충격파를 피함 (피해 ${r.dhp})`);
 
+  console.log('\n[lzscale 황금 비늘 갑옷]');
+  r = await ev(async () => { const g = window.__game, T = window.__T, C = await import('/js/combat.js'); T.clear(); const e = T.spawn('lz_warrior', 1.0, 0); e.hp = 999; e.lzScMax = null; e.update = function (dt) { this.facing = -1; this.pose(dt); };
+    const p = g.player; p.facing = 1; const s0 = g.run.scrap, L0 = { ...(g.lzLog || {}) }; const per = [];
+    for (let i = 0; i < 14; i++) { const h0 = e.hp; e.state = 'idle'; e.invuln = 0; C.applyHit(g, e, { attacker: p, dmg: 6, knock: 0, dir: 1, zone: 'mid', sever: 0, hitstop: 0 }); per.push(h0 - e.hp); await T.wait(.15); }
+    await T.wait(.3);
+    return { per, gold: g.run.scrap - s0, sg: (g.lzLog.scaleGold || 0) - (L0.scaleGold || 0), strip: (g.lzLog.strip || 0) - (L0.strip || 0), tint: (e.flash = 0, e.tint()?.[3] ?? 0), red: (e.tint()?.[0] ?? 0) > .6, sc: e.lzSc }; });
+  check(r.per[0] <= 3 && r.per[r.per.length - 1] >= 9, `비늘이 있으면 단단하고 벗기면 아픔 (한 대 ${r.per.join(',')})`);
+  check(r.strip === 1 && r.sg >= 2 && r.gold > 0, `맞을 때마다 비늘 골드 (비늘 골드 ${r.sg}번 · 벗김 ${r.strip} · 골드 +${r.gold})`);
+  check(r.tint > .3 && r.red, `다 벗기면 붉은 살 (물든 정도 ${r.tint.toFixed(2)})`);
+
+  console.log('\n[lzform 친위대 진형]');
+  const formUp = async () => ev(async () => { const g = window.__game, T = window.__T; T.clear(); if (g.lz) { g.lz.fm = null; g.lz.fmBroken = 0; }
+    const gs = [T.spawn('lz_guard', 4.2, -.4), T.spawn('lz_guard', 4.2, .4)], ss = [T.spawn('lz_spear', 5.8, -.3), T.spawn('lz_spear', 5.8, .3)];
+    const f0 = g.lzLog?.fmThrust || 0, p = g.player;
+    const ok = await T.wait(14, () => g.lz?.fm && (g.lzLog?.fmThrust || 0) > f0, () => { p.hp = p.maxHp; p.x = 14; for (const e of [...gs, ...ss]) e.hp = e.maxHp; });
+    const f = g.lz?.fm; return { ok, thrust: (g.lzLog?.fmThrust || 0) - f0, behind: !!f && ss.every(s => (s.x - f.x) * f.dir < 0), front: !!f && gs.every(e => e.facing === f.dir), dir: f?.dir }; });
+  r = await formUp();
+  check(r.ok && r.behind && r.front, `방패 벽 + 그 뒤 창잡이 찌르기 (찌르기 ${r.thrust} · 창잡이 뒤 ${r.behind} · 방패 정면 ${r.front})`);
+  await shot('formation', "g.enemies.some(e => e.attack?.key === 'lzThrust' && e.lzFm)", 8);
+  r = await ev(async () => { const g = window.__game, T = window.__T, p = g.player, b0 = g.lzLog?.fmBreak_jump || 0; p.state = 'jump'; p.vy = 7; p.grounded = false; p.y += .7; await T.wait(.2);
+    return { broke: (g.lzLog?.fmBreak_jump || 0) - b0, fm: !!g.lz.fm, daze: g.enemies.some(e => e.def.lz === 'spear' && e.lzDaze > 0) }; });
+  check(r.broke === 1 && !r.fm && r.daze, `벽 앞에서 점프 → 진형 붕괴, 창잡이 어리둥절 ${JSON.stringify(r)}`);
+  r = await formUp();
+  r = await ev(async () => { const g = window.__game, T = window.__T, p = g.player, f = g.lz.fm, b0 = g.lzLog?.fmBreak_rear || 0; p.x = f.x - f.dir * 1.6; await T.wait(.2); return { broke: (g.lzLog?.fmBreak_rear || 0) - b0 }; });
+  check(r.broke === 1, `벽 뒤로 돌아가면 진형 붕괴`);
+  r = await formUp();
+  r = await ev(async () => { const g = window.__game, T = window.__T, p = g.player, f = g.lz.fm, gd = f.guards[0], b0 = g.lzLog?.fmBreak_grab || 0;
+    p.state = 'idle'; p.attack = null; p.z = gd.z; p.x = gd.x + f.dir * .6; p.facing = -f.dir; p.y = g.floorAt(p.x, p.z); p.grounded = true;
+    gd.state = 'idle'; gd.attack = null; gd.vx = 0; gd.x = p.x - f.dir * .6;
+    g.interact(p); await T.wait(.1); return { broke: (g.lzLog?.fmBreak_grab || 0) - b0, held: p.grabbing === gd, ps: p.state, act: g.lAction(p)?.type, gs: gd.state, fm: !!gd.lzFm }; });
+  check(r.broke === 1, `방패를 붙잡으면 진형 붕괴 (들어 올림 ${r.held}) ${JSON.stringify(r)}`);
+
   console.log('\n[무기방 PageDown]');
-  r = await ev(async () => { const g = window.__game, out = []; for (let i = 0; i < 5; i++) { out.push(g.labLzFoes()); await window.__T.wait(1.2); } return { out, n: g.enemies.filter(e => e.def.lz).length }; });
-  check(r.out.length === 5 && r.out.every(Boolean), `소환 순환: ${r.out.join(' / ')}`);
+  r = await ev(async () => { const g = window.__game, out = []; for (let i = 0; i < 6; i++) { out.push(g.labLzFoes()); await window.__T.wait(1.2); } return { out, n: g.enemies.filter(e => e.def.lz).length }; });
+  check(r.out.length === 6 && r.out.every(Boolean), `소환 순환: ${r.out.join(' / ')}`);
   await page.keyboard.press('PageDown'); await page.waitForTimeout(300);
   r = await ev(() => window.__game.lab.lzSet);
   check(r === 0, `PageDown 키로 다음 묶음 (${r})`);

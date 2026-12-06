@@ -8,6 +8,8 @@
 //   · guard   비늘 방패 수호병 — 둥근 방패로 정면을 막음(맨홀 방패병 규칙), 방패 밀치기, 돌아서서 꼬리 철퇴 내려찍기 + 충격파(점프로 피함 — 등을 보이는 틈)
 //  붙이는 법: game.js 맨 아래 installLz(Enemy) — Enemy 프로토타입의 foeActive·pose를 감싸고 AI를 더함 (다른 적은 그대로)
 //  수치 config.js LIZARD · ATTACKS.lz* · ENEMIES.lz_*, 무기방 PageDown = 소환 순환
+//  [lzscale] 황금 비늘 갑옷 (2026-12-06): 맞을 때마다 비늘이 떨어져 골드, 비늘이 있으면 단단(LIZARD.scales.armor), 다 벗기면 붉은 살(flesh배)
+//  [lzform] 친위대 진형 (2026-12-06): 수호병 방패 벽 + 그 뒤 창잡이 찌르기. 잡기·벽 앞 점프·벽 뒤로 돌기·가드 브레이크로 깨짐 (LIZARD.formation)
 import { LIZARD as Z, LANE, ONSCREEN, LIGHT } from './config.js';
 import { clamp, rand, sign } from './math.js';
 import { applyHit, tryHits } from './combat.js';
@@ -42,6 +44,61 @@ function keepAway(e, t, B) {   // 거리를 두는 적: 개체마다 선호 거�
   e.moveToward(e.inScreen(tx, 1.2, tz), tz, sp);
   e.face(t);
 }
+
+// ================================================================ [lzform] 친위대 진형
+const FM = Z.formation;
+const standing = e => live(e) && e.team === 'enemy' && !e.grabbedBy && !['down', 'getup', 'ko', 'dying'].includes(e.state);
+function breakForm(g, why) {
+  const R = S(g), f = R.fm; if (!f) return;
+  R.fm = null; R.fmBroken = FM.broken;
+  for (const e of f.spears) if (live(e)) { e.lzDaze = FM.daze; e.cool = Math.max(e.cool, FM.daze); }
+  for (const e of [...f.guards, ...f.spears]) e.lzFm = null;
+  const lead = f.guards.find(live) ?? f.spears.find(live);
+  if (lead) g.texts.add(lead.x, lead.y + 2.4 * lead.scale, lead.z, '진형 붕괴', 'item');   // 정보성 작은 글씨
+  log(g, 'fmBreak'); log(g, 'fmBreak_' + why);
+}
+function formTick(g, dt) {
+  const R = S(g), p = g.player;
+  R.fmBroken = Math.max(0, (R.fmBroken ?? 0) - dt);
+  const f = R.fm;
+  if (f) {
+    f.spears = f.spears.filter(e => live(e) && e.hasArms());
+    if (f.guards.some(e => !live(e) || e.grabbedBy || e.guardBroken > 0 || ['down', 'getup', 'ko', 'dying'].includes(e.state))) return breakForm(g, 'guard');
+    if (!f.spears.length || !live(p)) { for (const e of f.guards) e.lzFm = null; R.fm = null; return; }   // 창잡이가 다 죽으면 조용히 풂
+    f.x = f.guards.reduce((a, e) => a + e.x, 0) / f.guards.length;
+    const fy = g.floorAt(p.x, p.z);
+    if (!p.grounded && (p.state === 'jump' || p.state === 'attack') && p.y > (fy > -90 ? fy : p.y) + FM.jumpH && Math.abs(p.x - f.x) < FM.jumpNear) return breakForm(g, 'jump');   // 방패 벽 위로 뛰어듦
+    if ((p.x - f.x) * f.dir < -FM.rear) return breakForm(g, 'rear');   // 벽 뒤로 돌아감
+    return;
+  }
+  if (R.fmBroken > 0 || !live(p)) return;
+  const guards = g.enemies.filter(e => e.def?.lz === 'guard' && standing(e) && e.guardBroken <= 0 && e.onScreen(1));
+  const spears = g.enemies.filter(e => e.def?.lz === 'spear' && standing(e) && e.hasArms() && e.onScreen(1) && !(e.lzDaze > 0));
+  if (guards.length < FM.need[0] || spears.length < FM.need[1]) return;
+  const gx = guards.reduce((a, e) => a + e.x, 0) / guards.length;
+  R.fm = { dir: sign(p.x - gx) || 1, x: gx, guards: guards.sort((a, b) => a.z - b.z), spears };
+  for (const e of [...guards, ...spears]) { e.lzFm = R.fm; e.lzDaze = 0; }
+  log(g, 'form');
+}
+const FORM = {
+  guard(e, t) {   // 방패를 나란히: 주인공 앞 hold m에 앞뒤로 줄지어 서서 천천히 밀고 옴 (돌아서지 않음 — 뒤가 약점)
+    const f = e.lzFm, n = f.guards.length, i = f.guards.indexOf(e);
+    const tz = e.inLane(t.z + (i - (n - 1) / 2) * FM.gapZ), tx = t.x - f.dir * FM.hold * e.scale;
+    e.facing = f.dir; e.turnT = 0;
+    e.moveToward(tx, tz, e.def.speed * FM.step);
+    e.facing = f.dir;
+    const dx = Math.abs(t.x - e.x), dz = Math.abs(t.z - e.z);
+    if (e.cool <= 0 && dx < 1.7 * e.scale && dz < .55) { e.doAttack('lzBash'); e.cool = rand(...Z.guard.cool) * 1.3; log(e.game, 'fmBash'); }
+  },
+  spear(e, t) {   // 맡은 방패 바로 뒤에 붙어 방패 너머로 길게 찌름
+    const f = e.lzFm, k = f.spears.indexOf(e), gd = f.guards[k % f.guards.length];
+    const tx = gd.x - f.dir * FM.behind * gd.scale, tz = e.inLane(gd.z * .5 + t.z * .5);
+    e.moveToward(tx, tz, e.def.speed);
+    e.facing = f.dir;
+    const dx = Math.abs(t.x - e.x), dz = Math.abs(t.z - e.z);
+    if (e.cool <= 0 && dx < FM.reach && dz < .5 && Math.abs(e.x - tx) < .6) { e.doAttack('lzThrust'); e.cool = rand(...FM.thrustCool); log(e.game, 'fmThrust'); }
+  },
+};
 
 // ================================================================ AI
 const LZ = {
@@ -132,6 +189,7 @@ function lzActive(e, a, dt) {
 // ================================================================ 날아가는 것 · 불바다 (game.update에서 매 프레임)
 export function updateLzFoes(g, dt) {
   const R = S(g), B = Z.spit;
+  formTick(g, dt);   // [lzform]
   for (const s of R.shots) {
     if (s.kind === 'jav') {
       s.life -= dt; s.x += s.vx * dt; s.y -= dt * .6;
@@ -258,15 +316,69 @@ function lzPose(e, dt) {
   }
 }
 
+
+// ================================================================ [lzscale] 황금 비늘 갑옷
+const SC = Z.scales;
+const GOLD = [[1, .84, .12], [1, .72, .08], [.95, .9, .4]];
+function scInit(e) {
+  if (e.lzScMax == null) { e.lzScMax = (SC.hp[e.def.lz] ?? 20) * (e.maxHp / (e.def.hp || e.maxHp)); e.lzSc = e.lzScMax; e.lzGold = 0; }
+}
+function scaleHit(g, v, dmg, h) {
+  scInit(v);
+  if (!(v.lzSc > 0) || dmg <= 0) return;
+  const raw = dmg / SC.armor * (h.explosion ? SC.blast : 1);
+  v.lzSc -= raw; v.lzGold += raw;
+  const dir = h.dir || sign(v.x - (h.attacker?.x ?? v.x)) || 1, y = v.y + 1.1 * v.scale;
+  if (!h.ignite) for (let i = 0; i < SC.flakes; i++) { const c = GOLD[i % 3]; g.debris.spawn(v.x - dir * .1, y + rand(-.4, .4), v.z + .2, dir * rand(.5, 3) + rand(-1, 1), rand(1.5, 4), rand(-1, 1), c[0], c[1], c[2], rand(.06, .1), rand(.6, 1.1), 1); }
+  log(g, 'scale');
+  const hero = h.attacker?.team === 'hero';
+  if (hero && v.lzGold >= SC.gold && g.time - (v.lzGoldT ?? -9) > SC.gap) { v.lzGold = Math.min(v.lzGold - SC.gold, SC.gold); v.lzGoldT = g.time; g.goreBonus(v, 'lzScale'); log(g, 'scaleGold'); }
+  if (v.lzSc <= 0) {   // 다 벗김: 남은 비늘이 한꺼번에 우수수 + 붉은 살
+    v.lzSc = 0;
+    for (let i = 0; i < 26; i++) { const c = GOLD[i % 3]; g.debris.spawn(v.x, v.y + rand(.4, 1.8) * v.scale, v.z, rand(-3, 3), rand(2, 5), rand(-1.5, 1.5), c[0], c[1], c[2], rand(.07, .12), rand(.8, 1.4), 1); }
+    g.debris.sparks(v.x, y, v.z + .2, 0xffe070, 12, 4);
+    if (hero) g.goreBonus(v, 'lzStrip');
+    log(g, 'strip');
+  }
+}
+
 // ================================================================ 붙이기
-export function installLz(Enemy) {
-  const E = Enemy.prototype, fa = E.foeActive, po = E.pose;
+export function installLz(Enemy, Game) {
+  const E = Enemy.prototype, fa = E.foeActive, po = E.pose, ti = E.tint;
   E.foeActive = function (a, dt) { return a.def.lz ? lzActive(this, a, dt) : fa?.call(this, a, dt); };
   E.pose = function (dt) { po.call(this, dt); if (this.def?.lz) lzPose(this, dt); };
   E.lizard = function (dt, t) {
     this.lzJavCd != null && (this.lzJavCd -= dt);
     this.lzSpitCd != null && (this.lzSpitCd -= dt);
+    if (this.lzDaze > 0) {   // [lzform] 진형이 깨져 어리둥절: 두리번거리며 멈춤
+      this.lzDaze -= dt; this.vx *= .8; this.vz *= .8;
+      this.facing = Math.floor(this.lzDaze * 2.5) % 2 ? 1 : -1;
+      return;
+    }
+    if (this.lzFm && FORM[this.def.lz]) return FORM[this.def.lz](this, t, dt);
     (LZ[this.def.lz] ?? LZ.warrior)(this, t, dt);
+  };
+  // [lzscale] 받는 피해 배수: 비늘이 있으면 armor, 다 벗기면 flesh (다른 효과가 정한 배수 _dtm에 곱함)
+  Object.defineProperty(E, 'dmgTakenMul', {
+    configurable: true,
+    get() { const b = this._dtm ?? 1; if (!this.def?.lz) return b; scInit(this); return b * (this.lzSc > 0 ? SC.armor : SC.flesh); },
+    set(v) { this._dtm = v; },
+  });
+  // 벗겨질수록 붉은 살이 드러남
+  E.tint = function () {
+    const t = ti.call(this);
+    if (t || !this.def?.lz || this.lzScMax == null) return t;
+    const k = 1 - Math.max(0, this.lzSc) / this.lzScMax; if (k < .05) return null;
+    const T = (this.lzTint ??= [...SC.red]); T[3] = SC.red[3] * (this.lzSc > 0 ? k * .6 : 1); return T;
+  };
+  if (!Game) return;
+  const G = Game.prototype, od = G.onDamage, ia = G.interact;
+  G.onDamage = function (v, dmg, h, back) { if (v.def?.lz && v.team === 'enemy') scaleHit(this, v, dmg, h); return od.call(this, v, dmg, h, back); };
+  // [lzform] 진형의 방패를 붙잡으면 방패를 비틀어 젖힘 → 진형 붕괴, 그대로 번쩍 들림
+  G.interact = function (p) {
+    const e = this.grabbable?.(p);
+    if (e?.lzFm && e.def?.lz === 'guard' && !p.weapon && this.lAction?.(p)?.obj === e) { e.guardBroken = Math.max(e.guardBroken, .6); breakForm(this, 'grab'); }
+    return ia.call(this, p);
   };
 }
 
@@ -276,6 +388,7 @@ export const LAB_LZ_SETS = [
   { name: '창잡이 둘', list: ['lz_spear', 'lz_spear'] },
   { name: '불침쟁이 둘 + 졸개', list: ['lz_spitter', 'lz_spitter', 'grunt', 'grunt'] },
   { name: '비늘 방패 수호병', list: ['lz_guard'] },
+  { name: '친위대 진형 (수호병 둘 + 창잡이 둘)', list: ['lz_guard', 'lz_guard', 'lz_spear', 'lz_spear'], same: true },
   { name: '리자드맨 부대', list: ['lz_guard', 'lz_warrior', 'lz_warrior', 'lz_spear', 'lz_spitter'] },
 ];
 export function labSpawnLzFoes(g, i = null) {
@@ -283,11 +396,11 @@ export function labSpawnLzFoes(g, i = null) {
   i = L.lzSet = i ?? ((L.lzSet ?? -1) + 1) % LAB_LZ_SETS.length;
   const set = LAB_LZ_SETS[i], p = g.player;
   for (const a of g.actors) if (a.team !== 'hero') { a.dead = true; a.remove = true; a.team = 'enemy'; g.releaseToken(a); }
-  S(g).shots = []; S(g).fires = [];
+  S(g).shots = []; S(g).fires = []; S(g).fm = null; S(g).fmBroken = 0;
   L.attack = true; L.count = 0;
   set.list.forEach((type, k) => {
-    const sd = k % 2 ? -1 : 1, e = g.spawnEnemy(type, sd);
-    e.x = p.x + sd * (4.5 + k * .7); e.z = clamp(p.z + (k % 3 - 1) * .8, LANE.zMin + .3, LANE.zMax - .3);
+    const sd = set.same ? 1 : k % 2 ? -1 : 1, e = g.spawnEnemy(type, sd);   // same: 한쪽에서 (진형)
+    e.x = p.x + sd * (set.same ? (type === 'lz_guard' ? 4.2 : 5.6) : 4.5 + k * .7); e.z = clamp(p.z + (k % 3 - 1) * .8, LANE.zMin + .3, LANE.zMax - .3);
     const fy = g.floorAt(e.x, e.z); if (fy > -90) { e.y = fy; e.groundY = fy; }
     e.facing = e.x > p.x ? -1 : 1; e.entered = true;
   });
