@@ -201,11 +201,15 @@ function groupCards(names) {
 function fundHtml() {
   const f = meta.ncFund || 0, lv = ncFundLevel(meta), L = NC_FUND.levels, next = L[lv], prev = lv ? L[lv - 1].at : 0;
   const k = next ? (f - prev) / (next.at - prev) : 1;
-  return `<div class="fund"><h3>나이트클럽 발전 기금 <small class="dim">— “오빠, 세계 최고의 나이트클럽을 만들고 싶어”</small></h3>
-    <div class="fundrow"><b>${lv ? L[lv - 1].name : '아직 빈 터'}</b><span class="dim">${next ? `다음: ${next.name} (${f} / ${next.at})` : '세계 최고의 나이트클럽 완성!'}</span></div>
+  const say = L.slice(0, Math.max(1, lv)).filter(l => l.say).at(-1).say;   // [fundcosmos] 단계마다 바뀌는 펄리수 말
+  const can = a => meta.scrap >= NC_FUND.step && next ? '' : 'disabled';
+  return `<div class="fund"><h3>나이트클럽 발전 기금 <small class="dim">— “${say}”</small></h3>
+    <div class="fundrow"><b>${lv ? L[lv - 1].name : '아직 빈 터'} <small class="dim">(${lv} / ${L.length}단계)</small></b><span class="dim">${next ? `다음: ${next.name} (${f.toLocaleString()} / ${next.at.toLocaleString()})` : '우주 최고의 나이트클럽 완성!'}</span></div>
     <div class="fundbar"><i style="width:${Math.round(k * 100)}%"></i></div>
     <div class="dim">단계마다 골드 획득 +${Math.round(NC_FUND.scrap * 100)}% · 펄리수 공격력 +${Math.round(NC_FUND.pow * 100)}% (지금 +${Math.round(NC_FUND.scrap * 100 * lv)}% · +${Math.round(NC_FUND.pow * 100 * lv)}%)</div>
-    <button class="btn small" data-fund="1" ${meta.scrap >= NC_FUND.step ? '' : 'disabled'}>투자 <i class="gc"></i>${NC_FUND.step}</button></div>`;
+    <button class="btn small" data-fund="${NC_FUND.step}" ${can()}>투자 <i class="gc"></i>${NC_FUND.step}</button>
+    <button class="btn small" data-fund="${NC_FUND.bulk}" ${meta.scrap >= NC_FUND.bulk && next ? '' : 'disabled'}>투자 <i class="gc"></i>${NC_FUND.bulk.toLocaleString()}</button>
+    <button class="btn small" data-fund="all" ${can()}>가진 만큼 투자</button></div>`;
 }
 
 function panelHtml(kind, msg) {
@@ -800,7 +804,7 @@ screen.addEventListener('click', e => {
   if (t.dataset.cls) { meta.botClass = t.dataset.cls; saveMeta(meta); showHub(`펄리수를 ${BOT.classes[t.dataset.cls].name}으로 바꿨습니다.`); return; }
   if (t.dataset.heat) { meta.heat = Math.max(0, Math.min(heatMax(meta), (meta.heat || 0) + +t.dataset.heat)); saveMeta(meta); showHub(); return; }
   if (t.dataset.buy) { if (buyUpgrade(meta, t.dataset.buy)) showHub('업그레이드 완료!'); return; }
-  if (t.dataset.fund) { const lv = ncFundLevel(meta); if (investFund(meta)) showHub(ncFundLevel(meta) > lv ? `나이트클럽이 커졌다: ${NC_FUND.levels[ncFundLevel(meta) - 1].name}` : '나이트클럽 발전 기금에 투자했다.'); return; }   // [ending]
+  if (t.dataset.fund) { const lv = ncFundLevel(meta); if (investFund(meta, t.dataset.fund === 'all' ? Infinity : +t.dataset.fund)) showHub(ncFundLevel(meta) > lv ? `나이트클럽이 커졌다: ${NC_FUND.levels[ncFundLevel(meta) - 1].name}` : '나이트클럽 발전 기금에 투자했다.'); return; }   // [ending]
   if (t.dataset.perk) { choosePerk(+t.dataset.perk); return; }
   act(t.dataset.act);
 });
@@ -950,7 +954,7 @@ function updateHud(dt) {
     const rb = $('rage-bar'); rb.classList.toggle('on', !!p.berserk); rb.classList.toggle('full', !!p.berserk); rb.classList.toggle('cd', p.rageCd > 0);
     $('rage-vig').style.opacity = p.berserk ? String(BERSERK.vignette * (0.8 + 0.2 * Math.sin(performance.now() / 160))) : '0';
   }
-  setText('weapon', p.grabbing ? '적을 번쩍 듦 (J 내동댕이 · L 던지기)' : p.carry?.kind === 'barrel' ? '폭탄 드럼통 (J/L 던지기)' : p.carry?.kind === 'moto' ? '오토바이 (J/L 던지기 — 폭발!)' : p.carry ? (p.carry.limb ? `${CARRY_NAME[p.carry.part] ?? '조각'} (${p.carry.dur}) J 휘두르기 · L 던지기` : `${CARRY_NAME[p.carry.part] ?? '조각'} 들고 있음 (J/L 던지기)`) : p.weapon ? `${WEAPONS[p.weapon.type].name} (${WEAPONS[p.weapon.type].ammo ? '탄 ' : WEAPONS[p.weapon.type].fuel ? '연료 ' : ''}${WEAPONS[p.weapon.type].noWear ? '∞' : p.weapon.dur})` : '맨손');   // [goldtrophy] 내구도 없는 무기는 ∞
+  setText('weapon', (p.grabbing ? '적을 번쩍 듦 (J 내동댕이 · L 던지기)' : p.carry?.kind === 'barrel' ? '폭탄 드럼통 (J/L 던지기)' : p.carry?.kind === 'moto' ? '오토바이 (J/L 던지기 — 폭발!)' : p.carry ? (p.carry.limb ? `${CARRY_NAME[p.carry.part] ?? '조각'} (${p.carry.dur}) J 휘두르기 · L 던지기` : `${CARRY_NAME[p.carry.part] ?? '조각'} 들고 있음 (J/L 던지기)`) : p.weapon ? `${WEAPONS[p.weapon.type].name} (${WEAPONS[p.weapon.type].ammo ? '탄 ' : WEAPONS[p.weapon.type].fuel ? '연료 ' : ''}${WEAPONS[p.weapon.type].noWear ? '∞' : p.weapon.dur})` : '맨손') + (p.backWeapon ? ` · 등: ${WEAPONS[p.backWeapon.type].name}` : ''));   // [goldtrophy] 내구도 없는 무기는 ∞ · [backweapon] 등에 멘 무기
   setText('bot-name', b.scorpMate ? (b.bfg ? '전갈 로봇 BFG' : '전갈 로봇') : b.pearlAndroid ? '인간형 펄리수 · 채찍' : `펄리수 Lv${botLevel(meta)} ${BOT.classes[game.stats.bot.cls].name}`);   // [scorpmate]   // [ending]
   setText('tactic', b.state === 'ko' ? `수리 중 ${Math.ceil(b.koT)}s` : game.rescuePending ? '구조 중!' : b.tacticDef.name);
   setText('scrap-n', String(Math.floor(game.run.scrap)));

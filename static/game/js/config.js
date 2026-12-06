@@ -112,6 +112,7 @@ export const ATTACKS = {
   // 동료
   botJab:  { startup: .10, active: .08, recovery: .22, range: [.1, 1.2], depth: .5,  dmg: 5,  knock: 1.2, zone: 'high', hitstop: .04, anim: 'punchF' },
   botKick: { startup: .14, active: .10, recovery: .40, range: [.1, 1.4], depth: .55, dmg: 10, knock: 5,   zone: 'mid',  hitstop: .08, anim: 'kick', knockdown: true },
+  pqHeel: { startup: .10, active: .10, recovery: .32, range: [.1, 1.3], depth: .6, dmg: 13, knock: 9, zone: 'head', hitstop: .1, anim: 'kick', knockdown: true, finisher: true, shake: .12 },   // [pearlskills] 인간형 펄리수 하이힐 킥 (날려 버려 다른 적과 부딪힘)
   botBash: { startup: .28, active: .30, recovery: .45, range: [-.1, 1.0], depth: .6,  dmg: 10, knock: 10,  zone: 'mid',  hitstop: .10, anim: 'dashAtk', knockdown: true, telegraph: true, dash: 8.5, shake: .15 },
   botSpin: { startup: .15, active: .30, recovery: .35, range: [0, 1.8],  depth: .9,  dmg: 11, knock: 6,   zone: 'mid',  hitstop: .08, anim: 'spin', knockdown: true, aoe: true },
   // 적
@@ -241,6 +242,7 @@ export const HERO_BLAST = .55;
 export const STAGE_HEAL = .2;
 // 고어 보너스: 뱀돌이가 직접 잔혹한 짓을 하면 부품(돈)을 줌 (작은 글씨 + 반짝이는 동전)
 export const GORE_BONUS = {
+  pqNeck: { v: 4, label: '목 뜯기' },   // [pearlskills] 인간형 펄리수 목 조르기 처형
   head:   { label: '머리 절단', v: 3 }, arm: { label: '팔 절단', v: 1 }, hand: { label: '손목 절단', v: 1 }, leg: { label: '다리 절단', v: 1 }, shin: { label: '정강이 절단', v: 1 },
   crushHead: { label: '머리 분쇄', v: 3 }, crush: { label: '분쇄', v: 1 },
   homerun: { label: '홈런', v: 4 }, golf: { label: '헤드샷', v: 3 }, shatter: { label: '산산조각', v: 4 }, bisect: { label: '두 동강', v: 4 },
@@ -895,6 +897,10 @@ export const FIST_SEVER = .55;
 // [goldaxe] 황금 대도끼 해금·등장 (2026-12-05 사용자 "엔딩을 보고 난뒤에 사용가능하지만 무기방에서는 미리써볼수 있게")
 //  해금 = meta.unlocks.goldAxe (엔딩이 meta.js markEndingSeen(meta)를 부르면 켜짐 · 무기방 PageUp 키로 켬/끔 시험)
 //  해금 뒤에는 상자·바닥 무기 뽑기(rollWeapon)에 아주 드물게 섞여 나옴
+// [backweapon] 시작 무기를 둘 이상 장착하면 하나는 손에, 하나는 등에 메고 시작 (2026-12-06 사용자 승인 — 전리품 기획서 '결정')
+//  손이 비면(부서짐·탄약 소진·맞아서 떨어뜨림·팔 잘림 뒤엔 안 됨) drawDelay초 뒤 등에서 꺼내 듦. 순서 = 손에 들 차례 (앞이 먼저)
+//  pos = 몸통 기준 등 위치(m, x 앞 + / y 위 + / z 옆), rot = [z 기울기, x 기울기, y 돌림] — 대각선으로 멘 모습
+export const BACK_WEAPON = { drawDelay: .45, order: ['startGoldAxe', 'startSaw', 'startLid'], pos: [-.2, .32, 0], rot: [2.4, 0, 0] };
 export const GOLD_AXE = {
   dropWeight: .3,   // 무기 뽑기 가중치 (다른 무기는 1~3 — 처음 무기 목록 합 약 13 → 한 번 뽑을 때 약 2%, 무기를 다 해금하면 약 1%)
   // 들고 서 있을 때(서기·걷기) 어깨에 메는 자세: 앞팔 들어 올림·팔꿈치 굽힘 / 뒷팔 / 도끼 방향 th (0 = 정면 수평, 1.57 = 위, 3.14 = 뒤) / 몸 비틀기·기울기
@@ -1573,6 +1579,10 @@ export const UPGRADES = [
   { id: 'q_blade', group: '인간형 펄리수', need: { ending: 'pearl' }, name: '면도날 채찍',   desc: '채찍 끝 칼날 — 팔다리·머리가 더 잘 잘림',   max: 1, cost: [200] },
   { id: 'q_twin',  group: '인간형 펄리수', need: { ending: 'pearl' }, name: '쌍채찍',       desc: '왼손에도 채찍 — 공격 속도 +15%, 위력 +10%', max: 1, cost: [320] },
   { id: 'q_regen', group: '인간형 펄리수', need: { ending: 'pearl' }, name: '나노 수리',     desc: '쓰러진 뒤 자가 수리 시간 -2초 · 복귀 체력 +15%', max: 2, cost: [120, 220] },
+  { id: 'q_heel',  group: '인간형 펄리수', need: { ending: 'pearl' }, name: '하이힐 킥',     desc: '바짝 붙은 적을 하이힐로 걷어차 날려 버림', max: 1, cost: [260] },   // [pearlskills]
+  { id: 'q_fling', group: '인간형 펄리수', need: { ending: 'pearl' }, name: '채찍 내동댕이', desc: '휘감아 당긴 적을 머리 위로 넘겨 뒤로 패대기 — 날아간 몸이 다른 적을 덮침', max: 1, cost: [380] },
+  { id: 'q_neck',  group: '인간형 펄리수', need: { ending: 'pearl' }, name: '목 조르기 처형', desc: '다 죽어 가는 적의 목을 채찍으로 감아 뜯어냄 (고어 골드)', max: 1, cost: [450] },
+  { id: 'q_nova',  group: '인간형 펄리수', need: { ending: 'pearl' }, name: '방전',         desc: '적에게 둘러싸이면 발밑에 전류를 터뜨려 주변을 감전시킴', max: 1, cost: [520] },
   // [ending] 전갈 엔딩 뒤: 전갈 로봇 BFG 전용
   { id: 'z_hp',    group: '전갈 로봇 BFG', need: { ending: 'scorpion' }, name: '중장갑',       desc: '전갈 로봇 최대 체력 +40',            max: 6, cost: [60, 100, 150, 210, 280, 360] },
   { id: 'z_pow',   group: '전갈 로봇 BFG', need: { ending: 'scorpion' }, name: '플라즈마 출력', desc: '플라즈마탄 위력 +15%',              max: 6, cost: [70, 115, 170, 235, 310, 400] },
@@ -2720,20 +2730,42 @@ export const PEARL_ANDROID = {
   spinCd: 3.2,                       // 회전 채찍(q_spin) 간격(초)
   shock: { t: .8, stun: .55 },       // 전기 채찍(q_shock): 감전 표시 시간·추가 경직(초)
   twin: { spd: 1.15, pow: 1.1 },     // 쌍채찍(q_twin): 공격 속도·위력 배율
+  // [pearlskills] 2026-12-06 사용자 "펄리수 공격스킬이 그냥 쌍채칙 휘두르는 정도로 끝나는건 좀 아쉬워" — 업그레이드로 하나씩 열리는 기술
+  heel: { near: .95, cd: 1.6 },      // 하이힐 킥(q_heel): 적이 이 거리(m) 안으로 붙으면 걷어참, 간격(초)
+  fling: { cd: 4.5, vx: 7.5, vy: 9, dmg: 14, maxScale: 1.25, slamR: 1.5, slamDmg: 12, slamKnock: 6 },   // 채찍 내동댕이(q_fling): 휘감아 당기기에 맞은 적을 머리 위로 넘겨 뒤로 패대기 — 간격(초)·날아가는 속도·피해, 이보다 큰 덩치·보스는 못 넘김, 떨어진 자리 반지름 slamR(m) 안 적은 쓰러짐(피해·넉백)
+  neck: { hp: .35, cd: 6 },          // 목 조르기 처형(q_neck): 체력이 이 비율 이하인 (보스 아닌) 적을 휘감아 당기면 목을 뜯어냄, 간격(초)
+  nova: { n: 3, r: 2.6, cd: 9, warn: .25, dur: 1.4, dmg: 16, stun: 1.0, tick: .45 },   // 방전(q_nova): 반지름 r 안에 적이 n 이상이면 발밑 전기 바닥 — 간격(초), 예고·지속(초), 적 피해(공격 배율 곱함)
 };
 // [ending] 나이트클럽 발전 기금 (펄리수 엔딩 뒤 아지트 펄리수 창): 골드를 step씩 투자 → 누적이 단계 문턱을 넘으면 클럽이 커짐
 //  단계마다 골드 획득 +scrap, 펄리수 공격력 +pow (누적). 마지막 단계 = 세계 최고의 나이트클럽
 export const NC_FUND = {
-  step: 100,
+  step: 100,             // 투자 한 번 (버튼: step · bulk · 가진 만큼 — step 단위로 내림)
+  bulk: 1000,
+  // 단계 (at = 넣은 골드 누적). [fundcosmos] 2026-12-06 사용자 "세계 최고의 나이트 클럽에 그치지 말고, 액수를 점점 더 많이 받는 조건으로, 태양계 최고 -> 우주 최고까지"
+  //  say = 그 단계부터 제목 옆 펄리수 말 (없으면 앞 단계 말)
   levels: [
-    { at: 300,   name: '지하 창고 바' },
-    { at: 900,   name: '동네 클럽' },
-    { at: 2000,  name: '폐허 뉴욕 명소' },
-    { at: 4000,  name: '성당 클럽' },
-    { at: 7000,  name: '동부 최대 클럽' },
-    { at: 11000, name: '세계 최고의 나이트클럽' },
+    { at: 300,    name: '지하 창고 바', say: '오빠, 세계 최고의 나이트클럽을 만들고 싶어' },
+    { at: 900,    name: '동네 클럽' },
+    { at: 2000,   name: '폐허 뉴욕 명소' },
+    { at: 4000,   name: '성당 클럽' },
+    { at: 7000,   name: '동부 최대 클럽' },
+    { at: 11000,  name: '세계 최고의 나이트클럽', say: '세계는 너무 좁아. 오빠, 다음은 하늘이야' },
+    { at: 16000,  name: '대륙 횡단 클럽 열차' },
+    { at: 23000,  name: '궤도 정거장 클럽' },
+    { at: 32000,  name: '달 뒷면 클럽' },
+    { at: 44000,  name: '화성 돔 클럽' },
+    { at: 60000,  name: '소행성대 클럽 함대' },
+    { at: 80000,  name: '목성 위성 클럽' },
+    { at: 105000, name: '토성 고리 클럽' },
+    { at: 135000, name: '태양계 최고의 나이트클럽', say: '태양 하나론 조명이 모자라. 별들까지 가자' },
+    { at: 175000, name: '이웃 별 클럽' },
+    { at: 225000, name: '성운 클럽' },
+    { at: 290000, name: '은하 중심 블랙홀 클럽' },
+    { at: 370000, name: '은하 최고의 나이트클럽', say: '오빠, 우주 끝까지 음악을 틀자' },
+    { at: 470000, name: '은하단 클럽 연합' },
+    { at: 600000, name: '우주 최고의 나이트클럽', say: '여기가 우주에서 제일 신나는 곳이야. 고마워, 오빠' },
   ],
-  scrap: .04, pow: .05,
+  scrap: .04, pow: .05,  // 단계마다 골드 획득 +4% · 펄리수 공격력 +5%
 };
 // [ending] 전갈 로봇 BFG (scorp_bfg.js): 하이퍼셀로 플라즈마 연발탄 — 동료일 때 스스로, 주인공이 타면 앞으로 자동 사격
 export const BFG = {

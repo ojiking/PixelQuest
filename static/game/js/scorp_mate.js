@@ -136,5 +136,5 @@ export function installScorpMate(Game) {
 }
 
 // [ending] 무기방에서 엔딩을 안 봤어도 시험할 수 있게: 업그레이드 0의 기본값 (meta.js computeStats와 같은 모양)
-function labAndroid() { return { maxHp: PEARL_ANDROID.hp, power: PEARL_ANDROID.power, speedMul: 1, reach: 1, dmgTaken: 1, spin: true, shock: true, blade: false, twin: false, regen: 0 }; }
+function labAndroid() { return { maxHp: PEARL_ANDROID.hp, power: PEARL_ANDROID.power, speedMul: 1, reach: 1, dmgTaken: 1, spin: true, shock: true, blade: false, twin: false, regen: 0, heel: true, fling: true, neck: true, nova: true }; }   // [pearlskills] 무기방은 새 기술 모두 켬
 function labBfg() { return { maxHp: SM.hp, pow: 1, rate: 0, range: 0, tail: 1, pierce: false, blast: false, charge: true, dmgTaken: 1 }; }

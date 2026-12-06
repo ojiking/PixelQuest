@@ -136,7 +136,7 @@ export function computeStats(meta) {
       android: !scorp && !!meta.endings?.pearl ? {
         maxHp: PEARL_ANDROID.hp + 25 * L('q_hp'), power: PEARL_ANDROID.power * (1 + .12 * L('q_pow')) * (1 + NC_FUND.pow * ncFundLevel(meta)),
         speedMul: 1 + .08 * L('q_speed'), reach: 1 + .12 * L('q_reach'), dmgTaken: 1 - .1 * L('q_guard'),
-        spin: L('q_spin') > 0, shock: L('q_shock') > 0, blade: L('q_blade') > 0, twin: L('q_twin') > 0, regen: L('q_regen'),
+        spin: L('q_spin') > 0, shock: L('q_shock') > 0, blade: L('q_blade') > 0, twin: L('q_twin') > 0, regen: L('q_regen'), heel: L('q_heel') > 0, fling: L('q_fling') > 0, neck: L('q_neck') > 0, nova: L('q_nova') > 0,   // [pearlskills]
       } : null,
       bfg: scorp && !!meta.endings?.scorpion ? {
         maxHp: SCORP_MATE.hp + 40 * L('z_hp'), pow: 1 + .15 * L('z_pow'), rate: L('z_rate'), range: L('z_range'), tail: 1 + .15 * L('z_tail'),
@@ -155,9 +155,11 @@ export function botLevel(meta) {
 
 // [ending] 나이트클럽 발전 기금: 지금 단계(0 = 아직 없음)·다음 문턱
 export function ncFundLevel(meta) { const f = meta.ncFund || 0; return NC_FUND.levels.filter(l => f >= l.at).length; }
-export function investFund(meta) {   // step골드를 넣음 (펄리수 엔딩을 봐야 함). 넣었으면 true
-  if (!meta.endings?.pearl || meta.scrap < NC_FUND.step) return false;
-  meta.scrap -= NC_FUND.step; meta.ncFund = (meta.ncFund || 0) + NC_FUND.step; saveMeta(meta); return true;
+export function investFund(meta, amt = NC_FUND.step) {   // amt골드를 넣음 (step 단위로 내림, 가진 만큼까지, 마지막 단계를 넘겨 넣지 않음 · 펄리수 엔딩을 봐야 함). 넣었으면 true
+  const room = Math.max(0, NC_FUND.levels.at(-1).at - (meta.ncFund || 0));   // [fundcosmos]
+  amt = Math.floor(Math.min(amt, meta.scrap, room) / NC_FUND.step) * NC_FUND.step;
+  if (!meta.endings?.pearl || amt <= 0) return false;
+  meta.scrap -= amt; meta.ncFund = (meta.ncFund || 0) + amt; saveMeta(meta); return true;
 }
 
 // [scorpmate] 동료 선택: 전갈은 해금(빈 전갈에 처음 올라탐)된 뒤에만

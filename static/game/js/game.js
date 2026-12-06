@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, BACK_WEAPON } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { assembleFactory, factoryFixedLayout } from './factory.js';
 import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
@@ -122,11 +122,28 @@ export class Game {
 
   // 전리품 효과: 시작 무기
   giveStartWeapon() {
-    const fx = this.stats.player.fx;
-    if (fx?.has('startGoldAxe')) this.player.weapon = { type: 'goldaxe', dur: WEAPONS.goldaxe.dur };   // [goldtrophy] 클리어 특전 (내구도 없음 — WEAPONS.goldaxe.noWear)
-    else if (fx?.has('startSaw')) this.player.weapon = { type: 'chainsaw', dur: Math.round(WEAPONS.chainsaw.dur / 2) };
-    else if (fx?.has('startLid')) this.player.weapon = { type: 'manhole', dur: WEAPONS.manhole.dur };
-    else if (this.run?.devWeapon) this.player.weapon = { type: this.run.devWeapon, dur: WEAPONS[this.run.devWeapon].dur };   // [devch] 개발자 챕터 선택: 건너뛴 챕터 보상 시작 무기
+    const fx = this.stats.player.fx, p = this.player;
+    // [backweapon] 장착한 시작 무기들: 첫째는 손에, 둘째는 등에 (BACK_WEAPON.order 순서)
+    const list = BACK_WEAPON.order.filter(k => fx?.has(k)).map(k => this.startWeaponOf(k));
+    p.backWeapon = null;
+    if (list.length) { p.weapon = list[0]; p.backWeapon = list[1] ?? null; }
+    else if (this.run?.devWeapon) p.weapon = { type: this.run.devWeapon, dur: WEAPONS[this.run.devWeapon].dur };   // [devch] 개발자 챕터 선택: 건너뛴 챕터 보상 시작 무기
+  }
+  // 전리품 시작 무기 하나 (fx 이름 → 무기)
+  startWeaponOf(k) {
+    if (k === 'startGoldAxe') return { type: 'goldaxe', dur: WEAPONS.goldaxe.dur };   // [goldtrophy] 클리어 특전 (내구도 없음 — WEAPONS.goldaxe.noWear)
+    if (k === 'startSaw') return { type: 'chainsaw', dur: Math.round(WEAPONS.chainsaw.dur / 2) };
+    return { type: 'manhole', dur: WEAPONS.manhole.dur };
+  }
+  // [backweapon] 손이 비면 잠깐 뒤 등에 멘 무기를 꺼내 듦 (무엇을 들고·잡고 있거나 공격·쓰러짐 중엔 기다림, 무기를 쥘 팔이 없으면 못 꺼냄)
+  backWeaponTick(dt) {
+    const p = this.player;
+    if (!p.backWeapon || p.weapon || p.carry || p.grabbing || p.dead || !p.parts.handF?.alive || !['idle', 'walk', 'run'].includes(p.state)) { p.backDrawT = 0; return; }
+    p.backDrawT = (p.backDrawT || 0) + dt;
+    if (p.backDrawT < BACK_WEAPON.drawDelay) return;
+    p.weapon = p.backWeapon; p.backWeapon = null; p.backDrawT = 0;
+    this.sfx?.('pickup');
+    this.texts.add(p.x, p.y + 2.3, p.z, WEAPONS[p.weapon.type].name, 'item');
   }
   // [devch] 개발자 챕터 선택 (main.js — ?dev=1 일 때만): 챕터 ch부터 새 판. 건너뛴 챕터 보상 = 특성 무작위 + 시작 무기 + 그 챕터 적 강화 (config.js DEV_CHAPTERS)
   //  챕터 1 = 그냥 새 판 / 2 = 보너스 스테이지부터 (본 게임 챕터 2 시작과 같음) / 3 = 육포 공장 (해금 여부 무시) / 4 = 지옥 나이트클럽
@@ -417,8 +434,12 @@ export class Game {
       h.latchers = []; h.latchMash = 0; h.latchFace = null;   // [foes] 매달린 인간돼지 풀기
       if (h.state !== 'ko') h.setState('idle');
     }
-    // [goldtrophy] 황금 대도끼 장착 중이면 스테이지마다 빈손일 때 다시 쥐여 줌 (버렸어도 다음 스테이지 시작엔 다시 듦)
-    if (!this.run?.lab && !this.player.weapon && this.stats.player.fx?.has('startGoldAxe')) this.player.weapon = { type: 'goldaxe', dur: WEAPONS.goldaxe.dur };
+    // [goldtrophy] 황금 대도끼 장착 중이면 스테이지마다 다시 줌 — 빈손이면 손에, 다른 무기를 들고 있으면 등에 (버렸어도 다음 스테이지 시작엔 돌아옴)
+    if (!this.run?.lab && this.stats.player.fx?.has('startGoldAxe')) {
+      const p = this.player, has = p.weapon?.type === 'goldaxe' || p.backWeapon?.type === 'goldaxe', ax = { type: 'goldaxe', dur: WEAPONS.goldaxe.dur };
+      if (!p.weapon && p.backWeapon) { p.weapon = p.backWeapon; p.backWeapon = null; }   // [backweapon] 빈손이면 등에 멘 것부터 꺼내 듦
+      if (!has) { if (!p.weapon) p.weapon = ax; else if (!p.backWeapon) p.backWeapon = ax; }   // [backweapon] 다른 무기를 들고 있으면 황금 대도끼는 등에
+    }
     this.player.x = 3; this.player.z = 0;
     this.bot.x = 1.6; this.bot.z = 0.9;
     if (i > 0) {
@@ -455,7 +476,7 @@ export class Game {
       if (h.state === 'ko' || h.hp <= 0) h.hp = Math.max(1, Math.round(h.maxHp * 0.5));
       h.setState('idle');
     }
-    this.player.weapon = null;                                  // 두 손은 핸들에 (무기는 다음 챕터에 새로 시작)
+    this.player.weapon = null; this.player.backWeapon = null;   // 두 손은 핸들에 (무기는 다음 챕터에 새로 시작)
     this.actors = [this.player, this.bot];
     this.bonus = new BonusRoad(this, from);
     this.camX = 0; this.camMax = 0;
@@ -535,6 +556,7 @@ export class Game {
     this.props = this.props.filter(p => !p.broken);
 
     if (this.god && !this.run.lab) this.player.hp = this.player.maxHp;   // [godmode] 개발자 모드 무적: 체력을 늘 채움
+    this.backWeaponTick(dt);   // [backweapon] 등에 멘 무기 꺼내기
     if (this.bonus) { /* 보너스: 차·장애물은 bonus.update */ } else if (this.run.lab && this.lab?.trial) this.updateTrial(dt); else if (this.run.lab) this.updateLab(dt); else this.updateZones(dt);
     this.updateCamera(dt);
     if (!this.run.lab || this.bonus) this.cullBehind(dt);
