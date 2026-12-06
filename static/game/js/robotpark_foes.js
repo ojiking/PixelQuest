@@ -538,7 +538,7 @@ export function tailActive(e, a, dt) {   // [scorpmate] export
     scTailMats(e, e.rootMatrix(M), TA, TB); const p = mat4.point(V3, TB, SC_TAIL.tip[0] * H, SC_TAIL.tip[1] * H, 0);
     g.debris.spawn(p[0], p[1], p[2], 0, 0, 0, 1, .9, .6, .08, .15, 0);
   }
-  const lo = Math.min(phi0, phi), hi = Math.max(phi0, phi), R = B.r * e.scale;
+  const lo = Math.min(phi0, phi), hi = Math.max(phi0, phi), R = B.r * e.scale * (e.tailMul ?? 1);   // [ending] tailMul = 전갈 BFG '꼬리 연장'
   for (const v of g.actors) {
     if (v === e || a.hit.has(v) || v.dead || v.remove || v.hidden || v === e.rpRider || v === e.rpRidden) continue;
     if (v.team === e.team && v.team !== 'neutral') continue;
@@ -552,7 +552,7 @@ export function tailActive(e, a, dt) {   // [scorpmate] export
     const dir = sign(v.x - e.x) || e.facing;
     const hy = (v.y ?? 0) + (v.model?.height ?? 1.6) * (v.scale ?? 1) * .38;   // 허리 아래 (꼬리가 지나가는 높이)
     g.debris.sparks(v.x - dir * .15, hy, v.z + .1, 0xffd27a, 10, 3.5);
-    const ok = applyHit(g, v, { attacker: hero ? g.player : e, dmg: (hero ? B.heroDmg : mate ? SCORP_MATE.dmg : B.dmg) * (hero ? 1 : e.power ?? 1),   /* [scorpmate] */ knock: B.knock, dir, zone: 'all', knockdown: true, launch: B.launch, sever: 0, hitstop: W.hitstop, shake: .25 });
+    const ok = applyHit(g, v, { attacker: hero ? g.player : e, dmg: (hero ? B.heroDmg : mate ? SCORP_MATE.dmg : B.dmg) * (hero ? 1 : e.power ?? 1) * (e.tailMul ?? 1),   /* [scorpmate] */ knock: B.knock, dir, zone: 'all', knockdown: true, launch: B.launch, sever: 0, hitstop: W.hitstop, shake: .25 });
     if (ok || v.dead) { log(g, hero ? 'tailHitHero' : 'tailHit'); if (v.team !== 'hero') lowerBreak(g, v, dir, hero || (mate && SCORP_MATE.gold)); }   // [scorpmate] 동료 꼬리도 골드 '두 동강'
   }
   // [scorpride] 주인공이 탄 전갈·동료 전갈의 꼬리는 상자·드럼통·오토바이·주차된 차도 부숨 (같은 각도 판정)

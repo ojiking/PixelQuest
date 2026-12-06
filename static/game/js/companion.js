@@ -75,7 +75,7 @@ export class Companion extends Actor {
     if (t) {
       let side = this.x < t.x ? -1 : 1;
       if (this.tacticDef.id === 'pincer') side = p.x < t.x ? 1 : -1;
-      tx = t.x + side * 1.0;
+      tx = t.x + side * (this.keepDist ?? 1.0);   // [ending] 채찍은 더 떨어져 섬
       tz = t.z;
       this.facing = t.x > this.x ? 1 : -1;
       const dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
@@ -91,11 +91,8 @@ export class Companion extends Actor {
         this.startAttack('botSpin');
         this.pose(dt); return;
       }
-      if (dx < 1.3 && dz < 0.35 && this.cool <= 0) {
-        this.startAttack(this.comboIdx < 2 ? 'botJab' : 'botKick');
-        this.comboIdx = (this.comboIdx + 1) % 3;
-        this.pose(dt); return;
-      }
+      const melee = this.pickMelee(t, dx, dz);   // [ending] 인간형 펄리수(pearl_mate.js)는 채찍 콤보로 바꿔 씀
+      if (melee) { this.startAttack(melee); this.pose(dt); return; }
     } else {
       tx = p.x - p.facing * 1.4;
       tz = clamp(p.z + 0.9, LANE.zMin, LANE.zMax);
@@ -115,6 +112,14 @@ export class Companion extends Actor {
       if (!t && Math.abs(this.vx) > 0.3) this.facing = this.vx > 0 ? 1 : -1;
     }
     this.pose(dt);
+  }
+
+  // 가까운 목표에 낼 공격 (없으면 null) — 기본은 잽·잽·킥
+  pickMelee(t, dx, dz) {
+    if (!(dx < 1.3 && dz < 0.35 && this.cool <= 0)) return null;
+    const k = this.comboIdx < 2 ? 'botJab' : 'botKick';
+    this.comboIdx = (this.comboIdx + 1) % 3;
+    return k;
   }
 
   nearbyEnemies(r) {

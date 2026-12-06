@@ -1550,6 +1550,27 @@ export const UPGRADES = [
   { id: 'a_speed', group: '펄리수', cls: 'attack', name: '고속 구동기',     desc: '펄리수 이동·공격 속도 +10%',                 max: 3, cost: [20, 40, 65] },
   { id: 'a_spin',  group: '펄리수', cls: 'attack', name: '회전 차기 모듈',  desc: '펄리수가 적 2명 이상 근접 시 광역 회전 차기',   max: 1, cost: [45] },
   { id: 'a_blade', group: '펄리수', cls: 'attack', name: '절단 블레이드',   desc: '펄리수의 공격도 적의 부위를 잘라냄',     max: 1, cost: [55] },
+  // [ending] 펄리수 엔딩 뒤: 인간형(안드로이드) 펄리수 전용 (need.ending = 그 엔딩을 봐야 보임)
+  { id: 'q_hp',    group: '인간형 펄리수', need: { ending: 'pearl' }, name: '인공 근육',     desc: '인간형 펄리수 최대 체력 +25',              max: 6, cost: [60, 100, 150, 210, 280, 360] },
+  { id: 'q_pow',   group: '인간형 펄리수', need: { ending: 'pearl' }, name: '채찍 숙련',     desc: '채찍 위력 +12%',                          max: 6, cost: [70, 115, 170, 235, 310, 400] },
+  { id: 'q_speed', group: '인간형 펄리수', need: { ending: 'pearl' }, name: '고속 관절',     desc: '이동·휘두르기 속도 +8%',                  max: 4, cost: [80, 140, 210, 300] },
+  { id: 'q_reach', group: '인간형 펄리수', need: { ending: 'pearl' }, name: '긴 채찍',       desc: '채찍 사거리 +12%',                        max: 3, cost: [90, 160, 250] },
+  { id: 'q_guard', group: '인간형 펄리수', need: { ending: 'pearl' }, name: '강화 피부',     desc: '받는 피해 -10%',                          max: 3, cost: [80, 150, 240] },
+  { id: 'q_spin',  group: '인간형 펄리수', need: { ending: 'pearl' }, name: '회전 채찍',     desc: '적 둘 이상이 가까우면 몸을 돌려 휩쓰는 광역 채찍', max: 1, cost: [180] },
+  { id: 'q_shock', group: '인간형 펄리수', need: { ending: 'pearl' }, name: '전기 채찍',     desc: '채찍에 전류 — 맞은 적이 감전돼 더 오래 굳음', max: 1, cost: [220] },
+  { id: 'q_blade', group: '인간형 펄리수', need: { ending: 'pearl' }, name: '면도날 채찍',   desc: '채찍 끝 칼날 — 팔다리·머리가 더 잘 잘림',   max: 1, cost: [200] },
+  { id: 'q_twin',  group: '인간형 펄리수', need: { ending: 'pearl' }, name: '쌍채찍',       desc: '왼손에도 채찍 — 공격 속도 +15%, 위력 +10%', max: 1, cost: [320] },
+  { id: 'q_regen', group: '인간형 펄리수', need: { ending: 'pearl' }, name: '나노 수리',     desc: '쓰러진 뒤 자가 수리 시간 -2초 · 복귀 체력 +15%', max: 2, cost: [120, 220] },
+  // [ending] 전갈 엔딩 뒤: 전갈 로봇 BFG 전용
+  { id: 'z_hp',    group: '전갈 로봇 BFG', need: { ending: 'scorpion' }, name: '중장갑',       desc: '전갈 로봇 최대 체력 +40',            max: 6, cost: [60, 100, 150, 210, 280, 360] },
+  { id: 'z_pow',   group: '전갈 로봇 BFG', need: { ending: 'scorpion' }, name: '플라즈마 출력', desc: '플라즈마탄 위력 +15%',              max: 6, cost: [70, 115, 170, 235, 310, 400] },
+  { id: 'z_rate',  group: '전갈 로봇 BFG', need: { ending: 'scorpion' }, name: '연사 회로',     desc: '한 번에 +1발, 연발 간격 -10%',       max: 4, cost: [90, 160, 250, 360] },
+  { id: 'z_range', group: '전갈 로봇 BFG', need: { ending: 'scorpion' }, name: '조준 레이더',   desc: '사거리 +2 m, 탄 속도 +15%',           max: 3, cost: [80, 150, 240] },
+  { id: 'z_tail',  group: '전갈 로봇 BFG', need: { ending: 'scorpion' }, name: '꼬리 연장',     desc: '꼬리 휘두르기 사거리·위력 +15%',      max: 3, cost: [70, 130, 210] },
+  { id: 'z_pierce',group: '전갈 로봇 BFG', need: { ending: 'scorpion' }, name: '관통탄',       desc: '플라즈마탄이 적을 뚫고 계속 날아감',  max: 1, cost: [200] },
+  { id: 'z_blast', group: '전갈 로봇 BFG', need: { ending: 'scorpion' }, name: '폭발탄',       desc: '탄이 맞은 자리에서 작게 터짐',          max: 1, cost: [240] },
+  { id: 'z_charge',group: '전갈 로봇 BFG', need: { ending: 'scorpion' }, name: 'BFG 차지 포',  desc: '몇 초마다 거대한 플라즈마 구를 쏨 — 크게 폭발', max: 1, cost: [380] },
+  { id: 'z_armor', group: '전갈 로봇 BFG', need: { ending: 'scorpion' }, name: '반응 장갑',     desc: '받는 피해 -10%',                    max: 3, cost: [80, 150, 240] },
 ];
 
 // ---------------- 강화2 타격음 (SOUNDS3, sfx.js) — 무기방에서 [ 키로 비교. 사용자 승인 전에는 본 게임 기본값이 아님 ----------------
@@ -2629,6 +2650,92 @@ export const SCORP_MATE = {   // [scorpmate]
 // [scorpride] 주인공이 탄 전갈 대쉬 공격: 집게를 앞으로 벌려 내밀고 들이받으며 미끄러짐 (적·상자·드럼통 모두, 넘어뜨림). 판정은 공용 tryHits (dash = 미는 속도 m/s)
 ATTACKS.rpScDash = { startup: .05, active: .28, recovery: .30, range: [0, 1.7], depth: .85, dmg: 24, knock: 14, zone: 'mid', hitstop: .13, anim: 'rpscdash', knockdown: true, launch: 4.5, dash: 9.5, shake: .3 };
 ATTACKS.scTailMate = { startup: .24, active: .30, recovery: .34, anim: 'rptail', foe: 'rp', rp: 'tail' };   // [scorpmate] 동료 전갈 꼬리 휘두르기 (바닥 예고 없이 빠르게, 적만 맞음) · [scorpanim] 타이밍
+
+// ================= [ending] 엔딩 (2026-12-06 사용자 설정) — js/ending.js =================
+// 챕터 6에서 트리플 골든 드래곤을 쓰러뜨리면(본 게임, BOSS DOWN!! 결과 뒤) 컷신: 공통 3컷 → 데려온 동료에 따라 갈림 → 큰 영어 글씨 → 짧은 스텝롤
+//  펄리수: 하이퍼셀로 기억을 되찾음 → 인간형 안드로이드 몸 → 나이트클럽의 꿈 → HAPPY ENDING  (뒤: 인간형 펄리수 해금 — 채찍, 전용 업그레이드, 나이트클럽 발전 기금)
+//  전갈 로봇(사용자 글의 '지네 로봇'): 코드네임 BFG → 주인공의 썩소 → 세상을 불태움 → HAPPY ENDING!!  (뒤: 플라즈마 연발탄, 전용 업그레이드)
+// 그림은 docs/art/ending/generate.sh (힉스필드) → tools/pixelize_intro.py 384x216. 컷 형식은 INTRO와 같고, lines = 컷 안에서 차례로 찍히는 자막(말한 사람 who는 이름표)
+//  아무 키·클릭 = 다음 자막/컷, Esc = 스텝롤까지 건너뜀. 마지막 큰 글씨 카드는 키를 눌러야 넘어감 (minCard초 뒤부터)
+export const ENDING = {
+  fade: .9, typeMs: 55, textDelay: .6, lineGap: 1.1,   // 컷 겹침(초) · 한 글자 간격(ms) · 첫 자막까지(초) · 자막 사이 쉬는 시간(초)
+  minCard: 1.8,          // 마지막 HAPPY ENDING 카드: 이 시간(초)이 지나야 키로 넘어감
+  roll: 16,              // 스텝롤이 다 올라가는 시간(초)
+  music: 'title',        // 엔딩 동안 틀 곡 (MUSIC.tracks — 엔딩 전용 곡을 주시면 바꿈)
+  common: [
+    { img: 'img/ending/e1_slain.png', dur: 5.5, from: [1.16, 0, 3], to: [1.02, 0, -1], embers: true, lines: [['', '드디어… 트리플 골든 드래곤을 해치웠다.']] },
+    { img: 'img/ending/e2_cell.png',  dur: 6.0, from: [1.04, 0, 0], to: [1.16, 1, -1], lines: [['', '드래곤의 시체 속에서 하이퍼 에너지 셀을 발견했다.']] },
+    { img: 'img/ending/e3_hope.png',  dur: 5.5, from: [1.0, 0, 0], to: [1.12, 0, 2], lines: [['', '이걸로… 문명을 다시 되살릴 수 있다.']] },
+  ],
+  pearl: {
+    cuts: [
+      { img: 'img/ending/p1_wake.png',  dur: 7.5, from: [1.04, 2, 0], to: [1.14, -1, 0], lines: [['', '하이퍼셀을 펄리수에 장착하자, 펄리수가 갑자기 기억을 되찾았다.'], ['펄리수', '오… 오빠…'], ['골든 드래곤', '펄리수! 기억이 돌아왔나!!']] },
+      { img: 'img/ending/p2_body.png',  dur: 5.5, from: [1.02, 0, 0], to: [1.12, 0, -1], lines: [['', '이후, 펄리수에게 인간형 안드로이드 몸을 달아 주었다.']] },
+      { img: 'img/ending/p3_dream.png', dur: 7.0, from: [1.06, 0, 1], to: [1.16, 0, -2], lines: [['펄리수', '오빠, 돈을 더 모아서… 세계 최고의 나이트클럽을 만들고 싶어.'], ['', '채찍을 든 펄리수가 반짝이는 눈으로 먼 하늘을 보며 말했다.']] },
+    ],
+    card: { img: 'img/ending/p4_happy.png', title: 'HAPPY ENDING', cls: 'pearl' },
+    unlockLines: ['인간형 펄리수 해금 — 채찍이 기본 무기인 동료', '아지트 펄리수 창: 안드로이드 업그레이드 · 나이트클럽 발전 기금'],
+  },
+  scorpion: {
+    cuts: [
+      { img: 'img/ending/s1_bfg.png',   dur: 7.0, from: [1.04, -1, 0], to: [1.14, 1, 0], lines: [['', '하이퍼셀을 전갈 로봇에 장착하자, 전갈 로봇에게서 갑자기 음성이 들려왔다.'], ['전갈 로봇', '코드네임 BFG. 이제부터 에너지 무기를 발사 가능합니다.']] },
+      { img: 'img/ending/s2_smirk.png', dur: 5.0, from: [1.04, 0, 0], to: [1.2, 0, -2], lines: [['골든 드래곤', '오호… 이걸로 세계 정복도 가능하겠군!']] },
+    ],
+    card: { img: 'img/ending/s3_happy.png', title: 'HAPPY ENDING!!', cls: 'scorp' },
+    unlockLines: ['전갈 로봇 BFG — 플라즈마 연발탄', '아지트 동료 창: BFG 업그레이드'],
+  },
+  // 짧은 스텝롤 (제목 · 줄). 이름은 실명 대신 역할만 (사용자가 이름을 주면 바꿈)
+  staff: [
+    ['TRIPLE GOLDEN DRAGON', ''],
+    ['기획 · 감독', '기획자'], ['게임 디자인', '기획자 · Claude'], ['프로그래밍', 'Claude'], ['복셀 아트 · 연출', 'Claude'],
+    ['일러스트', 'Higgsfield GPT Image · 기획자 감수'], ['음악', 'Suno (기획자 제작)'], ['효과음', '기획자 녹음 선별 · WebAudio 합성'],
+    ['테스트 플레이', '기획자'], ['', ''], ['THANK YOU FOR PLAYING', ''],
+  ],
+};
+
+// [ending] 엔딩 뒤 인간형 펄리수 (pearl_mate.js · 모델 chars_nightclub.js pearl_android): 채찍이 기본 무기 (FLEX 'whip' — 사거리 WEAPONS.whip.reach)
+export const PEARL_ANDROID = {
+  model: 'pearl_android', scale: 1.0,
+  hp: 140, power: 1.0, speed: 4.3,   // 기본 체력 · 공격 배율 · 걷는 속도(m/s)
+  weapon: 'whip',                    // 늘 들고 있는 무기 (내구도 줄지 않음)
+  combo: ['lash', 'lash', 'lashPull'],   // 채찍 콤보 (마지막은 휘감아 당기기)
+  near: 1.55,                        // 이 거리(m, 채찍 사거리 배율 곱함) 안이면 휘두름
+  keep: 1.35,                        // 적과 떨어져 서는 거리(m) — 채찍 끝에 걸리게
+  cool: [.35, .1, .7],               // 콤보 단계별 다음 공격까지 쉬는 시간(초)
+  spinCd: 3.2,                       // 회전 채찍(q_spin) 간격(초)
+  shock: { t: .8, stun: .55 },       // 전기 채찍(q_shock): 감전 표시 시간·추가 경직(초)
+  twin: { spd: 1.15, pow: 1.1 },     // 쌍채찍(q_twin): 공격 속도·위력 배율
+};
+// [ending] 나이트클럽 발전 기금 (펄리수 엔딩 뒤 아지트 펄리수 창): 골드를 step씩 투자 → 누적이 단계 문턱을 넘으면 클럽이 커짐
+//  단계마다 골드 획득 +scrap, 펄리수 공격력 +pow (누적). 마지막 단계 = 세계 최고의 나이트클럽
+export const NC_FUND = {
+  step: 100,
+  levels: [
+    { at: 300,   name: '지하 창고 바' },
+    { at: 900,   name: '동네 클럽' },
+    { at: 2000,  name: '폐허 뉴욕 명소' },
+    { at: 4000,  name: '성당 클럽' },
+    { at: 7000,  name: '동부 최대 클럽' },
+    { at: 11000, name: '세계 최고의 나이트클럽' },
+  ],
+  scrap: .04, pow: .05,
+};
+// [ending] 전갈 로봇 BFG (scorp_bfg.js): 하이퍼셀로 플라즈마 연발탄 — 동료일 때 스스로, 주인공이 타면 앞으로 자동 사격
+export const BFG = {
+  range: 9,              // 이 거리(m) 안의 적을 겨눔
+  cd: [1.5, 2.1],        // 연발 사이 간격(초, 무작위) — 업그레이드 '연사 회로'로 줄어듦
+  burst: 3,              // 한 번에 쏘는 탄 수 (+연사 회로)
+  gap: .11,              // 연발 탄 사이(초)
+  speed: 17,             // 탄 속도(m/s)
+  life: .9,              // 탄이 날아가는 시간(초)
+  dmg: 16,               // 탄 피해 (전갈 공격 배율·플라즈마 출력 곱함)
+  knock: 3.2,
+  sever: .9,             // 부위 절단 정도 (플라즈마는 잘 끊음)
+  blast: { r: 1.3, dmg: 14 },   // 폭발탄(z_blast) 폭발 반지름·피해
+  charge: { cd: 7, r: 2.6, dmg: 60, speed: 11 },   // BFG 차지 포(z_charge): 큰 플라즈마 구 (간격·폭발 반지름·피해·속도)
+  rideCd: .55,           // 주인공이 탔을 때 자동 사격 간격(초)
+  color: [.55, 1, 1], core: [1, 1, 1],
+};
 
 // ================= [cavern] 챕터 6 '대공동' 길 연출 장치 — 무기방 End 키 = '대공동 시험장' (cavern.js · cavern_devices.js) =================
 // 사용자 2026-12-05: "무조건 아래로 내려가기만 하지말고, 내려가는 방식도 계단만 쓸게 아니라. 엘레베이트 등도 이용하고, 잠깐 올라가는 구간도 있게 하는등 다채롭게 구성해 줘"

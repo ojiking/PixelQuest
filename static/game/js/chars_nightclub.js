@@ -240,10 +240,10 @@ function hairMohawk(s) {
 const SCALP_SHAVED = skin => (x, y, z) => hash3(x, y, z) < .35 ? 0x5a3424 : shade(skin, .95);
 // 흰 단발: 턱선까지 내려오는 둥근 바가지 머리 + 비스듬한 앞머리
 const WHITE = 0xe0dcd4;
-function hairBob(s) {
-  const hc = (x, y, z) => { const k = (z + Math.round(x * .5)) % 3; return k === 0 ? shade(WHITE, .86) : hash3(x, y, z) < .12 ? 0xf6f2ea : WHITE; };
+function hairBob(s, C = WHITE, hi = 0xf6f2ea) {   // [ending] C·hi = 머리색·윤기 (인간형 펄리수는 검은 단발)
+  const hc = (x, y, z) => { const k = (z + Math.round(x * .5)) % 3; return k === 0 ? shade(C, .86) : hash3(x, y, z) < .12 ? hi : C; };
   ell(s, 11.8, 8.4, 8.5, 7.4, 6.8, 8.2, hc, (x, y, z) => y >= 1 && (y >= 8 || x <= 13 || z <= 2 || z >= 15) && !(x >= 16 && y <= 7));
-  for (let z = 2; z <= 15; z++) for (let x = 6; x <= 16; x++) if (s.get(x, 1, z) >= 0 && (z <= 2 || z >= 15 || x <= 8)) s.set(x, 0, z, shade(WHITE, .8));   // 끝단 (안쪽으로 말림)
+  for (let z = 2; z <= 15; z++) for (let x = 6; x <= 16; x++) if (s.get(x, 1, z) >= 0 && (z <= 2 || z >= 15 || x <= 8)) s.set(x, 0, z, shade(C, .8));   // 끝단 (안쪽으로 말림)
   for (let z = 2; z <= 15; z++) { const lo = z >= 9 ? 6 : z >= 6 ? 7 : 8; for (let y = lo; y <= 10; y++) { s.set(18, y, z, hc(18, y, z)); s.set(17, Math.max(y, 8), z, hc(17, y, z)); } }   // 앞머리 (한쪽으로 비스듬히 눈썹까지)
 }
 // 검은 레게: 정수리를 덮은 검은 머리 + 등·어깨까지 늘어진 굵은 가닥 수십 개 + 은 구슬
@@ -758,6 +758,37 @@ function dancer(r, female) {
     opts: { brawl: { arm: .1, hand: .4, leg: .15 }, armSpread: .2, legSpread: .08, female, crowd: true, lod: NIGHTCLUB_CROWD.lowPoly } });
 }
 
+// =====================================================================================
+// [ending] 엔딩 뒤 인간형 펄리수 'pearl_android' (docs/art/ending/ p2_body·p4_happy): 하이퍼셀로 기억을 되찾은 여동생의 안드로이드 몸
+//  도자기처럼 흰 인조 피부 + 관절 이음매, 검은 단발(타이틀 화면의 여동생), 짧은 빨간 가죽 재킷(살아 있던 시절의 빨간 재킷),
+//  검은 라텍스 바지·장화, 한쪽 눈은 하늘색 빛(로봇 시절의 눈). 채찍은 FLEX 'whip'(손에 붙음 — pearl_mate.js)
+// =====================================================================================
+const PSKIN = 0xeee4da, PSEAM = 0xbcb0a6, JACKET = 0xa8261e, PHAIR = 0x18141c, PEYE = 0x7ef0ff;
+const jacketC = (x, y, z) => pick(x, y, z, JACKET, shade(JACKET, .8), shade(JACKET, 1.14), .2, .1);
+const pLatex = (x, y, z) => pick(x, y, z, 0x1e1b22, 0x131117, 0x38323e, .18, .12);
+function pearlAndroid(r) {
+  const B = BUILD.lean, T = B.T, skin = PSKIN;
+  const hd = headGrid(34, 48, 36, 8, 14, 9), s = hd.s;
+  faceBase(s, { skin, mouth: 'none', brow: 0x1a1418, cranium: 3, eyeH: 2, eyeY: 4, angry: false, nose: true });
+  for (let z = 6; z <= 11; z++) s.set(17, 1, z, 0xa83848);                    // 붉은 입술 + 살짝 올라간 입꼬리 (미소)
+  s.set(17, 2, 5, 0xa83848); s.set(17, 2, 12, 0xa83848);
+  for (let y = 4; y <= 5; y++) for (let z = 11; z <= 13; z++) s.set(17, y, z, y === 4 && z === 12 ? 0x2ac8ff : PEYE);   // 오른쪽 눈 = 하늘색 빛 (로봇 시절의 눈)
+  for (let y = 0; y <= 3; y++) recolor(s, 17, y, 14, PSEAM);                    // 뺨의 이음매 줄
+  hairBob(s, PHAIR, 0x3a3444);
+  // 몸통: 짧은 빨간 재킷(가슴 위) + 앞 가운데 검은 속옷 + 맨 허리(인조 피부, 이음매)
+  const tg = torsoGrid(T, 6, 22, 7, 4, 8), t = tg.s, zc = T.D / 2;
+  torsoShape(t, T, (rg, x, y, z) => rg === 'belt' ? pLatex(x, y, z) : y >= T.chestY[0] - 2 ? jacketC(x, y, z) : (y === 2 && (x + z) % 2 ? PSEAM : skin));
+  for (let y = T.chestY[0] - 2; y < T.TH; y++) for (let z = Math.floor(zc) - 1; z <= Math.ceil(zc); z++) { const fx = frontX(t, y, z, T.X + 6, T.X - 3); if (fx > -99) t.set(fx, y, z, pLatex(fx, y, z)); }   // 열린 재킷 앞
+  for (let y = T.chestY[0] - 2; y < T.TH; y++) for (const z of [Math.floor(zc) - 2, Math.ceil(zc) + 1]) { const fx = frontX(t, y, z, T.X + 6, T.X - 3); if (fx > -99) t.set(fx, y, z, shade(JACKET, .66)); }   // 재킷 깃
+  for (let z = 0; z < T.D; z++) for (let x = -2; x <= T.X + 3; x++) if (surf(t, x, T.chestY[0] - 3, z)) t.set(x, T.chestY[0] - 3, z, shade(JACKET, .7));   // 재킷 아랫단
+  // 팔: 재킷 소매 + 검은 장갑 (손목 위 이음매)
+  const mkArm = front => armShape(B.A, (rg, x, y, z) => rg === 'fist' ? pLatex(x, y, z) : rg === 'wrist' ? (y === B.A.w1 ? PSEAM : skin) : jacketC(x, y, z), front);
+  const armF = mkArm(true), armB = mkArm(false);
+  const leg = legShape(B.L, (rg, x, y, z) => rg === 'sole' ? 0x0a080c : y === B.L.boot1 ? 0x2c2830 : pLatex(x, y, z));
+  return assemble(r, { ...B.SK, head: hd, torso: tg, armF, armB, leg, legO: [(B.L.px0 + B.L.px1) / 2 + .5, B.L.D / 2],
+    opts: { brawl: { arm: .2, hand: .9, leg: .2 }, armSpread: .25, legSpread: .1, female: true } });
+}
+
 // 채찍 손잡이 (검은 가죽 감은 손잡이 + 쇠 머리·고리): w_whip_handle과 같은 크기·원점
 function whipHandle(r) {
   const g = new VoxGrid(9, 4, 2);
@@ -780,4 +811,5 @@ export const NIGHTCLUB_BUILDERS = {
   queen, queen_ball: queenBall, queen_chain_link: chainLink,
   dancer_m: r => dancer(r, false), dancer_f: r => dancer(r, true),
   nc_whip_handle: whipHandle,
+  pearl_android: pearlAndroid,   // [ending] 인간형 펄리수
 };

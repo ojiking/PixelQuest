@@ -8,13 +8,17 @@
 //  펄리수 전용(말풍선 대사·구조 프로토콜·방패형 도발·캐딜락 뒷좌석)은 전갈일 때 조용히 건너뜀 (game.say · meta.computeStats · startBonus)
 //  수치 config.js SCORP_MATE · ATTACKS.scTailMate, 무기방 Z = 동료 바꾸기 · Shift+Z = 해금 초기화, 테스트 tools/tests/scorpion_mate.js
 import { Companion } from './companion.js';
-import { SCORP_MATE as SM, LANE, ONSCREEN } from './config.js';
+import { SCORP_MATE as SM, PEARL_ANDROID, LANE, ONSCREEN } from './config.js';
 import { clamp, rand } from './math.js';
 import { rideUpdate, tailActive, rpPose, quietDismount } from './robotpark_foes.js';
+import { PearlAndroid } from './pearl_mate.js';   // [ending] 펄리수 엔딩 뒤 인간형 펄리수
+import { bfgTick } from './scorp_bfg.js';         // [ending] 전갈 엔딩 뒤 플라즈마 연발탄
 
 export class ScorpMate extends Companion {
   constructor(game, stats) {
-    super(game, { ...stats, model: SM.model, scale: SM.scale, maxHp: SM.hp, power: SM.power, speed: SM.speed, speedMul: 1, blade: false, dmgTaken: SM.dmgTaken, bash: false, spin: false });
+    const Z = stats.bfg;   // [ending] 전갈 엔딩 뒤 BFG (meta.js computeStats) — 없으면 null
+    super(game, { ...stats, model: SM.model, scale: SM.scale, maxHp: Z ? Z.maxHp : SM.hp, power: SM.power, speed: SM.speed, speedMul: 1, blade: false, dmgTaken: SM.dmgTaken * (Z ? Z.dmgTaken : 1), bash: false, spin: false });
+    this.bfg = Z; this.tailMul = Z ? Z.tail : 1;
     this.scorpMate = true;   // 펄리수 대신 데리고 다니는 전갈 (game.say 등이 확인)
     this.rpMate = true;      // robotpark_foes.js 탑승 코드가 확인 (빈 전갈로 바뀌지 않음 · 탈취 골드 없음)
     this.rpStolen = true;
@@ -27,6 +31,7 @@ export class ScorpMate extends Companion {
 
   update(dt) {
     const g = this.game;
+    bfgTick(this, dt);   // [ending] 플라즈마 연발탄 (BFG 해금 뒤에만)
     if (this.rpRidden) {   // 주인공이 탐: 탑승 코드가 움직임 (J 꼬리 · L 내리기는 Player 쪽)
       if (this.state === 'ko') { quietDismount(g, this.rpRidden); } else { rideUpdate(this, dt); return; }
     }
@@ -90,7 +95,8 @@ export class ScorpMate extends Companion {
 
 // 판 시작 때 고른 동료 (stats.mate — meta.js computeStats)
 export function makeBot(game, stats) {
-  return stats.mate === 'scorpion' ? new ScorpMate(game, stats) : new Companion(game, stats);
+  if (stats.mate === 'scorpion') return new ScorpMate(game, stats);
+  return stats.android ? new PearlAndroid(game, stats) : new Companion(game, stats);   // [ending] 펄리수 엔딩 뒤 = 인간형 펄리수
 }
 
 // Game 프로토타입: 해금 · 무기방 동료 바꾸기 · 스테이지가 바뀔 때 내리기
@@ -114,15 +120,21 @@ export function installScorpMate(Game) {
     return out;
   };
   // 무기방: 동료를 펄리수 / 전갈로 바로 바꿈 (해금과 상관없이, 저장 안 함) — 주인공 옆에 깨어 있는 상태로
+  // [ending] kind 'android' = 인간형 펄리수(업그레이드 없는 기본, 이미 엔딩을 봤으면 그 업그레이드) · 'bfg' = BFG 전갈
   G.labSetMate = function (kind) {
-    const old = this.bot, p = this.player;
+    const old = this.bot, p = this.player, sb = this.stats.bot;
     if (p.rpRide === old) quietDismount(this, p);
-    const b = makeBot(this, { ...this.stats.bot, mate: kind });
+    const andr = kind === 'android' ? (sb.android ?? labAndroid()) : null, bfg = kind === 'bfg' ? (sb.bfg ?? labBfg()) : null;
+    const b = makeBot(this, { ...sb, mate: kind === 'scorpion' || kind === 'bfg' ? 'scorpion' : 'pearl', android: andr, bfg });
     b.x = p.x - 1.5; b.z = clamp(p.z + .6, LANE.zMin, LANE.zMax); const fl = this.floorAt(b.x, b.z); b.y = fl > -90 ? fl : 0; b.groundY = b.y;   // [rplevels] 지하 바닥(음수 높이)에서도 그 자리에
     const i = this.actors.indexOf(old);
     if (i >= 0) this.actors[i] = b; else this.actors.push(b);
     this.bot = b;
-    this.banner(`무기방: 동료 = ${kind === 'scorpion' ? '전갈 로봇' : '펄리수'} (Z)`, 1.4);
+    this.banner(`무기방: 동료 = ${{ scorpion: '전갈 로봇', bfg: '전갈 로봇 BFG', android: '인간형 펄리수' }[kind] ?? '펄리수'} (Z · X)`, 1.4);
     return b;
   };
 }
+
+// [ending] 무기방에서 엔딩을 안 봤어도 시험할 수 있게: 업그레이드 0의 기본값 (meta.js computeStats와 같은 모양)
+function labAndroid() { return { maxHp: PEARL_ANDROID.hp, power: PEARL_ANDROID.power, speedMul: 1, reach: 1, dmgTaken: 1, spin: true, shock: true, blade: false, twin: false, regen: 0 }; }
+function labBfg() { return { maxHp: SM.hp, pow: 1, rate: 0, range: 0, tail: 1, pierce: false, blast: false, charge: true, dmgTaken: 1 }; }

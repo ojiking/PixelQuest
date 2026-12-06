@@ -1,8 +1,8 @@
 // 영구 성장(로그라이트 메타) 저장/계산
-import { PLAYER, BOT, UPGRADES, BASE_UNLOCKS, HEAT, TROPHIES, TROPHY_SLOTS } from './config.js';
+import { PLAYER, BOT, UPGRADES, BASE_UNLOCKS, HEAT, TROPHIES, TROPHY_SLOTS, PEARL_ANDROID, NC_FUND, SCORP_MATE } from './config.js';
 
 const KEY = 'pixelquest_meta_v1';
-const DEFAULT = () => ({ scrap: 0, up: {}, runs: 0, wins: 0, bestStage: 0, botClass: 'attack', heat: 0, bestChapter: 0, stats: {}, trophies: {}, equip: [], title: null, seen: [], unlocks: {}, mate: 'pearl', endingSeen: false });   // [goldaxe] endingSeen = 엔딩을 봄 (markEndingSeen)   // [scorpmate] unlocks.scorpionMate · mate = 'pearl' | 'scorpion'
+const DEFAULT = () => ({ scrap: 0, up: {}, runs: 0, wins: 0, bestStage: 0, botClass: 'attack', heat: 0, bestChapter: 0, stats: {}, trophies: {}, equip: [], title: null, seen: [], unlocks: {}, mate: 'pearl', endingSeen: false, endings: {}, ncFund: 0 });   // [ending] endings = 본 엔딩 갈래 { pearl, scorpion } · ncFund = 나이트클럽 발전 기금에 넣은 골드   // [goldaxe] endingSeen = 엔딩을 봄 (markEndingSeen)   // [scorpmate] unlocks.scorpionMate · mate = 'pearl' | 'scorpion'
 
 export function loadMeta() {
   let m;
@@ -19,6 +19,7 @@ export function loadMeta() {
   m.heat = Math.min(m.heat || 0, heatMax(m));
   m.stats ||= {}; m.trophies ||= {}; m.equip ||= []; m.seen ||= [];
   m.unlocks ||= {}; if (m.mate !== 'scorpion') m.mate = 'pearl';   // [scorpmate]
+  m.endings ||= {}; m.ncFund ||= 0;   // [ending]
   return m;
 }
 
@@ -42,7 +43,7 @@ export function toggleEquip(m, id) {
 }
 
 // 해금 조건 (예: 육포 공장은 챕터 2 클리어 뒤)
-export function needMet(meta, u) { return !u.need || (meta.bestChapter || 0) >= (u.need.bestChapter ?? 0); }
+export function needMet(meta, u) { return !u.need || ((meta.bestChapter || 0) >= (u.need.bestChapter ?? 0) && (!u.need.ending || !!meta.endings?.[u.need.ending])); }   // [ending] need.ending = 그 엔딩을 봐야 함
 
 export function heatMax(m) { return Math.min(HEAT.max, m.wins || 0); }
 
@@ -62,11 +63,13 @@ export function unlocked(meta) {
 
 // [goldaxe] 황금 대도끼 해금 여부 (엔딩을 봤거나, 무기방 PageUp 키로 켬)
 export function goldAxeOpen(meta) { return !!meta?.unlocks?.goldAxe; }
-// [goldaxe] ★ 엔딩 훅: 엔딩(챕터 6 하이퍼셀 선택 — 아직 없음)을 본 순간 이것만 부르면 됨. 처음 보면 true (해금 알림을 띄울 때 씀)
-export function markEndingSeen(meta) {
+// [goldaxe] ★ 엔딩 훅: 엔딩을 본 순간 부름 (main.js — 챕터 6 트리플 골든 드래곤 처치 뒤 ending.js 컷신). 처음 보면 true (해금 알림을 띄울 때 씀)
+// [ending] branch = 'pearl' | 'scorpion' (데려간 동료): 그 갈래의 해금 — 인간형 펄리수 / 전갈 로봇 BFG
+export function markEndingSeen(meta, branch) {
   const first = !meta.endingSeen;
   meta.endingSeen = true;
   meta.unlocks = { ...(meta.unlocks || {}), goldAxe: true };
+  if (branch === 'pearl' || branch === 'scorpion') meta.endings = { ...(meta.endings || {}), [branch]: true };
   saveMeta(meta);
   return first;
 }
@@ -110,7 +113,7 @@ export function computeStats(meta) {
     heat: meta.heat || 0,
     player: {
       maxHp: PLAYER.hp + 15 * L('p_hp') + (fx.has('hp15') ? 15 : 0), power: 1 + 0.08 * L('p_pow'),
-      speedMul: 1 + 0.05 * L('p_speed'), regen: 0.1 * L('p_regen'), scrapMul: 1 + 0.1 * L('p_scrap'),
+      speedMul: 1 + 0.05 * L('p_speed'), regen: 0.1 * L('p_regen'), scrapMul: 1 + 0.1 * L('p_scrap') + NC_FUND.scrap * ncFundLevel(meta),   // [ending] 나이트클럽 발전 기금 단계마다 골드 +
       wpow: 1 + 0.1 * L('p_wpow'), wspd: 1 + 0.06 * L('p_wspd'), durMul: 1 + 0.15 * L('p_dur'), throwMul: 1 + 0.2 * L('p_throw'),
       flykick: L('p_flykick') > 0, djump: L('p_djump') > 0, stomp: L('p_stomp') > 0, otg: L('p_otg') > 0,
       combo4: L('p_combo') > 0, dashLv: L('p_dash'), backMul: 1.5 + 0.25 * L('p_back'), fx,
@@ -127,6 +130,16 @@ export function computeStats(meta) {
       blade: !tank && L('a_blade') > 0,
       taunt: !scorp && tank && L('t_taunt') > 0,   // [scorpmate]
       mate: scorp ? 'scorpion' : 'pearl',   // [scorpmate] 판 시작 때 데려갈 동료 (scorp_mate.js makeBot)
+      // [ending] 펄리수 엔딩 뒤 = 인간형 펄리수 (pearl_mate.js) · 전갈 엔딩 뒤 = 전갈 BFG (scorp_bfg.js)
+      android: !scorp && !!meta.endings?.pearl ? {
+        maxHp: PEARL_ANDROID.hp + 25 * L('q_hp'), power: PEARL_ANDROID.power * (1 + .12 * L('q_pow')) * (1 + NC_FUND.pow * ncFundLevel(meta)),
+        speedMul: 1 + .08 * L('q_speed'), reach: 1 + .12 * L('q_reach'), dmgTaken: 1 - .1 * L('q_guard'),
+        spin: L('q_spin') > 0, shock: L('q_shock') > 0, blade: L('q_blade') > 0, twin: L('q_twin') > 0, regen: L('q_regen'),
+      } : null,
+      bfg: scorp && !!meta.endings?.scorpion ? {
+        maxHp: SCORP_MATE.hp + 40 * L('z_hp'), pow: 1 + .15 * L('z_pow'), rate: L('z_rate'), range: L('z_range'), tail: 1 + .15 * L('z_tail'),
+        pierce: L('z_pierce') > 0, blast: L('z_blast') > 0, charge: L('z_charge') > 0, dmgTaken: 1 - .1 * L('z_armor'),
+      } : null,
       bash: tank && L('t_bash') > 0,
       dmgTaken: tank ? 1 - 0.12 * L('t_guard') : 1,
     },
@@ -136,6 +149,13 @@ export function computeStats(meta) {
 export function botLevel(meta) {
   const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
   return 1 + UPGRADES.filter(u => u.group === '펄리수' && (!u.cls || u.cls === cls)).reduce((s, u) => s + (meta.up[u.id] || 0), 0);
+}
+
+// [ending] 나이트클럽 발전 기금: 지금 단계(0 = 아직 없음)·다음 문턱
+export function ncFundLevel(meta) { const f = meta.ncFund || 0; return NC_FUND.levels.filter(l => f >= l.at).length; }
+export function investFund(meta) {   // step골드를 넣음 (펄리수 엔딩을 봐야 함). 넣었으면 true
+  if (!meta.endings?.pearl || meta.scrap < NC_FUND.step) return false;
+  meta.scrap -= NC_FUND.step; meta.ncFund = (meta.ncFund || 0) + NC_FUND.step; saveMeta(meta); return true;
 }
 
 // [scorpmate] 동료 선택: 전갈은 해금(빈 전갈에 처음 올라탐)된 뒤에만

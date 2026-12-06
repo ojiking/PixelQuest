@@ -35,7 +35,8 @@ import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우�
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
 import { drawRpBossFx } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목: 빈 로봇·잔해·떨어진 부위·바닥 예고·예광탄·충격파
 import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
-import { makeBot, installScorpMate } from './scorp_mate.js';   // [scorpmate] 동료 전갈 로봇 (펄리수 대신)
+import { makeBot, installScorpMate } from './scorp_mate.js';
+import { updateBfg, fillBfg } from './scorp_bfg.js';   // [ending] 전갈 BFG 플라즈마탄   // [scorpmate] 동료 전갈 로봇 (펄리수 대신)
 import { installBeast, updateBeast, fillBeast, labSpawnBeast } from './scrap_beast.js';
 import { installTgd, updateTgd, fillTgd, drawTgdFx, labSpawnTgd } from './boss_dragon.js';   // [tgdragon] 최종 보스 트리플 골든 드래곤   // [beast] 고철 짐승 (중립 중장갑 — 주인공 편·적 가리지 않음)
 import { installLz, updateLzFoes, fillLzFoes, labSpawnLzFoes, labLzNext } from './lizard_foes.js';   // [lizard] 황금 리자드맨 (트리플 골든 드래곤의 부하)
@@ -512,6 +513,7 @@ export class Game {
     updateNcFoes(this, dt);   // [ncfoes] 전류 폭탄·던진 관객·감전 응징 창·이름표
     updateTgd(this, dt);   // [tgdragon] 날기·추락·드럼통·불덩이·불바다·황금 폭포
     updateBeast(this, dt);   // [beast] 기관총 탄·유도 미사일·배기 연기·발소리
+    updateBfg(this, dt);   // [ending] 전갈 BFG 플라즈마탄
     updateLzFoes(this, dt);   // [lizard] 투창·불침·불바다
     updateRpFoes(this, dt);   // [rpfoes] 안장 위 기수·주인공, 리벳·총알, 기름 웅덩이, 드론에 매달린 상대
     for (const it of this.items) it.update(dt, this);
@@ -2413,6 +2415,7 @@ export class Game {
       for (const a of this.actors) rn = a.fillRope(this.ropeBuf, rn, 1200);
       rn = fillFoeShots(this, this.ropeBuf, rn, 1200);   // [foes] 갈고리 사슬·조련사 휩쓸기 사슬
       rn = fillBeast(this, this.ropeBuf, rn, 1200);
+      rn = fillBfg(this, this.ropeBuf, rn, 1200);   // [ending] 플라즈마탄
       rn = fillTgd(this, this.ropeBuf, rn, 1200);   // [tgdragon] 예고·불길·불덩이·황금 폭포·드럼통·그림자   // [beast] 예고 점선·미사일 고리·탄
       rn = fillLzFoes(this, this.ropeBuf, rn, 1200);   // [lizard] 투창·불침·예고 고리·불바다 불씨
       rn = fillNcFoes(this, this.ropeBuf, rn, 1200);   // [ncfoes] 폭탄 착지 예고 고리·감아 당기는 채찍·조련 대장 사슬·챔피언 가시 갑옷

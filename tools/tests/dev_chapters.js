@@ -2,7 +2,7 @@
 // ① 개발자 모드: 타이틀 [챕터 1~6] 버튼마다 맞는 스테이지(챕터 번호·육포 공장/나이트클럽·보스 종류)·곡·건너뛴 챕터 보상(특성 수·시작 무기·적 강화)
 // ② 챕터 4: 꼭대기 앱스 보스 구역으로 옮김 → 여왕 등장 + 여왕 곡 → 처치 → BOSS DOWN!! → CHAPTER 4 클리어 → 아지트 (최고 챕터 기록은 안 오름) → 챕터 5 = 뮤턴트 로봇 공장
 // [robotpark] ②-5 챕터 5(뮤턴트 로봇 공장): 천막 격납고 보스 구역 → 뮤턴트 두목 처치 → CHAPTER 5 클리어 → [ch6main] 챕터 6 = 대공동
-// [ch6main] ②-6 그 판 그대로 챕터 6 대공동: 둥지 → 트리플 골든 드래곤 → BOSS DOWN!! → CHAPTER 6 클리어 → 챕터 7은 평범한 지역
+// [ch6main] ②-6 그 판 그대로 챕터 6 대공동: 둥지 → 트리플 골든 드래곤 → BOSS DOWN!! → [ending] 엔딩 컷신 → CHAPTER 6 클리어 → 챕터 7은 평범한 지역
 // ③ 쓰러짐 화면 '이 챕터부터 다시' → 같은 챕터·같은 보상으로 다시 / 아지트(새 게임)에도 챕터 선택 줄
 // ④ 개발자 모드 꺼짐(일반 브라우저처럼 webdriver 숨김 + pq_dev 없음): 타이틀·쓰러짐 화면·아지트 어디에도 챕터 선택·다시 버튼 없음
 // 실행: cd tools/tests && NODE_PATH=$(npm root -g) node dev_chapters.js
@@ -194,6 +194,13 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     console.log('챕터 6 결과 화면:', JSON.stringify(fin6));
     if (fin6.tally !== 'BOSS DOWN!!') fails.push('[ch6main] 용 처치 뒤 BOSS DOWN!! 결과 화면이 안 뜸: ' + JSON.stringify(fin6));
     for (let i = 0; i < 2; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(500); }
+    // [ending] 용을 쓰러뜨린 뒤 엔딩 컷신 → Esc(카드로) → 아무 키(스텝롤) → 아무 키(끝) → 챕터 결과
+    await page.waitForTimeout(1500);
+    const endOn = await ev(() => !!document.querySelector('.endscr'));
+    if (!endOn) fails.push('[ending] 챕터 6 용 처치 뒤 엔딩 컷신이 안 나옴');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(3000);
+    await page.keyboard.press('Space'); await page.waitForTimeout(800);
+    await page.keyboard.press('Space'); await page.waitForTimeout(800);
     const h6 = await ev(() => document.querySelector('#screen h1')?.textContent);
     console.log('챕터 6 결과:', h6);
     if (!/CHAPTER 6 클리어/.test(h6 || '')) fails.push('[ch6main] CHAPTER 6 클리어 화면이 안 나옴: ' + h6);
