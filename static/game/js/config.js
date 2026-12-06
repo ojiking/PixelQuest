@@ -1233,8 +1233,8 @@ export const GUN_SFX = {
     cannon: { name: '보스 회전포', modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'f3', labDefault: 'f3' },
     impact: { name: '탄 맞음',     modes: ['old', 'f1', 'f2', 'synth'],            gameDefault: 'f1', labDefault: 'f1' },
     // [plasma] 전갈 로봇 BFG 플라즈마탄 (2026-12-06 사용자: '플라즈마 소리 만들어봐') — 'old' = 리벳총 소리를 빌려 씀(예전 그대로), p1~p4 합성 후보.
-    //  사용자가 무기방(Shift+G)에서 듣고 고르기 전까지 본 게임은 'old' (새 소리는 승인 뒤에만 기본값)
-    plasma: { name: '플라즈마',   modes: ['old', 'p1', 'p2', 'p3', 'p4', 'p5'],    gameDefault: 'old', labDefault: 'p1' },
+    //  본 게임·무기방 기본 = 후보5 (2026-12-06 사용자 승인: '5번을 본 게임 기본값으로 해줘')
+    plasma: { name: '플라즈마',   modes: ['old', 'p1', 'p2', 'p3', 'p4', 'p5'],    gameDefault: 'p5', labDefault: 'p5' },
   },
   sets: {   // files = 탄마다 하나씩 무작위 / loop = 쏘는 동안 반복(.wav, 이음매 없음) / rate = 재생 배속(높이도 같이) / every = 몇 발마다 한 번 (보스는 0.07초마다 한 발)
     rivet: {
