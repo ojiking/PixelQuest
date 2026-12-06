@@ -2268,18 +2268,18 @@ export const CAVERN_CHAPTER = { chapter: 6, chMul: 4 };
 //  내려갈수록 최근 챕터의 적: 거리(1·2) → 육포 공장(3·4) → 나이트클럽(5·6) → 로봇 공장(7·8·9) → 혼합 정예(10). 길이 짧아 기획서의 '미끄럼 아래 광장'은 웅덩이 둑(8)·지붕 위(10)로 옮김
 //  trigger 이 x에 오면 화면 잠김 · cx 잠긴 화면 가운데 x · waves 웨이브(앞 웨이브를 다 잡으면 다음) · lift 엘리베이터 전투(웨이브는 CAVERN.lift.cargo)
 //  enter 웨이브마다 등장 방식: null 화면 양 끝에서 걸어 들어옴 · 'left'/'right' 그쪽 끝에서만 · 'drop' 화면 안 위에서 뛰어내림 · 'water' 웅덩이 물속에서 일어남
-//  '@beast' = 마개조 중장갑 '고철 짐승'(scrap_beast.js, [beast] 2026-12-05) — CAVERN_ZONES_BEAST로 바꿔 넣음 (구역 5에 하나 · 9에 둘 · 10에 하나 = 넷)
+//  '@beast' = 마개조 중장갑 '고철 짐승'(scrap_beast.js, [beast] 2026-12-05) — CAVERN_ZONES_BEAST로 바꿔 넣음 — [beastonce] 2026-12-06 사용자 "고철짐승이 한번만 나오는게 아니고 중간에 여러번 나오네?" → 구역 10에 한 번만 (예전: 구역 5에 하나 · 9에 둘 · 10에 하나)
 export const CAVERN_ZONES_BEAST = 'scrap_beast';
 export const CAVERN_ZONES = [
   { id: 1, name: '균열 거리', trigger: 16, cx: 22, waves: [['grunt', 'grunt', 'grunt', 'grunt'], ['grunt', 'grunt', 'thrower', 'thrower', 'bomber', 'bomber']] },
   { id: 2, name: '고속도로 경사로', trigger: 50, cx: 56, waves: [['biker', 'biker', 'biker'], ['charger', 'charger', 'shield', 'shield'], ['brute', 'grunt', 'grunt', 'grunt']], enter: ['left', null, null] },   // 폭주족은 경사로 위에서 질주해 내려옴
   { id: 3, name: '거꾸로 사무실', trigger: 74, cx: 79, waves: [['ninja', 'ninja', 'ninja'], ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'handler'], ['cannibal', 'cannibal', 'skinner']], enter: ['drop', null, null] },   // 닌자는 천장에서 떨어짐
   { id: 4, name: '화물 엘리베이터', lift: 'cargo' },
-  { id: 5, name: '지하철 무덤', trigger: 111, cx: 115, waves: [['nc_mohawk', 'nc_mohawk', 'nc_bob', 'nc_bob'], ['nc_shocker', 'nc_shocker', 'nc_pig', 'nc_pigring'], ['@beast']] },
+  { id: 5, name: '지하철 무덤', trigger: 111, cx: 115, waves: [['nc_mohawk', 'nc_mohawk', 'nc_bob', 'nc_bob'], ['nc_shocker', 'nc_shocker', 'nc_pig', 'nc_pigring'], ['nc_champ', 'nc_mohawk', 'nc_bob', 'nc_shocker']] },   // [beastonce] 예전 셋째 웨이브 = 고철 짐승
   { id: 6, name: '에스컬레이터', trigger: 130, cx: 137, waves: [['nc_dreads', 'nc_dreads', 'thrower', 'thrower'], ['nc_gate', 'nc_mohawk', 'nc_mohawk']], enter: ['right', null] },   // 레게 여전사는 위(오른쪽)에서 내려옴, 드럼통도 굴러옴
   { id: 7, name: '폭포 웅덩이', trigger: 168, cx: 175, waves: [['rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny', 'rp_skinny'], ['nc_shocker', 'nc_shocker', 'rp_brawler', 'rp_brawler', 'rp_brawler'], ['rb_drone', 'rb_drone', 'rb_drone'], ['lz_warrior', 'lz_warrior', 'lz_spitter']], enter: ['water', null, null, 'water'] },   // [lizard] 마지막: 드래곤의 정찰병이 물속에서 일어남   // 전류 폭탄이 물에 떨어지면 웅덩이 전체 감전
   { id: 8, name: '웅덩이 둑', trigger: 198, cx: 204, waves: [['rb_scorpion', 'rp_remote', 'rb_drill', 'rb_drill'], ['rp_brute', 'rp_brute', 'rb_horse'], ['lz_spear', 'lz_spear', 'lz_warrior', 'lz_spitter']] },   // [lizard] 리자드맨 창잡이 부대   // 전갈 기수를 떨어뜨리면 빼앗아 탐
-  { id: 9, name: '지붕 오르막', trigger: 219, cx: 223, waves: [['rp_riveter', 'rp_riveter', 'rb_skull', 'rb_skull', 'rb_skull'], ['@beast', '@beast'], ['lz_guard', 'lz_warrior', 'lz_spitter', 'lz_spitter']], enter: ['right', null, 'drop'] },   // [lizard] 수호병이 지붕 위에서 뛰어내림   // 리벳총은 위(지붕 쪽)에서 쏨
+  { id: 9, name: '지붕 오르막', trigger: 219, cx: 223, waves: [['rp_riveter', 'rp_riveter', 'rb_skull', 'rb_skull', 'rb_skull'], ['rp_brute', 'rb_drill', 'rb_drill', 'rp_wrench'],   /* [beastonce] 예전 둘째 웨이브 = 고철 짐승 둘 */ ['lz_guard', 'lz_warrior', 'lz_spitter', 'lz_spitter']], enter: ['right', null, 'drop'] },   // [lizard] 수호병이 지붕 위에서 뛰어내림   // 리벳총은 위(지붕 쪽)에서 쏨
   { id: 10, name: '지붕 위 총동원', trigger: 233, cx: 234, waves: [['brute', 'handler', 'humanpig', 'humanpig', 'humanpig', 'humanpig'], ['nc_champ', 'rp_brute', 'rp_welder', 'rp_welder'], ['@beast', 'grunt', 'grunt', 'grunt', 'grunt'], ['lz_guard', 'lz_guard', 'lz_spear', 'lz_spear', 'lz_warrior', 'lz_warrior', 'lz_spitter']], enter: ['left', 'drop', 'left', 'drop'] },   // 오른쪽은 미끄럼이라 왼쪽·위에서만
   { id: 11, name: '용의 둥지', trigger: 270, cx: 277.5, boss: true, waves: [['tg_dragon']] },   // [tgdragon] 최종 보스 트리플 골든 드래곤 (둥지 리프트에서 내린 뒤 — boss_dragon.js)
 ];
