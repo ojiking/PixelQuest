@@ -2978,12 +2978,22 @@ export const LIZARD = {
   //  sever: 비늘이 있을 때 절단 배수(비늘이 칼을 막음) · blast: 폭발은 비늘을 이만큼 배로 깎음 · gold: 이만큼 비늘이 깎일 때마다 골드 1 (GORE_BONUS.lzScale)
   //  gap: 같은 놈에게서 비늘 골드가 나오는 최소 간격(초) · flakes: 한 번 맞을 때 튀는 비늘 조각 수 · red: 벗겨질수록 물드는 살 색 [r,g,b,최대 정도]
   scales: { hp: { warrior: 26, spear: 20, spitter: 16, guard: 44 }, armor: .5, flesh: 1.6, blast: 2.5, gold: 7, gap: .12, flakes: 7, red: [.78, .14, .1, .62] },
-  // [lzform] 친위대 진형 (같은 요청에서 고른 것 '친위대 진형'): 방패 수호병이 방패를 나란히 세워 벽을 만들고 창잡이가 그 뒤에서 긴 창으로 찌름
-  //  깨는 법: 수호병을 잡기 · 벽 앞에서 점프 · 벽 뒤로 돌아가기 · 수호병 가드 브레이크/쓰러짐 → 창잡이가 흩어져 어리둥절
-  //  need: 진형에 필요한 최소 수 [수호병, 창잡이] · gapZ: 방패 사이 앞뒤 간격(m) · behind: 창잡이가 방패 뒤에 서는 거리(m) · hold: 벽이 주인공 앞에 서는 거리(m)
-  //  step: 벽이 다가오는 속도 배수 · thrustCool: 창 찌르기 간격(초) · reach: 이 x 거리 안이면 방패 너머로 찌름(m)
-  //  jumpNear: 이 거리 안에서 주인공이 뜨면(높이 jumpH 위) 진형이 깨짐 · rear: 벽 뒤로 이만큼 넘어오면 깨짐 · broken: 깨진 뒤 다시 짜기까지(초) · daze: 창잡이가 어리둥절한 시간(초)
-  formation: { need: [1, 1], gapZ: .95, behind: 1.15, hold: 1.25, step: .55, thrustCool: [.9, 1.4], reach: 2.9, jumpNear: 3.2, jumpH: .45, rear: .25, broken: 6, daze: 1.3 },
+  // [lzform] 친위대 진형 (같은 요청에서 고른 것 '친위대 진형'): 방패 수호병이 방패 벽, 창잡이·발톱 전사가 날개
+  //  [lzcrane] 2026-12-06 사용자: "진영을 짤때 학익진처럼 주인공을 중심으로 애워싸는 느낌이 나야 더 전략적인 움직임 처럼 느껴질거 같아" · "주인공과의 간격을 유지하려고 노력하면서 창을 던져야 더 그런 느낌이 날거 같다"
+  //  → 학익진: 주인공을 가운데 둔 타원 위에 자리를 나눔. 0° = 방패 벽 쪽(앞), 180° = 반대편. 수호병은 앞(0° 둘레), 발톱 전사는 위아래 날개, 창잡이는 날개 끝(반대편 옆)까지 돌아가 간격을 지키며 투창
+  //  자리의 중심은 주인공을 천천히 따라감(follow — 빨리 빠져나가면 포위망이 늦게 따라옴), 다가가면 그 날개는 물러나 간격을 지킴
+  //  need: 진형에 필요한 최소 수 [수호병, 창잡이] · follow: 중심이 주인공을 따라가는 빠르기(1/초) · zK: 앞뒤(z)는 이만큼 눌린 타원(화면 깊이가 얕음) · wingMax: 날개에 드는 최대 수 · sweep: 반대편 자리로 갈 때 주인공 위아래로 돌아가는 폭(m)
+  //  guard: r 둘레 반지름(m) · arc 방패 사이 각도(도) · press 밀치러 들어올 때 거리(m) · step 걸음 배수
+  //  back: 창잡이가 셋 이상이면 하나는 방패 바로 뒤 이 거리(m)에서 방패 너머로 찌름 (thrustCool·reach)
+  //  spear: r 날개 반지름(m — 이 간격을 지킴) · ang [첫 각도, 한 칸 더 갈 때 각도](도) · javCd 투창 간격(초) · volley 진형 안 투창 사이 최소 간격(초) · align 던지기 이만큼(초) 전부터 주인공 줄(z)에 맞춤 · range 투창 거리(m) · near 이보다 가까우면 찌르기·꼬리
+  //  warrior: r 날개 반지름 · ang · cool 덤벼드는 간격(초)
+  //  깨는 법: 벽 앞에서 점프(jumpNear·jumpH) · 방패 벽 뒤로 넘어가기(rear) · 방패 붙잡기 · 수호병 가드 브레이크/쓰러뜨림 → broken초 뒤 다시 짬, 날개는 daze초 어리둥절
+  formation: { need: [1, 1], follow: 1.6, zK: .55, wingMax: 6, sweep: 1.6,
+               guard: { r: 1.9, arc: 34, press: 1.05, step: .7 },
+               back: 1.15, thrustCool: [.9, 1.4], reach: 2.9,
+               spear: { r: 4.4, ang: [150, 14], javCd: [2.0, 3.2], volley: .55, align: .9, range: [2.2, 9], near: 1.3 },
+               warrior: { r: 2.0, ang: [100, 24], cool: [1.0, 1.7] },
+               jumpNear: 3.2, jumpH: .45, rear: .25, broken: 6, daze: 1.3 },
 };
 Object.assign(ATTACKS, {
   lzClaw:   { startup: .30, active: .08, recovery: .34, range: [.1, 1.25], depth: .5,  dmg: 8,  knock: 2,   zone: 'high', mode: 'cut', sever: .7, hitstop: .06, anim: 'punchF', needArms: true },   // 발톱 할퀴기 (베기)
