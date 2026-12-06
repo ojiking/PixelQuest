@@ -201,7 +201,7 @@ export class Actor {
       if (!a.spawned) {
         a.spawned = true;
         if (this.carry?.kind === 'moto' && this.team === 'hero') g.stat('moto');
-        if (HEAVY.has(this.carry?.kind)) g.spawnProjectile({ kind: this.carry.kind, x: this.x + this.facing * 0.5, y: this.y + 1.7 * this.scale, z: this.z, dir: this.facing, team: this.team, dmg: 0, owner: this, blast: d.blast });
+        if (HEAVY.has(this.carry?.kind)) g.spawnProjectile({ kind: this.carry.kind, x: this.x + this.facing * 0.5, y: this.y + 1.7 * this.scale, z: this.z, dir: this.facing, team: this.team, dmg: 0, owner: this, blast: d.blast, air: !!a.toss });   // [airthrow] 점프 중 던지면 높이·멀리
         this.carry = null;
       }
       return;

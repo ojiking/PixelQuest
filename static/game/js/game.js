@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { assembleFactory, factoryFixedLayout } from './factory.js';
 import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
@@ -2018,6 +2018,7 @@ export class Game {
       vx: o.dir * (o.kind === 'weapon' ? 11 : o.kind === 'barrel' || o.kind === 'moto' ? 9 : o.kind === 'shuriken' ? 13 : 7.5), vy: o.kind === 'brick' ? 2.5 : o.kind === 'barrel' || o.kind === 'moto' ? 1.5 : o.kind === 'shuriken' ? 0 : 1.2,
       spin: 0, life: 2.5, dead: false, fy0: this.floorAt(o.x, o.z),   // fy0: 던진 곳 바닥 높이 (층·시체 구덩이에서도 떨어져 사라지는 기준)
     });
+    if (o.air && (o.kind === 'barrel' || o.kind === 'moto')) { const p = this.projectiles[this.projectiles.length - 1]; p.vx = o.dir * AIR_THROW.vx; p.vy = AIR_THROW.vy; p.life = Math.max(p.life, AIR_THROW.life); }   // [airthrow] 점프 중 던지기: 위로 높이·멀리
     if (o.kind === 'bt_corpse') { const C = BUTCHER.hurl.corpse, p = this.projectiles[this.projectiles.length - 1]; p.vx = o.dir * C.speed; p.vy = C.vy; p.dmg = C.dmg; }   // 도살자가 던진 시체
   }
 

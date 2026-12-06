@@ -38,7 +38,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await ev(() => { window.__T.clear(); window.__game.labTgd(false); });
   check(await shot('intro', "d && d.tg.ph === 'intro' && d.tg.t > 1", 5), '등장: 위에서 내려옴');
   r = await ev(async () => { const g = window.__game, T = window.__T; const d = T.drg(); const seen = new Set();
-    await T.wait(30, () => ['tgBreath', 'tgFireball', 'tgSwoop'].every(k => seen.has(k)) && (g.tgLog.drum || 0) > 0, () => { g.player.hp = g.player.maxHp; if (d.attack) seen.add(d.attack.key); });
+    const L = { tgBreath: 'breath', tgFireball: 'fireball', tgSwoop: 'swoop' }, add = () => { for (const k in L) if (g.tgLog[L[k]]) seen.add(k); };   // 짧은 공격은 프레임 표본에서 빠질 수 있어 횟수 기록도 봄
+    await T.wait(30, () => (add(), ['tgBreath', 'tgFireball', 'tgSwoop'].every(k => seen.has(k))) && (g.tgLog.drum || 0) > 0, () => { g.player.hp = g.player.maxHp; if (d.attack) seen.add(d.attack.key); });
     return { seen: [...seen], log: g.tgLog, ph: d.tg.ph, y: d.y - g.floorAt(d.x, .6), hp: d.hp, max: d.maxHp, boss: d.isBoss }; });
   console.log(JSON.stringify(r));
   check(r.ph === 'sky' && r.y > .6, `하늘에 떠 있음 (${r.ph}, 높이 ${r.y.toFixed(1)})`);
@@ -53,16 +54,23 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
   console.log('\n[드럼통으로 떨어뜨림]');
   r = await ev(async () => { const g = window.__game, T = window.__T, d = T.drg(), G = await import('/js/game.js');
-    // 떨어진 드럼통을 들어 던지는 대신, 주인공 편 드럼통 투사체를 직접 몸에 날림
-    for (let i = 0; i < 3; i++) {
-      await T.wait(.6);
-      const pr = { kind: 'barrel', team: 'hero', owner: g.player, x: d.x, y: d.y, z: d.z, vx: 0, vy: 0, vz: 0, t: 0, life: 5, spin: 0 };
-      g.projectiles.push(pr); await T.wait(.15);
+    // [airthrow] 진짜 던지기: 드럼통을 들고 점프 → 공중에서 공격(J) 또는 잡기(L) — 하늘의 용에게 겨눠 날아감
+    const P = (await import('/js/config.js')).PLAYER, p = g.player, a0 = g.tgLog.aimThrow || 0;
+    for (const [i, dist] of [[0, 4], [1, 8], [2, 12]]) {
+      await T.wait(.6, () => !d.attack); d.cool = 99; if (d.attack) d.endAttack();
+      p.setState('idle'); p.x = d.x - dist; p.z = d.z + (i - 1) * 1.5; p.y = g.floorAt(p.x, p.z); p.facing = 1; p.carry = { kind: 'barrel' };
+      p.setState('jump'); p.vy = P.jump; p.grounded = false; p.airAttacked = false; p.airDashed = false; p.doubleJumped = false;
+      await T.wait(.15);
+      if (i === 1) { p.airAttacked = false; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL' })); await T.wait(.05); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyL' })); }
+      else p.buffer = .2;
+      await T.wait(2.2, () => (g.tgLog.wingHit || 0) > i);
     }
+    g.tgLog.jumpThrow = (g.tgLog.aimThrow || 0) - a0;
     await T.wait(4, () => d.tg.ph === 'down');
     return { ph: d.tg.ph, log: g.tgLog, grounded: d.grounded };
   });
   console.log(JSON.stringify(r.log));
+  check((r.log.jumpThrow || 0) >= 3, `점프 던지기(공격·잡기 버튼)로 용에게 겨눠 던짐 (${r.log.jumpThrow || 0})`);
   check((r.log.wingHit || 0) >= 3, `드럼통이 날개에 맞음 (${r.log.wingHit || 0})`);
   check(r.ph === 'down', `추락해서 멍함 (${r.ph})`);
   await shot('down', "d && d.tg.ph === 'down'", 3);

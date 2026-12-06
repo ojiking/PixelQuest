@@ -311,17 +311,35 @@ export function updateTgd(g, dt) {
   }
   R.fires = R.fires.filter(f => !f.dead);
 }
-// 던진 폭탄 드럼통이 하늘의 용 둘레(넓은 상자)에 닿으면 폭발 + 날개 손상 — 투사체 기본 판정보다 먼저 (game.updateProjectiles 감쌈)
-function barrelsVsDragon(g) {
+// 던진 폭탄 드럼통이 하늘의 용 몸(몸통 가운데 둘레 상자)에 닿으면 폭발 + 날개 손상 — 투사체 기본 판정보다 먼저 (game.updateProjectiles 감쌈)
+function barrelsVsDragon(g, dt) {
+  for (const pr of g.projectiles) if (pr.tgVz && !pr.dead) pr.z += pr.tgVz * dt;   // 용을 겨눈 드럼통은 깊이(z)로도 날아감
   for (const e of g.enemies) {
     if (!isTg(e) || e.dead || !e.tg || !FLY.has(e.tg.ph)) continue;
+    const c = pt(e, 'core');
     for (const pr of g.projectiles) {
       if (pr.dead || pr.kind !== 'barrel' || pr.team !== 'hero') continue;
-      if (Math.abs(pr.x - e.x) > B.sky.hitX || Math.abs(pr.z - e.z) > B.sky.hitZ || pr.y < e.y - 1.5) continue;
-      g.projectileEnd(pr); wingHit(g, e, pr.owner);
+      if (Math.abs(pr.x - c[0]) > B.sky.hitX || Math.abs(pr.z - c[2]) > B.sky.hitZ || pr.y < e.y - .5 || pr.y > c[1] + B.sky.hitY) continue;   // 높이: 발끝 ~ 몸통 위
+      g.projectileEnd(pr);   // → 아래 감싼 projectileEnd가 날개 손상을 셈
       if (!FLY.has(e.tg.ph)) break;
     }
   }
+}
+// 공중에서 터지는 드럼통: 불꽃·연기 (바닥 폭발 판정은 projectileEnd가 그대로)
+function airBurst(g, x, y, z) {
+  g.debris.puff(x, y, z, [0xffb040, 0xff7020, 0xffe08a, 0x553322], 46, 7, .26, .7, .2);
+  g.flashLight?.(x, y, z, { r: 7, k: 1.6, life: .35 });
+}
+// [tgaim] 하늘의 용을 향해 던진 드럼통은 용 몸통을 향해 위로 포물선을 그림 (2026-12-06 사용자: "용이 하늘에 떠 있고, 드럼통은 하늘위로 던져 지지 않는데 어떻게 맞는다는거지")
+//  바라보는 쪽 B.sky.aim(m) 안에 하늘의 용이 있으면 — 없으면 평소처럼 앞으로 낮게
+function aimBarrel(g, pr) {
+  if (!pr || pr.team !== 'hero' || (pr.kind !== 'barrel' && pr.kind !== 'moto')) return;
+  const dir = sign(pr.vx) || 1;
+  const e = g.enemies.find(d => isTg(d) && !d.dead && d.tg && FLY.has(d.tg.ph) && (d.x - pr.x) * dir > -1 && Math.abs(d.x - pr.x) < B.sky.aim);
+  if (!e) return;
+  const c = pt(e, 'core'), dx = c[0] - pr.x, A = B.sky.aimT, T = clamp(Math.abs(dx) / A[2], A[0], A[1]), G = 14;   // 중력은 game.updateProjectiles의 드럼통 값
+  pr.vx = dx / T; pr.vy = (c[1] - pr.y) / T + .5 * G * T; pr.tgVz = (c[2] - pr.z) / T; pr.life = Math.max(pr.life, T + .5);
+  log(g, 'aimThrow');
 }
 function wingHit(g, e, by) {
   const T = e.tg; T.hits++; T.lastDrum = by;
@@ -510,7 +528,18 @@ export function installTgd(Game, Enemy) {
   E.tgd = function (dt, t) { tgAI(this, dt, t); };
   E.hitGuard = function (dmg, h) { return isTg(this) || hg.call(this, dmg, h); };   // 슈퍼아머 (움찔·넘어짐 없음 — 휘청은 고통으로만)
   const G = Game.prototype, od = G.onDamage, sv = G.severPart, up = G.updateProjectiles;
-  G.updateProjectiles = function (dt) { if (this.tgd) barrelsVsDragon(this); return up.call(this, dt); };
+  G.updateProjectiles = function (dt) { if (this.tgd) barrelsVsDragon(this, dt); return up.call(this, dt); };
+  // 드럼통이 어느 판정으로 터지든(용 몸에 직접 닿아 기본 판정이 먼저 터뜨려도) 하늘의 용 몸통 둘레면 날개 손상으로 셈
+  const pe = G.projectileEnd;
+  G.projectileEnd = function (pr) {
+    if (!pr.dead && pr.kind === 'barrel' && pr.team === 'hero' && this.tgd) {
+      const e = this.enemies.find(d => isTg(d) && !d.dead && d.tg && FLY.has(d.tg.ph));
+      if (e) { const c = pt(e, 'core'); if (Math.abs(pr.x - c[0]) < B.sky.hitX + .6 && Math.abs(pr.z - c[2]) < B.sky.hitZ + .6 && pr.y > e.y - 1 && pr.y < c[1] + B.sky.hitY + .6) { airBurst(this, pr.x, pr.y, pr.z); pe.call(this, pr); wingHit(this, e, pr.owner); return; } }
+    }
+    return pe.call(this, pr);
+  };
+  const sp = G.spawnProjectile;
+  G.spawnProjectile = function (o) { const r = sp.call(this, o); if (this.tgd) aimBarrel(this, this.projectiles[this.projectiles.length - 1]); return r; };
   G.onDamage = function (v, dmg, h, back) { if (isTg(v) && h.attacker !== v) dmg = tgDamage(this, v, dmg, h); return od.call(this, v, dmg, h, back); };
   // 부위 절단: 위 머리 둘(handF·handB)만 잘림 — 목·다리·고간 머리는 버팀 (고간 머리는 끝까지 약점으로 남음)
   G.severPart = function (v, k, dir, h) {

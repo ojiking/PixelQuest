@@ -207,10 +207,19 @@ export class Player extends Actor {
           this.game.debris.puff(this.x, this.y, this.z, [0xffffff, 0xd8e8ff], 8, 1.5, .12, .3, -0.2);
           this.game.sfx?.('jump'); if (Math.random() < KIAI.hupChance) this.game.kiai?.('hup');
         }
-        if (this.buffer > 0 && !this.airAttacked) {
+        // [airthrow] 점프 중엔 공격(J)·잡기(L) 둘 다 들고 있는 걸 던짐 (2026-12-06 사용자: "잡기 버튼과 공격 버튼 둘다 던지기로")
+        const lToss = !this.airAttacked && this.carry && !this.carry.limb && inp.pressed('KeyL');
+        if ((this.buffer > 0 || lToss) && !this.airAttacked) {
           this.buffer = 0; this.airAttacked = true;
           const vx = this.vx, vz = this.vz;
-          if (mz > 0.5 && this.st8.stomp) {
+          if (this.carry?.kind === 'barrel' || this.carry?.kind === 'moto') {
+            // [airthrow] 점프 중 던지기: 드럼통·오토바이를 위로 높이·멀리 (하늘의 용은 이걸로 맞힘 — boss_dragon.js aimBarrel)
+            this.startAttack('pThrowBarrel');
+            this.attack.air = true; this.attack.toss = true; this.vx = vx; this.vz = vz;
+          } else if (this.carry && !this.carry.limb) {
+            this.startAttack('pThrowGib');   // [airthrow] 들고 있던 조각도 공중에서 던짐
+            this.attack.air = true; this.vx = vx; this.vz = vz;
+          } else if (mz > 0.5 && this.st8.stomp) {
             // 아래 + 공격: 내려찍기
             this.startAttack('stomp');
             this.attack.air = true; this.vx = vx * 0.3; this.vz = 0; this.vy = -15;
