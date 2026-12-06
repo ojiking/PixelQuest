@@ -49,7 +49,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     if (ch === 6) {   // [bikeclimb] 챕터 6은 보너스 '대공동으로'부터 → 끝까지 보내고 대공동 확인
       const bk = await page.evaluate(() => window.__game.bonus?.kind);
       if (bk !== 'bike') fails.push('챕터 6: 보너스 스테이지 대공동으로가 먼저 나오지 않음: ' + bk);
-      else { await page.evaluate(() => { const b = window.__game.bonus; b.car.x = b.C.holeX - 2; }); await page.waitForTimeout(3500); for (let i = 0; i < 3; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(700); } await page.waitForTimeout(1500); }
+      else { await page.evaluate(() => { const b = window.__game.bonus; b.car.x = b.C.holeX - 2; }); for (let k = 0; k < 120 && !(await page.evaluate(() => !!document.querySelector('.bonusres'))); k++) await page.waitForTimeout(100); await page.waitForTimeout(400); for (let i = 0; i < 3; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(700); } await page.waitForTimeout(1500); }
     }
     const s = await state(page), w = want[ch];
     console.log(`챕터 ${ch}:`, JSON.stringify({ ...s, plays: s.plays.join('>') }));
@@ -176,7 +176,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await page.keyboard.press('Enter'); await page.waitForTimeout(800);
     await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
     // [bikeclimb] 챕터 6 앞 보너스 '대공동으로' → 끝까지 보냄
-    if (await ev(() => window.__game.bonus?.kind === 'bike')) { await ev(() => { const b = window.__game.bonus; b.car.x = b.C.holeX - 2; }); await page.waitForTimeout(3500); for (let i = 0; i < 3; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(700); } await page.waitForTimeout(1500); }
+    if (await ev(() => window.__game.bonus?.kind === 'bike')) { await ev(() => { const b = window.__game.bonus; b.car.x = b.C.holeX - 2; }); for (let k = 0; k < 120 && !(await page.evaluate(() => !!document.querySelector('.bonusres'))); k++) await page.waitForTimeout(100); await page.waitForTimeout(400); for (let i = 0; i < 3; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(700); } await page.waitForTimeout(1500); }
     else fails.push('[bikeclimb] 챕터 5 → 6 사이에 보너스 대공동으로가 안 나옴');
     const c6 = await ev(() => { const g = window.__game; return { ch: g.run.chapter, robotpark: !!g.run.robotpark, rpark: !!g.stage.rpark, cavern: !!g.run.cavern, stCavern: !!g.stage.cavern, boss: g.run.boss, zones: g.stage.zones.length, biome: g.run.biomes[0], info: document.getElementById('stage-info')?.textContent }; });
     console.log('챕터 6:', JSON.stringify(c6));

@@ -1,0 +1,33 @@
+[
+  {
+    "created_at": "2026-12-06T16:07:30.655138Z",
+    "display_name": "GPT Image 2.6",
+    "id": "3ecd330f-55bc-407c-951e-23517208ba91",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261206_160730_3ecd330f-55bc-407c-951e-23517208ba91_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "a6d20671-831c-431b-9cf6-fb4369b619bb",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/a6d20671-831c-431b-9cf6-fb4369b619bb.png"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Paint-over concept art made on top of this in-game screenshot of a voxel 3D action game bonus stage. KEEP the same rear chase camera direction behind the motorcycle rider so it can be rebuilt in the game; keep the chunky visible voxel cube style everywhere. Remove all HUD, text and UI. The current version looks like driving into a plain square box: REPLACE the box with a COLOSSAL natural sinkhole, hundreds of meters wide, with ragged broken irregular edges where the city collapsed into the earth: torn road slabs, rebar, half-swallowed buildings tilting over the rim, cars sliding in, rain pouring over the edges as thin waterfalls. Inside, a vast underground cavern far below: a ruined New York swallowed whole, skyscrapers hanging upside down from the cavern ceiling, broken highways, and at the very bottom a deep golden glow of molten gold and treasure (the dragon's lair) lighting the rising mist. The hero (red headband, big fists) rides a motorcycle holding a shotgun, seen from behind. Storm sky of chunky voxel clouds above, rain. Desaturated earthy muted palette (ash grey, rust, ochre, dirty brown, slate storm blue); the only vivid colors are blood red, fire and the warm gold glow from the abyss. No neon. Original designs only, no text or logos. Scene: the motorcycle has just launched off the torn road edge, airborne over the abyss, front wheel up; below and ahead the gigantic cavern opens with the swallowed ruined city and the golden glow far down; debris and rain falling with the rider.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261206_160730_3ecd330f-55bc-407c-951e-23517208ba91.png",
+    "status": "completed"
+  }
+]

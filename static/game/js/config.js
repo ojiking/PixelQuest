@@ -1451,7 +1451,26 @@ export const BIKE_CLIMB = {
   flat0: 12,               // 출발 평지(m) — 이 뒤로 오르막이 서서히 시작
   top: 34,                 // 꼭대기 평지(m) — 그 끝이 대공동 구멍
   grade: { min: .05, max: .16, wave: 64 },   // 오르막 기울기가 이 사이를 오르내림 (wave m 주기) — 전체 높이는 rise에 맞춰 늘이고 줄임
-  hole: { show: false, w: 26, depth: 60, launch: 11, lift: .3, endT: 1.3, at: 1.5, fade: .75, fadeDelay: .3 },   // 구멍: 길이(m) · 깊이 · 튀어 오르는 속도 · 뛰어오른 뒤 결과까지(초) · 꼭대기 평지 시작에서 몇 m 지나 뛰어오를지 · 까맣게 어두워지는 시간·시작 지연(초) · show: 구멍·고원 모양을 그릴지(꺼 둠) · lift: 튀어 오른 뒤 중력 배수(작을수록 하늘로 길게) — 사용자 "박스안이 보여지기전에 끝내는게 나을거 같아": 구멍 안이 보이기 전에 꼭대기 고개에서 하늘로 튀어 오르며 암전
+  hole: { show: false, dive: true, diveVy: 6, diveG: .8, diveRate: .9, cam: { back: 5.5, up: 6, ahead: 8, down: 12 }, diveEndT: 2.6, diveFadeDelay: 1.9, w: 26, depth: 60, launch: 11, lift: .3, endT: 1.3, at: 1.5, fade: .75, fadeDelay: .3 },   // 구멍: 길이(m) · 깊이 · 튀어 오르는 속도 · 뛰어오른 뒤 결과까지(초) · 꼭대기 평지 시작에서 몇 m 지나 뛰어오를지 · 까맣게 어두워지는 시간·시작 지연(초) · show: 구멍·고원 모양을 그릴지(꺼 둠) · lift: 튀어 오른 뒤 중력 배수(작을수록 하늘로 길게) — 사용자 "박스안이 보여지기전에 끝내는게 나을거 같아": 구멍 안이 보이기 전에 꼭대기 고개에서 하늘로 튀어 오르며 암전
+  // [bikedive] 꼭대기 싱크홀·대공동 (bike_hole.js — 사용자 "대공동에 뛰어드는 모습을 보여주되 개선해서 보여주자", 컨셉 docs/art/bikeclimb/dive_*_r1.webp "컨셉아트는 매우좋다")
+  //  r 둘레 반지름(m) · rough 울퉁불퉁 정도 · depth 깊이 · ceil 처마 두께(이 아래부터 넓어짐) · widen 넓어지는 배율 · band 벽 띠 높이(위/아래) · wallN 둘레 칸 수 · jag 칸마다 들쭉날쭉(m)
+  //  view 구멍 중심 몇 m 앞부터 그림 · goldFrom/goldMax 바닥에서 몇 m까지 금빛을 받는지·최대 · goldLight 금빛 색 · glowK 빛나는 것 밝기
+  //  ground 둘레 땅 칸·좌우 폭 · towers 매달린 마천루 수·길이·폭·첨탑 / 바닥 빌딩 수·높이 · floorCell 바닥 칸 · river 금 강 반폭 · hoard 보물 더미 [x, z 중심에서, 반지름, 높이]
+  //  bridges 끊어진 고가도로 · falls 빗물 폭포 (수·길이·폭·색 위/아래·투명도·물보라 수·속도) · torn 끊어진 도로 끝 (튀어나옴 m·철근 확률·길이) · mist 층층 안개 · sparks 금빛 불티
+  pit: { r: 92, rough: .2, depth: 160, ceil: 16, widen: .4, band: [3, 7], wallN: 170, jag: 2.5, lump: 9, view: 300,
+    goldFrom: 50, goldMax: .38, goldLight: [.62, .4, .14], glowK: 1.05,
+    ground: { cell: 4, half: 150 },
+    towers: { hang: 26, len: [26, 56], w: [9, 15], taper: .84, spire: 8, floor: 60, floorH: [16, 60] },
+    floorCell: 4, river: 4, hoard: [18, -6, 22, 7],
+    bridges: { n: 5, y: [40, 100], len: [30, 60] },
+    falls: { n: 18, len: [60, 140], w: [1.4, 3.2], col: [0x9aa0a8, 0x5a6068], alpha: .42, drops: 10, speed: 22 },
+    torn: { ext: 2.6, rebar: .35, rebarLen: 1.2 },
+    mist: { n: 220, y: [30, 150], size: [12, 26], alpha: .09, col: [.5, .5, .52], gold: [.9, .66, .3] },
+    sparks: { n: 160, rise: .06, h: 90 },
+    tilt: { from: 45, down: 9, up: 2.5 },   // 구멍 몇 m 앞부터 카메라가 내려다봄 · 바라보는 점 낮춤 · 눈 높임 (끊어진 도로 끝 너머 허공이 보이게)
+    fog: { from: 120, pre: .5, col: [.42, .35, .27], near: 40, far: 230 },   // 구멍 몇 m 앞부터 · 뛰어들기 전 비율 · 금빛 안개 색 · 안개 시작/끝(m)
+    col: { asphalt: [0x3c3a38, 0x42403d, 0x383634], crack: 0x262422, dirt: 0x5a4a3a, clay: 0x6a523c, rubble: 0x5e564c, conc: 0x7a746c, rock: [0x4a4038, 0x3e362e, 0x2e2822], rust: 0x6a4630,
+      pipe: 0x5a5852, goldVein: 0x8a6a2e, tower: [0x6e5a4c, 0x5e4c40, 0x7a6a5a, 0x646058], win: 0x26221e, winLit: 0xc89a48, molten: [0xffc040, 0xffa020], coin: [0xe8b440, 0xb8862a] } },
   deck: { z: [-3.7, 5.2], rail: .4, railH: .85, slab: 1.3 },   // 고가도로 상판 폭(z) · 가드레일 두께·높이 · 상판 두께
   speed: { base: 10, boost: 14.5, brake: 5.5, accel: 6, decel: 9, steer: 7.5, steerResp: 11 },   // m/s: 기본 / W 가속 / S 감속 · 가속도 · A/D 좌우 속도 · 반응
   bike: { hp: 8, len: 1.6, wid: .6, z: [-3.0, 4.5] },   // 오토바이 체력(드럼통 몇 번) · 판정 길이·폭 · 좌우로 갈 수 있는 범위(z)   // [bikeeasy] 사용자 "어디까지나 보너스 스테이지 이기 때문에 너무 엄격한 난이도는 필요없어" — 체력 5→8, 부딪힘 판정 작게, 드럼통 덜 나옴
@@ -1482,7 +1501,7 @@ export const BIKE_CLIMB = {
     glow: { from: 120, sky: [.62, .5, .3], k: .14 },   //  하늘·안개를 꼭대기 from m 앞부터 금빛(sky)으로 k만큼 물들임
     //  landmarks: 기울어진 마천루(x, z, 폭, 높이, 기울기, 색) · 끊어진 현수교(x, z, 길이, 탑 높이, 상판 높이, 끊긴 구간, 색)
     landmarks: {
-      leaning: [{ x: 120, z: -62, w: 9, h: 64, lean: .14, col: 0x6a5e52 }, { x: 300, z: 58, w: 8, h: 70, lean: -.1, col: 0x5e5650 }, { x: 420, z: -48, w: 10, h: 78, lean: .2, col: 0x625850 }],
+      leaning: [{ x: 120, z: -62, w: 9, h: 64, lean: .14, col: 0x6a5e52 }, { x: 300, z: 58, w: 8, h: 70, lean: -.1, col: 0x5e5650 }, { x: 372, z: -58, w: 10, h: 78, lean: .2, col: 0x625850 }],
       bridges: [{ x: 160, z: 66, len: 130, h: 46, deck: 26, gap: [.42, .58], col: 0x5a524a }, { x: 330, z: -74, len: 110, h: 52, deck: 34, gap: [.5, .66], col: 0x56504a }],
     },
   },
@@ -1490,7 +1509,7 @@ export const BIKE_CLIMB = {
   wreckDelay: 2.6,         // 오토바이가 부서진 뒤 결과까지(초)
   stainWindow: 90, stainH: 9,   // 핏자국 맵 창 너비·높이(m) — 오르막이라 높게
 };
-export const BIKE_BIOME = { name: '무너진 고가도로', sky: [0.62, 0.5, 0.42], fog: [0.6, 0.48, 0.4], fogNear: 50, fogFar: 210, far: 260,   // [bikescene] 먼 구름·도시가 보이게 안개를 멀리 · 그리는 거리 hfog: [0.3, 2.4],
+export const BIKE_BIOME = { name: '무너진 고가도로', sky: [0.62, 0.5, 0.42], fog: [0.6, 0.48, 0.4], fogNear: 50, fogFar: 210, far: 340,   // [bikescene] 먼 구름·도시가 보이게 안개를 멀리 · 그리는 거리 hfog: [0.3, 2.4],
   light: { sky: [.46, .42, .42], ground: [.3, .23, .17], sun: [.86, .6, .38] }, blood: { k: 1.1, floor: 1.15 },
   particles: { kind: 'dust', n: 50, size: .035, color: [.52, .47, .42], speed: .3, alpha: .4 } };
 

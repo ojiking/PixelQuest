@@ -83,8 +83,10 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   for (let k = 0; k < 60 && !(await ev(() => window.__game.bonus?.launched)); k++) await page.waitForTimeout(100);
   await page.waitForTimeout(300); await page.screenshot({ path: `${SP}/bike_5b.png` });
   r = await ev(() => ({ fade: window.__game.bonus?.fade, launched: window.__game.bonus?.launched }));
-  check(r.launched, '③ 꼭대기 고개에서 튀어 오름 (구멍 안을 보여 주기 전)', r);
-  await page.waitForTimeout(2500);
+  check(r.launched, '③ 끊어진 도로 끝에서 싱크홀로 뛰어듦 [bikedive]', r);
+  r = await ev(() => { const s = window.__game.stage.bikePit?.S, b = window.__game.bonus; return { pit: !!s, edge: s && Math.abs(s.cx - s.rr(Math.PI) - b.C.holeX) < .01, deep: s && s.yTop - s.yBot }; });
+  check(r.pit && r.edge && r.deep > 100, '③ 싱크홀 가장자리 = 도로 끝, 깊은 대공동', r);
+  for (let k = 0; k < 80 && !(await ev(() => !!document.querySelector('.bonusres'))); k++) await page.waitForTimeout(100);
   r = await ev(() => ({ res: !!document.querySelector('.bonusres'), text: document.querySelector('.bonusres h1')?.textContent, reason: window.__game.run.bonusResult?.reason }));
   check(r.res && r.text === 'GOOD JOB!!' && r.reason === 'finish', '③ 구멍으로 뛰어듦 → GOOD JOB!!', r);
   await page.screenshot({ path: `${SP}/bike_6.png` });
