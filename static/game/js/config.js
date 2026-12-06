@@ -980,7 +980,7 @@ export const MUSIC = {
   fade: .8,                                                        // 곡이 바뀌거나 멈출 때 서서히 줄어드는 시간(초)
   // 어느 장면에 어떤 곡: 지역(스테이지 바이옴)별 → 보스 구역에 들어가면 보스 곡 → 결과 화면 clear → 보너스·아지트. 곡이 없는 지역은 fallback
   biome: { city: 'city', plains: 'plains', desert: 'desert', snow: 'snow', factory: 'factory', nightclub: 'nightclub', robotpark: 'robotpark' },   // nightclub: 지옥 나이트클럽(챕터 4 — 본 게임 연결 전엔 무기방 O 시험 플레이) · factory: 육포 공장(챕터 3 — 본 게임 연결 전엔 무기방 G 시험 플레이에서 나옴)
-  boss: { boss: 'boss_demolition', cyborg: 'boss_cyborg', butcher: 'boss_butcher' },        // 최종 보스 종류 → 곡 (보스 구역에 들어서는 순간 바뀜)
+  boss: { boss: 'boss_demolition', cyborg: 'boss_cyborg', butcher: 'boss_butcher' },   // (트리플 골든 드래곤 tg_dragon은 아직 곡 없음 → 철거반장 곡 — 곡을 주시면 tg_dragon: '...' 추가)        // 최종 보스 종류 → 곡 (보스 구역에 들어서는 순간 바뀜)
   fallback: 'stage1',                                              // 곡이 정해지지 않은 지역 (예전 스테이지 1 곡)
   // 곡 목록: 모두 사용자가 Suno로 만든 곡 (2026-11-30). 음량은 곡마다 크기(LUFS)를 재서 체감 크기를 맞춤. 지역·보스·보너스·아지트 곡은 끝의 페이드를 잘라 반복
   tracks: {
@@ -1652,8 +1652,8 @@ export const DEV_CHAPTERS = {
     { ch: 2, name: '챕터 2', desc: '보너스 스테이지부터' },
     { ch: 3, name: '챕터 3', desc: '육포 공장 · 도살자' },
     { ch: 4, name: '챕터 4', desc: '지옥 나이트클럽 · 여왕' },
-    { ch: 5, name: '챕터 5', desc: '뮤턴트 로봇 공장 · (잠정) 사이보그 폭주왕' },   // [robotpark]
-    { ch: 6, name: '챕터 6', desc: '대공동 (만드는 중 — 길 연출 장치, 보스 없음)' },   // [cavern] 개발자 챕터 선택으로만 (보통 판의 챕터 6은 그대로)
+    { ch: 5, name: '챕터 5', desc: '뮤턴트 로봇 공장 · 뮤턴트 두목' },   // [robotpark]
+    { ch: 6, name: '챕터 6', desc: '대공동 · 트리플 골든 드래곤' },   // [cavern] [ch6main] 보통 판의 챕터 6도 대공동
   ],
   weapon: { 1: null, 2: 'bat', 3: 'machete', 4: 'katana', 5: 'katana', 6: 'katana' },   // [robotpark] 5   // 고른 챕터 시작 무기 (BASE_UNLOCKS 안에서)
 };

@@ -136,7 +136,7 @@ export class Game {
     if (ch <= 1) return r;
     // 건너뛴 챕터마다 보스 전 스테이지 수만큼 특성 (육포 공장·나이트클럽은 스테이지 하나라 0개)
     let n = 0;
-    for (let c = 1; c < ch; c++) n += c === FACTORY_CHAPTER.chapter || c === NIGHTCLUB_CHAPTER.chapter || c === ROBOTPARK_CHAPTER.chapter ? 0 : stageCount({}) - 1;   // [robotpark]
+    for (let c = 1; c < ch; c++) n += c === FACTORY_CHAPTER.chapter || c === NIGHTCLUB_CHAPTER.chapter || c === ROBOTPARK_CHAPTER.chapter || c === CAVERN_CHAPTER.chapter ? 0 : stageCount({}) - 1;   // [robotpark]
     for (const p of shuffle([...PERKS]).slice(0, n)) r.perks.add(p.id);   // 즉시 효과(강인함 등)는 continueRun의 applyPerks가 새 주인공에 적용
     r.chapter = ch - 1;
     this.continueRun(stats, { factory: ch === FACTORY_CHAPTER.chapter, nightclub: ch === NIGHTCLUB_CHAPTER.chapter, cavern: ch === CAVERN_CHAPTER.chapter, devWeapon: DEV_CHAPTERS.weapon[ch] });   // [cavern] 6 = 대공동   // [robotpark] 챕터 5는 continueRun이 챕터 번호로 고름
@@ -261,7 +261,7 @@ export class Game {
     for (const Lf of st.cvLifts) { if (x < Lf.b) Lf.reset(); else { Lf.reset(); Lf.y = Lf.def.bottom; Lf.state = 'arrived'; Lf.openK = 1; } }
     this.player.x = x; this.bot.x = x - 1.4; this.camX = x; this.camMax = x;
     for (const h of [this.player, this.bot]) { h.vx = h.vy = h.vz = 0; h.y = h.groundY = this.floorAt(h.x, h.z); h.grounded = true; }
-    this.camY = this.player.y; this.lab.cvCheck = x; st.cvMoodInit = false;   // [cvmood] 순간이동하면 조명도 바로 그 자리 것으로
+    this.camY = this.player.y; if (this.lab) this.lab.cvCheck = x; st.cvMoodInit = false;   // [cvmood] 순간이동하면 조명도 바로 그 자리 것으로
   }
   labCavernNext() {   // End 키 (시험장 안): 다음 장치 앞으로
     if (!this.stage?.cavern) return this.labCavern();
@@ -351,8 +351,8 @@ export class Game {
     if (r.nightclub) { r.biomes = ['nightclub']; r.boss = 'queen'; }
     r.robotpark = r.chapter === ROBOTPARK_CHAPTER.chapter;   // [robotpark] 챕터 5 = 뮤턴트 로봇 공장 (순서 고정 긴 스테이지 하나 → 천막 격납고 보스, 6 이후는 다시 무작위)
     if (r.robotpark) { r.biomes = ['robotpark']; r.boss = ROBOTPARK_CHAPTER.boss; }
-    r.cavern = r.chapter === CAVERN_CHAPTER.chapter && !!force.cavern;   // [cavern] 챕터 6 대공동 (만드는 중): 개발자 챕터 선택으로만 — 보통 판의 챕터 6은 예전처럼 무작위
-    if (r.cavern) r.biomes = ['cavern'];
+    r.cavern = r.chapter === CAVERN_CHAPTER.chapter;   // [ch6main] 챕터 6 = 대공동 → 둥지의 트리플 골든 드래곤 (2026-12-06 사용자 "챕터 6을 본 게임에 연결해줘" — 예전엔 개발자 챕터 선택으로만, 보통 판은 무작위 지역). 7 이후는 다시 무작위
+    if (r.cavern) { r.biomes = ['cavern']; r.boss = 'tg_dragon'; }
     this.player = new Player(this, stats.player);
     this.bot = makeBot(this, stats.bot);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
     this.applyPerks();

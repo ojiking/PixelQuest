@@ -1,7 +1,8 @@
 // [devch] 개발자 챕터 선택 (?dev=1 일 때만, 2026-12-03 기획 '일단은 개발자모드로 진행하고, 챕터를 자유롭게 고를지 여부는 좀 있다가 정하자')
 // ① 개발자 모드: 타이틀 [챕터 1~6] 버튼마다 맞는 스테이지(챕터 번호·육포 공장/나이트클럽·보스 종류)·곡·건너뛴 챕터 보상(특성 수·시작 무기·적 강화)
 // ② 챕터 4: 꼭대기 앱스 보스 구역으로 옮김 → 여왕 등장 + 여왕 곡 → 처치 → BOSS DOWN!! → CHAPTER 4 클리어 → 아지트 (최고 챕터 기록은 안 오름) → 챕터 5 = 뮤턴트 로봇 공장
-// [robotpark] ②-5 챕터 5(뮤턴트 로봇 공장): 천막 격납고 보스 구역 → (잠정) 사이보그 폭주왕 처치 → CHAPTER 5 클리어 → 챕터 6은 평범한 지역
+// [robotpark] ②-5 챕터 5(뮤턴트 로봇 공장): 천막 격납고 보스 구역 → 뮤턴트 두목 처치 → CHAPTER 5 클리어 → [ch6main] 챕터 6 = 대공동
+// [ch6main] ②-6 그 판 그대로 챕터 6 대공동: 둥지 → 트리플 골든 드래곤 → BOSS DOWN!! → CHAPTER 6 클리어 → 챕터 7은 평범한 지역
 // ③ 쓰러짐 화면 '이 챕터부터 다시' → 같은 챕터·같은 보상으로 다시 / 아지트(새 게임)에도 챕터 선택 줄
 // ④ 개발자 모드 꺼짐(일반 브라우저처럼 webdriver 숨김 + pq_dev 없음): 타이틀·쓰러짐 화면·아지트 어디에도 챕터 선택·다시 버튼 없음
 // 실행: cd tools/tests && NODE_PATH=$(npm root -g) node dev_chapters.js
@@ -37,7 +38,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     3: { factory: true, nightclub: false, perks: 2, weapon: 'machete', boss: 'butcher', music: 'factory.mp3', mul: 1.25 },   // 육포 공장 chMul 1
     4: { factory: false, nightclub: true, perks: 2, weapon: 'katana', boss: 'queen', music: 'nightclub.mp3', mul: 1.5 },     // 나이트클럽 chMul 2
     5: { factory: false, nightclub: false, robotpark: true, perks: 2, weapon: 'katana', boss: 'rp_boss', mul: 1.75 },          // [robotpark] 로봇 공장 chMul 3 · 보스 뮤턴트 두목
-    6: { factory: false, nightclub: false, cavern: true, perks: 2, weapon: 'katana', mul: 2 },                                // [cavern] 대공동 (만드는 중) chMul 4
+    6: { factory: false, nightclub: false, cavern: true, perks: 2, weapon: 'katana', boss: 'tg_dragon', mul: 2 },                                // [cavern] 대공동 (만드는 중) chMul 4
   };
   let page4 = null, page5 = null;   // [robotpark]
   for (const ch of [1, 2, 3, 4, 5, 6]) {   // [robotpark] 5
@@ -169,9 +170,38 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     if (!/CHAPTER 5 클리어/.test(h1 || '')) fails.push('CHAPTER 5 클리어 화면이 안 나옴: ' + h1);
     await page.keyboard.press('Enter'); await page.waitForTimeout(800);
     await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
-    const c6 = await ev(() => { const g = window.__game; return { ch: g.run.chapter, robotpark: !!g.run.robotpark, rpark: !!g.stage.rpark, nightclub: !!g.run.nightclub, factory: !!g.run.factory, biome: g.run.biomes[0] }; });
+    const c6 = await ev(() => { const g = window.__game; return { ch: g.run.chapter, robotpark: !!g.run.robotpark, rpark: !!g.stage.rpark, cavern: !!g.run.cavern, stCavern: !!g.stage.cavern, boss: g.run.boss, zones: g.stage.zones.length, biome: g.run.biomes[0], info: document.getElementById('stage-info')?.textContent }; });
     console.log('챕터 6:', JSON.stringify(c6));
-    if (c6.ch !== 6 || c6.robotpark || c6.rpark || c6.nightclub || c6.factory) fails.push('챕터 6이 평범한 지역으로 돌아가지 않음');
+    if (c6.ch !== 6 || c6.robotpark || c6.rpark || !c6.cavern || !c6.stCavern || c6.boss !== 'tg_dragon' || c6.zones !== 11) fails.push('[ch6main] 보통 판 챕터 6이 대공동(용)이 아님: ' + JSON.stringify(c6));
+    await page.screenshot({ path: `${SP}/devch_ch6_start.png` });
+    // [ch6main] ②-6 둥지로 옮겨 용을 부름 → 처치 → BOSS DOWN!! → CHAPTER 6 클리어 → 챕터 7은 평범한 지역
+    const d6 = await ev(async () => { const g = window.__game, p = g.player, zs = g.stage.zones, z = zs[zs.length - 1];
+      g.cavernGo(z.trigger - 1); p.maxHp = p.hp = 99999; let d = null, intro = false; const t0 = performance.now();
+      while (performance.now() - t0 < 60000) { await new Promise(r => setTimeout(r, 60)); p.hp = p.maxHp; if (document.querySelector('.bossintro')) intro = true; if (g.running && !g.lock && !d) { p.x = Math.min(p.x + .5, z.trigger + 1); p.y = p.groundY = g.floorAt(p.x, p.z); }
+        d = g.enemies.find(e => e.def?.tgd && !e.dead); if (d && intro) break; }
+      return { boss: z.boss, dragon: !!d, intro, plays: window.__plays.slice(-3) }; });
+    console.log('용의 둥지:', JSON.stringify(d6));
+    if (!d6.boss || !d6.dragon) fails.push('[ch6main] 챕터 6 마지막 구역에 용이 안 나옴');
+    if (!d6.intro) fails.push('[ch6main] 용 등장 소개 화면이 안 나옴');
+    for (let i = 0; i < 10 && await ev(() => !!document.querySelector('.bossintro')); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(400); }
+    await page.screenshot({ path: `${SP}/devch_ch6_boss.png` });
+    await ev(() => { const g = window.__game, d = g.enemies.find(e => e.def?.tgd && !e.dead); if (d) { d.hp = 0; g.kill(d, { dir: 1, knock: 2 }); } });
+    const fin6 = await ev(async () => { const g = window.__game, p = g.player, t0 = performance.now();
+      while (performance.now() - t0 < 40000) { await new Promise(r => setTimeout(r, 100)); for (const e of g.enemies) if (!e.dead) { e.hp = 0; g.kill(e, { dir: 1, knock: 2 }); }
+        if (g.running && !g.lock && g.zoneIdx >= g.stage.zones.length) { p.x = Math.min(p.x + 1.2, g.stage.L - 2); p.y = p.groundY = g.floorAt(p.x, p.z); p.hp = p.maxHp; }
+        if (document.querySelector('.bonusres')) break; }
+      return { tally: document.querySelector('.bonusres h1')?.textContent, px: +p.x.toFixed(1), L: g.stage.L }; });
+    console.log('챕터 6 결과 화면:', JSON.stringify(fin6));
+    if (fin6.tally !== 'BOSS DOWN!!') fails.push('[ch6main] 용 처치 뒤 BOSS DOWN!! 결과 화면이 안 뜸: ' + JSON.stringify(fin6));
+    for (let i = 0; i < 2; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(500); }
+    const h6 = await ev(() => document.querySelector('#screen h1')?.textContent);
+    console.log('챕터 6 결과:', h6);
+    if (!/CHAPTER 6 클리어/.test(h6 || '')) fails.push('[ch6main] CHAPTER 6 클리어 화면이 안 나옴: ' + h6);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(800);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
+    const c7 = await ev(() => { const g = window.__game; return { ch: g.run.chapter, cavern: !!g.run.cavern, stCavern: !!g.stage.cavern, robotpark: !!g.run.robotpark, nightclub: !!g.run.nightclub, factory: !!g.run.factory, biome: g.run.biomes[0], boss: g.run.boss }; });
+    console.log('챕터 7:', JSON.stringify(c7));
+    if (c7.ch !== 7 || c7.cavern || c7.stCavern || c7.robotpark || c7.nightclub || c7.factory) fails.push('[ch6main] 챕터 7이 평범한 지역으로 돌아가지 않음: ' + JSON.stringify(c7));
     await page.close();
   }
 
