@@ -260,7 +260,11 @@ function playGun(e, kind, k0, m, k, opt, t) {
   if (k0 === 'plasma') {   // [plasma] 합성 후보 (opt.big = 차지 포: 낮고 길게, 끝에 쿵)
     e.last[k0] = t;
     const B = G.plasma.big, big = !!opt.big, dest = e.voice('gun', G.maxVoices, t, big ? .9 : .45, e.gunBus);
-    SY['pl_' + m](e, t, kv * G.plasma.vol[m] * (big ? B.vol : 1), dest, rate0 * (big ? B.pitch : 1), big ? B.len : 1);
+    SY['pl_' + (m === 'p5' ? 'p3' : m)](e, t, kv * G.plasma.vol[m] * (big ? B.vol : 1), dest, rate0 * (big ? B.pitch : 1), big ? B.len : 1);
+    if (m === 'p5') {   // 후보5: 두웅(후보3) 위에 예전 리벳총 녹음을 겹침 (리벳총이 고른 녹음 후보, 없으면 후보2) — 차지 포는 낮게
+      const rs = G.sets.rivet[sel.gun.rivet] ?? G.sets.rivet.f2;
+      e.file(pick(rs.files), { t, vol: rs.vol * kv * G.plasma.mix.rivet, rate: (rs.rate ?? 1) * rate0 * (big ? .7 : 1) });
+    }
     if (big) { e.tone(t, .35, { f0: 70, f1: 28, peak: .3 * kv, dest }); e.nz(t, .3, { f0: 1500, f1: 120, peak: .2 * kv, dest }); }
     return true;
   }   // 여러 마리가 함께 쏴도 뭉개지지 않게
