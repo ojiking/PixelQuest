@@ -1,7 +1,8 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, SUPPLY, PERK_PICK } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BIKE_CLIMB, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, SUPPLY, PERK_PICK } from './config.js';
 import { BonusRoad } from './bonus.js';
+import { BikeClimb } from './bike_climb.js';   // [bikeclimb] 챕터 6 앞 보너스 스테이지 '대공동으로'
 import { assembleFactory, factoryFixedLayout } from './factory.js';
 import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
 import { BUTCHER } from './config.js';   // 강철 가면 도살자 시체 던지기 (boss_butcher.js)
@@ -378,6 +379,8 @@ export class Game {
     this.endTimer = -1;
     // 두 번째 회차(챕터 2) 시작: 첫 스테이지 전에 보너스 스테이지 '캐딜락 돌진' → 끝나면 afterBonus()로 챕터 첫 스테이지
     if (BONUS_ROAD.enabled && BONUS_ROAD.chapters.includes(r.chapter)) { this.startBonus('chapter'); return; }
+    // [bikeclimb] 챕터 6(대공동) 시작: 보너스 스테이지 '대공동으로' (개발자 챕터 선택·깬 챕터 고르기로 바로 시작할 땐 건너뜀)
+    if (BIKE_CLIMB.enabled && BIKE_CLIMB.chapters.includes(r.chapter) && !r.dev) { this.startBonus('chapter', 'bike'); return; }
     this.loadStage(0);
     this.banner(`CHAPTER ${r.chapter} — ${this.stage.biome.name}`, 2.6);
   }
@@ -416,7 +419,7 @@ export class Game {
     if (this.stage) this.stage.dispose(this.r);
     this.bonus = null;
     this.hooks.onStageStart?.(i, opts);   // 스테이지 음악 (main.js) — opts.nightclub이면 나이트클럽 곡
-    for (const h of [this.player, this.bot]) if (h) { h.seated = null; h.lean = 0; h.spin = 0; }   // 보너스 스테이지(캐딜락) 좌석 자세 풀기 — 안 풀면 다음 판에서도 앉은 자세로 굳음
+    for (const h of [this.player, this.bot]) if (h) { h.seated = null; h.lean = 0; h.spin = 0; h.mounted = false; h.revving = false; }   // 보너스 스테이지(캐딜락) 좌석 자세 풀기 — 안 풀면 다음 판에서도 앉은 자세로 굳음
     this.resetStageStat();
     this.run.stage = i;
     this.stage = new Stage(this, i, this.run.biomes[i], opts);
@@ -453,11 +456,12 @@ export class Game {
 
   // ------------------------------------------------ 보너스 스테이지 (캐딜락 돌진, bonus.js)
   // from: 'chapter' = 챕터 보스를 잡은 뒤 (끝나면 챕터 결과) / 'lab' = 무기방 = 키 (끝나면 무기방으로)
-  startBonus(from = 'chapter') {
-    this.hooks.onBonusStart?.();     // 보너스 스테이지 곡 (main.js)
+  startBonus(from = 'chapter', kind = 'car') {   // [bikeclimb] kind 'bike' = 오토바이 '대공동으로'
+    const bike = kind === 'bike', BB = bike ? BIKE_CLIMB : BONUS_ROAD;
+    this.hooks.onBonusStart?.(kind);     // 보너스 스테이지 곡 (main.js)
     if (this.stage) this.stage.dispose(this.r);
-    this.stage = new Stage(this, this.run.stage, 'city', { bonus: BONUS_ROAD });
-    this.stains.init(this.stage.L, BONUS_ROAD.stainWindow);   // 긴 코스: 핏자국 맵은 창만 만들고 차를 따라 밂
+    this.stage = new Stage(this, this.run.stage, 'city', { bonus: BB, bike });
+    this.stains.init(this.stage.L, BB.stainWindow, BB.stainH);   // 긴 코스: 핏자국 맵은 창만 만들고 차를 따라 밂
     this.props = this.stage.props; this.traps = []; this.items = [];
     this.projectiles = []; this.foeShots = []; this.ncShots = []; this.ncThrown = []; this.enemies = []; this.tokens.clear(); this.flashes = [];
     this.debris.clear(); this.gibs.clear(); this.texts.clear();
@@ -472,10 +476,10 @@ export class Game {
     }
     this.player.weapon = null;                                  // 두 손은 핸들에 (무기는 다음 챕터에 새로 시작)
     this.actors = [this.player, this.bot];
-    this.bonus = new BonusRoad(this, from);
-    this.camX = 0; this.camMax = 0;
+    this.camX = 0; this.camMax = 0; this.camY = undefined; this.zoomK = this.zoomWant = 1;
+    this.bonus = bike ? new BikeClimb(this, from) : new BonusRoad(this, from);
     this.running = true;
-    this.banner('보너스 스테이지 — 캐딜락 돌진', 2.6);
+    this.banner(bike ? '보너스 스테이지 — 대공동으로' : '보너스 스테이지 — 캐딜락 돌진', 2.6);
   }
 
   // ------------------------------------------------ 메인 업데이트
@@ -1800,7 +1804,7 @@ export class Game {
     if (this.bonus) {   // 보너스 스테이지(운전 중): L 키 안내 없음, 대신 캐딜락 밑에 하트(차 체력)를 따라다니게
       this.texts.setHint(null);
       const c = this.bonus.car;
-      this.texts.setFollow(this.bonus.done ? null : { x: c.x, y: 0, z: c.z + BONUS_ROAD.car.wid / 2 + .15, hp: Math.max(0, c.hp), max: BONUS_ROAD.car.hp });
+      this.texts.setFollow(this.bonus.followHp ? this.bonus.followHp() : this.bonus.done ? null : { x: c.x, y: 0, z: c.z + BONUS_ROAD.car.wid / 2 + .15, hp: Math.max(0, c.hp), max: BONUS_ROAD.car.hp });   // [bikeclimb] 오토바이는 자기 하트
       return;
     }
     this.texts.setFollow(null);
@@ -2420,9 +2424,11 @@ export class Game {
     this.flushHitSnap();
     const Z = this.camZoom, ly = CAMERA.look[0], lz = this.camLookZ;   // 바라보는 점에서 카메라까지의 거리를 zoom만큼 줄임
     const cy = this.stage.elev ? (this.camY ?? 0) : 0;   // 층 높이 (각도는 그대로, 위아래로만 평행 이동)
-    const eye = [this.camX + sx, cy + ly + (CAMERA.eye[0] - ly) / Z + sy, lz + (CAMERA.eye[1] - lz) / Z];
+    let eye = [this.camX + sx, cy + ly + (CAMERA.eye[0] - ly) / Z + sy, lz + (CAMERA.eye[1] - lz) / Z], look = [this.camX + sx * .5, cy + ly, lz];
+    const bv = this.bonus?.view?.(this.frameDt);   // [bikeclimb] 오토바이 '대공동으로'만: 뒤 시점 (사용자 "오토바이를 뒤에서 보는뷰")
+    if (bv) { eye = [bv.eye[0], bv.eye[1] + sy, bv.eye[2] + sx]; look = bv.look; }
     mat4.perspective(this.proj, CAMERA.fov * Math.PI / 180, this.aspect, 0.3, 140);
-    mat4.lookAt(this.view, eye, [this.camX + sx * .5, cy + ly, lz], [0, 1, 0]);
+    mat4.lookAt(this.view, eye, look, [0, 1, 0]);
     mat4.multiply(this.vp, this.proj, this.view);
     const b = this.stage.biome;
     r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: (b.fogNear ?? 34) / (this.zoomK ?? 1), fogFar: (b.fogFar ?? 80) / (this.zoomK ?? 1),   /* [tgdzoom] 카메라가 뒤로 빠지면 안개도 그만큼 멀리 */ hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: this.stage.deepY ? this.stage.deepY(cy, this.camX) : Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리

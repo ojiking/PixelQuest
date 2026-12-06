@@ -324,7 +324,7 @@ function renderLabUI() {
       B('bossDemo', '챕터 1 · 철거반장 굴삭'), B('bossCyborg', '챕터 2 · 사이보그 폭주왕 쇠톱'), B('bossButcher', '챕터 3 · 강철 가면 도살자'), B('btrage', '　└ 도살자 바로 격노 (Y)'),
       B('queen', '챕터 4 · 지옥 나이트클럽 여왕 (Q)'), B('qnrage', '　└ 여왕 바로 격노 (R)'), B('rpboss', '챕터 5 · 뮤턴트 두목 (Shift+Q)'), B('rpexo', '　└ 두목 바로 2차전: 외골격 (Shift+R)'),
       B('tgd', '챕터 6 · 트리플 골든 드래곤 — 하늘부터 (Delete)'), B('tgdGround', '　└ 용 땅 싸움부터 / 있으면 격노 (Shift+Delete)'), B('beast', '챕터 6 · 고철 짐승 — 보스급 중립 (Insert)'),
-      B('boss', `보스 차례로 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
+      B('boss', `보스 차례로 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)'), B('bike', '보너스 스테이지: 대공동으로 (Shift+=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
     ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('laugh', `여전사 웃음: <b>${laughLabel()}</b> (Shift+;)`), B('laughRate', `웃음 속도: <b>${getLaughRate()}배</b>`),   // [ncfoes] B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
@@ -444,7 +444,7 @@ function labOption(k) {
   if (k === 'sfxnew') setSamplesOn(!samplesOn());   // 새 효과음 ↔ 예전 합성음: 직접 싸우면서 비교 (브라우저에 저장 → 본 게임에도 적용)
   if (k === 'exit') { leaveLab(); showTitle(); return; }
   if (k === 'ch3') { leaveLab(); startRun(); game.run.chapter = 2; mode = 'run'; game.continueRun(computeStats(meta), { factory: true }); return; }   // 해금 여부와 상관없이 육포 공장   // 개발자: 챕터 1·2를 건너뛰고 본 게임 챕터 3(육포 공장)부터 (아지트에서 다음 챕터로 가는 것과 같은 continueRun)
-  if (k === 'bonus') { labUI.classList.add('hidden'); labTags.classList.add('hidden'); game.startBonus('lab'); return; }   // 보너스 스테이지 바로 시험 (끝나면 무기방으로)
+  if (k === 'bonus' || k === 'bike') { labUI.classList.add('hidden'); labTags.classList.add('hidden'); game.startBonus('lab', k === 'bike' ? 'bike' : 'car'); return; }   // [bikeclimb] Shift+= = 오토바이 '대공동으로'   // 보너스 스테이지 바로 시험 (끝나면 무기방으로)
   renderLabUI();
 }
 function startLab() {
@@ -463,7 +463,6 @@ function startLab() {
   setScreen('');
   hud.classList.remove('hidden');
   $('hp-bot').closest('.unit').classList.add('hidden');
-  helpT = 0;
   renderLabUI();
   labUI.classList.remove('hidden'); labTags.classList.remove('hidden');
 }
@@ -539,7 +538,6 @@ function startRun() {
   game.startRun(computeStats(meta));
   setScreen('');
   hud.classList.remove('hidden');
-  helpT = meta.runs < 3 ? 75 : 0; // 처음 세 판은 75초 동안 조작법 표시
   startTutorial();
 }
 
@@ -569,7 +567,7 @@ function updateTutorial(dt) {
   if (!v) return;
   const html = (v.step ? `<div class="tt-step${v.ok ? ' ok' : ''}"><span class="tt-n">${v.ok ? '✓' : `${v.n + 1}/${v.total}`}</span> ${v.step}</div>` : '')
     + (v.tip ? `<div class="tt-tip">${v.tip}</div>` : '')
-    + (v.step && !IS_MOBILE ? '<div class="tt-skip">H = 튜토리얼 숨기기</div>' : '');
+    ;
   if (html !== tutorHtml) { tutorHtml = html; tutorBox.innerHTML = html; }
   const tip = tutorBox.querySelector('.tt-tip'); if (tip) tip.style.opacity = String(v.tipK);
   if (!html) tutorBox.classList.add('hidden');
@@ -595,7 +593,6 @@ function startPickChapter(ch) {
   game.run.dev = null; game.run.picked = ch;   // 개발자 표시는 지움 (기록은 보통 판처럼)
   setScreen('');
   hud.classList.remove('hidden');
-  helpT = 0;
   if (!game.bonus) showBanner(`CHAPTER ${game.run.chapter} — ${game.stage.biome.name}`, 2.6);
 }
 const devSkipped = r => DEV && (r?.dev?.chapter ?? 1) > 1;   // 챕터 2 이상을 골라 앞 챕터를 건너뛴 판
@@ -608,7 +605,6 @@ function startDevChapter(ch) {
   game.startDevChapter(computeStats(meta), ch);
   setScreen('');
   hud.classList.remove('hidden');
-  helpT = 0;
   if (!game.bonus) showBanner(`CHAPTER ${game.run.chapter} — ${game.stage.biome.name} (개발자 챕터 선택)`, 2.6);
 }
 
@@ -620,14 +616,20 @@ const HELP_TIPS = IS_MOBILE ? [] : [
   '적에게 붙어 L = 머리 위로 번쩍 들기 → J 바닥에 내동댕이 / L 앞으로 던지기 (든 채로 걸을 수 있음, 오래 들면 뿌리침)', '청록색으로 번쩍이며 ! 가 뜨면 강한 공격 예고', '대쉬 중 J = 숄더 태클', '무기·팔다리·머리는 L로 줍고 J로 휘두르기', '드럼통·오토바이는 L로 들어 던지기',
   '날아차기·내려찍기·더블 점프는 정비소에서 해금', '주차된 차는 때리면 폭발한다',
 ];
-let helpT = 0;
+// [helpbar] 조작법 띠는 늘 보임 (2026-12-06 사용자: "화면 아래쪽에 조작키 안내는 유지를 해줘야해." "튜터리얼이 자세하지도 않기 때문에 금방 잊을거야")
+//  H = 켜기/끄기 (저장 pq_help_off) · 무기방엔 없음 · 보너스 스테이지는 그 스테이지 조작법으로 바꿔 보여 줌
+let helpOff = false; try { helpOff = localStorage.getItem('pq_help_off') === '1'; } catch (e) {}
 const helpBar = document.createElement('div');
 helpBar.id = 'helpbar';
 helpBar.className = 'hidden';
+const helpMain = document.createElement('div');
 const helpTip = document.createElement('div');
 helpTip.className = 'dim';
-helpBar.innerHTML = IS_MOBILE ? HELP_MOBILE : HELP_DESKTOP;
+const HELP_BASE = IS_MOBILE ? HELP_MOBILE : HELP_DESKTOP;
+helpMain.innerHTML = HELP_BASE;
+helpBar.appendChild(helpMain);
 if (HELP_TIPS.length) helpBar.appendChild(helpTip);
+function setHelpOff(off) { helpOff = off; try { localStorage.setItem('pq_help_off', off ? '1' : '0'); } catch (e) {} showBanner(off ? '조작법 안내 끔 (H = 다시 켜기)' : '조작법 안내 켬', 1.2); }
 $('stage').appendChild(helpBar);
 
 let midPick = false;   // [midperk] 스테이지 중간 특성 고르기 (고르면 그 자리에서 이어서)
@@ -732,6 +734,7 @@ function showStageClear(final, next) {
 }
 // 보너스 스테이지: 폭주족을 들이받고 끝까지 가면 GOOD JOB!! / 중간에 끝나면(차 대파·폭주족 놓침) 큰 글씨 없이 얌전하게
 function showBonusResult(r, next) {
+  if (r.kind === 'bike') return showBikeResult(r, next);   // [bikeclimb]
   const win = r.biker === 'caught' && !r.wreck;
   const rows = enemyRows(Object.fromEntries(Object.entries(r.types || {}).filter(([t]) => t !== 'biker')));
   if (r.biker === 'caught') rows.push(['폭주족', 1, '마리']);
@@ -741,8 +744,17 @@ function showBonusResult(r, next) {
     : { title: `<h1>보너스 스테이지 끝</h1>`, sub: `${r.wreck ? '캐딜락이 망가졌다' : '폭주족은 달아났다'} — 그동안 깔아뭉갠 적 <b>${r.kills}</b> · 부순 상자 <b>${r.crates}</b>`, rows, total: r.scrap, runTotal: Math.floor(game.run.scrap), calm: true }, next);
 }
 
+// [bikeclimb] '대공동으로' 결과: 끝까지 올라 뛰어들면 GOOD JOB!! / 오토바이가 부서지면 얌전한 정리
+function showBikeResult(r, next) {
+  const win = !r.wreck;
+  const rows = [['폭주족', r.kills, '마리'], ['쏴서 터뜨린 드럼통', r.drums, '개'], ['연쇄 폭발', r.chain, '회'], ['맞은 드럼통', r.hits, '번']];
+  if (win && r.best > 1) rows.push(['최대 연속', r.best, '연속']);
+  showTally(win ? { title: `<h1 class="goodjob">GOOD JOB!!</h1>`, sub: '대공동 도착', rows, total: r.scrap, runTotal: Math.floor(game.run.scrap) }
+    : { title: `<h1>보너스 스테이지 끝</h1>`, sub: `오토바이가 부서졌다 — 그동안 날려 버린 폭주족 <b>${r.kills}</b>`, rows, total: r.scrap, runTotal: Math.floor(game.run.scrap), calm: true }, next);
+}
 // 보너스 스테이지 결과 한 줄 (작은 정보 글씨)
 function bonusLine(b) {
+  if (b.kind === 'bike') return `폭주족 ${b.kills} · 드럼통 명중 ${b.drums} · 맞음 ${b.hits}${b.wreck ? ' · 오토바이 대파' : ' · 대공동 도착'} · 골드 +${b.scrap}`;   // [bikeclimb]
   return `깔아뭉갬 ${b.kills} · 상자 ${b.crates} · 드럼통 ${b.barrels} · 폭주족 ${b.biker === 'caught' ? '들이받음' : b.biker === 'escaped' ? '놓침' : '-'}${b.wreck ? ' · 차 대파' : ''} · 골드 +${b.scrap}`;
 }
 // 보스를 잡음 → (보너스 스테이지) → 챕터 클리어 → 아지트에서 정비 후 다음 챕터로
@@ -912,8 +924,7 @@ addEventListener('keydown', e => {
     showBanner(`픽셀 크기 x${renderer.pixelScale}`, 1);
   }
   if (e.code === 'Escape') { if (mode === 'hub' && panel) { panel = null; showHub(); } else togglePause(); }
-  if (e.code === 'KeyH' && mode === 'run' && tutor) { endTutorial(); helpT = 0; } else   // [tutorial] H = 튜토리얼 숨기기 (이번 판만 — 다음 판에 다시 나옴)
-  if (e.code === 'KeyH' && mode === 'run') helpT = helpT > 0 ? 0 : 9999;
+  if (e.code === 'KeyH' && mode === 'run' && !game.run?.lab) setHelpOff(!helpOff);   // [helpbar] H = 조작법 띠 켜기/끄기 (튜토리얼은 첫 스테이지가 끝나면 저절로 사라짐)
   if (e.code === 'KeyN') toggleMusic();
   if (e.code === 'KeyM') { setMuted(!isMuted()); syncMusicMute(); showBanner(isMuted() ? '소리 꺼짐' : '소리 켜짐', 1); }
   if (e.code === 'Enter') {
@@ -961,7 +972,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Slash' && e.shiftKey) labOption('whip');   // [whipsfx] 채찍 소리 고르기
   if (mode === 'run' && game.run?.lab && e.code === 'Backquote') labOption('toggle');
   if (mode === 'run' && game.run?.lab && e.code === 'Comma' && !e.shiftKey) labOption('kiai');   // 옵션 창 접기/펼치기
-  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption('bonus');
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Equal') labOption(e.shiftKey ? 'bike' : 'bonus');
   if (mode === 'run' && game.run?.lab && e.shiftKey && /^Digit\d$/.test(e.code)) { const n = +e.code.slice(5); labOption(n === 5 ? 'gunTest' : n === 0 ? 'elecTest' : GUNSFX_KEYS[n < 5 ? n - 1 : n - 2][0]); return; }   // [gunsfx][elecsfx] Shift+1~4 총소리 종류 · Shift+5 총소리 들어 보기 · Shift+6~9 전기 종류 · Shift+0 전기 들어 보기
   if (mode === 'run' && game.run?.lab && !game.bonus && ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].includes(e.code)) labOption(e.code === 'Digit0' ? 'boss' : ['attack', 'count', 'infinite', 'rage', 'puddle', 'model', 'light', 'hq', 'crt'][+e.code.slice(5) - 1]);
 });
@@ -977,18 +988,22 @@ function setWidth(id, ratio) {
 
 function updateHud(dt) {
   if (DEV) godBtn.style.display = game.run && !game.run.lab ? '' : 'none';   // [godmode] 무기방엔 따로 있음(Shift+\ 무적 끄기)
-  if (mode === 'run' && helpT > 0) helpT -= dt;
-  if (HELP_TIPS.length) { const tip = '팁: ' + HELP_TIPS[Math.floor(performance.now() / 7000) % HELP_TIPS.length]; if (helpTip.textContent !== tip) helpTip.textContent = tip; }
-  helpBar.classList.toggle('hidden', !((mode === 'run' || mode === 'pause') && helpT > 0) || !!(game.bonus && !game.bonus.done) || !!tutor);   // [tutorial] 튜토리얼 중엔 조작법 띠 대신 튜토리얼
+  {
+    const bon = game.bonus && !game.bonus.done ? game.bonus : null;
+    const main = bon ? (IS_MOBILE ? null : (bon.hud?.()?.hint ?? 'W/S 차선 · D 가속 · A 감속')) : HELP_BASE;   // 보너스 = 그 스테이지 조작법 (휴대폰은 버튼에 쓰여 있음)
+    if (main !== null && helpMain.dataset.k !== main) { helpMain.dataset.k = main; helpMain.innerHTML = main; }
+    if (HELP_TIPS.length) { const tip = bon ? '' : '팁: ' + HELP_TIPS[Math.floor(performance.now() / 7000) % HELP_TIPS.length]; if (helpTip.textContent !== tip) helpTip.textContent = tip; }
+    helpTip.style.display = bon || tutor ? 'none' : '';   // 튜토리얼 중엔 팁 줄은 빼고 조작키만
+    helpBar.classList.toggle('hidden', !(mode === 'run' || mode === 'pause') || helpOff || !!game.run?.lab || main === null);
+  }
   updateTutorial(dt);
-  helpBar.style.opacity = String(Math.min(1, helpT / 2));
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.add('hidden'); }
   const bonus = game.bonus && !game.bonus.done ? game.bonus : null;
   hud.classList.toggle('bonus', !!bonus);
   $('bonus-hud').classList.toggle('hidden', !bonus || (mode !== 'run' && mode !== 'pause'));
   if (touch) {
     touch.show(mode === 'run');
-    touch.setDriving?.(!!bonus);
+    touch.setDriving?.(!!bonus, bonus?.kind);   // [bikeclimb] 오토바이는 공격·점프·도발 버튼을 남김
     if (mode === 'run') {
       const p = game.player;
       touch.setGrabLabel(p.carry || p.weapon ? '던지기' : '줍기');
@@ -998,11 +1013,13 @@ function updateHud(dt) {
   if (bonus) {   // 보너스 스테이지 HUD: 차 체력 칸·깔아뭉갠 수·상자·진행 막대 (작은 정보만)
     const h = bonus.hud();
     setText('bh-hp', '■'.repeat(Math.min(h.hp, h.max)) + '□'.repeat(Math.max(0, h.max - h.hp)));
-    setText('bh-count', `깔아뭉갬 ${h.kills} · 상자 ${h.crates} · 드럼통 ${h.barrels}${h.streak >= 3 ? ` · ${h.streak}연속` : ''}`);
-    setText('bh-biker', h.biker != null ? `폭주족까지 ${h.biker}m` : '');
+    setText('bh-count', h.line ?? `깔아뭉갬 ${h.kills} · 상자 ${h.crates} · 드럼통 ${h.barrels}${h.streak >= 3 ? ` · ${h.streak}연속` : ''}`);   // [bikeclimb] 오토바이는 자기 줄
+    setText('bh-biker', h.sub ?? (h.biker != null ? `폭주족까지 ${h.biker}m` : ''));
     setWidth('bh-prog', h.prog);
     setText('scrap-n', String(Math.floor(game.run.scrap)));
-    setText('stage-info', `보너스 스테이지 · 캐딜락 돌진 · ${Math.round(h.speed * 3.6)} km/h`);
+    setText('bh-name', h.name ?? '캐딜락');   // [bikeclimb]
+    setText('bh-hint', h.hint ?? 'W/S 차선 · D 가속 · A 감속');
+    setText('stage-info', `${h.title ?? '보너스 스테이지 · 캐딜락 돌진'} · ${Math.round(h.speed * 3.6)} km/h`);
     return;
   }
   const p = game.player, b = game.bot;
@@ -1076,7 +1093,7 @@ function frameBody(now) {
   game.flameRec = flameLoop(holding && !!pa.def.flame && !game.player.weapon?.empty);   // 켜졌으면 틱마다 내던 예전 합성 불 소리는 생략
   const bc = game.bonus && !game.bonus.done && !game.bonus.car.wreck ? game.bonus.car : null;   // 캐딜락 엔진 소리 (속도에 따라 높아짐)
   engineLoop(mode === 'run' && !!bc, bc ? bc.v / 16.5 : 0);
-  bladeLoop(mode === 'run' && !!bc && BONUS_ROAD.saw.on, bc ? bc.v / 16.5 : 0);   // 캐딜락 톱날 윙윙
+  bladeLoop(mode === 'run' && !!bc && BONUS_ROAD.saw.on && game.bonus.kind !== 'bike', bc ? bc.v / 16.5 : 0);   // 캐딜락 톱날 윙윙
   gunElecTick(game, dt, mode === 'run');   // [gunsfx][elecsfx] 총열 '위잉'·전기 바닥 '지지직'·감전 지글 (게임이 멈추면 고리를 끔)
   if (mode === 'tally') updateTally();
   if (mode === 'run') {

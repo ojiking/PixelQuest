@@ -104,7 +104,7 @@ export function setupTouch(stage, input) {
 
   return {
     show(on) { root.classList.toggle('hidden', !on); if (!on) resetStick(); },
-    setDriving(on) { root.classList.toggle('driving', !!on); },   // 보너스 스테이지(운전): 공격·점프 등 버튼 숨김, 조이스틱 = 핸들·가속·감속
+    setDriving(on, kind) { root.classList.toggle('driving', !!on && kind !== 'bike'); root.classList.toggle('riding', !!on && kind === 'bike'); const g = root.querySelector('#tb-grab'); if (on && kind === 'bike' && g.textContent !== '도발') g.textContent = '도발'; },   // [bikeclimb] 오토바이: 공격 = 샷건 · 점프 · 줍기 자리 = 도발   // 보너스 스테이지(운전): 공격·점프 등 버튼 숨김, 조이스틱 = 핸들·가속·감속
     setGrabLabel(text) { const g = root.querySelector('#tb-grab'); if (g.textContent !== text) g.textContent = text; },
   };
 }

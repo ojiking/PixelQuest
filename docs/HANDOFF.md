@@ -259,7 +259,7 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
 
 **C안 (로그라이트로 되돌리기) 진행 중 — 2026-12-06 사용자 확정**: 줄기(챕터 1→6·보스·엔딩)는 고정, 한 판은 매번 다르게. 순서: ① 긴 챕터 중간 특성 [midperk] ✅ ② 판 안 상인 ③ 갈림길 방(무기고·정비실·금고·피의 방) ④ 특성 30종+·등급·맞물림 [perks2] (23종까지 ✅) ⑤ 로봇 공장·대공동 구역 섞기 ⑥ 엔딩 뒤 순환 판. 사용자: "밸런스에 주의하고, 게임 테스터를하나 고용해서 진행해" — 자동 플레이 봇(`tools/tests/playtest_bot.js`, 테스터 에이전트가 만드는 중)으로 챕터별 피해·회복을 재서 조정. 깬 챕터 고르기 [chselect] ✅ (main.js `pickChapters`·`startPickChapter`).
 
-**[tutorial] 첫 스테이지 튜토리얼** ✅ (`tutorial.js`, 테스트 `tutorial.js`) · **[tghint] 용 드럼통 힌트** ✅ — 용 난이도 자체는 사용자가 "지금 정도가 적당한 좌절감"이라 해서 건드리지 않음 (맞는 상자·유도 비행을 늘리지 말 것).
+**[bikeclimb] 보너스 스테이지 '대공동으로'** ✅ (챕터 5→6, 뒤 시점 오토바이 + 무한 샷건, `bike_climb.js`, 테스트 `bike_climb.js`) · **[helpbar] 아래 조작법 띠 늘 보임** ✅ (H = 켜기/끄기 `pq_help_off`) · **[tutorial] 첫 스테이지 튜토리얼** ✅ (`tutorial.js`, 테스트 `tutorial.js`) · **[tghint] 용 드럼통 힌트** ✅ — 용 난이도 자체는 사용자가 "지금 정도가 적당한 좌절감"이라 해서 건드리지 않음 (맞는 상자·유도 비행을 늘리지 말 것).
 
 **밸런스 [balance1]**: 테스터 기준선 `docs/balance/playtest_baseline.md`, 봇 `tools/tests/playtest_bot.js`(+`playtest_summary.js`). 다시 재기: `cd tools/tests && NODE_PATH=$(npm root -g) SPEED=3 CH=1,3,4,5,6 MAXMIN=12 TAG=after node playtest_bot.js && node playtest_summary.js`. 아직 안 한 테스터 제안: 챕터 1 돌격 헬멧·폭탄 꼬마 완화, 함정 주인공 피해 상한(최대 체력 15%), 불바다 지속 −25%. `cavern_path.js`의 '엘리베이터 판 위에 붙어 있음' 실패는 이번 변경 전부터 있음.
 

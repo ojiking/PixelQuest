@@ -1,7 +1,7 @@
 // [tutorial] 첫 스테이지 튜토리얼 (2026-12-06 사용자 "첫 스테이지 시작시 조작과 기본적인 룰에 대한 튜터리얼이 있어야 할거같아")
 // ① 처음 판: 챕터 1 첫 스테이지에 튜토리얼 상자 · 실제 키로 이동 → 공격 → 점프 → 대쉬 → 줍기 단계가 넘어감 · 규칙 한 줄(화면 잠김 등)
 // ② 첫 스테이지를 깨면 meta.tutorial 저장 → 다음 판엔 없음 · 타이틀 '튜토리얼 다시 보기'로 다시 켬
-// ③ H = 숨기기 · 무기방에는 없음
+// ③ 조작법 띠는 늘 보임 · H = 띠 켜기/끄기 · 무기방에는 튜토리얼 없음
 // 실행: cd tools/tests && NODE_PATH=$(npm root -g) node tutorial.js  (스크린샷 out/tutorial_*.png)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game'), SP = path.join(__dirname, 'out'); fs.mkdirSync(SP, { recursive: true });
@@ -70,10 +70,16 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.keyboard.press('Enter'); await page.waitForTimeout(1500);
   s = await st();
   check(btn && s.on && s.i === 0, '② 타이틀 "튜토리얼 다시 보기" → 다시 나옴', s);
-  // ③ H = 숨기기
+  // ③ 화면 아래 조작법 띠는 튜토리얼 중에도 늘 보임 · H = 띠 켜기/끄기(저장) — 튜토리얼은 그대로
+  const hb = () => page.evaluate(() => { const h = document.getElementById('helpbar'); return { show: !h.classList.contains('hidden'), text: h.textContent.slice(0, 40), saved: localStorage.getItem('pq_help_off') }; });
+  let h = await hb();
+  check(h.show && /공격/.test(h.text), '③ 튜토리얼 중에도 조작법 띠가 보임', h);
   await page.keyboard.press('KeyH'); await page.waitForTimeout(400);
-  s = await st();
-  check(!s.on, '③ H = 숨기기', s);
+  h = await hb(); s = await st();
+  check(!h.show && h.saved === '1' && s.on, '③ H = 조작법 띠 끄기 (저장, 튜토리얼은 그대로)', { h, on: s.on });
+  await page.keyboard.press('KeyH'); await page.waitForTimeout(400);
+  h = await hb();
+  check(h.show && h.saved === '0', '③ H 다시 = 켜기', h);
 
   check(!errs.length, '오류 없음', errs);
   await browser.close();

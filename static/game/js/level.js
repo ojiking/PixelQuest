@@ -1,4 +1,5 @@
 // 블록 지형 생성 + 스테이지 구성(전투 구역, 오브젝트, 함정 배치)
+import { initBikeStage } from './bike_climb.js';   // [bikeclimb]
 import { RPBOSS } from './config.js';   // [rpboss] 뮤턴트 두목 보스 구역 웨이브
 import { FACTORY_BIOME, NIGHTCLUB_BIOME } from './config.js';   // [devch] NIGHTCLUB_BIOME   // 챕터 3 육포 공장
 import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY, FACTORY_FINALE, HARBOR } from './config.js';
@@ -219,7 +220,8 @@ export class Stage {
     this.elev = null;   // 층 높이 함수 (육포 공장 factory.js). 없으면 바닥 = 0
     if (opts.nightclub) { initNightclubStage(this, game, opts.nightclub); return; }   // [nightclub] 지옥 나이트클럽 (방 무작위 조립 + 전투 구역)
     if (opts.robotpark) { initRobotParkStage(this, game, opts.robotpark); return; }
-    if (opts.cavern) { initCavernStage(this, game, opts.cavern); return; }   // [cavern] 대공동 길 연출 장치 시험장 (엘리베이터·에스컬레이터·낭떠러지 웅덩이·미끄럼)   // [robotpark] 뮤턴트 로봇 공장 (순서 고정 4구간 9구역 + 놀이시설 함정)
+    if (opts.cavern) { initCavernStage(this, game, opts.cavern); return; }
+    if (opts.bike) { initBikeStage(this, game); return; }   // [bikeclimb] 보너스 스테이지 '대공동으로' (오르막 고가도로)   // [cavern] 대공동 길 연출 장치 시험장 (엘리베이터·에스컬레이터·낭떠러지 웅덩이·미끄럼)   // [robotpark] 뮤턴트 로봇 공장 (순서 고정 4구간 9구역 + 놀이시설 함정)
     if (opts.factory) { this.initFactory(game, opts.factory); if (opts.trial || opts.zones) this.zones = opts.factory.zones.map(z => ({ trigger: z.trigger, cx: z.cx, boss: z.boss, after: z.after, idx: opts.factory.zones.indexOf(z), waves: z.waves.map(w => [...w]) })); return; }   // 시험 플레이: 파트마다 정해진 전투 구역
 
     const triggers = this.lab || this.bonus ? [] : stageTriggers(index);
