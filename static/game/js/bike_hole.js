@@ -155,9 +155,51 @@ export function buildPit(r, C) {
 }
 
 // 매 프레임 그리기 (BikeClimb.draw가 부름) — 도로 끝이 가까워지면만
+// [bikedrop] 같이 떨어지는 잔해 모델: 원점이 가운데인 상판 조각(아스팔트 윗면·차선·콘크리트 옆면·철근)과 바위 덩어리
+const DEB = new Map();
+function debrisMesh(r, kind) {
+  if (DEB.has(kind)) return DEB.get(kind);
+  const mb = new MeshBuilder(), H = { goldLight: [0, 0, 0] }, K = P().drop;
+  if (kind === 'slab') {
+    const [w, h, d] = K.slab;
+    box(mb, -w / 2, -h / 2, -d / 2, w, h, d, 0x6e6860, 0, H, 1 << 2);   // 콘크리트 몸통 (윗면 빼고)
+    for (let x = -w / 2; x < w / 2 - 1e-6; x += .5) for (let z = -d / 2; z < d / 2 - 1e-6; z += .5) {   // 아스팔트 윗면 + 바랜 차선
+      const c = Math.abs(z) < .26 && ((x * 2 + 9) & 2) ? 0x8a7a48 : hash3(Math.floor(x * 2), 3, Math.floor(z * 2)) < .5 ? 0x3c3a38 : 0x45423e;
+      const cc = lit(c, TOP, 0, H); mb.quad(TOP, x, h / 2 - 1, z, .5, 1, .5, cc, cc, 0, null);
+    }
+    const rc = lit(0x6a3a26, PX, 0, H);
+    for (let i = 0; i < 4; i++) mb.quad(TOP, w / 2, -.1 + (i & 1) * .15, -d / 2 + .3 + i * d / 4.5, .5 + (i % 3) * .35, .06, .06, rc, rc, 0, null);   // 끊긴 쪽 철근
+  } else {
+    const n = kind === 'rockL' ? 5 : 3, s = kind === 'rockL' ? K.rock[1] : K.rock[0];
+    for (let i = 0; i < n; i++) { const a = s * (.5 + hash3(i, 7, kind.length) * .5); box(mb, -a / 2 + (hash3(i, 1, 3) - .5) * s * .5, -a / 2 + (hash3(i, 2, 3) - .5) * s * .4, -a / 2 + (hash3(i, 4, 3) - .5) * s * .5, a, a, a, i & 1 ? 0x4a4038 : 0x5a4a3a, 0, H); }
+  }
+  const m = mb.build(r); DEB.set(kind, m); return m;
+}
+const MD = mat4.create();
+
 export class BikePit {
-  constructor(pit) { this.p = pit; this.t = 0; this.buf = new Float32Array(4000 * 7); }
-  update(dt) { this.t += dt; }
+  constructor(pit) { this.p = pit; this.t = 0; this.buf = new Float32Array(4000 * 7); this.drops = []; this.trickle = -1; }
+  // 뛰어드는 순간: 오토바이 둘레에 상판 조각·돌이 함께 떨어짐 (조금 앞·옆·위에서 시작, 비슷한 중력 — 화면 안에서 같이 떨어지는 게 보이게)
+  burst(c, g0) {
+    const K = P().drop;
+    for (let i = 0; i < K.n; i++) {
+      const slab = i < K.slabs;
+      this.drops.push({ kind: slab ? 'slab' : Math.random() < .35 ? 'rockL' : 'rock', x: c.x + K.ahead[0] + Math.random() * (K.ahead[1] - K.ahead[0]), y: c.y + K.up[0] + Math.random() * (K.up[1] - K.up[0]), z: c.z + (i & 1 ? 1 : -1) * (K.side[0] + Math.random() * (K.side[1] - K.side[0])),
+        vx: c.v * (.7 + Math.random() * .4), vy: K.vy[0] + Math.random() * (K.vy[1] - K.vy[0]), vz: (Math.random() - .5) * 2, g: g0 * (K.g[0] + Math.random() * (K.g[1] - K.g[0])),
+        rx: Math.random() * 6, rz: Math.random() * 6, wx: (Math.random() - .5) * K.spin, wz: (Math.random() - .5) * K.spin });
+    }
+    this.trickle = 0; this.c = c; this.g0 = g0;
+  }
+  update(dt) {
+    this.t += dt;
+    const K = P().drop, c = this.c;
+    if (this.trickle >= 0 && c && (this.trickle += dt) < K.trickleT && Math.random() < dt * K.trickle) {   // 이어서 위(가장자리)에서 돌이 우수수 떨어져 내려옴
+      this.drops.push({ kind: Math.random() < .3 ? 'rockL' : 'rock', x: c.x + 5 + Math.random() * 12, y: c.y + 2 + Math.random() * 5, z: c.z + (Math.random() < .5 ? 1 : -1) * (3 + Math.random() * 8), vx: c.v * .8, vy: -4 - Math.random() * 6, vz: 0, g: this.g0,
+        rx: 0, rz: 0, wx: (Math.random() - .5) * K.spin, wz: (Math.random() - .5) * K.spin });
+    }
+    for (const d of this.drops) { d.vy -= d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.rx += d.wx * dt; d.rz += d.wz * dt; }
+    if (this.drops.length && this.drops[0].y < this.p.S.yBot) this.drops = this.drops.filter(d => d.y > this.p.S.yBot);
+  }
   draw(r, c, flash) {
     const p = this.p, K = P();
     if (c.x < p.S.cx - K.view) return;
@@ -166,6 +208,10 @@ export class BikePit {
     r.drawMesh(p.solid, IDENT, [k, k, k, -1]);
     r.drawMesh(p.glow, IDENT, [K.glowK * k, K.glowK * k, K.glowK * k, -1]);
     r.drawMesh(p.fall, IDENT, [k, k, k, -1], 0, K.falls.alpha);
+    for (const d of this.drops) {   // [bikedrop] 같이 떨어지는 상판 조각·돌 (빗속이라 조금 어둡게)
+      mat4.identity(MD); mat4.translate(MD, d.x, d.y, d.z); mat4.rotateX(MD, d.rx); mat4.rotateZ(MD, d.rz);
+      r.drawMesh(debrisMesh(r, d.kind), MD, [K.drop.tone * k, K.drop.tone * k, K.drop.tone * k, -1]);
+    }
     const b = this.buf, t = this.t; let n = 0;
     const put = (x, y, z, s, c0, c1, c2) => { if (n >= 4000) return; const o = n * 7; b[o] = x; b[o + 1] = y; b[o + 2] = z; b[o + 3] = s; b[o + 4] = c0; b[o + 5] = c1; b[o + 6] = c2; n++; };
     // 폭포 물보라: 물줄기를 따라 떨어지는 밝은 큐브

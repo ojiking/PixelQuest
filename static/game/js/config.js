@@ -1467,6 +1467,9 @@ export const BIKE_CLIMB = {
     torn: { ext: 2.6, rebar: .35, rebarLen: 1.2 },
     mist: { n: 220, y: [30, 150], size: [12, 26], alpha: .09, col: [.5, .5, .52], gold: [.9, .66, .3] },
     sparks: { n: 160, rise: .06, h: 90 },
+    // [bikedrop] 뛰어들 때 같이 떨어지는 잔해 (사용자 "떨어지는 동안 상판 조각과 돌이 같이 떨어지는 연출") — n 처음 개수(그중 slabs개는 상판 조각) · 시작 자리: 오토바이 앞 ahead m·위 up m·좌우 side m(가까운/먼 — 카메라와 오토바이 사이는 비움)
+    //  vy 처음 위아래 속도 · g 중력 배수(오토바이 대비, 1보다 작으면 천천히 떨어져 화면에 오래 머묾) · spin 도는 빠르기 · slab 상판 크기 [폭, 두께, 깊이] · rock 돌 크기(작은/큰) · trickle 이어서 위에서 떨어지는 돌(초당)·시간 · tone 밝기
+    drop: { n: 18, slabs: 6, ahead: [3, 16], up: [-7, 1], side: [3, 10], vy: [2, 7], g: [.85, 1.05], spin: 5, slab: [1.8, .45, 1.2], rock: [.35, .8], trickle: 7, trickleT: 2.2, tone: .95 },
     tilt: { from: 45, down: 9, up: 2.5 },   // 구멍 몇 m 앞부터 카메라가 내려다봄 · 바라보는 점 낮춤 · 눈 높임 (끊어진 도로 끝 너머 허공이 보이게)
     fog: { from: 120, pre: .5, col: [.42, .35, .27], near: 40, far: 230 },   // 구멍 몇 m 앞부터 · 뛰어들기 전 비율 · 금빛 안개 색 · 안개 시작/끝(m)
     col: { asphalt: [0x3c3a38, 0x42403d, 0x383634], crack: 0x262422, dirt: 0x5a4a3a, clay: 0x6a523c, rubble: 0x5e564c, conc: 0x7a746c, rock: [0x4a4038, 0x3e362e, 0x2e2822], rust: 0x6a4630,

@@ -86,6 +86,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   check(r.launched, '③ 끊어진 도로 끝에서 싱크홀로 뛰어듦 [bikedive]', r);
   r = await ev(() => { const s = window.__game.stage.bikePit?.S, b = window.__game.bonus; return { pit: !!s, edge: s && Math.abs(s.cx - s.rr(Math.PI) - b.C.holeX) < .01, deep: s && s.yTop - s.yBot }; });
   check(r.pit && r.edge && r.deep > 100, '③ 싱크홀 가장자리 = 도로 끝, 깊은 대공동', r);
+  r = await ev(() => { const b = window.__game.bonus, d = b.pit?.drops || []; return { n: d.length, slabs: d.filter(x => x.kind === 'slab').length, falling: d.length > 0 && d.every(x => x.vy < 8) }; });
+  check(r.n >= 10 && r.slabs >= 3 && r.falling, '③ [bikedrop] 상판 조각·돌이 같이 떨어짐', r);
   for (let k = 0; k < 80 && !(await ev(() => !!document.querySelector('.bonusres'))); k++) await page.waitForTimeout(100);
   r = await ev(() => ({ res: !!document.querySelector('.bonusres'), text: document.querySelector('.bonusres h1')?.textContent, reason: window.__game.run.bonusResult?.reason }));
   check(r.res && r.text === 'GOOD JOB!!' && r.reason === 'finish', '③ 구멍으로 뛰어듦 → GOOD JOB!!', r);

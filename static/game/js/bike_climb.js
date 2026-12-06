@@ -258,6 +258,7 @@ export class BikeClimb {
     c.vz += (steer * S.steer - c.vz) * Math.min(1, dt * S.steerResp);
     c.x += c.v * dt;
     c.z = clamp(c.z + c.vz * dt, B.bike.z[0], B.bike.z[1]);
+    g.camX = this.camTarget();   // 화면 판정(그리기 제외 범위)이 오토바이를 늦게 따라가 주인공이 빠지지 않게 바로 붙임
     // ---- 점프 (K) · 구멍으로 뛰어듦
     const fy = this.launched ? -1e9 : this.C.at(Math.min(c.x, this.C.holeX - .01));
     if (live && inp.pressed('KeyK') && (!c.air || (c.bounceN > 0 && c.hop < .35))) { c.air = true; c.vy = B.hop.vy; c.bounceN = 0; this.log.jump++; g.sfx?.('jump'); g.debris.puff(c.x - .6, fy + .1, c.z, [0x8a7c66, 0x6e6452], 6, 1.2, .14, .4, -0.1); }
@@ -447,6 +448,7 @@ export class BikeClimb {
     this.drums.length = 0;
     g.slowmo(1.2, .45);
     g.banner('대공동으로!', 1.6);
+    if (B.hole.dive) this.pit?.burst(c, B.hop.g * B.hole.diveG);   // [bikedrop] 상판 조각·돌이 같이 떨어짐
     this.finish('finish', B.hole.dive ? B.hole.diveEndT : B.hole.endT);
   }
   finish(reason, delay) {
