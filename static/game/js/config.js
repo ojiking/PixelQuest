@@ -3153,8 +3153,7 @@ export const TGD = {
   cool: [.55, 1.1],                        // 공격 사이 쉬는 시간(초)
   keep: [4.4, 8.0],                        // 땅에서 상대와 두려는 거리(m)
   speed: 2.3,                              // 땅 걸음(m/s)
-  breath: { len: 13, w: .8, tick: .12, dmg: 4,   // [balance1] 5 → 4
-            ignite: 2.5, track: .7, burn: 3.2, burnR: 1.0, burnDmg: 3, burnTick: .3, gap: .9 },   // 브레스: 길이(m) · 불길 반폭 · 피해 간격(초) · 피해 · 불붙이기 · 조준이 따라오는 빠르기(m/s) · 남는 불바다(초·반경·피해·간격) · 불바다 간격(m)
+  breath: { len: 13, w: .8, tick: .12, dmg: 5, ignite: 2.5, track: .7, burn: 3.2, burnR: 1.0, burnDmg: 3, burnTick: .3, gap: .9 },   // 브레스: 길이(m) · 불길 반폭 · 피해 간격(초) · 피해 · 불붙이기 · 조준이 따라오는 빠르기(m/s) · 남는 불바다(초·반경·피해·간격) · 불바다 간격(m)
   fan: { len: 9.5, ang: .55, tick: .14, dmg: 6 },     // 땅 브레스: 앞 부채꼴 (길이 m · 반각 rad)
   fireball: { n: 6, gap: .2, flight: 1.05, r: 2.0, dmg: 15, up: 5 },   // 불덩이: 개수 · 간격 · 날아가는 시간 · 폭발 반경·피해 · 솟는 속도
   swoop: { y: .5, speed: 15, dmg: 22, knock: 8, w: 1.8 },   // 급강하: 바닥 위 높이 · 빠르기 · 피해 · 넉백 · 몸 폭(z)
