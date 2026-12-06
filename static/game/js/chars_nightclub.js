@@ -760,29 +760,48 @@ function dancer(r, female) {
 
 // =====================================================================================
 // [ending] 엔딩 뒤 인간형 펄리수 'pearl_android' (docs/art/ending/ p2_body·p4_happy): 하이퍼셀로 기억을 되찾은 여동생의 안드로이드 몸
-//  도자기처럼 흰 인조 피부 + 관절 이음매, 검은 단발(타이틀 화면의 여동생), 짧은 빨간 가죽 재킷(살아 있던 시절의 빨간 재킷),
-//  검은 라텍스 바지·장화, 한쪽 눈은 하늘색 빛(로봇 시절의 눈). 채찍은 FLEX 'whip'(손에 붙음 — pearl_mate.js)
+//  2026-12-06 사용자: "펄리수의 모습은 오프닝 타이틀에 나오는 눈물흘리는 여성으로" — 타이틀 그림(img/title_hero.png)의 여동생 그대로:
+//  긴 갈색 웨이브 머리, 밝은 살빛, 파란 눈, 깃을 세운 빨간 가죽 재킷(짧게) + 검은 바지·장화. 사람과 똑같아 보이는 안드로이드. 채찍은 FLEX 'whip'(손에 붙음 — pearl_mate.js)
 // =====================================================================================
-const PSKIN = 0xeee4da, PSEAM = 0xbcb0a6, JACKET = 0xa8261e, PHAIR = 0x18141c, PEYE = 0x7ef0ff;
+const PSKIN = 0xe9bf9c, JACKET = 0xa8261e, PHAIR = 0x5c2a16, PHAIR_L = 0x82401f, PHAIR_D = 0x3c1a0c, PEYE = 0x3a78c8;
 const jacketC = (x, y, z) => pick(x, y, z, JACKET, shade(JACKET, .8), shade(JACKET, 1.14), .2, .1);
 const pLatex = (x, y, z) => pick(x, y, z, 0x1e1b22, 0x131117, 0x38323e, .18, .12);
+// 긴 갈색 웨이브 머리 (타이틀의 여동생): 정수리를 덮고, 얼굴 옆·뒤로 어깨 아래까지 물결치며 늘어짐 (앞 이마는 옆가르마 앞머리)
+function hairLongWavy(s) {
+  const hc = (x, y, z) => { const k = (y + Math.round(z * .7) + (x >> 1)) % 4; return k === 0 ? PHAIR_L : k === 2 ? PHAIR_D : hash3(x, y, z) < .15 ? PHAIR_L : PHAIR; };
+  ell(s, 11.8, 9.6, 8.5, 7.2, 5.4, 8, hc, (x, y, z) => y >= 7 && !(x >= 17 && y <= 9));   // 정수리
+  for (let z = 3; z <= 14; z++) for (let y = 9; y <= 11; y++) if (s.get(18, y, z) < 0 && (z <= 9 || y >= 10)) s.set(18, y, z, hc(18, y, z));   // 옆가르마 앞머리
+  // 뒤·옆으로 늘어진 굵은 웨이브 다발 (얼굴 앞 x>=15는 비움)
+  for (let k = 0; k < 26; k++) {
+    const a = -Math.PI * .62 + (k / 25) * Math.PI * 1.24, ox = Math.cos(a), oz = Math.sin(a);
+    const sx = 11.8 - ox * 6.2, sz = 8.5 + oz * 7.2, len = 16 + Math.round(hash3(k, 3, 1) * 6) - (ox < -.3 ? 0 : 3);
+    for (let i = 0; i <= len; i++) {
+      const w = Math.sin(i * .55 + k) * 1.1, x = Math.round(sx - ox * Math.min(i, 5) * .35), z = Math.round(sz + oz * (Math.min(i, 6) * .3 + w)), y = 10 - i;
+      if (x >= 15) continue;
+      for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0]]) if (s.get(x + dx, y, z + dz) < 0) s.set(x + dx, y, z + dz, hc(x + dx, y, z + dz));
+    }
+  }
+}
 function pearlAndroid(r) {
   const B = BUILD.lean, T = B.T, skin = PSKIN;
   const hd = headGrid(34, 48, 36, 8, 14, 9), s = hd.s;
-  faceBase(s, { skin, mouth: 'none', brow: 0x1a1418, cranium: 3, eyeH: 2, eyeY: 4, angry: false, nose: true });
+  faceBase(s, { skin, mouth: 'none', brow: 0x3a1a10, cranium: 3, eyeH: 2, eyeY: 4, angry: false, nose: true });
   for (let z = 6; z <= 11; z++) s.set(17, 1, z, 0xa83848);                    // 붉은 입술 + 살짝 올라간 입꼬리 (미소)
   s.set(17, 2, 5, 0xa83848); s.set(17, 2, 12, 0xa83848);
-  for (let y = 4; y <= 5; y++) for (let z = 11; z <= 13; z++) s.set(17, y, z, y === 4 && z === 12 ? 0x2ac8ff : PEYE);   // 오른쪽 눈 = 하늘색 빛 (로봇 시절의 눈)
-  for (let y = 0; y <= 3; y++) recolor(s, 17, y, 14, PSEAM);                    // 뺨의 이음매 줄
-  hairBob(s, PHAIR, 0x3a3444);
+  for (const z of [5, 12]) { s.set(17, 4, z, PEYE); s.set(17, 5, z, shade(PEYE, .7)); }   // 파란 눈동자 (타이틀의 여동생)
+  hairLongWavy(s);
   // 몸통: 짧은 빨간 재킷(가슴 위) + 앞 가운데 검은 속옷 + 맨 허리(인조 피부, 이음매)
   const tg = torsoGrid(T, 6, 22, 7, 4, 8), t = tg.s, zc = T.D / 2;
-  torsoShape(t, T, (rg, x, y, z) => rg === 'belt' ? pLatex(x, y, z) : y >= T.chestY[0] - 2 ? jacketC(x, y, z) : (y === 2 && (x + z) % 2 ? PSEAM : skin));
+  torsoShape(t, T, (rg, x, y, z) => rg === 'belt' ? pLatex(x, y, z) : y >= T.chestY[0] - 2 ? jacketC(x, y, z) : skin);
   for (let y = T.chestY[0] - 2; y < T.TH; y++) for (let z = Math.floor(zc) - 1; z <= Math.ceil(zc); z++) { const fx = frontX(t, y, z, T.X + 6, T.X - 3); if (fx > -99) t.set(fx, y, z, pLatex(fx, y, z)); }   // 열린 재킷 앞
   for (let y = T.chestY[0] - 2; y < T.TH; y++) for (const z of [Math.floor(zc) - 2, Math.ceil(zc) + 1]) { const fx = frontX(t, y, z, T.X + 6, T.X - 3); if (fx > -99) t.set(fx, y, z, shade(JACKET, .66)); }   // 재킷 깃
   for (let z = 0; z < T.D; z++) for (let x = -2; x <= T.X + 3; x++) if (surf(t, x, T.chestY[0] - 3, z)) t.set(x, T.chestY[0] - 3, z, shade(JACKET, .7));   // 재킷 아랫단
+  for (let y = T.TH; y <= T.TH + 2; y++) for (let z = 0; z < T.D; z++) for (let x = 0; x <= T.X; x++) {   // 세운 깃 (목 뒤·옆을 감쌈, 앞은 열림)
+    const d = Math.hypot((x + .5 - T.X / 2) / (T.X / 2), (z + .5 - zc) / (T.D / 2 - 2.5));
+    if (d <= 1.08 && d >= .72 && !(x >= T.X - 2 && Math.abs(z + .5 - zc) < 2.5)) t.set(x, y, z, y === T.TH + 2 ? shade(JACKET, 1.15) : jacketC(x, y, z));
+  }
   // 팔: 재킷 소매 + 검은 장갑 (손목 위 이음매)
-  const mkArm = front => armShape(B.A, (rg, x, y, z) => rg === 'fist' ? pLatex(x, y, z) : rg === 'wrist' ? (y === B.A.w1 ? PSEAM : skin) : jacketC(x, y, z), front);
+  const mkArm = front => armShape(B.A, (rg, x, y, z) => rg === 'fist' ? pLatex(x, y, z) : rg === 'wrist' ? skin : jacketC(x, y, z), front);
   const armF = mkArm(true), armB = mkArm(false);
   const leg = legShape(B.L, (rg, x, y, z) => rg === 'sole' ? 0x0a080c : y === B.L.boot1 ? 0x2c2830 : pLatex(x, y, z));
   return assemble(r, { ...B.SK, head: hd, torso: tg, armF, armB, leg, legO: [(B.L.px0 + B.L.px1) / 2 + .5, B.L.D / 2],

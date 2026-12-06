@@ -1,5 +1,6 @@
 #!/bin/bash
 # [ending] 엔딩 컷 10장 (2026-12-06 사용자 엔딩 설정): 인트로와 같은 16비트 콘솔 컷신 도트 → tools/pixelize_intro.py 로 384x216 마무리
+# 2026-12-06 사용자: "펄리수의 모습은 오프닝 타이틀에 나오는 눈물흘리는 여성으로" — 펄리수 컷은 타이틀 그림(title_hero.png)의 빨간 재킷 여성 그대로 (p2·p3·p4 다시 그림)
 #  공통 3컷(용 처치·하이퍼셀 발견·문명 부활) + 펄리수 갈래 4컷 + 전갈 로봇 갈래 3컷. 글자 없음 (HAPPY ENDING은 화면 글씨로 얹음)
 cd /home/user/pixelquest
 D=${OUT:-docs/art/ending/out}; mkdir -p $D
@@ -7,7 +8,7 @@ S="Authentic early-1990s 16-bit console / arcade game ending cutscene screen, tr
 TH=static/game/img/title_hero.png; R=docs/art/ref; NC=docs/art/nightclub
 HERO="a tall muscular brawler hero with a red headband with long trailing ribbon, wild dark curly hair, sleeveless dark vest, big fists (same character as the reference)"
 PEARL_BOT="a compact boxy little worker robot made of rusty white and red voxel plates with one antenna and two glowing visor eyes (like the red-and-white robot in the reference)"
-PEARL="a beautiful young woman android with porcelain-white synthetic skin showing faint seam lines at the joints, short black bob hair, a cropped red leather jacket, black latex pants and boots, one glowing cyan eye, holding a long black leather whip"
+PEARL="a beautiful young woman with long wavy auburn-brown hair past her shoulders, fair skin, blue eyes, wearing a red leather jacket with a high popped collar (exactly the same woman as the red-jacket woman standing behind the hero in the reference image — her face and hair must match), black pants and boots, holding a long black leather whip; she is an android but looks fully human"
 SCORP="a huge rusty voxel scorpion war robot built from an amusement-park spinning-teacup shell: low wide red-and-cream body with a leather saddle on its back, two big red pincers, six iron legs, a tall segmented tail curling forward over its back ending in a golden stinger, red glowing eyes"
 gen() { name=$1; shift; prompt=$1; shift
   [ -f $D/$name.png ] && { echo "$name skip"; return; }
@@ -21,9 +22,9 @@ gen e2_cell "Ending cut 2: close-up inside the torn-open chest of the dead golde
 gen e3_hope "Ending cut 3: on a ruined New York rooftop at dawn, $HERO stands completely alone (no other people) and holds the glowing white-cyan energy cell high above his head, its light spreading over the destroyed city skyline below; for the first time warm sunrise light breaks through the clouds and a few distant windows light up again. Hopeful, triumphant." --image $TH &
 # 펄리수 갈래
 gen p1_wake "Ending cut: in a cluttered garage workshop at night, $HERO kneels and slots the glowing energy cell into the open chest hatch of $PEARL_BOT; the robot's eyes flare from red to warm soft cyan and tiny tears of light seem to form, the hero looks shocked and moved. Sparks, cables, warm lamp light." --image $TH --image $R/robots.webp &
-gen p2_body "Ending cut: a workshop operating table under a bright surgical lamp, $PEARL lies sitting up for the first time, flexing her new synthetic hand in wonder; robot parts, cables and the old boxy robot shell lie discarded beside the table, $HERO in the background wiping sweat with a wrench in hand." --image $TH &
-gen p3_dream "Ending cut: on a ruined rooftop at dusk, $PEARL holds her whip and looks up into the distant sky with sparkling hopeful eyes, wind in her hair, the night city behind her, dreamy and determined. Medium close-up." &
-gen p4_happy "Ending final illustration: in front of a gigantic glowing gothic cathedral nightclub with stained glass, spotlights and a dancing crowd, $PEARL stands in the foreground cracking her whip and smiling brightly with a wink, while $HERO stands a little behind her with crossed arms, looking at her with a warm proud smile. Festive, vivid magenta and gold lights, confetti. Leave empty space at the top of the image." --image $TH --image $NC/c1_whip_women.webp &
+gen p2_body "Ending cut: a workshop operating table under a bright surgical lamp, $PEARL lies sitting up for the first time, flexing her new synthetic hand in wonder; robot parts, cables and the old boxy robot shell lie discarded beside the table, $HERO in the background wiping sweat with a wrench in hand." --image $TH --image $R/robots.webp &
+gen p3_dream "Ending cut: on a ruined rooftop at dusk, $PEARL holds her whip and looks up into the distant sky with sparkling hopeful eyes, wind in her hair, the night city behind her, dreamy and determined. Medium close-up." --image $TH &
+gen p4_happy "Ending final illustration: in front of a gigantic glowing gothic cathedral nightclub with stained glass, spotlights and a dancing crowd, $PEARL stands in the foreground cracking her whip and smiling brightly with a wink, while $HERO stands clearly BEHIND her (further back, partly hidden behind her shoulder) with crossed arms, looking at her with a warm proud smile. Festive, vivid magenta and gold lights, confetti. Leave empty space at the top of the image." --image $TH --image $NC/c1_whip_women.webp &
 # 전갈 갈래
 gen s1_bfg "Ending cut: in a dark garage workshop, $HERO slots the glowing energy cell into an armored socket on the back of $SCORP; the robot's tail tip splits open revealing a glowing energy cannon muzzle charging with blinding cyan plasma, all its eyes blaze, sparks fly, the hero steps back." --image $TH &
 gen s2_smirk "Ending cut: close-up portrait of $HERO with an evil crooked smirk, one eyebrow raised, scheming, his face lit from below by cyan plasma glow, the scorpion robot's charging tail cannon visible over his shoulder. Villainous, comedic." --image $TH &
