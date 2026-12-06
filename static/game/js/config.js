@@ -897,10 +897,6 @@ export const FIST_SEVER = .55;
 // [goldaxe] 황금 대도끼 해금·등장 (2026-12-05 사용자 "엔딩을 보고 난뒤에 사용가능하지만 무기방에서는 미리써볼수 있게")
 //  해금 = meta.unlocks.goldAxe (엔딩이 meta.js markEndingSeen(meta)를 부르면 켜짐 · 무기방 PageUp 키로 켬/끔 시험)
 //  해금 뒤에는 상자·바닥 무기 뽑기(rollWeapon)에 아주 드물게 섞여 나옴
-// [backweapon] 시작 무기를 둘 이상 장착하면 하나는 손에, 하나는 등에 메고 시작 (2026-12-06 사용자 승인 — 전리품 기획서 '결정')
-//  손이 비면(부서짐·탄약 소진·맞아서 떨어뜨림·팔 잘림 뒤엔 안 됨) drawDelay초 뒤 등에서 꺼내 듦. 순서 = 손에 들 차례 (앞이 먼저)
-//  pos = 몸통 기준 등 위치(m, x 앞 + / y 위 + / z 옆), rot = [z 기울기, x 기울기, y 돌림] — 대각선으로 멘 모습
-export const BACK_WEAPON = { drawDelay: .45, order: ['startGoldAxe', 'startSaw', 'startLid'], pos: [-.2, .32, 0], rot: [2.4, 0, 0] };
 export const GOLD_AXE = {
   dropWeight: .3,   // 무기 뽑기 가중치 (다른 무기는 1~3 — 처음 무기 목록 합 약 13 → 한 번 뽑을 때 약 2%, 무기를 다 해금하면 약 1%)
   // 들고 서 있을 때(서기·걷기) 어깨에 메는 자세: 앞팔 들어 올림·팔꿈치 굽힘 / 뒷팔 / 도끼 방향 th (0 = 정면 수평, 1.57 = 위, 3.14 = 뒤) / 몸 비틀기·기울기

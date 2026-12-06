@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE, BACK_WEAPON } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE } from './config.js';
 const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -1082,11 +1082,6 @@ export class Actor {
       }
       this.partMatrix(k, root, PM);
       r.drawMesh(mp.mesh, PM, tint, 0, 1, this.splatFor(k));
-      if (k === 'torso' && this.backWeapon) {   // [backweapon] 등에 대각선으로 멘 무기
-        const B = BACK_WEAPON; mat4.copy(WM, PM); mat4.translate(WM, B.pos[0], B.pos[1], B.pos[2]); mat4.rotateZ(WM, B.rot[0]); if (B.rot[1]) mat4.rotateX(WM, B.rot[1]); if (B.rot[2]) mat4.rotateY(WM, B.rot[2]);
-        const fx = FLEX[this.backWeapon.type];
-        r.drawMesh(getModel(r, fx ? fx.handleModel : WEAPON_MODEL[this.backWeapon.type]).mesh, WM, tint);
-      }
       if (k === 'handF' && this.weapon) {
         mat4.copy(WM, PM);
         mat4.translate(WM, 0, -this.model.handLen, 0);
