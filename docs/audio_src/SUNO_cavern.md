@@ -116,3 +116,41 @@ Avoid: vocals, lyrics, spoken words, choir singing, techno, EDM drops, circus or
 ```
 
 조정 요령: 너무 영화음악처럼 느리면 Style 맨 앞에 `relentless action stage theme,` · 메탈 색이 너무 강하면 `heavy chugging guitar riffs` → `gritty distorted guitar stabs`.
+
+---
+
+# 트리플 골든 드래곤 보스 곡 (2026-12-06)
+
+사용자: "용 보스 곡은 장엄한 느낌이 나면 좋겠는데" → 최종 보스답게 장엄함은 FM 가짜 오케스트라(금관 팡파르·오르간·팀파니)로, 드럼은 계속 달림. 이어서 "아케이드 게임 느낌을 더 강조해줘" → 오케스트라 말을 줄이고 **오락실 사운드 보드가 주인공**: 귀에 박히는 FM 리드 후렴·피치 벤드·빠른 FM 아르페지오 코드·PCM 샘플 드럼·FM 금관 찌르기·오케스트라 히트, 장엄함은 오락실식 팡파르로.
+완성되면 `static/game/audio/bgm/boss_dragon.mp3` → `MUSIC.tracks.boss_dragon` + `MUSIC.boss.tg_dragon = 'boss_dragon'` (지금은 철거반장 곡).
+
+## 용 보스 곡 — 'Golden Wyrm' (v2, 오락실 강조) ← 지금 쓸 것
+
+**[Style]**
+```
+early 90s coin-op arcade final boss music, pure arcade FM sound board with PCM sampled drums, majestic but arcade first, a short catchy heroic-tragic minor-key FM synth lead hook with expressive pitch bends and vibrato, fast arpeggiated FM chords, punchy PCM arcade drum kit with gated snare, rapid tom fills and double kick bursts, grim slap FM bass riff, bright FM brass fanfare stabs for grandeur, FM pipe organ chords, booming FM timpani hits, orchestra hit stabs on big accents, gritty FM guitar chugs, FM bell sparkles like gold coins, a monstrous FM brass growl of a colossal golden dragon, 16-bit arcade boss battle energy, sounds like it is coming out of an arcade cabinet speaker, 152 BPM, C sharp minor, short loop structure with a huge memorable hook, loop-friendly, no fade-out, gritty retro arcade mix, instrumental
+Avoid: vocals, lyrics, spoken words, choir, real orchestra, modern cinematic score, modern metal production, EDM drops, techno, 8-bit chiptune, happy major key, slow ambient sections, long intro, fade-out ending
+```
+
+**[Lyrics]**
+```
+[mood: majestic final boss of an old arcade brawler, a colossal golden dragon] [energy: arcade fanfare then relentless] [sound: arcade FM sound board, PCM drums, slap bass, FM brass fanfare]
+
+[Intro]
+[Two bars only - arcade FM brass fanfare with timpani hits and an orchestra hit, dragon growl]
+
+[Verse 1]
+[Instrumental - punchy PCM arcade drums, slap FM bass riff, fast FM arpeggio chords, FM guitar chugs]
+
+[Chorus]
+[Huge catchy FM lead hook with pitch bends, FM brass fanfare stabs answering, orchestra hits]
+
+[Instrumental Break]
+[FM pipe organ chords and timpani hits, gold bell sparkles, dragon growl, rapid tom fill]
+
+[Chorus]
+[Hook again an octave up with a wailing FM lead solo, full drums]
+
+[Outro]
+[Hard cut back to the verse for looping]
+```
