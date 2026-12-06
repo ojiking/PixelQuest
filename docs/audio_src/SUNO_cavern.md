@@ -10,7 +10,40 @@
 - 끝의 페이드만 잘라 반복, LUFS 재서 `vol` 맞춤 — 다른 곡과 같은 방식.
 - 주의: 실제 곡 이름·회사 이름은 프롬프트에 넣지 않음.
 
-## 1. 스테이지 곡 — 'Descent into the Golden Hollow' (v1)
+> v2 (2026-12-06) 사용자: "조금 더 레트로 감성이 있었으면 해. 이게 오락실 게임의 오마쥬라는걸 잊지마" → 영화음악·현대 메탈 질감을 빼고 **90년대 초 오락실 벨트스크롤 마지막 스테이지 곡**으로: 오락실 FM 음원이 멜로디를 끌고, 오락실 샘플 드럼·FM 슬랩 베이스·오케스트라 히트·짧고 귀에 박히는 후렴. 동굴·황금·용 색은 FM 종소리·FM 금관 울부짖음·에코로만.
+
+## 2. 스테이지 곡 — 'Golden Hollow' (v2, 레트로 오락실) ← 지금 쓸 것
+
+**[Style]**
+```
+early 90s arcade beat 'em up final stage music, authentic retro arcade FM sound chip timbres, catchy heroic minor-key melody hook on a bright buzzy FM synth lead that you remember after one listen, punchy slap FM bass riff, crunchy sampled arcade drum kit with tight gated snare and fast tom fills, orchestra hit stabs, gritty FM distortion guitar riff in the style of 16-bit era sound chips, dark FM brass for drama, a fast falling FM arpeggio like descending deeper into a giant cave, shimmering FM bell chimes as the sound of gold, a low FM brass growl like a distant dragon, short echo on the drums for a huge cavern feel, coin-op cabinet energy, nostalgic but tough, the last level before the final boss, 150 BPM, C sharp minor, short loop structure with a strong hook, loop-friendly, no fade-out, lo-fi retro mix, instrumental
+Avoid: vocals, lyrics, spoken words, choir, modern cinematic orchestra, modern metal production, EDM drops, techno, ambient sections, fade-out ending
+```
+
+**[Lyrics]**
+```
+[mood: final stage of an old arcade brawler, heroic and dark] [energy: driving from the start] [sound: retro arcade FM chip, sampled drums, slap bass, orchestra hits]
+
+[Intro]
+[Two bars of falling FM arpeggio and a deep FM drum boom echoing in a cave, then orchestra hit]
+
+[Verse 1]
+[Instrumental - slap FM bass riff, crunchy arcade drums, FM guitar chugs, gold bell chimes]
+
+[Chorus]
+[Catchy heroic FM lead melody hook in minor key, FM brass answering, orchestra hits on the downbeats]
+
+[Instrumental Break]
+[Drums thin out, echoing FM bells and a low FM brass dragon growl, tom fill]
+
+[Chorus]
+[Hook again with a pitch-bend FM lead solo on top, full drums]
+
+[Outro]
+[Hard cut back to the verse riff for looping]
+```
+
+## 1. 스테이지 곡 — 'Descent into the Golden Hollow' (v1, 사용자: 레트로 감성 부족)
 
 **[Style]**
 ```
