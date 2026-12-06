@@ -183,6 +183,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     console.log('용의 둥지:', JSON.stringify(d6));
     if (!d6.boss || !d6.dragon) fails.push('[ch6main] 챕터 6 마지막 구역에 용이 안 나옴');
     if (!d6.intro) fails.push('[ch6main] 용 등장 소개 화면이 안 나옴');
+    if (!d6.plays.includes('boss_dragon.mp3')) fails.push('[dragonmusic] 용 보스 구역에서 boss_dragon.mp3가 안 나옴: ' + d6.plays.join('>'));
     for (let i = 0; i < 10 && await ev(() => !!document.querySelector('.bossintro')); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(400); }
     await page.screenshot({ path: `${SP}/devch_ch6_boss.png` });
     await ev(() => { const g = window.__game, d = g.enemies.find(e => e.def?.tgd && !e.dead); if (d) { d.hp = 0; g.kill(d, { dir: 1, knock: 2 }); } });

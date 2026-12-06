@@ -30,7 +30,7 @@
     ```
     late 1980s arcade beat 'em up music with a raw low-budget coin-op charm, two stacked FM sound chips giving a thick, crunchy, slightly harsh and grimy FM tone, fat overdriven FM brass and a brash buzzy FM lead, funky punchy FM bass ostinato that never stops, gritty lo-fi ADPCM drum samples with a heavy thumping kick, a cracking snare and orchestra hit stabs, swaggering macho American action movie bravado in the melody, a bold minor-key hook that is a little off-kilter and quirky, sudden abrupt key changes up a step, fast FM arpeggio runs, mono arcade cabinet speaker sound, noisy and crunchy
     ```
-  - 처음 쓴 곳: 용 보스 곡 v4 (`docs/audio_src/SUNO_cavern.md`). 곡이 나오면 실제로 어떻게 들리는지 사용자 평가를 여기 덧붙일 것.
+  - 처음 쓴 곳: 용 보스 곡 v4 (`docs/audio_src/SUNO_cavern.md`) → 사용자 곡 '파이날보스'(`boss_dragon.mp3`, 2026-12-06 "이게 보스곡이다"). 실제로 들어 본 평가가 나오면 여기 덧붙일 것.
 - 생성 효과음(힉스필드 Mirelo, 2026-11-30)은 **반려**(싱크 어긋남·잡음·기합이 비명 같음). 지금은 꺼짐.
 - 사용자는 **블루투스 이어폰** 사용(0.15~0.25초 지연). 타이밍 판단은 폰 스피커·유선 기준. 당분간 '소리 느낌(질감·무게)' 위주.
 - **Claude는 소리를 들을 수 없음** → 숫자로 측정(크기·소리 시작·대역별 비중·잡음)하고, 새 소리는 무기방에서 사용자가 듣고 승인한 뒤에 본 게임 기본값으로.
@@ -103,7 +103,7 @@
 
 총소리·전기 생성 원본(wav 44.1kHz)·자르기 스크립트(`cut.py`, 측정 `ana.py`)는 저장소 밖 작업 폴더에만 있음(세션이 끝나면 사라짐 — 필요하면 위 프롬프트로 다시 생성).
 
-음악(모두 사용자 Suno, 끝의 페이드만 잘라 반복, 크기(LUFS)를 재서 `vol` 맞춤): title · intro(원곡 앞 30초, 전체는 `music_intro_full_suno.mp3`) · city · plains · desert · snow · boss_demolition · boss_cyborg · clear · bonus · hideout · factory(육포 공장 'Jerky Line', 132 BPM 70마디) · boss_butcher(도살자 'Steel Mask Butcher', 145 BPM 91마디) · nightclub(지옥 나이트클럽, 세기말 인더스트리얼 테크노·EBM 비트 위주, 137 BPM 108마디 189.2초 — 원본 `docs/audio_src/music_nightclub_suno.mp3`, 무기방 O 시험 플레이에서 나옴, 클럽 춤·조명 박자 `NIGHTCLUB.bpm`도 137로) · boss_queen(여왕전, 하드 인더스트리얼 테크노, 142.7 BPM 118마디 198.5초 — 원본 `docs/audio_src/music_boss_queen_suno.mp3`, `MUSIC.boss.queen`) — 원본 `docs/audio_src/music_factory_suno.mp3`·`music_boss_butcher_suno.mp3`, 프롬프트 `SUNO_meatfactory.md` · boss_mutant(챕터 5 뮤턴트 두목) · robotpark(챕터 5 '뮤턴트-놀이공원', 190.4초 반복) · ending_pearl(펄리수 엔딩, 2026-12-06) · cavern(챕터 6 대공동 'Dragons Lair', 어두운 레트로 오락실 FM, 147 BPM 126마디 205.37초로 잘라 반복 — 원본 `docs/audio_src/music_cavern_suno.mp3`, 프롬프트 `SUNO_cavern.md` v3, 2026-12-06) · stage1(예전 곡, fallback). 연결 `config.js` `MUSIC`.
+음악(모두 사용자 Suno, 끝의 페이드만 잘라 반복, 크기(LUFS)를 재서 `vol` 맞춤): title · intro(원곡 앞 30초, 전체는 `music_intro_full_suno.mp3`) · city · plains · desert · snow · boss_demolition · boss_cyborg · clear · bonus · hideout · factory(육포 공장 'Jerky Line', 132 BPM 70마디) · boss_butcher(도살자 'Steel Mask Butcher', 145 BPM 91마디) · nightclub(지옥 나이트클럽, 세기말 인더스트리얼 테크노·EBM 비트 위주, 137 BPM 108마디 189.2초 — 원본 `docs/audio_src/music_nightclub_suno.mp3`, 무기방 O 시험 플레이에서 나옴, 클럽 춤·조명 박자 `NIGHTCLUB.bpm`도 137로) · boss_queen(여왕전, 하드 인더스트리얼 테크노, 142.7 BPM 118마디 198.5초 — 원본 `docs/audio_src/music_boss_queen_suno.mp3`, `MUSIC.boss.queen`) — 원본 `docs/audio_src/music_factory_suno.mp3`·`music_boss_butcher_suno.mp3`, 프롬프트 `SUNO_meatfactory.md` · boss_mutant(챕터 5 뮤턴트 두목) · robotpark(챕터 5 '뮤턴트-놀이공원', 190.4초 반복) · ending_pearl(펄리수 엔딩, 2026-12-06) · boss_dragon(트리플 골든 드래곤 '파이날보스', [deco80s], 150 BPM 100마디 160.0초로 잘라 반복 — 원본 `music_boss_dragon_suno.mp3`, 2026-12-06) · cavern(챕터 6 대공동 'Dragons Lair', 어두운 레트로 오락실 FM, 147 BPM 126마디 205.37초로 잘라 반복 — 원본 `docs/audio_src/music_cavern_suno.mp3`, 프롬프트 `SUNO_cavern.md` v3, 2026-12-06) · stage1(예전 곡, fallback). 연결 `config.js` `MUSIC`.
 
 ## 3. 소리 편집 방법 (레시피)
 1. **덩어리 찾기**: 10ms 크기 곡선에서 -40dB 위 구간 → 소리 하나하나.

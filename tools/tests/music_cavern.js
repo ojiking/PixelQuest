@@ -20,9 +20,10 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.keyboard.press('End'); await page.waitForTimeout(3500);
   const s = await st(); console.log('cavern:', JSON.stringify(s));
   if (!s.some(a => /audio\/bgm\/cavern\.mp3/.test(a.src) && !a.paused && a.t > 0 && a.loop)) fails.push('cavern music not playing');
-  const m = await page.evaluate(async () => { const c = await import('./js/config.js'); return [c.MUSIC.biome.cavern, c.MUSIC.tracks.cavern?.src]; });
+  const m = await page.evaluate(async () => { const c = await import('./js/config.js'); return [c.MUSIC.biome.cavern, c.MUSIC.tracks.cavern?.src, c.MUSIC.boss.tg_dragon, c.MUSIC.tracks[c.MUSIC.boss.tg_dragon]?.src]; });
   console.log('main-run map:', JSON.stringify(m));
   if (m[0] !== 'cavern' || m[1] !== 'audio/bgm/cavern.mp3') fails.push('MUSIC.biome.cavern mapping');
+  if (m[2] !== 'boss_dragon' || m[3] !== 'audio/bgm/boss_dragon.mp3') fails.push('MUSIC.boss.tg_dragon mapping');   // [dragonmusic]
   console.log(bad.length ? 'errors ' + bad.join(' | ') : 'errors none');
   console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok');
   await browser.close(); process.exit(bad.length || fails.length ? 1 : 0);

@@ -124,6 +124,8 @@ Avoid: vocals, lyrics, spoken words, choir singing, techno, EDM drops, circus or
 사용자: "용 보스 곡은 장엄한 느낌이 나면 좋겠는데" → 최종 보스답게 장엄함은 FM 가짜 오케스트라(금관 팡파르·오르간·팀파니)로, 드럼은 계속 달림. 이어서 "아케이드 게임 느낌을 더 강조해줘" → 오케스트라 말을 줄이고 **오락실 사운드 보드가 주인공**: 귀에 박히는 FM 리드 후렴·피치 벤드·빠른 FM 아르페지오 코드·PCM 샘플 드럼·FM 금관 찌르기·오케스트라 히트, 장엄함은 오락실식 팡파르로.
 완성되면 `static/game/audio/bgm/boss_dragon.mp3` → `MUSIC.tracks.boss_dragon` + `MUSIC.boss.tg_dragon = 'boss_dragon'` (지금은 철거반장 곡).
 
+> 완성 (2026-12-06, v4 프롬프트): 사용자 곡 '파이날보스' → `static/game/audio/bgm/boss_dragon.mp3`(150 BPM, 100마디 160.0초로 잘라 반복, -15.5 LUFS, 음량 .48), 원본 `music_boss_dragon_suno.mp3`, 연결 `MUSIC.boss.tg_dragon`.
+
 ## 용 보스 곡 — 'Golden Wyrm' (v4, 80년대 후반 그 회사 오락실 소리) ← 지금 쓸 것
 
 사용자: "데이터 이스트 사에서 만든 느낌을 내봐" → 회사 이름은 프롬프트에 넣지 않음(Suno가 막음·남의 곡 흉내가 됨) — 그 시절 그 회사 오락실 기판 소리의 특징만 말로: FM 칩 두 개를 겹친 듯한 두껍고 거칠게 일그러진 FM 금관·리드, 저음이 꽉 찬 펑키한 FM 베이스 오스티나토, 지글거리는 저해상도 ADPCM 드럼(묵직한 킥·짝 소리 스네어·오케스트라 히트), 살짝 어긋난 듯 투박하고 날것인 B급 매력, 미국 액션 영화 같은 허세 섞인 영웅 멜로디, 갑자기 조가 바뀌는 엉뚱한 전개.
