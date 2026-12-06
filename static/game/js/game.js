@@ -310,7 +310,7 @@ export class Game {
 
   updateLab(dt) {
     const L = this.lab, p = this.player;
-    p.hp = p.maxHp;                                            // 실험 중엔 죽지 않음
+    if (!L.mortal) p.hp = p.maxHp;                             // 실험 중엔 죽지 않음 ([labmortal] 무적 끄기 Shift+\ 이면 실제처럼 다침)
     if (L.infinite && p.weapon) p.weapon.dur = WEAPONS[p.weapon.type].dur;
     // 진열대: 집어 간 무기만 빼고, 사라진 자리는 다시 채움
     for (const s of L.floors ? [] : L.slots) {   // 육포 공장(층 시험장·시험 플레이)은 실제 스테이지처럼 — 진열대 없음, 시작 무기 하나만 (2026-12-02 사용자)
@@ -1299,6 +1299,7 @@ export class Game {
   }
 
   heroDown(v, h) {
+    if (v === this.player && this.run?.lab && this.lab?.mortal && !this.lab.trial) { this.banner('쓰러짐 — 체력 회복 (무적 꺼짐)', 1.6); v.hp = v.maxHp; v.invuln = 2; return; }   // [labmortal] 무기방 무적 끔: 죽는 대신 다시 채움
     if (v === this.player && this.run?.lab && this.lab?.trial) { this.banner('쓰러짐 — 처음부터 다시', 1.8); setTimeout(() => this.lab?.trial && this.labTrial(null, true), 1200); v.hp = 1; v.invuln = 9; return; }   // 시험 플레이: 다시 시작
     this.queueTaunt('ko', h.attacker?.team === 'enemy' ? h.attacker : null);   // 주인공·펄리수가 쓰러지면 비웃음
     v.hp = 0;

@@ -40,6 +40,14 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   check(r.seen.includes('bsGuns') && r.seen.includes('bsMissile'), `기관총·미사일 (${r.seen.join(',')})`);
   check((r.log?.bulletHit || 0) > 0, `기관총 탄이 맞음 (${r.log?.bulletHit || 0}/${r.log?.bullet || 0})`);
   check((r.log?.boom || 0) > 0, `미사일 폭발 (${r.log?.boom || 0}/${r.log?.missile || 0})`);
+  // [beastnerf] 챕터 6 힘(×1.6)으로 기관총 난사 한 번을 서서 맞아도 몇 대 뒤 넘어져 빠져나옴 (예전엔 난사 전체를 맞아 150 넘게 — 순식간에 죽음)
+  r = await ev(async () => { const g = window.__game, T = window.__T; T.clear(); const p = g.player; p.x = 0; p.z = 0; p.setState('idle');
+    const e = T.spawn('scrap_beast', 5, 0, { bsGunCd: 0, bsMslCd: 99, cool: 0 }); e.power = 1.6; e.facing = -1;
+    let hp = p.hp, lost = 0; Object.defineProperty(p, 'hp', { get: () => hp, set: v => { if (v < hp) lost += hp - v; hp = v; }, configurable: true });
+    await T.wait(5, () => e.attack?.key === 'bsGuns', () => { e.bsMslCd = 99; p.x = 0; p.z = 0; }); lost = 0; let down = false;
+    await T.wait(5, () => e.attack?.key !== 'bsGuns', () => { down ||= p.state === 'down'; });
+    delete p.hp; p.hp = hp; return { lost, down }; });
+  check(r.down && r.lost < 35, `기관총 난사 한 번 피해 ${Math.round(r.lost)} (챕터 6 힘, 넘어져 빠져나옴 ${r.down})`);
   await ev(async () => { const g = window.__game, T = window.__T; T.clear(); T.spawn('scrap_beast', 6, 0, { bsMslCd: 0, cool: 0 }); });
   await shot('missile', "g.bs?.missiles.length >= 3", 8);
   await ev(async () => { const g = window.__game, T = window.__T; T.clear(); T.spawn('scrap_beast', 6, 0, { bsGunCd: 0, bsMslCd: 99, cool: 0 }); });
@@ -60,7 +68,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     return { state: e.state, grab: g.grabbable(p) === e, hpK: e.maxHp }; });
   check(r.state !== 'down' && r.state !== 'hurt', `세게 맞아도 넘어지지 않음 (${r.state})`);
   check(!r.grab, '번쩍 들 수 없음');
-  check(r.hpK >= 450, `체력 ${r.hpK} (기본 450, 챕터 6·무기방 Insert는 ×2)`);
+  check(r.hpK >= 340, `체력 ${r.hpK} (기본 340, 챕터 6·무기방 Insert는 ×2)`);
   r = await ev(async () => { const g = window.__game, T = window.__T, C = await import('/js/combat.js'); T.clear(); const e = T.spawn('scrap_beast', 2, 0, { bsGunCd: 99, bsMslCd: 99, cool: 99 }); e.facing = -1; await T.wait(.3);
     const p = g.player; p.x = e.x + 1.2; p.facing = -1; const hp0 = e.hp; let n = 0;
     while (!e.bsTankGone && n < 80) { e.facing = -1; p.x = e.x + 1.2; C.applyHit(g, e, { attacker: p, dmg: 8, knock: 1, dir: -1, zone: 'mid', sever: 0 }); n++; await T.wait(.05); }
@@ -101,14 +109,14 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     mx = { live: mx, fired: (g.bsLog.missile || 0) - m0 };
     return { rage: (g.bsLog.rage || 0) - r0, mx, bar: !document.getElementById('boss').classList.contains('hidden'), name: document.getElementById('boss-name').textContent }; });
   check(r.rage === 1, '체력 절반 아래 과열');
-  check(r.mx.fired >= 8, `과열 미사일 폭격 (8초에 ${r.mx.fired}발, 동시에 ${r.mx.live}발)`);
+  check(r.mx.fired >= 6, `과열 미사일 폭격 (8초에 ${r.mx.fired}발, 동시에 ${r.mx.live}발)`);
   check(r.bar && r.name === '고철 짐승', `보스 체력바 (${r.name})`);
 
   console.log('\n[무기방 Insert]');
   await page.keyboard.press('Shift+Insert'); await page.waitForTimeout(400);
   r = await ev(() => { const g = window.__game; return { hp: g.enemies.find(e => e.def.beast)?.maxHp, beast: g.enemies.filter(e => e.def.beast && !e.dead).length, n: g.enemies.filter(e => !e.dead).length }; });
   check(r.beast === 1 && r.n >= 4, `Shift+Insert: 짐승 + 졸개 무리 (${r.n})`);
-  check(r.hp >= 900, `무기방 짐승도 챕터 6 체력 (${r.hp})`);
+  check(r.hp >= 680, `무기방 짐승도 챕터 6 체력 (${r.hp})`);
   await ev(async () => { await window.__T.wait(6, null, () => { const p = window.__game.player; p.hp = p.maxHp; }); });
   await shot('brawl', 'true', 1);
   console.log('\nlog', JSON.stringify(await L()));

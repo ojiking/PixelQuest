@@ -267,7 +267,7 @@ function renderLabUI() {
       B('fire', '불 번짐 시험: 적 무리에 불붙이기 (\\)'), B('taunt', "갱스터 도발 시험 (')"),
       B('goldaxe', `황금 대도끼 해금(엔딩 뒤 보상): <b>${goldAxeOpen(meta) ? '해금됨' : '잠김'}</b> (PgUp)`)]],   // [goldaxe] 본 게임 해금만 켬/끔 — 진열대에는 늘 있음
     ['조정', [B('hitstop', `히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)`),
-      B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('hitassist', `공격 판정: <b>${HIT_ASSIST.on ? '너그럽게' : '예전'}</b> (Shift+])`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`)]],
+      B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('hitassist', `공격 판정: <b>${HIT_ASSIST.on ? '너그럽게' : '예전'}</b> (Shift+])`), B('mortal', `주인공 무적: <b>${game.lab?.mortal ? '끔 — 실제처럼 다침' : '켬'}</b> (Shift+\\)`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`)]],
     ['육포 공장', [B('trial', '육포 공장 시험 플레이 — 무작위 배치 (G)'), B('floors', `층 시험장: <b>${L.floors ? '켬' : '끔'}</b> (F)`),
       B('foes', `공장 적 소환: <b>${['인간돼지 무리', '도살꾼', '해체꾼', '조련사+돼지', '섞인 무리'][((L.foeSet ?? -1) + 1) % 5]}</b> (V)`),
       B('traps', `공장 함정 세우기: <b>${['분쇄기 해치', '고기 압착기', '바닥 원형 톱'][((L.trapI ?? -1) + 1) % 3]}</b> (U)`),
@@ -359,6 +359,7 @@ function labOption(k) {
   if (k === 'shock') game.labShock();   // [nightclub] 전기 바닥 (예고 → 감전)
   if (k === 'trial') { game.labTrial(); L.open = false; }   // 육포 공장 시험 플레이 (파트 무작위 조립 — 전투 구역 2~3개 + 바닥 붕괴·시체 구덩이 보스) — 옵션 창은 접어 화면을 가리지 않게 (` 키로 다시 펼침)   // 육포 공장 층 이동 기반 시험
   if (k === 'aggro') { game.aggro = game.aggro ? 0 : 1; try { localStorage.setItem('pq_aggro', String(game.aggro)); } catch {} }   // 적 공격성 예전/새 방식 (저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
+  if (k === 'mortal' && game.lab) { game.lab.mortal = !game.lab.mortal; game.player.hp = game.player.maxHp; }   // [labmortal] 무기방 무적 끄기 — 실제 피해를 느껴 봄 (쓰러지면 체력만 다시 채움)
   if (k === 'hitassist') HIT_ASSIST.on = !HIT_ASSIST.on;   // [hitassist] 주인공 편 공격 판정 너그럽게/예전 비교 (본 게임은 늘 너그럽게)
   if (k === 'hitfeel') { game.hitfeel = game.hitfeel ? 0 : 1; try { localStorage.setItem('pq_hitfeel2', String(game.hitfeel)); } catch {} }   // 타격감 예전/새 방식 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
   if (k === 'hitstop') { game.hitstopMode = ((game.hitstopMode ?? 1) + 1) % 3; try { localStorage.setItem('pq_hitstop', String(game.hitstopMode)); } catch {} }   // 히트스톱 끔/보통/강하게 (본 게임에도 적용)
@@ -794,7 +795,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'Minus') labOption('hitstop');
   if (mode === 'run' && game.run?.lab && e.code === 'BracketLeft') labOption('punchy');
   if (mode === 'run' && game.run?.lab && e.code === 'BracketRight') labOption(e.shiftKey ? 'hitassist' : 'hitfeel');
-  if (mode === 'run' && game.run?.lab && e.code === 'Backslash') labOption('fire');
+  if (mode === 'run' && game.run?.lab && e.code === 'Backslash') labOption(e.shiftKey ? 'mortal' : 'fire');
   if (mode === 'run' && game.run?.lab && e.code === 'Semicolon' && !e.shiftKey) labOption('scream');
   if (mode === 'run' && game.run?.lab && e.code === 'Semicolon' && e.shiftKey) labOption('laugh');   // [ncfoes] 여전사 웃음 목소리 고르기
   if (mode === 'run' && game.run?.lab && e.code === 'Period' && !e.shiftKey) labOption('aggro');

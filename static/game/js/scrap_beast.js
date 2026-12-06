@@ -103,7 +103,7 @@ function bsActive(e, a, dt) {
         if (!e.parts[key === 'gunF' ? 'handF' : 'handB'].alive) continue;
         const p = pt(e, key), z0 = a.aimZ ?? e.z, zt = z0 + Math.sin(a.u * G.sweepHz * Math.PI * 2) * G.sweep;
         const T = G.life * .55;
-        R.bullets.push({ x: p[0], y: p[1], z: p[2], vx: e.facing * G.speed, vz: (zt - p[2]) / T + rand(-G.spread, G.spread), life: G.life, owner: e, dmg: G.dmg * (e.power ?? 1) });
+        R.bullets.push({ x: p[0], y: p[1], z: p[2], vx: e.facing * G.speed, vz: (zt - p[2]) / T + rand(-G.spread, G.spread), life: G.life, owner: e, dmg: G.dmg * (e.power ?? 1), burst: a });
         g.debris.sparks(p[0] + e.facing * .15, p[1], p[2], 0xfff0a0, 2, 2.5);
         if (Math.random() < .3) g.flashLight?.(p[0] + e.facing * .2, p[1], p[2], LIGHT.muzzle);
         if (!g.gunSfx?.('mg', { x: p[0], owner: e }) && Math.random() < .25) g.sfx?.('clang');
@@ -174,7 +174,10 @@ export function updateBeast(g, dt) {
     for (const v of g.actors) {
       if (v === b.owner || !live(v) || v.hidden) continue;
       if (Math.abs(v.x - b.x) > (v.radius ?? .3) + .1 || Math.abs(v.z - b.z) > .35 || b.y < v.y || b.y > v.y + (v.model.height ?? 1.8) * v.scale + .1) continue;
-      hitAll(g, b.owner, v, { dmg: b.dmg, knock: B.guns.knock, dir: sign(b.vx), zone: 'high', hitstun: .16, hitstop: .01, sever: .25 });
+      // [beastnerf] 한 번 난사에 같은 상대는 burstHits대까지만 경직 — 그다음 한 대는 넘어뜨려 탄막에서 빼냄 (예전: 경직이 이어져 난사 전체를 맞고 순식간에 죽음)
+      const bm = b.burst ? (b.burst.hitN ??= new Map()) : null, n = (bm?.get(v) ?? 0) + 1; bm?.set(v, n);
+      const down = n >= B.guns.burstHits;
+      hitAll(g, b.owner, v, { dmg: b.dmg, knock: down ? 4 : B.guns.knock, dir: sign(b.vx), zone: 'high', hitstun: .16, hitstop: .01, sever: .25, knockdown: down, launch: down ? 2.5 : 0 });
       b.dead = true; log(g, 'bulletHit'); break;
     }
   }
@@ -331,7 +334,7 @@ export function labSpawnBeast(g, crowd = false) {
     const fy = g.floorAt(e.x, e.z); if (fy > -90) { e.y = fy; e.groundY = fy; }
     e.facing = dx > 0 ? -1 : 1; e.entered = true; return e;
   };
-  const bz = put('scrap_beast', 6); bz.maxHp *= B.lab.hpMul; bz.hp = bz.maxHp;
+  const bz = put('scrap_beast', 6); bz.maxHp *= B.lab.hpMul; bz.hp = bz.maxHp; bz.power *= B.lab.powMul;   // [beastnerf] 무기방에서도 챕터 6 공격력
   if (crowd) { put('grunt', 3, -.6); put('grunt', 3.5, .6); put('lz_warrior', -3.5, 0); put('rp_brawler', -4, .7); }
   g.banner(crowd ? '무기방: 고철 짐승 + 졸개 무리 — 난전 (Shift+Insert)' : '무기방: 고철 짐승 (Insert)', 1.8);
   return 'scrap_beast';

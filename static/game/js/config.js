@@ -2880,22 +2880,24 @@ Object.assign(SCREAM.voice, { lz_warrior: .78, lz_spear: .86, lz_spitter: .94, l
 //  사용자: "고철 짐승도 만들어줘" · 기획(DESIGN.md 챕터 6): 두 다리 중장갑, 작은 보스급, 유도 미사일·기관총 난사, **주인공 편과 적을 가리지 않는 중립 적대**(난전), 체력 450, 등 연료통 약점
 //  모델 js/chars_beast.js (원화 docs/art/chapter6/beast/), AI js/scrap_beast.js (ai 'beast'), 무기방 Insert = 소환 (Shift+Insert = 졸개 무리와 같이)
 //  팀은 'enemy' 그대로(구역 완료·펄리수 목표·골드가 평소처럼) — 대신 짐승의 공격은 모두를 맞히고, 짐승에게 맞은 적은 화가 나서 짐승을 노림 (combat.js tryHits 'beast' 예외)
+// [beastnerf] 2026-12-06 사용자: "고철짐승 너무 강해" — 예전 값: 쉬는 시간 [.2,.45] · 기관총 간격 [1.3,2.1]·피해 4.2·조준 따라가기 2.2·다가오기 .7 · 미사일 간격 [3.4,4.8]·첫 발 [1.2,2.2]·6발·피해 18(지금 9)·꺾기 2.6·폭발 1.8 ·
+//  발 구르기 22 · 돌진 피해 26·확률 2.6·멍함 1.1 · 연료통 hp 150 · 받는 피해 .8(멍할 때 1.0) · 떨쳐내기 45/2.5초 · 과열 간격 .6·걸음 1.35·미사일 10 · 체력 450
 export const BEAST = {
   target: { stick: [2.5, 4], heroBias: 1.4, range: 14 },   // 노릴 상대: 바꾸기 전까지 유지하는 시간(초) · 주인공 편 거리 가중(클수록 덜 노림 → 적도 자주 노림) · 찾는 거리(m)
   keep: [3.0, 5.5],                // 상대와 두려는 거리(m) — 기관총·미사일 거리
-  cool: [.2, .45],                 // 공격 뒤 쉬는 시간(초)
+  cool: [.55, 1.0],                // 공격 뒤 쉬는 시간(초) — [beastnerf] 예전 [.2, .45]
   near: 2.2,                       // 이보다 가까우면 발 구르기·들이받기
-  guns: { cd: [1.3, 2.1], gap: .05, speed: 18, life: .95, dmg: 4.2, advance: .7, track: 2.2, knock: 1.2, spread: .45, sweep: .9, sweepHz: 1.1 },   // 쌍기관총: 다시 쏘기(초) · 발사 간격 · 탄속 · 사거리 시간 · 피해 · 넉백 · 깊이 흩어짐 · 좌우(깊이) 휩쓸기 폭(m) · 휩쓸기 빠르기 · [무자비] 쏘면서 다가오는 속도 · 조준이 상대 깊이를 따라가는 빠르기
-  missile: { cd: [3.4, 4.8], first: [1.2, 2.2], n: 6, gap: .14, up: 7, speed: 7.5, turn: 2.6, life: 3.2, radius: 1.8, dmg: 18, arm: .35 },   // 유도 미사일: 간격 · 첫 발까지 · 한 번에 · 발사 간격 · 처음 솟는 속도 · 날아가는 속도 · 꺾는 빠르기(라디안/초) · 수명 · 폭발 반지름 · 피해 · 이 시간 뒤부터 꺾음
-  stomp: { r: 3.0, dmg: 22, knock: 7, launch: 4.5, downMul: 1.6, reach: 5 },   // 발 구르기 충격파 (점프로 피함) · [무자비] 쓰러진 몸도 짓밟음(피해 배수) · 이 거리 안에 쓰러진 몸이 있으면 먼저 짓밟으러 감(m)
-  ram: { speed: 10, accel: 22, dist: 9, stun: 1.1, dmg: 26, chance: 2.6 },   // 범퍼 돌진: 최고 속도 · 가속 · 최대 거리(m) · 벽에 박히면 멍한 시간 · 피해 · 초당 시도 확률
-  tank: { hp: 150, back: 1.0, radius: 3.2, dmg: 40, selfDmg: .15, stun: 1.8 },   // 등 연료통 약점: 뒤에서 맞은 피해가 hp를 넘으면 폭발(주변 모두) · 짐승 체력 비율 피해 · 멍한 시간
+  guns: { cd: [2.2, 3.2], gap: .05, speed: 18, life: .95, dmg: 2.8, burstHits: 4, advance: .5, track: 1.3, knock: 1.2, spread: .45, sweep: .9, sweepHz: 1.1 },   // 쌍기관총: 다시 쏘기(초) · 발사 간격 · 탄속 · 사거리 시간 · 피해 · [beastnerf] 한 번 난사에 같은 상대가 이만큼 맞으면 넘어져 빠져나옴 · 넉백 · 깊이 흩어짐 · 좌우(깊이) 휩쓸기 폭(m) · 휩쓸기 빠르기 · [무자비] 쏘면서 다가오는 속도 · 조준이 상대 깊이를 따라가는 빠르기
+  missile: { cd: [4.8, 6.4], first: [2, 3], n: 4, gap: .14, up: 7, speed: 7.0, turn: 1.8, life: 3.2, radius: 1.6, dmg: 9, arm: .35 },   // 유도 미사일: 간격 · 첫 발까지 · 한 번에 · 발사 간격 · 처음 솟는 속도 · 날아가는 속도 · 꺾는 빠르기(라디안/초) · 수명 · 폭발 반지름 · 피해 · 이 시간 뒤부터 꺾음
+  stomp: { r: 3.0, dmg: 15, knock: 7, launch: 4.5, downMul: 1.6, reach: 5 },   // 발 구르기 충격파 (점프로 피함) · [무자비] 쓰러진 몸도 짓밟음(피해 배수) · 이 거리 안에 쓰러진 몸이 있으면 먼저 짓밟으러 감(m)
+  ram: { speed: 10, accel: 22, dist: 9, stun: 1.4, dmg: 18, chance: 1.5 },   // 범퍼 돌진: 최고 속도 · 가속 · 최대 거리(m) · 벽에 박히면 멍한 시간 · 피해 · 초당 시도 확률
+  tank: { hp: 100, back: 1.0, radius: 3.2, dmg: 40, selfDmg: .15, stun: 1.8 },   // 등 연료통 약점: 뒤에서 맞은 피해가 hp를 넘으면 폭발(주변 모두) · 짐승 체력 비율 피해 · 멍한 시간
   grudge: 7,                       // 짐승에게 맞은 적이 짐승을 노리는 시간(초)
   death: { radius: 3.6, dmg: 30 }, // 쓰러질 때 폭발
-  armor: { mul: .8, stun: 1.0 },   // [강화] 받는 피해 배수: 평소 · 멍할 때(연료통 폭발·벽 박기 뒤 응징 틈) — 사용자 "풀업된 주인공으로는 좀 쉽게 이길수 있는 편"
-  shrug: { dmg: 45, win: 1.6, cd: 2.5 },   // [강화] 떨쳐내기: 이 시간(초) 안에 이만큼 맞으면 하던 걸 미루고 바로 발 구르기 · 다시 쓰기까지(초)
-  lab: { hpMul: 2 },               // 무기방에서도 챕터 6 체력(적 강화 ×2)으로 나옴
-  rage: { at: .5, cd: .6, speed: 1.35, missiles: 10 },   // [무자비] 과열: 체력 이 비율 아래 · 다시 쏘기 간격 배수 · 걸음 배수 · 미사일 한 번에
+  armor: { mul: 1.0, stun: 1.25 },   // [강화] 받는 피해 배수: 평소 · 멍할 때(연료통 폭발·벽 박기 뒤 응징 틈) — 사용자 "풀업된 주인공으로는 좀 쉽게 이길수 있는 편"
+  shrug: { dmg: 70, win: 1.6, cd: 4 },   // [강화] 떨쳐내기: 이 시간(초) 안에 이만큼 맞으면 하던 걸 미루고 바로 발 구르기 · 다시 쓰기까지(초)
+  lab: { hpMul: 2, powMul: 1.6 },  // 무기방에서도 챕터 6 체력(적 강화 ×2)·공격력(챕터 배율 1 + 0.12×5)으로 나옴 — [beastnerf] 사용자 "무기방에서 무적 상태일때 상대한거랑 챕터6에서 구현된 녀석을 상대하는건 전혀 다르네"
+  rage: { at: .5, cd: .75, speed: 1.2, missiles: 6 },   // [무자비] 과열: 체력 이 비율 아래 · 다시 쏘기 간격 배수 · 걸음 배수 · 미사일 한 번에
 };
 Object.assign(ATTACKS, {
   bsGuns:    { startup: .55, active: 2.4, recovery: .5, anim: 'bsaim', telegraph: true, foe: 'bs', bs: 'guns' },          // 총열이 '위잉' 돌며 예고 → 쌍기관총 난사 (깊이 방향으로 휩쓸기)
@@ -2904,7 +2906,7 @@ Object.assign(ATTACKS, {
   bsRam:     { startup: .5, active: 1.1, recovery: .5, anim: 'bsram', telegraph: true, foe: 'bs', bs: 'ram' },          // 범퍼로 직선 돌진 (길 위 모두 들이받음)
 });
 Object.assign(ENEMIES, {
-  scrap_beast: { name: '고철 짐승', model: 'scrap_beast', hp: 450, speed: 1.9, scale: 1.25, ai: 'beast', beast: true, robot: true, noGrab: true, attacks: ['bsGuns', 'bsMissile', 'bsStomp', 'bsRam'], scrap: [8, 12], poise: 999 },   // hp 450 × 챕터 6 배율 2 ≈ 900, 받는 피해 0.8배 (2026-12-05 "내구성을 좀 줄여줘") (거의 보스급 — 사용자 "거의 보스급이고 무자비해야해")
+  scrap_beast: { name: '고철 짐승', model: 'scrap_beast', hp: 340, speed: 1.9, scale: 1.25, ai: 'beast', beast: true, robot: true, noGrab: true, attacks: ['bsGuns', 'bsMissile', 'bsStomp', 'bsRam'], scrap: [8, 12], poise: 999 },   // hp 450 × 챕터 6 배율 2 ≈ 900, 받는 피해 0.8배 (2026-12-05 "내구성을 좀 줄여줘") (거의 보스급 — 사용자 "거의 보스급이고 무자비해야해")
 });
 BURN.noPanic.push('scrap_beast');
 
