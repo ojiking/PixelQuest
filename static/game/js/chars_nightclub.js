@@ -782,30 +782,56 @@ function hairLongWavy(s) {
     }
   }
 }
+// [pearlbody] 2026-12-06 사용자 "펄리수 모델링을 좀더 여성스러운 몸매로 수정해줘": 채찍 여전사 틀(BUILD.lean — 넓은 어깨·큰 주먹·일자 허리)을 버리고
+//  좁은 어깨, 가슴 곡선, 잘록한 맨 허리, 둥근 골반·엉덩이, 가는 팔·작은 장갑 손, 긴 다리·도톰한 허벅지, 굽 있는 무릎 장화. 수치는 PEARL_BODY
+const PEARL_BODY = {
+  SK: { THn: 11, AU: 7, AL: 9, LU: 9, LL: 10, shZ: 8.6, hipZ: .15, shUp: 2 },
+  T: { X: 8, TH: 11, D: 15, chestY: [7, 9], trap: 1,
+       inset: y => y <= 1 ? 1 : y === 2 ? 2 : y <= 5 ? 4 : y === 6 ? 3 : y === 7 ? 2 : 1 },   // 골반(넓게) → 허리(잘록) → 가슴
+  A: { W: 6, D: 6, AH: 16, f1: 3, w1: 5, fo1: 8, b1: 11, foIn: 1, wIn: 1 },      // 가는 팔, 작은 손
+  L: { Wx: 10, D: 6, LH: 19, boot1: 9, toe: 9, px0: 1, px1: 6, sole: 2 },      // 긴 다리, 무릎까지 오는 장화
+};
 function pearlAndroid(r) {
-  const B = BUILD.lean, T = B.T, skin = PSKIN;
+  const B = PEARL_BODY, T = B.T, skin = PSKIN;
+  const skinC = (x, y, z) => pick(x, y, z, skin, shade(skin, .93), shade(skin, 1.05), .16, .08);
   const hd = headGrid(34, 48, 36, 8, 14, 9), s = hd.s;
   faceBase(s, { skin, mouth: 'none', brow: 0x3a1a10, cranium: 3, eyeH: 2, eyeY: 4, angry: false, nose: true });
   for (let z = 6; z <= 11; z++) s.set(17, 1, z, 0xa83848);                    // 붉은 입술 + 살짝 올라간 입꼬리 (미소)
   s.set(17, 2, 5, 0xa83848); s.set(17, 2, 12, 0xa83848);
   for (const z of [5, 12]) { s.set(17, 4, z, PEYE); s.set(17, 5, z, shade(PEYE, .7)); }   // 파란 눈동자 (타이틀의 여동생)
+  for (const z of [3, 4, 13, 14]) s.set(17, 6, z, 0x24120c);                  // 속눈썹 (눈 바깥 위로)
   hairLongWavy(s);
-  // 몸통: 짧은 빨간 재킷(가슴 위) + 앞 가운데 검은 속옷 + 맨 허리(인조 피부, 이음매)
-  const tg = torsoGrid(T, 6, 22, 7, 4, 8), t = tg.s, zc = T.D / 2;
-  torsoShape(t, T, (rg, x, y, z) => rg === 'belt' ? pLatex(x, y, z) : y >= T.chestY[0] - 2 ? jacketC(x, y, z) : skin);
-  for (let y = T.chestY[0] - 2; y < T.TH; y++) for (let z = Math.floor(zc) - 1; z <= Math.ceil(zc); z++) { const fx = frontX(t, y, z, T.X + 6, T.X - 3); if (fx > -99) t.set(fx, y, z, pLatex(fx, y, z)); }   // 열린 재킷 앞
-  for (let y = T.chestY[0] - 2; y < T.TH; y++) for (const z of [Math.floor(zc) - 2, Math.ceil(zc) + 1]) { const fx = frontX(t, y, z, T.X + 6, T.X - 3); if (fx > -99) t.set(fx, y, z, shade(JACKET, .66)); }   // 재킷 깃
-  for (let z = 0; z < T.D; z++) for (let x = -2; x <= T.X + 3; x++) if (surf(t, x, T.chestY[0] - 3, z)) t.set(x, T.chestY[0] - 3, z, shade(JACKET, .7));   // 재킷 아랫단
+  // 몸통: 짧은 빨간 재킷(가슴 위) + 앞 가운데 검은 속옷 + 맨 허리(인조 피부) + 검은 바지 허리
+  const tg = torsoGrid(T, 6, 22, 7, 4, 8), t = tg.s, zc = T.D / 2, hem = T.chestY[0] - 2;
+  const openFront = (x, z) => x >= T.X - 2 && Math.abs(z + .5 - zc) < 2.6;    // 열린 재킷 앞 (검은 속옷이 보임)
+  const body = (x, y, z) => y < 2 ? pLatex(x, y, z) : y < hem ? skinC(x, y, z) : openFront(x, z) ? pLatex(x, y, z) : jacketC(x, y, z);
+  torsoShape(t, T, (rg, x, y, z) => body(x, y, z));
+  // 가슴: 앞으로 둥글게 두 덩이 (가운데는 속옷, 바깥은 재킷)
+  for (const zz of [zc - 3, zc + 3]) ell(t, T.X - .4, T.chestY[0] + 1.2, zz, 2.4, 2.2, 2.6, (x, y, z) => Math.abs(z + .5 - zc) < 2.2 || x >= T.X + 1 && Math.abs(z + .5 - zc) < 3.4 ? pLatex(x, y, z) : jacketC(x, y, z), (x) => x >= T.X - 2);
+  // 골반·엉덩이: 옆으로 둥근 골반 + 뒤로 나온 엉덩이 (검은 바지)
+  for (const zz of [zc - 4.4, zc + 4.4]) {
+    ell(t, T.X / 2 - .3, .4, zz, T.X / 2 + .3, 2.8, 3.8, pLatex, (x, y) => y <= 2);
+    ell(t, 1.2, .2, zz + (zz > zc ? -.6 : .6), 2.6, 2.6, 3.0, pLatex, (x, y) => x <= 3 && y <= 2);   // 엉덩이 (뒤 = -x)
+  }
+  for (let z = 0; z < T.D; z++) for (let x = -4; x <= T.X + 3; x++) if (surf(t, x, 2, z)) t.set(x, 2, z, 0x2c2830);   // 바지 허리단
+  for (const dy of [0, 1]) { const fx = frontX(t, 3 + dy, Math.floor(zc), T.X + 4, 0); if (fx > -99) t.set(fx, 3 + dy, Math.floor(zc), shade(skin, .78)); }   // 배꼽 · 가운데 이음매
+  for (const dy of [0, 1]) for (let z = 0; z < T.D; z++) for (let x = -2; x <= T.X + 4; x++) if (surf(t, x, hem + dy, z) && t.get(x, hem + dy, z) !== undefined && !openFront(x, z)) { if (dy === 0) t.set(x, hem, z, shade(JACKET, .7)); }   // 재킷 아랫단
+  for (let y = hem; y < T.TH; y++) for (const z of [Math.floor(zc) - 3, Math.ceil(zc) + 2]) { const fx = frontX(t, y, z, T.X + 6, T.X - 3); if (fx > -99) t.set(fx, y, z, shade(JACKET, .66)); }   // 재킷 깃
   for (let y = T.TH; y <= T.TH + 2; y++) for (let z = 0; z < T.D; z++) for (let x = 0; x <= T.X; x++) {   // 세운 깃 (목 뒤·옆을 감쌈, 앞은 열림)
     const d = Math.hypot((x + .5 - T.X / 2) / (T.X / 2), (z + .5 - zc) / (T.D / 2 - 2.5));
     if (d <= 1.08 && d >= .72 && !(x >= T.X - 2 && Math.abs(z + .5 - zc) < 2.5)) t.set(x, y, z, y === T.TH + 2 ? shade(JACKET, 1.15) : jacketC(x, y, z));
   }
-  // 팔: 재킷 소매 + 검은 장갑 (손목 위 이음매)
-  const mkArm = front => armShape(B.A, (rg, x, y, z) => rg === 'fist' ? pLatex(x, y, z) : rg === 'wrist' ? skin : jacketC(x, y, z), front);
+  // 팔: 재킷 소매 + 손목 맨살 + 검은 장갑 (가늘게)
+  const mkArm = front => armShape(B.A, (rg, x, y, z) => rg === 'fist' ? pLatex(x, y, z) : rg === 'wrist' ? skinC(x, y, z) : jacketC(x, y, z), front);
   const armF = mkArm(true), armB = mkArm(false);
-  const leg = legShape(B.L, (rg, x, y, z) => rg === 'sole' ? 0x0a080c : y === B.L.boot1 ? 0x2c2830 : pLatex(x, y, z));
-  return assemble(r, { ...B.SK, head: hd, torso: tg, armF, armB, leg, legO: [(B.L.px0 + B.L.px1) / 2 + .5, B.L.D / 2],
-    opts: { brawl: { arm: .2, hand: .9, leg: .2 }, armSpread: .25, legSpread: .1, female: true } });
+  // 다리: 허벅지는 위로 갈수록 도톰하게, 굽 있는 무릎 장화 (발 아치 밑을 비워 굽처럼)
+  const L = B.L, leg = legShape(L, (rg, x, y, z) => rg === 'sole' ? 0x0a080c : y === L.boot1 ? 0x2c2830 : pLatex(x, y, z));
+  for (let y = L.LH - 7; y < L.LH; y++) { const k = y >= L.LH - 4 ? 1 : 0; for (let z = 0; z < L.D; z++) { leg.set(L.px0 - 1, y, z, pLatex(L.px0 - 1, y, z)); if (k) leg.set(L.px1 + 1, y, z, pLatex(L.px1 + 1, y, z)); } }
+  for (let y = L.sole + 2; y < L.boot1 - 2; y++) for (const x of [L.px0, L.px1]) for (const z of [0, L.D - 1]) leg.set(x, y, z, -1);   // 가는 종아리
+  for (let x = 3; x <= 6; x++) for (let z = 0; z < L.D; z++) leg.set(x, 0, z, -1);                     // 굽: 아치 밑 비움
+  for (let z = 0; z < L.D; z++) for (const x of [0, 1]) leg.set(x, 0, z, 0x18141a);
+  return assemble(r, { ...B.SK, head: hd, torso: tg, armF, armB, leg, legO: [(L.px0 + L.px1) / 2 + .5, L.D / 2],
+    opts: { brawl: { arm: .05, hand: .35, leg: .1 }, armSpread: .12, legSpread: .04, female: true } });
 }
 
 // 채찍 손잡이 (검은 가죽 감은 손잡이 + 쇠 머리·고리): w_whip_handle과 같은 크기·원점

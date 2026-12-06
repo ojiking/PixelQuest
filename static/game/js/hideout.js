@@ -35,6 +35,11 @@ const GLOW = [1, .85, .3, .25];
 const ROOM = { x0: -7.4, x1: 7.4, back: -3.2, front: 2.8, H: 5.3 };
 const DOOR = { x0: -4.0, x1: -0.8, h: 3.2, open: 2.65 };     // 거의 다 올라간 셔터 (아래 2.65m가 뚫림)
 const HERO = [1.25, 0.15], BOT = [5.55, -1.0];
+// [pearlvanity] 손거울을 보며 화장 고치는 인간형 펄리수: yaw = 바라보는 방향, at = 충전대 자리에서 옮김
+//  armF/handF(립스틱)·armB/handB(손거울)·head = [rz(앞으로), rx(옆으로)], hip = 골반 기울기, cycle = 바르기 → 쉼 한 바퀴(초, 앞 dabPart만큼 바름)
+//  stick = 립스틱 기울기, glass = 손거울 [rz, ry] (손 끝 기준), light = 펄리수를 비추는 화장대 불빛
+const VANITY_LIGHT = { x: 5.2, y: 2.3, z: .6, r: 2.6, k: 2.2, c: [1, .78, .6] };
+const VANITY = { yaw: -2.0, at: [.1, .1], armF: [.45, .12], handF: [2.3, .05], armB: [.95, -.1], handB: [1.6, .2], head: [.08, .28], hip: .06, cycle: 3.4, dabPart: .7, dabSpeed: 9, stick: 3.14, glass: [3.14, 0] };
 const SHELF_X = -6.65, SHELF_DX = 0.72, SHELF_Y = [2.06, 1.26, 0.46], SHELF_Z = -2.62;
 const BOARD = { x0: 0.45, x1: 4.45, y0: 1.38, y1: 3.72 };   // 코르크판
 const POSTER_S = 0.7;                                          // 포스터 크기 배율
@@ -111,6 +116,14 @@ export class Hideout {
     m.lighter = vox(4, 7, 2, 0.05, [2, 0, 1], g => { g.fill(0, 0, 0, 3, 4, 1, 0x3a3a3a); g.fill(0, 5, 0, 3, 5, 1, 0xb6bcc4); g.fill(1, 6, 0, 2, 6, 1, 0xff8a1f); });
     m.key = vox(9, 4, 1, 0.05, [4.5, 0, 0.5], g => { g.fill(0, 0, 0, 3, 3, 0, 0xa83a32); g.fill(4, 1, 0, 8, 2, 0, 0xc8ccd2); g.set(7, 0, 0, 0xc8ccd2); });
     m.stand = vox(6, 1, 4, 0.05, [3, 1, 2], g => g.fill(0, 0, 0, 5, 0, 3, 0x2a221c));
+    // [pearlvanity] 펄리수 엔딩 뒤: 인간형 펄리수가 화장을 고치는 전신 거울(유리 면이 +x를 봄) + 손에 든 립스틱
+    m.mirror = vox(2, 11, 7, 0.035, [1, 0, 3.5], g => {   // 손거울: 아래 손잡이 + 둥근 거울 (유리 면이 +x를 봄)
+      g.fill(0, 0, 3, 1, 3, 3, 0x7a5632);
+      for (let y = 4; y < 11; y++) for (let z = 0; z < 7; z++) { const d = (y - 7) ** 2 + (z - 3) ** 2; if (d > 11) continue;
+        g.set(0, y, z, d > 6 ? 0xb89848 : 0x6a4a2a);
+        g.set(1, y, z, d > 6 ? 0xc8a850 : (y - z + 9) % 5 === 0 ? 0xeef4f8 : 0xa4b4c0); }
+    });
+    m.lipstick = vox(2, 6, 2, 0.03, [1, 0, 1], g => { g.fill(0, 0, 0, 1, 3, 1, 0xc8a040); g.fill(0, 4, 0, 1, 5, 1, 0xd0202e); });
   }
 
   // 벽돌 벽 칠하기: 3가지 벽돌 + 움푹한 줄눈, 금, 벗겨진 회벽, 아래쪽 바랜 초록 칠 (u = 벽을 따라가는 좌표)
@@ -371,6 +384,8 @@ export class Hideout {
   setState(meta, botModel, unlockedBosses) {
     this.meta = meta;
     if (this.botKey !== botModel) { this.botKey = botModel; this.bot = new Actor({ r: this.r, time: 0 }, botModel, { hp: 1, team: 'hero' }); }
+    this.vanity = botModel === 'pearl_android';   // [pearlvanity] 펄리수 엔딩 뒤 인간형 펄리수 = 손거울 보며 화장 고치기
+    this.baseLights ??= this.lights; this.lights = this.vanity ? [...this.baseLights, VANITY_LIGHT] : this.baseLights;
     this.known = new Set([...(meta.seen || []), ...Object.keys(meta.stats || {}).filter(k => k.startsWith('boss_')).map(k => k.slice(5))]);
     this.bossOk = new Set(unlockedBosses);
   }
@@ -379,7 +394,7 @@ export class Hideout {
   anchors() {
     return {
       hero: [HERO[0] + 1.25, 1.05, HERO[1] + .5],
-      bot: [BOT[0] + .1, 2.45, BOT[1]],
+      bot: [BOT[0] + .1, this.vanity ? 2.8 : 2.45, BOT[1]],   // [pearlvanity] 인간형은 키가 커서 이름표를 위로
       wanted: [BOARD.x1 + .05, BOARD.y1 + .38, ROOM.back + .1],
       trophy: [SHELF_X + 1.05, 3.45, SHELF_Z],
       door: [(DOOR.x0 + DOOR.x1) / 2, DOOR.open + .15, ROOM.back + .1],   // 셔터 문(바깥 풍경) 위
@@ -404,7 +419,7 @@ export class Hideout {
       if (p[1] < 0.02) { p[1] = 0.02; p[3] *= .5; p[5] *= .5; p[4] = 0; }
     }
     // 용접 불꽃 (작업대 정비 팔 끝 → 볼트 어깨)
-    if (Math.random() < dt * 14) for (let k = 0; k < 3; k++) this.emit(BOT[0] + .3, 1.6, BOT[1] - .15, (Math.random() - .5) * 2.5, Math.random() * 2.2, (Math.random() - .3) * 1.5, .35 + Math.random() * .3, Math.random() < .5 ? 0xfff3a0 : 0xffb03a, .04);
+    if (!this.vanity && Math.random() < dt * 14) for (let k = 0; k < 3; k++) this.emit(BOT[0] + .3, 1.6, BOT[1] - .15, (Math.random() - .5) * 2.5, Math.random() * 2.2, (Math.random() - .3) * 1.5, .35 + Math.random() * .3, Math.random() < .5 ? 0xfff3a0 : 0xffb03a, .04);
   }
 
   // 역기 들기: 한 번에 2.6초 (가슴 → 머리 위 → 잠깐 버팀 → 내림)
@@ -429,6 +444,22 @@ export class Hideout {
       this.repPulse = 1;
     }
     if (cyc > 0.5) this.sweated = false;
+  }
+
+  // [pearlvanity] 2026-12-06 사용자 "펄리수 엔딩을 보고나면 여기에 인간형 펄리수가 거울을 보면서 화장을 고치고 있는 모습으로": 충전대 위에서
+  //  한 손에 든 손거울을 얼굴 앞에 들고 들여다보며, 다른 손으로 립스틱을 바름(톡톡 · 가끔 손을 내리고 입술을 다무는 쉼). 수치는 VANITY
+  drawVanity(r, m) {
+    const V = VANITY, P = this.bot.parts, t = this.t, cyc = (t % V.cycle) / V.cycle, rest = cyc >= V.dabPart, dab = rest ? 0 : Math.sin(t * V.dabSpeed);
+    for (const k in P) { P[k].rz = 0; P[k].rx = 0; }
+    P.armF.rz = V.armF[0] + dab * .04; P.armF.rx = V.armF[1]; P.handF.rz = V.handF[0] + dab * .1; P.handF.rx = V.handF[1];   // 립스틱 쥔 손: 입술로
+    if (rest) { P.armF.rz -= .5; P.handF.rz -= .9; }                                                                            // 쉼: 손을 내리고 입술을 다묾
+    P.armB.rz = V.armB[0]; P.armB.rx = V.armB[1]; P.handB.rz = V.handB[0]; P.handB.rx = V.handB[1];                             // 손거울 든 손: 얼굴 앞
+    P.head.rz = V.head[0] + (rest ? .08 : 0); P.head.rx = V.head[1] + (rest ? Math.sin(t * 2.2) * .08 : 0);                     // 쉬는 동안 고개를 갸웃
+    P.torso.rx = V.hip; P.legF.rz = .05; P.legB.rz = -.1; P.shinB.rz = .14;                                                      // 짝다리
+    const root = this.drawActor(this.bot, BOT[0] + V.at[0], BOT[1] + V.at[1], V.yaw, 1, null, 0.2);
+    const hl = this.bot.model.handLen;
+    this.bot.partMatrix('handF', root, PM); mat4.translate(PM, 0, -hl * .75, 0); mat4.rotateZ(PM, V.stick); r.drawMesh(m.lipstick, PM);
+    this.bot.partMatrix('handB', root, PM); mat4.translate(PM, 0, -hl * .8, 0); mat4.rotateZ(PM, V.glass[0]); mat4.rotateY(PM, V.glass[1]); r.drawMesh(m.mirror, PM);
   }
 
   botPose() {
@@ -490,8 +521,11 @@ export class Hideout {
     for (const dz of [-0.62, 0.62]) { mat4.copy(PM, M); mat4.translate(PM, 0, 0, dz); r.drawMesh(m.plate, PM); }
     // 볼트 충전 + 정비 팔 + 충전 표시
     this.botPose();
-    if (this.bot) this.drawActor(this.bot, BOT[0], BOT[1], -1.75, 1, null, 0.2);
-    mat4.identity(M); mat4.translate(M, 6.3, 1.0, -2.75); mat4.rotateY(M, -0.35); mat4.rotateX(M, -0.55 + Math.sin(this.t * 7) * .06); r.drawMesh(m.arm, M);
+    if (this.vanity) this.drawVanity(r, m);
+    else {
+      if (this.bot) this.drawActor(this.bot, BOT[0], BOT[1], -1.75, 1, null, 0.2);
+      mat4.identity(M); mat4.translate(M, 6.3, 1.0, -2.75); mat4.rotateY(M, -0.35); mat4.rotateX(M, -0.55 + Math.sin(this.t * 7) * .06); r.drawMesh(m.arm, M);
+    }
     const charge = 0.5 + 0.5 * Math.sin(this.t * 0.8);
     for (let i = 0; i < 6; i++) if (i / 6 < charge) this.put(m.bar, 6.82 + i * 0.06, 0.92, -1.34);
     // 현상수배 포스터 (5×2, 모르는 적은 검은 실루엣, 보스는 붉은 테두리)

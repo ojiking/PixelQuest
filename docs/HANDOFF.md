@@ -257,6 +257,8 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
   - [lzjav] 투창 더 자주(`LIZARD.formation.spear.javCd`) — 사용자 "지금 상태 아주 좋고 창병이 창만 조금 더 자주 던지면 될거 같아".
   - 수치 전부 `config.js` `LIZARD.formation`. 무기방 **PageDown** 다섯 번째 묶음 = '친위대 진형 (방패 셋 + 창잡이 셋 + 전사 둘)'. 테스트 `tools/tests/lizard_foes.js`([lzscale]·[lzform] 항목).
 
+**인간형 펄리수 몸매·아지트 화장 장면 [pearlbody][pearlvanity]**: `pearl_android`를 여성스러운 몸매(`PEARL_BODY`)로, 펄리수 엔딩 뒤 아지트 충전대에 손거울 보며 립스틱 바르는 인간형 펄리수(hideout.js `drawVanity`·`VANITY`). 테스트 `hideout_pearl.js`·`pearl_lineup.js`.
+
 **클리어 특전 황금 대도끼 [goldtrophy]**: 엔딩을 보면 전리품 `goldaxe` → 장착하면 스테이지마다 빈손일 때 황금 대도끼(내구도 없음 `WEAPONS.goldaxe.noWear`, HUD ∞). 진열대 맨 위에 따로 그림(hideout.js `drawGoldAxeTrophy`). 테스트 `gold_trophy.js`. 다음: 챕터 3~6 전리품 후보 19개 기획서(Claude Docs, https://claude.ai/artifact/3jAjtgW7mbFsBKWeP9rpXm) — 진열대 12칸이 다 찼으니 칭호를 벽 훈장 판으로 옮기는 것부터. (`tools/tests/hideout.js`는 이번 변경 전부터 실패 — 타이틀 버튼이 바뀐 듯, 고칠 것)
 
 **본 게임 무적 [godmode]**: 개발자 모드면 HUD 왼쪽 아래 `무적 켬/끔` 버튼·Shift+\ (저장 `pq_god`, 테스트 `god_mode.js`).

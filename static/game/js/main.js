@@ -8,6 +8,7 @@ import { BUTCHER, HIT_ASSIST } from './config.js';   // 무기방 Y 키 = 도살
 import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
 import { ENDING, NC_FUND } from './config.js';   // [ending] 엔딩·나이트클럽 발전 기금
 import { SCORP_MATE } from './config.js';   // [scorpmate] 정비소에 세울 전갈 모델
+import { PEARL_ANDROID } from './config.js';   // [pearlvanity] 펄리수 엔딩 뒤 정비소엔 거울 앞 인간형 펄리수
 import { DEV_CHAPTERS } from './config.js';   // [devch] 개발자 챕터 선택
 import { spawnRpBoss, rpbossSkipToExo } from './boss_mutant.js';   // [rpboss] 무기방 Shift+Q = 뮤턴트 두목 소환, Shift+R = 바로 2차전(외골격)
 import { Hideout } from './hideout.js';
@@ -59,6 +60,7 @@ const DEV = (() => {
 let hubCont = false;      // 보스를 잡고 아지트에 온 경우: 다음 챕터로 이어서
 let panel = null;         // 아지트에서 열린 창: hero / bot / diff / trophy
 const hideout = new Hideout(renderer);
+window.__hideoutObj = hideout;   // 디버그용 (테스트 hideout_pearl.js)
 
 const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
@@ -247,7 +249,7 @@ function showHub(msg = '') {
   playMusic('hideout');   // 아지트 곡 (같은 곡이 이미 나오면 그대로 이어짐)
   hud.classList.add('hidden');
   $('banner').classList.add('hidden'); bannerT = 0;
-  hideout.setState(meta, mateOf(meta) === 'scorpion' ? SCORP_MATE.model : BOT.classes[meta.botClass === 'tank' ? 'tank' : 'attack'].model, unlocked(meta).bosses);   // [scorpmate] 전갈을 고르면 정비소에 전갈
+  hideout.setState(meta, mateOf(meta) === 'scorpion' ? SCORP_MATE.model : meta.endings?.pearl ? PEARL_ANDROID.model : BOT.classes[meta.botClass === 'tank' ? 'tank' : 'attack'].model, unlocked(meta).bosses);   // [scorpmate] 전갈을 고르면 정비소에 전갈 · [pearlvanity] 펄리수 엔딩을 봤으면 인간형 펄리수
   const ch = game.run?.chapter || 1;
   hubUI.innerHTML = `
     <div class="hinfo"><b><i class="gc"></i>${Math.floor(meta.scrap)}</b> <span class="dim">· 출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span>
