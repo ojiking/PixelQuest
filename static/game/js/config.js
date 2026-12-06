@@ -271,6 +271,14 @@ export const BOSS_FF = { replace: true, delay: 1.2, maxQueue: 6 };
 //        예고(startup) 중엔 armor 없음 — 예고 동안 먼저 때려 돌진을 끊는 응징은 그대로
 // 판정 구간이 끝나는 프레임의 마지막 한 걸음도 판정 (actor.js updateAttack) — sweep이 켜져 있을 때
 // bikeRetry: 오토바이 돌진이 무적(일어남·대쉬)에 막힌 몸을 그 돌진 내내 다시 안 치던 것 → 무적이 끝나면 다시 칠 수 있음
+// [hitassist] 주인공 편(주인공·펄리수) 공격 판정 너그럽게 (2026-12-06 사용자: "맞췄다고 생각되는데 안맞고 지나가는 경우가 많이 있어", "스트레스를 푸는 용도의 게임이니 히트박스가 너무 빡빡 하지 않았으면 해")
+//  잰 값: 적 몸은 화면에 앞뒤(z) ±0.6~0.9 m로 그려지는데 예전 판정은 주인공 중심에서 0.68 m(잽)만 보고 적 몸 두께는 안 셈.
+//  적이 주인공 몸에 겹쳐 붙으면(중심이 살짝 뒤) 빗나감, 띄운 적이 1.3 m 위로 뜨면 빗나감.
+//  depthBody: 깊이 허용에 맞는 쪽 몸 반경 × 이만큼 더함 · depthAdd: 깊이 허용에 더하는 고정 값(m)
+//  near: 몸이 겹친 적 — 주인공 중심보다 이만큼(+적 반경) 뒤까지 맞음(m) · reachAdd: 앞쪽 끝에 더하는 값(m) · yTol: 높이 차 허용(m, 예전 1.3 — 띄운 적 공중 콤보)
+//  적의 공격(주인공이 맞는 쪽)은 예전 그대로
+export const HIT_ASSIST = { on: true, depthBody: 1.0, depthAdd: .12, near: .2, reachAdd: .15, yTol: 2.2 };
+
 export const DASH_HIT = { bodyK: .9, sweep: true, armor: 12, armorScale: 1.05, bikeRetry: true };
 
 // ================= 강철 가면 도살자 전용 AI (boss_butcher.js, 2026-12-01 사용자: '육포 공장 적들의 공격 패턴에 개성이 없다') =================

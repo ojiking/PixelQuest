@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { assembleFactory, factoryFixedLayout } from './factory.js';
 import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
@@ -2032,7 +2032,8 @@ export class Game {
       for (const a of this.actors) {
         if (a.team === pr.team || !a.alive || a.state === 'down') continue;
         const big = pr.kind === 'barrel' ? 0.25 : pr.kind === 'moto' ? 0.45 : pr.kind === 'bt_corpse' ? 0.35 : 0;
-        if (Math.abs(a.x - pr.x) > 0.3 + big + a.radius || Math.abs(a.z - pr.z) > 0.45 + big) continue;
+        const ha = pr.team === 'hero' && HIT_ASSIST.on ? a.radius * HIT_ASSIST.depthBody : 0;   // [hitassist] 주인공 편이 던진 것은 맞는 쪽 몸 두께만큼 깊이를 넓힘
+        if (Math.abs(a.x - pr.x) > 0.3 + big + a.radius || Math.abs(a.z - pr.z) > 0.45 + big + ha) continue;
         if (pr.y < a.y - 0.1 || pr.y > a.y + 1.9 * a.scale) continue;
         if (pr.kind === 'barrel' || pr.kind === 'moto') { this.projectileEnd(pr); break; }
         if (pr.kind === 'bt_corpse') {   // 도살자가 던진 시체: 넘어뜨림 → 터지며 피·살점

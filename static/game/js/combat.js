@@ -1,5 +1,5 @@
 // 판정 / 데미지 / 부위 파괴 규칙
-import { WEAPONS, FIST_SEVER, BLOOD, BERSERK, KIAI, SHIELD_GUARD, DASH_HIT } from './config.js';
+import { WEAPONS, FIST_SEVER, BLOOD, BERSERK, KIAI, SHIELD_GUARD, DASH_HIT, HIT_ASSIST } from './config.js';
 import { sign } from './math.js';
 
 // 공격 zone별로 맞는 부위 확률 (torso = 부위 피해 없음)
@@ -26,11 +26,13 @@ function pickPart(v, zone) {
 }
 
 // depth: 깊이 허용(기본 d.depth) · back: 뒤쪽으로 더 넓히는 길이 — [dashhit] 돌진이 이번 프레임에 쓸고 지나간 거리
+// [hitassist] 주인공 편 공격은 너그럽게: 맞는 쪽 몸 두께만큼 깊이를 넓히고, 몸이 겹친 적·띄운 적도 맞음 (config.js HIT_ASSIST)
 function inBox(att, v, d, r0, reach, isProp, depth = d.depth, back = 0) {
+  const rad = v.radius ?? 0.4, A = att.team === 'hero' && HIT_ASSIST.on ? HIT_ASSIST : null;
+  if (A) { depth += A.depthAdd + rad * A.depthBody; reach += A.reachAdd; r0 = Math.min(r0, -A.near); }
   if (Math.abs(v.z - att.z) > depth * (isProp ? 1.3 : 1)) return false;
-  if (!isProp && Math.abs(v.y - att.y) > 1.3) return false;
+  if (!isProp && Math.abs(v.y - att.y) > (A ? A.yTol : 1.3)) return false;
   if (isProp && Math.abs((v.y ?? 0) - att.y) > 2) return false;   // 다른 층(육포 공장 1층↔2층) 소품은 안 맞음
-  const rad = v.radius ?? 0.4;
   if (d.aoe) return Math.abs(v.x - att.x) <= reach + rad;
   const dx = (v.x - att.x) * att.facing;
   return dx >= r0 - rad - back && dx <= reach + rad;
