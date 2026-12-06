@@ -274,10 +274,14 @@ function renderLabUI() {
       B('ch3', '본 게임 챕터 3(육포 공장)부터 시작 — 기록은 남음')]],
     ['나이트클럽', [B('club', '지옥 나이트클럽 시험 플레이 — 무작위 방 조립 (O)'), B('clubMood', `조명 분위기: <b>${({ party: '파티', alarm: '경보', boss: '보스' })[game.stage?.nightclub?.forced] ?? '자동'}</b>`),   // [nightclub]
       B('shock', '전기 바닥 시험 (주인공 앞)'), B('ncfoes', `나이트클럽 적 소환: <b>${game.labNcNext()}</b> (E)`), B('ncacro', `여전사 체술: <b>${game.ncAcro === false ? '끔' : '켬'}</b> (Shift+E)`)]],   // [ncfoes]   // [acro]
-    ['로봇 공장', [B('rpfoes', `로봇 공장 적 소환: <b>${game.labRpNext()}</b> (T)`), B('rpscorp', '빈 전갈 로봇 + 하반신 파괴 시험 — L로 타고 J로 꼬리 (Shift+T)'), B('lzfoes', `황금 리자드맨 소환: <b>${game.labLzNext()}</b> (PageDown)`), B('beast', '고철 짐승 소환 (Insert)'), B('beastMob', '고철 짐승 + 졸개 무리 — 난전 (Shift+Insert)'), B('tgd', '보스 트리플 골든 드래곤 — 하늘부터 (Delete)'), B('tgdGround', '용 땅 싸움부터 / 있으면 격노 (Shift+Delete)'),   // [lizard]
+    ['로봇 공장', [B('rpfoes', `로봇 공장 적 소환: <b>${game.labRpNext()}</b> (T)`), B('rpscorp', '빈 전갈 로봇 + 하반신 파괴 시험 — L로 타고 J로 꼬리 (Shift+T)'), B('lzfoes', `황금 리자드맨 소환: <b>${game.labLzNext()}</b> (PageDown)`), B('beastMob', '고철 짐승 + 졸개 무리 — 난전 (Shift+Insert)'),   // [lizard]
      
       B('mate', `동료 바꾸기: <b>${game.bot?.hidden ? '쉬는 중' : game.bot?.scorpMate ? '전갈 로봇' : '펄리수'}</b> (Z)`), B('mateReset', `전갈 동료 해금 초기화: <b>${meta.unlocks?.scorpionMate ? '해금됨' : '잠김'}</b> (Shift+Z)`)]],   // [scorpmate]   // [rpfoes]
-    ['보스', [B('boss', `보스 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('btrage', '강철 가면 도살자 바로 격노 (Y)'), B('queen', '지옥 나이트클럽 여왕 소환 (Q)'), B('qnrage', '여왕 바로 격노 (R)'), B('rpboss', '뮤턴트 두목 소환 (Shift+Q)'), B('rpexo', '두목 바로 2차전: 외골격 (Shift+R)'), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
+    ['보스', [   // [labboss] 게임에 나오는 모든 보스전 (2026-12-06 사용자: "트리플 골든 드래곤 보스전을 무기방 보스전 항목에 넣어줘. 게임에 나오는 다른 모든 보스전도 거기에 넣어줘")
+      B('bossDemo', '챕터 1 · 철거반장 굴삭'), B('bossCyborg', '챕터 2 · 사이보그 폭주왕 쇠톱'), B('bossButcher', '챕터 3 · 강철 가면 도살자'), B('btrage', '　└ 도살자 바로 격노 (Y)'),
+      B('queen', '챕터 4 · 지옥 나이트클럽 여왕 (Q)'), B('qnrage', '　└ 여왕 바로 격노 (R)'), B('rpboss', '챕터 5 · 뮤턴트 두목 (Shift+Q)'), B('rpexo', '　└ 두목 바로 2차전: 외골격 (Shift+R)'),
+      B('tgd', '챕터 6 · 트리플 골든 드래곤 — 하늘부터 (Delete)'), B('tgdGround', '　└ 용 땅 싸움부터 / 있으면 격노 (Shift+Delete)'), B('beast', '챕터 6 · 고철 짐승 — 보스급 중립 (Insert)'),
+      B('boss', `보스 차례로 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
     ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('laugh', `여전사 웃음: <b>${laughLabel()}</b> (Shift+;)`), B('laughRate', `웃음 속도: <b>${getLaughRate()}배</b>`),   // [ncfoes] B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
@@ -306,13 +310,15 @@ function labOption(k) {
   const L = game.lab;
   if (!game.run?.lab || !L) return;
   if (/^tab\d$/.test(k)) { L.tab = +k.slice(3); try { localStorage.setItem('pq_lab_tab', String(L.tab)); } catch {} renderLabUI(); return; }   // 옵션 탭 고르기 (브라우저에 저장)
-  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock', 'ncfoes', 'rpfoes', 'rpscorp', 'lzfoes', 'beast', 'beastMob', 'tgd', 'tgdGround', 'mate'].includes(k)) L.open = false;   /* [scorpmate] mate */   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
+  if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'foes', 'traps', 'floors', 'shock', 'ncfoes', 'rpfoes', 'rpscorp', 'lzfoes', 'beast', 'beastMob', 'tgd', 'tgdGround', 'bossDemo', 'bossCyborg', 'bossButcher', 'mate'].includes(k)) L.open = false;   /* [scorpmate] mate */   // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (IS_MOBILE && ['rage', 'puddle', 'fire', 'taunt', 'boss', 'btrage', 'queen', 'qnrage', 'rpboss', 'rpexo', 'foes', 'traps', 'floors', 'shock'].includes(k)) L.open = false;   // [rpboss] rpboss·rpexo
     // 휴대폰: 바로 실행하는 버튼은 누르면 창을 접어 바로 싸울 수 있게
   if (k === 'toggle') { L.open = !L.open; if (!IS_MOBILE) try { localStorage.setItem('pq_lab_open', L.open ? '1' : '0'); } catch {} }   // 옵션 패널 펼치기/접기 (PC는 저장)
   if (k === 'attack') L.attack = !L.attack;
   if (k === 'count') { L.count = L.count === 1 ? 3 : L.count === 3 ? 0 : 1; for (const e of game.enemies.filter(e => !e.dead).slice(L.count)) { e.dead = true; e.remove = true; game.releaseToken(e); } }
   if (k === 'infinite') L.infinite = !L.infinite;
+  const pick = { bossDemo: 'boss', bossCyborg: 'cyborg', bossButcher: 'butcher' }[k];   // [labboss] 챕터 1~3 보스를 하나씩 골라 소환 (아래 'boss' 소환과 같은 방식)
+  if (pick) { for (const e of game.enemies) if (e.isBoss && !e.dead) { e.dead = true; e.remove = true; game.releaseToken(e); } L.nextBoss = pick; k = 'boss'; }
   if (k === 'boss') {   // 보스 처치 연출(슬로우 모션·산산조각) 시험용: 철거반장 / 사이보그 폭주왕 번갈아
     const type = ['cyborg', 'butcher'].includes(L.nextBoss) ? L.nextBoss : 'boss', e = game.spawnEnemy(type, 1); setTimeout(() => showBossIntro(type), 0);   // 무기방에서도 등장 소개
     e.x = game.player.x + 4; e.z = game.player.z; L.nextBoss = { boss: 'cyborg', cyborg: 'butcher', butcher: 'boss' }[type];   // 철거반장 → 사이보그 → 강철 가면 도살자 순서
@@ -340,7 +346,7 @@ function labOption(k) {
   if (k === 'cvshock') { game.labCavernShock(); if (IS_MOBILE) L.open = false; }   // [cavern] 웅덩이 감전 시험   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (k === 'club') { game.labClub(); L.open = false; }   // [nightclub] 지옥 나이트클럽 시험 플레이 (방 무작위 조립 → 앱스 보스)
   if (k === 'beast' || k === 'beastMob') game.labBeast(k === 'beastMob');
-  if (k === 'tgd' || k === 'tgdGround') game.labTgd(k === 'tgdGround');   // [tgdragon] 트리플 골든 드래곤 (boss_dragon.js)   // [beast] 고철 짐승 소환 (scrap_beast.js)
+  if (k === 'tgd' || k === 'tgdGround') { const had = game.enemies.some(e => e.def?.tgd && !e.dead); game.labTgd(k === 'tgdGround'); if (k === 'tgd' && !had) setTimeout(() => showBossIntro('tg_dragon'), 0); }   // [labboss] 하늘부터 부르면 등장 소개도   // [tgdragon] 트리플 골든 드래곤 (boss_dragon.js)   // [beast] 고철 짐승 소환 (scrap_beast.js)
   if (k === 'lzfoes') game.labLzFoes();   // [lizard] 황금 리자드맨 소환 순환 (lizard_foes.js LAB_LZ_SETS)
   if (k === 'rpfoes') game.labRpFoes();   // [rpfoes] 뮤턴트 로봇 공장 적 소환 순환 (적 공격 자동 켬, robotpark_foes.js LAB_RP_SETS)
   if (k === 'rpscorp') game.labRpScorp();
