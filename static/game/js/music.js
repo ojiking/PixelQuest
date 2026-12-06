@@ -46,6 +46,7 @@ function fade(el, to, sec, done) {
 }
 
 export function playMusic(name) {
+  window.__musicLast = name;   // 테스트용: 마지막으로 틀라고 한 곡
   const T = MUSIC.tracks[name];
   if (!T) { wanted = name; return; }
   if (cur?.name === name) { wanted = name; if (cur.el.paused && !silent()) cur.el.play().catch(() => {}); return; }

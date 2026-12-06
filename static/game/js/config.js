@@ -1002,6 +1002,7 @@ export const MUSIC = {
     robotpark: { src: 'audio/bgm/robotpark.mp3', vol: .46, loop: true },   // 뮤턴트 로봇 공장 스테이지 (2026-12-05 사용자 Suno '뮤턴트-놀이공원' — 뒤틀린 장난감 행진 + 오락실 격투·빅비트·군악, -15.1 LUFS, 끝의 마무리(190.4초 뒤)를 잘라 반복, 원본 docs/audio_src/music_robotpark_suno.mp3, 프롬프트 docs/audio_src/SUNO_robotpark.md)
     bonus: { src: 'audio/bgm/bonus.mp3', vol: .51, loop: true },   // 보너스 스테이지 '캐딜락 돌진'
     hideout: { src: 'audio/bgm/hideout.mp3', vol: .51, loop: true }, // 아지트 (무너진 벽돌 정비소)
+    ending_pearl: { src: 'audio/bgm/ending_pearl.mp3', vol: .48, loop: true },   // [ending] 펄리수 엔딩(여동생을 구함) 곡 (2026-12-06 사용자 Suno — 타이틀 곡 Cover를 빅비트 EDM으로, 첫 박부터 꽉 참, -15.6 LUFS, 209초, 원본 docs/audio_src/music_ending_pearl_suno.mp3 · 사용자: '이건 여동생을 구했을때의 엔딩곡으로 하고')
   },
 };
 
@@ -2666,13 +2667,14 @@ export const ENDING = {
   fade: .9, typeMs: 55, textDelay: .6, lineGap: 1.1,   // 컷 겹침(초) · 한 글자 간격(ms) · 첫 자막까지(초) · 자막 사이 쉬는 시간(초)
   minCard: 1.8,          // 마지막 HAPPY ENDING 카드: 이 시간(초)이 지나야 키로 넘어감
   roll: 16,              // 스텝롤이 다 올라가는 시간(초)
-  music: 'title',        // 엔딩 동안 틀 곡 (MUSIC.tracks — 엔딩 전용 곡을 주시면 바꿈)
+  music: 'title',        // 엔딩 동안 틀 곡 (MUSIC.tracks) — 갈래에 music이 있으면 그 곡 (펄리수 = ending_pearl, 전갈은 아직 전용 곡 없음 → 타이틀 곡)
   common: [
     { img: 'img/ending/e1_slain.png', dur: 5.5, from: [1.16, 0, 3], to: [1.02, 0, -1], embers: true, lines: [['', '드디어… 트리플 골든 드래곤을 해치웠다.']] },
     { img: 'img/ending/e2_cell.png',  dur: 6.0, from: [1.04, 0, 0], to: [1.16, 1, -1], lines: [['', '드래곤의 시체 속에서 하이퍼 에너지 셀을 발견했다.']] },
     { img: 'img/ending/e3_hope.png',  dur: 5.5, from: [1.0, 0, 0], to: [1.12, 0, 2], lines: [['', '이걸로… 문명을 다시 되살릴 수 있다.']] },
   ],
   pearl: {
+    music: 'ending_pearl',   // 여동생을 구한 엔딩 곡
     cuts: [
       { img: 'img/ending/p1_wake.png',  dur: 7.5, from: [1.04, 2, 0], to: [1.14, -1, 0], lines: [['', '하이퍼셀을 펄리수에 장착하자, 펄리수가 갑자기 기억을 되찾았다.'], ['펄리수', '오… 오빠…'], ['골든 드래곤', '펄리수! 기억이 돌아왔나!!']] },
       { img: 'img/ending/p2_body.png',  dur: 5.5, from: [1.02, 0, 0], to: [1.12, 0, -1], lines: [['', '이후, 펄리수에게 인간형 안드로이드 몸을 달아 주었다.']] },
@@ -2682,6 +2684,7 @@ export const ENDING = {
     unlockLines: ['인간형 펄리수 해금 — 채찍이 기본 무기인 동료', '아지트 펄리수 창: 안드로이드 업그레이드 · 나이트클럽 발전 기금'],
   },
   scorpion: {
+    music: 'title',   // 전갈 로봇 엔딩은 타이틀 곡 (2026-12-06 사용자: '전갈로봇을 선택했을때는 이곡이 안나오고 타이틀곡이 다시 나오게 하자')
     cuts: [
       { img: 'img/ending/s1_bfg.png',   dur: 7.0, from: [1.04, -1, 0], to: [1.14, 1, 0], lines: [['', '하이퍼셀을 전갈 로봇에 장착하자, 전갈 로봇에게서 갑자기 음성이 들려왔다.'], ['전갈 로봇', '코드네임 BFG. 이제부터 에너지 무기를 발사 가능합니다.']] },
       { img: 'img/ending/s2_smirk.png', dur: 5.0, from: [1.04, 0, 0], to: [1.2, 0, -2], lines: [['골든 드래곤', '오호… 이걸로 세계 정복도 가능하겠군!']] },

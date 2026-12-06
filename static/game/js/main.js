@@ -674,7 +674,7 @@ function labEnding() {
   const branch = endingBranch(), prev = mode;
   mode = 'ending';   // 게임 갱신은 mode가 'run'일 때만 → 그동안 멈춤
   preloadEnding(branch).then(() => {
-    playMusic(ENDING.music);
+    playMusic(ENDING[branch]?.music ?? ENDING.music);
     endingCtl = playEnding(screen, branch, () => { endingCtl = null; stopMusic(); setScreen(''); mode = prev; });
   });
 }
@@ -692,7 +692,7 @@ function finishChapter() {
     mode = 'ending';
     preloadEnding(branch).then(() => {
       if (mode !== 'ending') return;
-      playMusic(ENDING.music);
+      playMusic(ENDING[branch]?.music ?? ENDING.music);
       endingCtl = playEnding(screen, branch, () => { endingCtl = null; stopMusic(); setScreen(''); finishChapter(); });
     });
     return;
