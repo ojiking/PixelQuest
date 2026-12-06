@@ -1,0 +1,33 @@
+[
+  {
+    "created_at": "2026-12-06T15:35:04.731447Z",
+    "display_name": "GPT Image 2.6",
+    "id": "1913cd0f-767c-416e-8bd8-e9b5c5bd7ea2",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261206_153504_1913cd0f-767c-416e-8bd8-e9b5c5bd7ea2_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "7401b311-bafc-44c0-8811-54344d238d3a",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/7401b311-bafc-44c0-8811-54344d238d3a.png"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Paint-over concept art made directly on top of this in-game screenshot of a voxel 3D action game bonus stage. KEEP the exact same low rear chase camera behind the motorcycle rider, the framing, and the long straight uphill road layout with guardrails so it can be rebuilt in the game; keep the chunky visible voxel cube style everywhere, including the sky. Remove all HUD, text and UI. The hero (red headband, big fists) rides a motorcycle holding a shotgun, seen from behind. Redesign and enrich the scene: a collapsed elevated highway in a ruined post-apocalyptic New York climbing steeply toward high ground; toppled skyscrapers and broken bridges on both sides far below, wrecked cars on the road edges, fallen street lamps, red explosive barrels rolling down the road, gang bikers. Dramatic storm sky built from big chunky VOXEL CLOUDS (stacked cube clusters with stepped edges, dark undersides, lighter tops), rain streaks, distant lightning. Desaturated earthy muted palette (ash grey, rust, ochre, dirty brown, slate storm blue); the only vivid colors are blood red, warm fire and a faint golden glow from the summit. No neon. Original designs only, no text or logos. Scene: near the summit in pouring rain; a massive wall of dark voxel storm clouds over the top with lightning; the road ends at the crest against the clouds; a faint golden glow rising from beyond the crest where the great cavern is.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261206_153504_1913cd0f-767c-416e-8bd8-e9b5c5bd7ea2.png",
+    "status": "completed"
+  }
+]

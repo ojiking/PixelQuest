@@ -12,6 +12,7 @@ import { rgb, shadeC, mixC } from './env.js';
 import { applyHit, buildHit } from './combat.js';
 import { IS_MOBILE } from './touch.js';
 import { CavernWeather } from './cavern_weather.js';   // [bikerain] 꼭대기 비·번개
+import { buildClouds, addLandmarks, fireSpot, planRoadside, BikeScene } from './bike_scene.js';   // [bikescene] 복셀 구름·불타는 도시·길 꾸미기
 
 const M = mat4.create(), M2 = mat4.create(), IDENT = mat4.create();
 const TOP = FACES[2], PX = FACES[0], NX = FACES[1], PZ = FACES[4], NZ = FACES[5];
@@ -64,7 +65,7 @@ function deckColor(x, z, xi) {
   if (hh > .9) return COL.patch;
   return pick(COL.asphalt, h);
 }
-function buildChunks(r, C) {
+function buildChunks(r, C, fires = []) {
   const map = new Map(), D = B.deck, Z = D.z;
   const at = x => { const k = Math.floor(x / CH); let c = map.get(k); if (!c) map.set(k, c = { x0: k * CH, mb: new MeshBuilder() }); return c.mb; };
   const holeX = C.holeX;
@@ -108,7 +109,9 @@ function buildChunks(r, C) {
     const yRoad = C.at(x + w / 2), H = Math.max(6, yRoad + rand(-14, 10) + (x > C.top0 - 30 ? -8 : 0));
     const mb = at(x), base = pick(COL.tower, Math.random());
     addTower(mb, x, z0, w, d, H, base);
+    if (Math.abs(x - C.top0) > 30) fireSpot(fires, x, z0, H * .9, w, d);   // [bikescene] 불타는 건물
   }
+  addLandmarks(at, C);   // [bikescene] 기울어진 마천루·끊어진 현수교
   if (!B.hole.show) return [...map.values()].map(c => ({ x0: c.x0, x1: c.x0 + CH, mesh: c.mb.build(r) }));   // 구멍·고원은 안 그림 (사용자 "박스안이 보여지기전에 끝내는게 나을거 같아") — 길은 꼭대기에서 안개 속으로 끝남
   // 꼭대기 고원: 구멍 둘레 높은 땅 (구멍 앞뒤로 넓게) + 구멍 안 벽·바닥(녹은 황금)
   const T = C.topY, hw = B.hole.w, hz0 = Z[0] - 8, hz1 = Z[1] + 8, deep = T - B.hole.depth;
@@ -165,7 +168,10 @@ export function initBikeStage(stage, game) {
   stage.envNear = []; stage.envFar = []; stage.envGround = []; stage.obstacles = []; stage.pitEdges = [];
   stage.hazardN = 0; stage.puddles = null; stage.lamps = [];
   stage.addSeg?.('open', 0, stage.L);
-  stage.bikeChunks = buildChunks(game.r, C);
+  stage.bikeFires = [];
+  stage.bikeChunks = buildChunks(game.r, C, stage.bikeFires);
+  stage.bikeClouds = buildClouds(game.r, C);   // [bikescene]
+  stage.bikeRoad = planRoadside(C);
 }
 
 // ---------------------------------------------------------------- 보너스 스테이지 본체
@@ -186,18 +192,22 @@ export class BikeClimb {
     p.mounted = true; p.weapon = { type: 'shotgun', dur: 999 }; p.revving = false;
     if (game.bot) game.bot.hidden = true;   // 뒤 시점에서 주인공을 가리지 않게 펄리수·전갈은 이번 스테이지만 쉼
     // [bikerain] 꼭대기에 가까워지면 비·번개 (챕터 6 대공동의 비와 이어짐) — 뒤 시점이라 빗줄기 상자는 카메라 앞쪽, 번개는 먼 앞 하늘
-    this.weather = new CavernWeather({ at: x => this.rainK(x), box: { x: [-6, 26], z: [-9, 11] }, bolt: w => ({ x: w.camX + rand(55, 95), z: rand(-45, 45), y0: w.camY + rand(26, 36) }) });
+    this.weather = new CavernWeather({ at: x => this.rainK(x), box: { x: [-6, 26], z: [-9, 11] }, boltSize: 2.2, every: [3.5, 8], bolt: w => ({ x: w.camX + rand(60, 110), z: rand(-60, 60), y0: w.camY + rand(30, 40), len: rand(26, 40) }) });
+    this.scene = new BikeScene(game, C, game.stage);   // [bikescene]
     this.wg = { camX: 0, camY: 0, floorAt: (x, z) => (z > B.deck.z[0] && z < B.deck.z[1] && x < C.holeX ? C.at(x) : -100) };
     this.mood0 = JSON.parse(JSON.stringify(game.stage.biome)); game.stage.biome = JSON.parse(JSON.stringify(game.stage.biome));
   }
   rainK(x) { const R = B.rain, t0 = this.C.top0; return clamp((x - (t0 - R.from)) / (R.from - R.full), 0, 1); }
   // 비 세기만큼 하늘·안개·빛을 잿빛 비구름으로 + 번개 번쩍임
   rainTick(dt) {
+    this.scene.update(dt);
     const c = this.car, w = this.wg; w.camX = c.x; w.camY = c.y;
     this.weather.update(dt, w);
     const k = this.rainK(c.x), f = this.weather.flash, M0 = this.mood0, MR = B.rain.mood, bi = this.g.stage.biome;
     const mix = (a, b, out) => { for (let i = 0; i < 3; i++) out[i] = (a[i] + (b[i] - a[i]) * k) * (1 + f * .9); };
     mix(M0.sky, MR.sky, bi.sky); mix(M0.fog, MR.fog, bi.fog);
+    const G = B.scene.glow, gk = clamp(1 - (this.C.top0 - c.x) / G.from, 0, 1) * G.k;   // [bikescene] 꼭대기 너머 대공동의 금빛이 하늘에 번짐
+    for (let i = 0; i < 3; i++) bi.sky[i] += (G.sky[i] - bi.sky[i]) * gk;
     for (const key of ['sky', 'ground', 'sun']) mix(M0.light[key], MR.light[key], bi.light[key]);
   }
   get biker() { return null; }
@@ -471,7 +481,7 @@ export class BikeClimb {
 
   // ---------------------------------------------------------------- 그리기
   draw(r) {
-    const c = this.car, x0 = c.x - 14, x1 = c.x + 130;
+    const c = this.car, x0 = c.x - 14, x1 = c.x + 230;
     for (const ch of this.g.stage.bikeChunks) if (ch.x1 > x0 && ch.x0 < x1) r.drawMesh(ch.mesh, IDENT, null, 8, 1, null, true);   // 핏자국이 묻는 바닥 (game.render의 지형과 같은 방식)
     const bm = getModel(r, 'barrel');
     for (const d of this.drums) {
@@ -483,6 +493,7 @@ export class BikeClimb {
       mat4.identity(M2); mat4.translate(M2, f.x, f.y, f.z); mat4.rotateZ(M2, -f.a); mat4.rotateX(M2, f.b);
       r.drawMesh(getModel(r, f.model).mesh, M2);
     }
+    this.scene.draw(r, c, this.weather.flash);   // [bikescene] 구름·불꽃·연기·가로등·금빛
     this.weather.draw(r, this.wg);   // [bikerain] 비·번개 (반투명이라 맨 끝)
   }
   shadows(add) {

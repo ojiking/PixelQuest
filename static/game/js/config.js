@@ -1463,12 +1463,34 @@ export const BIKE_CLIMB = {
   drums: { every: [1.3, 2.3], speed: [4.5, 7], r: .42, ahead: 58, max: 6, pair: .18, slow: .5, scrapShot: 1, scrapChain: 3, bounce: .25 },   // 굴러 내려오는 빨간 드럼통(유일한 피해): 간격 · 굴러오는 빠르기 · 반지름 · 이만큼 앞에서 나타남 · 동시 최대 · 두 줄 동시 비율 · 맞으면 남는 속도 · 쏴서 터뜨림 골드 · 폭주족 휘말림 골드 · 통통 튀는 비율
   // [bikerain] 꼭대기에 가까워지면 비 (사용자 "대공동으로 뛰얼 무렵에 비가오고 있게 해줘. 그래야 챕터 6과 연동이 될거야") — 대공동 비 장치(cavern_weather.js)를 빌려 씀
   //  from/full: 꼭대기 평지 시작(top0)에서 몇 m 앞부터 내리기 시작해 몇 m 앞에서 가장 셈 · mood: 가장 셀 때 하늘·안개·빛 (흙빛 → 잿빛 비구름)
-  rain: { from: 170, full: 60, mood: { sky: [.34, .34, .37], fog: [.33, .33, .35], light: { sky: [.34, .36, .42], ground: [.2, .19, .18], sun: [.46, .42, .4] } } },
+  rain: { from: 400, full: 110, mood: { sky: [.34, .37, .44], fog: [.33, .35, .4], light: { sky: [.34, .36, .42], ground: [.2, .19, .18], sun: [.46, .42, .4] } } },
+  // [bikescene] 장면 꾸미기 (bike_scene.js — 사용자 "전반적으로 이번 미니게임의 비쥬얼이 인상적이지 않아" "복셀아트로 구름을 표현해서 넣어줘", 컨셉 docs/art/bikeclimb/)
+  scene: {
+    //  clouds: cell 큐브 크기(m) · chunk 토막 길이 · x 시작/꼭대기 뒤 끝 · z 좌우 범위 · above 길 위 높이(시작/꼭대기) · lowFrom 꼭대기 몇 m 앞부터 낮아짐
+    //   · cover 구름 덮인 정도(시작/꼭대기), coverX 그 사이 x · depth 가장 두꺼운 두께(m) · laneGap/laneThin 길 바로 위 얇게 · farLift 먼 구름 더 높이 · view 앞으로 그리는 거리 · col 아래/중간/위 색
+    clouds: { cell: 2.4, chunk: 48, x: [-30, 160], z: [-120, 120], above: [26, 15], lowFrom: 160, cover: [.5, .7], coverX: [40, 380], depth: 30, laneGap: 6, laneThin: .6, farLift: 10, bottomSteps: 6, view: 240,
+      col: { under: 0x3a3c44, mid: 0x6c6e78, top: 0xb4b6be }, alpha: .86 },   // 색은 빛 계산 없이 그대로 (번개 때만 밝아짐)
+    //  puffs: 떠 있는 구름 덩어리 — cell 큐브(m) · x 범위(시작/꼭대기 뒤) · every 간격(m) · z 길에서 좌우 거리 · y 길 위 높이 · size 덩어리 크기(m) · overhead 길 위에도 하나 둘 확률 · overUp 길 위 것은 더 높이
+    puffs: { cell: 2, x: [10, 140], every: [14, 26], z: [18, 80], y: [8, 30], size: [16, 34], overhead: .5, overUp: 16 },
+    //  mist: [알파 안개] 사용자 "구름에 알파포그를 좀 적용시켜" "건물 덩어리 처럼 보인다" — 구름 덩어리마다 옅은 큐브 perBlob개 · 천장 아래 안개 비율 ceil · 투명도 · 색(빛 계산 없음)
+    mist: { perBlob: 4, ceil: .3, alpha: .11, col: [.5, .52, .58] },
+    //  fires: 불타는 건물 수 · 확률 · 불꽃 큐브 수·높이·크기·오르는 빠르기 · 연기 큐브 수·높이·오르는 빠르기·바람·투명도
+    fires: { max: 30, chance: .45, flames: 12, h: 3.4, size: .9, rise: .9, smoke: 14, smokeH: 22, smokeRise: .07, wind: .35, smokeAlpha: .5 },
+    //  road: 처박힌 차 시작·간격(m)·뒤집힌 비율 · 가로등 시작·간격·불빛 색(1보다 크면 빛남)
+    road: { carFrom: 40, carEvery: [26, 48], flip: .3, lampFrom: 18, lampEvery: 24, lampCol: [1.9, 1.45, .75] },
+    //  glow: 꼭대기 너머 대공동의 금빛
+    glow: { from: 120, sky: [.62, .5, .3], k: .14 },   //  하늘·안개를 꼭대기 from m 앞부터 금빛(sky)으로 k만큼 물들임
+    //  landmarks: 기울어진 마천루(x, z, 폭, 높이, 기울기, 색) · 끊어진 현수교(x, z, 길이, 탑 높이, 상판 높이, 끊긴 구간, 색)
+    landmarks: {
+      leaning: [{ x: 120, z: -62, w: 9, h: 64, lean: .14, col: 0x6a5e52 }, { x: 300, z: 58, w: 8, h: 70, lean: -.1, col: 0x5e5650 }, { x: 420, z: -48, w: 10, h: 78, lean: .2, col: 0x625850 }],
+      bridges: [{ x: 160, z: 66, len: 130, h: 46, deck: 26, gap: [.42, .58], col: 0x5a524a }, { x: 330, z: -74, len: 110, h: 52, deck: 34, gap: [.5, .66], col: 0x56504a }],
+    },
+  },
   scrap: { finish: 8 },    // 끝까지 올라 뛰어듦 골드
   wreckDelay: 2.6,         // 오토바이가 부서진 뒤 결과까지(초)
   stainWindow: 90, stainH: 9,   // 핏자국 맵 창 너비·높이(m) — 오르막이라 높게
 };
-export const BIKE_BIOME = { name: '무너진 고가도로', sky: [0.62, 0.5, 0.42], fog: [0.6, 0.48, 0.4], fogNear: 34, fogFar: 120, hfog: [0.3, 2.4],
+export const BIKE_BIOME = { name: '무너진 고가도로', sky: [0.62, 0.5, 0.42], fog: [0.6, 0.48, 0.4], fogNear: 50, fogFar: 210, far: 260,   // [bikescene] 먼 구름·도시가 보이게 안개를 멀리 · 그리는 거리 hfog: [0.3, 2.4],
   light: { sky: [.46, .42, .42], ground: [.3, .23, .17], sun: [.86, .6, .38] }, blood: { k: 1.1, floor: 1.15 },
   particles: { kind: 'dust', n: 50, size: .035, color: [.52, .47, .42], speed: .3, alpha: .4 } };
 

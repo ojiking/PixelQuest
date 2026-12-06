@@ -19,7 +19,7 @@ export function rainAt(x) {
 export class CavernWeather {
   // opt (다른 곳에서 빌려 쓸 때 — [bikeclimb] 보너스 '대공동으로' 뒤 시점): at(x) 비 세기 · box {x:[앞뒤], z:[좌우]} 카메라 기준 빗줄기 상자 · bolt(g) 번개 자리 {x, z, y0}
   constructor(opt = {}) {
-    this.at = opt.at || rainAt; this.box = opt.box || { x: [-17, 17], z: [-9, 6.5] }; this.boltAt = opt.bolt || null;
+    this.at = opt.at || rainAt; this.box = opt.box || { x: [-17, 17], z: [-9, 6.5] }; this.boltAt = opt.bolt || null; this.boltSize = opt.boltSize ?? 1; this.every = opt.every || LT.every;
     this.drops = Array.from({ length: R.n }, () => ({ x: 0, y: -1e9, z: 0, v: 0, on: false }));
     this.spl = []; this.buf = new Float32Array((R.n * R.len + R.splash.max * R.splash.n + LT.seg * 6 + 8) * 7);
     this.nextT = rnd(2, LT.every[0]); this.t = -1; this.bolt = null; this.flash = 0;
@@ -46,9 +46,9 @@ export class CavernWeather {
     // 번개
     this.nextT -= dt;
     if (this.nextT <= 0) {
-      this.nextT = rnd(LT.every[0], LT.every[1]); this.t = 0;
-      const bp = this.boltAt?.(g), z = bp ? bp.z : rnd(LT.z[0], LT.z[1]), x = bp ? bp.x : g.camX + rnd(-22, 22), y0 = bp ? bp.y0 : cy + topRay(z) + 6, len = rnd(14, 24), pts = [[x, y0]];
-      for (let i = 1; i <= LT.seg; i++) { const p = pts[i - 1]; pts.push([p[0] + rnd(-1.6, 1.6), y0 - len * i / LT.seg]); }
+      this.nextT = rnd(this.every[0], this.every[1]); this.t = 0;
+      const bp = this.boltAt?.(g), z = bp ? bp.z : rnd(LT.z[0], LT.z[1]), x = bp ? bp.x : g.camX + rnd(-22, 22), y0 = bp ? bp.y0 : cy + topRay(z) + 6, len = bp?.len ?? rnd(14, 24), pts = [[x, y0]];
+      for (let i = 1; i <= LT.seg; i++) { const p = pts[i - 1]; pts.push([p[0] + rnd(-1.6, 1.6) * this.boltSize, y0 - len * i / LT.seg]); }
       const br = [], bi = 3 + Math.floor(Math.random() * 6);   // 곁가지 하나
       for (let i = 0, p = pts[bi]; i < 6; i++) { p = [p[0] + rnd(.3, 1.4) * (bi & 1 ? 1 : -1), p[1] - len / LT.seg * .8]; br.push(p); }
       this.bolt = { z, pts, br, bi };
@@ -78,8 +78,8 @@ export class CavernWeather {
     if (this.bolt && this.t >= 0 && this.t < LT.bolt) {   // 번개 줄기 (먼 하늘, 빛 계산 없이 하얗게)
       n = 0; const { z, pts, br, bi } = this.bolt, k = this.flash > .1 ? 1 : .5;
       const seg = (p, q, s) => { const m = 5; for (let i = 0; i < m; i++) { const u = i / m; put(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, z, s, 1.9 * k, 1.95 * k, 2.2 * k); } };
-      for (let i = 1; i < pts.length; i++) seg(pts[i - 1], pts[i], .5);
-      for (let i = 0; i < br.length; i++) seg(i ? br[i - 1] : pts[bi], br[i], .3);
+      for (let i = 1; i < pts.length; i++) seg(pts[i - 1], pts[i], .5 * this.boltSize);
+      for (let i = 0; i < br.length; i++) seg(i ? br[i - 1] : pts[bi], br[i], .3 * this.boltSize);
       r.drawInstances(b, n, 1, true);
     }
   }
