@@ -1232,6 +1232,9 @@ export const GUN_SFX = {
     mg:     { name: '해골 기관총', modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'f3', labDefault: 'f3' },
     cannon: { name: '보스 회전포', modes: ['old', 'f1', 'f2', 'f3', 'f4', 'synth'], gameDefault: 'f3', labDefault: 'f3' },
     impact: { name: '탄 맞음',     modes: ['old', 'f1', 'f2', 'synth'],            gameDefault: 'f1', labDefault: 'f1' },
+    // [plasma] 전갈 로봇 BFG 플라즈마탄 (2026-12-06 사용자: '플라즈마 소리 만들어봐') — 'old' = 리벳총 소리를 빌려 씀(예전 그대로), p1~p4 합성 후보.
+    //  사용자가 무기방(Shift+G)에서 듣고 고르기 전까지 본 게임은 'old' (새 소리는 승인 뒤에만 기본값)
+    plasma: { name: '플라즈마',   modes: ['old', 'p1', 'p2', 'p3', 'p4'],          gameDefault: 'old', labDefault: 'p1' },
   },
   sets: {   // files = 탄마다 하나씩 무작위 / loop = 쏘는 동안 반복(.wav, 이음매 없음) / rate = 재생 배속(높이도 같이) / every = 몇 발마다 한 번 (보스는 0.07초마다 한 발)
     rivet: {
@@ -1257,6 +1260,8 @@ export const GUN_SFX = {
       f2: { name: '후보2 퍽만 (조용히)', metal: [1, 2].map(n => `gun/thud_${n}.mp3`), ground: [1, 2].map(n => `gun/thud_${n}.mp3`), vol: .6 },
     },
   },
+  plasmaNames: { old: '예전 (리벳총 빌림)', p1: '후보1 퓨웅 (내려가는 빔)', p2: '후보2 쀼쀼 (짧고 높게)', p3: '후보3 두웅 (묵직한 에너지)', p4: '후보4 찌잉 (떨리는 레이저)' },
+  plasma: { vol: { p1: .42, p2: .7, p3: .4, p4: .55 }, big: { pitch: .55, len: 1.9, vol: 1.0 } },   // [plasma] 후보별 크기(예전 리벳총과 비슷하게 맞춤) · 차지 포(큰 구): 음 높이 배율·길이 배율·크기 배율
   names: { old: '예전', synth: '새 합성음' },
   spin: { file: 'gun/spin.wav', vol: .32, up: .55, down: .7, low: .35, bossRate: .7 },   // 기관총 총열 '위잉': 배속 low → 1로 up초 동안 올리고, 끝나면 down초 동안 내림 (보스는 bossRate배로 굵게)
   pitch: .06,          // 탄마다 재생 속도(음 높이) ±6%

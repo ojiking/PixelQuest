@@ -39,7 +39,7 @@ function fire(m, tgt, big = false) {
   if (Math.abs(dx) > .2) m.facing = dx > 0 ? 1 : -1;
   g.debris.sparks(x, y, z, 0x9ff8ff, big ? 16 : 4, big ? 4 : 2);
   g.flashLight?.(x, y, z, { r: big ? 6 : 3, k: big ? 1.8 : .9, life: .12 });
-  g.gunSfx?.('rivet');   // 탄 소리 (gunsfx.js — 리벳총 후보를 빌려 씀, 전용 소리는 승인 뒤)
+  if (!g.gunSfx?.('plasma', { x, big, owner: m })) g.gunSfx?.('rivet', { x });   // [plasma] 플라즈마 소리 (config.js GUN_SFX.plasma, 무기방 Shift+G) — 'old'면 예전처럼 리벳총 소리
   R.log.shots++; if (big) R.log.charge++;
 }
 

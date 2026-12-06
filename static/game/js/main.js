@@ -308,7 +308,8 @@ function renderLabUI() {
       B('whip', `채찍 소리: <b>${whipLabel()}</b> (Shift+/)`), B('whipTest', `채찍 소리 들어 보기 (Shift+')`),   // [whipsfx]
       B('fvoice', `여성 목소리: <b>${fvoiceOn() ? '켬' : '끔'}</b> (Shift+,)`), B('fvoiceTest', '여성 목소리 들어 보기 (Shift+.)'),   // [fvoice]
       ...GUNSFX_KEYS.map(([k, which, kind], i) => B(k, `${which === 'gun' ? '총소리' : '전기'} ${({ rivet: '리벳총', mg: '해골 기관총', cannon: '보스 회전포', impact: '탄 맞음', floor: '전기 바닥', bomb: '전류 폭탄', hero: '주인공 감전', flail: '여왕 철구' })[kind]}: <b>${gunElecLabel(which, kind)}</b> (Shift+${i < 4 ? i + 1 : i + 2})`)),   // [gunsfx][elecsfx]
-      B('gunTest', '총소리 들어 보기 (Shift+5)'), B('elecTest', '전기 소리 들어 보기 (Shift+0)')]],   // [gunsfx][elecsfx]
+      B('gunPlasma', `총소리 플라즈마(전갈 BFG): <b>${gunElecLabel('gun', 'plasma')}</b> (Shift+G)`), B('gunTest', '총소리 들어 보기 (Shift+5)'),   // [plasma]
+       B('elecTest', '전기 소리 들어 보기 (Shift+0)')]],   // [gunsfx][elecsfx]
     ['로봇 공장', [B('rpark', '뮤턴트 로봇 공장 시험 플레이 — 놀이시설 함정 9구역 (Home)')]],   // [robotpark]
     ['대공동', [B('cavern', game.stage?.cavern ? '대공동: 다음 장치 앞으로 (End)' : '대공동 시험장 — 길 연출 장치 7가지 (End)'), B('cvshock', '웅덩이 감전 시험: 웅덩이에 적 + 전기 바닥 (Shift+End)')]],   // [cavern]
   ];
@@ -412,6 +413,7 @@ function labOption(k) {
   if (k === 'fvoiceTest') fvoiceAudition();
   const gk = GUNSFX_KEYS.find(x => x[0] === k);   // [gunsfx][elecsfx] 종류별 후보 순환 (저장 → 본 게임에도) + 고르면 그 종류만 바로 들려줌
   if (gk) { cycleGunElec(gk[1], gk[2]); gk[1] === 'gun' ? auditionGun(game, gk[2]) : auditionElec(game, gk[2]); }
+  if (k === 'gunPlasma') { cycleGunElec('gun', 'plasma'); auditionGun(game, 'plasma'); }   // [plasma] 후보 순환 + 바로 들려줌 (저장 → 본 게임에도)
   if (k === 'gunTest') auditionGun(game);   // [gunsfx] 리벳 3연사 → 기관총 → 보스 회전포 → 탄 맞음
   if (k === 'elecTest') auditionElec(game);   // [elecsfx] 쇠창살 예고·전기 바닥 → 전류 폭탄 → 주인공 감전 → 여왕 철구   // [fvoice] 종류별로 하나씩 차례로
   if (k === 'punchy') setSoundSet((soundSet() + 1) % 3);   // 타격음 3단 순환: 예전 → 강화 → 강화2 → 예전 (직접 싸우며 비교, 저장 안 함 — 나가면 본 게임 설정 = 강화2)
@@ -855,6 +857,7 @@ addEventListener('keydown', e => {
     // [queen] 지옥 나이트클럽 여왕 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyR') labOption(e.shiftKey ? 'rpexo' : 'qnrage');   // [rpboss] Shift+R = 두목 바로 2차전(외골격)
     // [queen] 여왕 바로 격노
+  if (mode === 'run' && game.run?.lab && e.code === 'KeyG' && e.shiftKey) { labOption('gunPlasma'); return; }   // [plasma]
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Home') labOption('rpark');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'End') labOption(e.shiftKey ? 'cvshock' : 'cavern');   // [cavern] End = 대공동 시험장(안에서는 다음 장치) · Shift+End = 웅덩이 감전 시험   // [robotpark] 뮤턴트 로봇 공장 시험 플레이

@@ -36,7 +36,7 @@ function setMode(which, k, m, save) {
   if (save) try { const key = which === 'gun' ? 'pq_gunsfx' : 'pq_elecsfx', s = JSON.parse(localStorage.getItem(key) || '{}') || {}; s[k] = sel[which][k]; localStorage.setItem(key, JSON.stringify(s)); } catch { /* 저장 불가 */ }
 }
 export function cycleMode(which, k) { const D = which === 'gun' ? G : E, M = D.kinds[k].modes; setMode(which, k, M[(M.indexOf(sel[which][k]) + 1) % M.length], true); return sel[which][k]; }
-export function modeLabel(which, k, m = sel[which][k]) { const D = which === 'gun' ? G : E; return D.sets[k]?.[m]?.name ?? D.names[m] ?? m; }
+export function modeLabel(which, k, m = sel[which][k]) { const D = which === 'gun' ? G : E; return D.sets[k]?.[m]?.name ?? (k === 'plasma' ? G.plasmaNames[m] : null) ?? D.names[m] ?? m; }
 export function gunOn(k) { return sel.gun[k] !== 'old'; }
 export function elecOn(k) { return sel.elec[k] !== 'old'; }
 // 이 종류가 쓰는 모든 파일 (불러오기·테스트)
@@ -182,6 +182,37 @@ const SY = {
     e.tone(t, .5, { wave: 'sawtooth', f0: 85, f1: 70, peak: .18 * k, a: .2, dest });
     e.crackle(t + .1, .35, 8, .3 * k, dest, 2000);
   },
+  // ---- [plasma] 플라즈마탄 후보 (r = 음 높이 배율, L = 길이 배율 — 차지 포는 낮고 길게)
+  pl_p1(e, t, k, dest, r = 1, L = 1) {   // 퓨웅: 톱니+사인이 높은 곳에서 아래로 미끄러짐 + 쉭 + 아래 '퉁'
+    const d = .2 * L;
+    e.tone(t, d, { wave: 'sawtooth', f0: 1900 * r, f1: 260 * r, peak: .22 * k, dest });
+    e.tone(t, d, { f0: 2400 * r, f1: 380 * r, peak: .3 * k, dest });
+    e.nz(t, d * .7, { type: 'bandpass', f0: 5000 * r, f1: 1200 * r, q: 2, peak: .3 * k, dest });
+    e.tone(t, .09 * L, { f0: 150 * r, f1: 55, peak: .45 * k, dest });
+  },
+  pl_p2(e, t, k, dest, r = 1, L = 1) {   // 쀼: 아주 짧고 높은 네모파 짹 + 작은 파직
+    const d = .08 * L;
+    e.tone(t, d, { wave: 'square', f0: 2900 * r, f1: 1100 * r, peak: .14 * k, dest });
+    e.tone(t + .005, d * 1.2, { wave: 'triangle', f0: 4300 * r, f1: 1700 * r, peak: .12 * k, dest });
+    e.crackle(t, .05 * L, 4, .35 * k, dest, 3200 * r);
+    e.tone(t, .05 * L, { f0: 220 * r, f1: 90, peak: .3 * k, dest });
+  },
+  pl_p3(e, t, k, dest, r = 1, L = 1) {   // 두웅: 어긋난 톱니 둘이 낮은 통과 필터를 열었다 닫음 + 울리는 고리음
+    const c = e.ctx, d = .32 * L, f = c.createBiquadFilter(), g = e.env(t, .3 * k, .004, d, dest);
+    f.type = 'lowpass'; f.Q.value = 8; f.frequency.setValueAtTime(3200 * r, t); f.frequency.exponentialRampToValueAtTime(220 * r, t + d); f.connect(g);
+    for (const det of [1, 1.012]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(240 * r * det, t); o.frequency.exponentialRampToValueAtTime(70 * r * det, t + d); o.connect(f); o.start(t); o.stop(t + d + .05); }
+    e.tone(t, d * .8, { f0: 660 * r, f1: 600 * r, peak: .1 * k, dest });
+    e.tone(t, .12 * L, { f0: 110 * r, f1: 40, peak: .55 * k, dest });
+    e.nz(t, .06, { f0: 4000, f1: 600, peak: .35 * k, dest });
+  },
+  pl_p4(e, t, k, dest, r = 1, L = 1) {   // 찌잉: 빠르게 떨리는 세모파 레이저 + 고음 쉭
+    const c = e.ctx, d = .22 * L, o = c.createOscillator(), lfo = c.createOscillator(), dep = c.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(2600 * r, t); o.frequency.exponentialRampToValueAtTime(1200 * r, t + d);
+    lfo.frequency.value = 38; dep.gain.value = 260 * r; lfo.connect(dep); dep.connect(o.frequency);
+    o.connect(e.env(t, .26 * k, .003, d, dest)); o.start(t); lfo.start(t); o.stop(t + d + .05); lfo.stop(t + d + .05);
+    e.nz(t, d * .6, { type: 'highpass', f0: 6000, f1: 3000, peak: .18 * k, dest });
+    e.tone(t, .07 * L, { f0: 180 * r, f1: 70, peak: .35 * k, dest });
+  },
 };
 
 // ---------------------------------------------------------------- 실제 재생
@@ -225,7 +256,14 @@ function playGun(e, kind, k0, m, k, opt, t) {
     return true;
   }
   const lk = (e.last[k0] ?? -1);
-  if (t - lk < G.minGap) return true;   // 여러 마리가 함께 쏴도 뭉개지지 않게
+  if (t - lk < G.minGap) return true;
+  if (k0 === 'plasma') {   // [plasma] 합성 후보 (opt.big = 차지 포: 낮고 길게, 끝에 쿵)
+    e.last[k0] = t;
+    const B = G.plasma.big, big = !!opt.big, dest = e.voice('gun', G.maxVoices, t, big ? .9 : .45, e.gunBus);
+    SY['pl_' + m](e, t, kv * G.plasma.vol[m] * (big ? B.vol : 1), dest, rate0 * (big ? B.pitch : 1), big ? B.len : 1);
+    if (big) { e.tone(t, .35, { f0: 70, f1: 28, peak: .3 * kv, dest }); e.nz(t, .3, { f0: 1500, f1: 120, peak: .2 * kv, dest }); }
+    return true;
+  }   // 여러 마리가 함께 쏴도 뭉개지지 않게
   if (m === 'synth') { e.last[k0] = t; SY[k0](e, t, kv * (k0 === 'mg' ? .8 : 1), e.voice('gun', G.maxVoices, t, .3, e.gunBus)); return true; }
   const s = G.sets[k0][m];
   if (s.loop) {   // 연사 고리: 쏘는 동안 이어서 틀고, 탄이 끊기면 tick에서 끔
@@ -414,6 +452,12 @@ function scene(e, name, t0, game, modeOver = null) {
       for (let s = 0; s * gap < dur; s++) at(t + start + s * gap, tt => { shot(n, n, tt, o); if (n === 'mg' && Math.random() < G.casingChance) shot('impact', 'casing', tt); if (s % 3 === 0) shot('impact', s % 2 ? 'metal' : 'ground', tt + .05); });
       at(t + start + dur, tt => { for (const [k, L] of e.loops) if (k.startsWith('fire:')) e.loopOff(k, tt, .06); if (e.loops.has(key)) { e.loopRate(key, G.spin.low * r, tt, G.spin.down / 3); e.loopOff(key, tt + .1, G.spin.down * .8); } });
       return t + start + dur + G.spin.down + .2;
+    }
+    if (n === 'plasma') {   // [plasma] 동료 연발(3발) 두 번 → 차지 포 한 방. 'old'면 리벳총 소리
+      const o = sel.gun.rivet, pshot = (tt, big) => { const m = gm('plasma'); if (m && m !== 'old') playGun(e, 'plasma', 'plasma', m, 1, { big }, tt); else if (o && o !== 'old') playGun(e, 'rivet', 'rivet', o, 1, {}, tt); else oldGun(e, 'rivet', tt); };
+      for (let b = 0; b < 2; b++) for (let i = 0; i < 3; i++) at(t + b * .7 + i * .11, tt => pshot(tt, false));
+      at(t + 1.6, tt => pshot(tt, true));
+      return t + 2.6;
     }
     if (n === 'impact') { ['metal', 'ground', 'metal', 'casing', 'ground'].forEach((k, i) => at(t + i * .3, tt => shot('impact', k, tt))); return t + 1.6; }
     const em0 = em(n === 'floor' ? 'floor' : n); if (!em0 || em0 === 'old') return t;
