@@ -95,27 +95,42 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
   console.log('\n[lzform 친위대 진형]');
   const formUp = async () => ev(async () => { const g = window.__game, T = window.__T; T.clear(); if (g.lz) { g.lz.fm = null; g.lz.fmBroken = 0; }
-    const gs = [T.spawn('lz_guard', 4.2, -.4), T.spawn('lz_guard', 4.2, .4)], ss = [T.spawn('lz_spear', 5.4, -.6), T.spawn('lz_spear', 5.8, 0), T.spawn('lz_spear', 5.4, .6)], ws = [T.spawn('lz_warrior', 5, -1), T.spawn('lz_warrior', 5, 1)];
-    const j0 = g.lzLog?.fmJav || 0, p = g.player; let far = 0, ring = 0, wingUp = 0, wingDn = 0, gap = [], early = 0, phases = [], spread = 0;
-    const ok = await T.wait(16, () => g.lz?.fm && (g.lzLog?.fmJav || 0) > j0 + 1 && far > 0 && wingUp > 0 && wingDn > 0, () => { p.hp = p.maxHp; p.x = 14; p.z = .6; for (const e of [...gs, ...ss, ...ws]) e.hp = e.maxHp;
+    const gs = [T.spawn('lz_guard', 4.2, -.5), T.spawn('lz_guard', 4.2, 0), T.spawn('lz_guard', 4.2, .5)], ss = [T.spawn('lz_spear', 5.4, -.6), T.spawn('lz_spear', 5.8, 0), T.spawn('lz_spear', 5.4, .6)], ws = [T.spawn('lz_warrior', 5, -1), T.spawn('lz_warrior', 5, 1)];
+    const all = [...gs, ...ss, ...ws], j0 = g.lzLog?.fmJav || 0, p = g.player; let early = 0, phases = [], oneSide = 1, rows = 1, arc = 0;
+    window.__fm = { gs, ss, ws };
+    const ok = await T.wait(16, () => g.lz?.fm?.ph === 'advance' && g.lz.fm.t > 2.5 && (g.lzLog?.fmJav || 0) > j0, () => { p.hp = p.maxHp; p.x = 14; p.z = .6; for (const e of all) e.hp = e.maxHp;
       const f = g.lz?.fm; if (!f) return;
       if (phases[phases.length - 1] !== f.ph) phases.push(f.ph);
-      if (f.ph !== 'advance') for (const e of [...gs, ...ss, ...ws]) if (['lzBash', 'lzJavelin', 'lzClaw'].includes(e.attack?.key)) early++;   // 진을 치는 동안엔 공격 안 함
-      if (f.ph === 'hold') spread = Math.max(spread, Math.max(...[...gs, ...ss, ...ws].map(e => e.z)) - Math.min(...[...gs, ...ss, ...ws].map(e => e.z)));   // 멈췄을 때 앞뒤로 벌려 선 폭
-      for (const s of ss) if (s !== f.back && s.lzFm && (s.x - p.x) * f.dir > 1.5) far = 1;   // 날개 끝 창잡이가 주인공 반대편으로 돌아감
-      for (const w of ws) if (w.lzFm && Math.abs(w.x - p.x) < 2.2) { if (w.z > p.z + .35) wingUp = 1; if (w.z < p.z - .35) wingDn = 1; }   // 전사가 위아래를 감쌈
-      });
-    const f = g.lz?.fm; for (let i = 0; i < 20; i++) { await T.wait(.1, null, () => { p.hp = p.maxHp; p.x = 14; p.z = .6; }); for (const s of ss) if (f && s !== f.back && s.lzFm && !s.attack) gap.push(Math.abs(s.x - p.x)); } gap.sort((a, b) => a - b);   // 자리를 잡은 뒤 2초 동안 날개 창잡이 간격
-    return { ok, phases: phases.join('>'), early, spread: +spread.toFixed(2), jav: (g.lzLog?.fmJav || 0) - j0, far, wingUp, wingDn, gap: gap.length ? +gap[gap.length >> 1].toFixed(2) : 0, front: !!f && gs.every(e => e.facing === f.dir), back: !!f?.back, dir: f?.dir }; });
+      if (f.ph !== 'advance') for (const e of all) if (['lzBash', 'lzJavelin', 'lzClaw'].includes(e.attack?.key)) early++;   // 진을 치는 동안엔 공격 안 함
+      if (f.ph !== 'deploy') {
+        for (const e of all) if (e.lzFm && !e.attack && (e.x - p.x) * f.dir > .3) oneSide = 0;   // 모두 주인공의 한쪽(온 쪽)에만
+        const gd = gs.reduce((a, e) => a + Math.abs(e.x - p.x), 0) / 3, sd = ss.reduce((a, e) => a + Math.abs(e.x - p.x), 0) / 3;
+        if (f.ph === 'hold' && sd < gd + 1) rows = 0;   // 앞줄 방패, 뒷줄 창
+        if (f.ph === 'hold') arc = Math.max(arc, Math.max(...ss.map(e => e.z)) - Math.min(...ss.map(e => e.z)));
+      } });
+    return { ok, phases: phases.join('>'), early, oneSide, rows, arc: +arc.toFixed(2), jav: (g.lzLog?.fmJav || 0) - j0 }; });
   r = await formUp();
-  check(r.ok && r.front && r.back, `학익진: 방패 벽 + 방패 뒤 창잡이 + 창잡이 날개 끝이 반대편으로 + 전사가 위아래로 감쌈 ${JSON.stringify(r)}`);
-  check(r.phases.startsWith('deploy>hold>advance') && r.early === 0 && r.spread > 2, `진을 침: 벌려 서기 → 멈춤 → 발맞춰 전진 (${r.phases}, 그동안 공격 ${r.early}, 앞뒤 폭 ${r.spread} m)`);
+  check(r.ok && r.phases.startsWith('deploy>hold>advance') && r.early === 0, `진을 침: 벌려 서기 → 멈춤 → 조여 옴, 그동안 공격 없음 ${JSON.stringify(r)}`);
+  check(r.oneSide && r.rows && r.arc > 1, `한쪽만 초승달로 감쌈: 앞줄 방패 · 뒷줄 창 (뒷줄 앞뒤 폭 ${r.arc} m)`);
+  check(r.jav > 0, `뒷줄 창잡이 투창 (${r.jav}번)`);
   check((await L()).fmTurn > 0, '덤벼드는 차례: 한 번에 하나씩 (fmTurn)');
-  check(r.jav > 0 && r.gap >= 2.8, `날개 창잡이는 간격(중간값 ${r.gap} m)을 지키며 투창 (${r.jav}번)`);
-  await shot('formation', "g.enemies.some(e => e.attack?.key === 'lzJavelin' && e.lzFm)", 8);
+  await shot('formation', "g.lz?.fm?.ph === 'advance' && g.enemies.some(e => e.attack?.key === 'lzJavelin')", 8);
+  // 주인공이 움직이면 진형째 따라옴
+  r = await ev(async () => { const g = window.__game, T = window.__T, p = g.player, f = g.lz.fm, { ss } = window.__fm; const x0 = ss.reduce((a, e) => a + e.x, 0) / 3; const nx = p.x - f.dir * -2.5;
+    await T.wait(2.5, null, () => { p.hp = p.maxHp; p.x = nx; p.z = .6; }); const x1 = ss.reduce((a, e) => a + e.x, 0) / 3; return { moved: +(x1 - x0).toFixed(2), want: +(nx - 14).toFixed(2), fm: !!g.lz.fm }; });
+  check(r.fm && Math.sign(r.moved) === Math.sign(r.want) && Math.abs(r.moved) > 1.2, `주인공이 움직이면 진형째 따라옴 (주인공 ${r.want} m → 뒷줄 ${r.moved} m)`);
+  // 대쉬 공격(넘어뜨리는 센 한 방)에 깨짐 → 물러남 → 다시 짜고 다가옴
+  r = await ev(async () => { const g = window.__game, T = window.__T, C = await import('/js/combat.js'), p = g.player, f = g.lz.fm, { ss } = window.__fm, sp = ss[1];
+    const b0 = g.lzLog?.fmBreak_hit || 0, f0 = g.lzLog?.form || 0;
+    C.applyHit(g, sp, { attacker: p, dmg: 17, knock: 6, dir: f.dir * -1, zone: 'mid', knockdown: true, launch: 2, sever: 0, hitstop: .02 });
+    await T.wait(.6, null, () => { p.hp = p.maxHp; }); const away = ss.filter(e => e !== sp && e.lzRetreat > 0).length;
+    const back = await T.wait(9, () => (g.lzLog?.form || 0) > f0, () => { p.hp = p.maxHp; for (const e of ss) e.hp = e.maxHp; });
+    return { broke: (g.lzLog?.fmBreak_hit || 0) - b0, away, back }; });
+  check(r.broke === 1 && r.away > 0 && r.back, `대쉬 공격에 진형 붕괴 → 물러남(${r.away}) → 다시 진형 (${r.back})`);
+  r = await formUp();
   r = await ev(async () => { const g = window.__game, T = window.__T, p = g.player, b0 = g.lzLog?.fmBreak_jump || 0; p.state = 'jump'; p.vy = 7; p.grounded = false; p.y += .7; await T.wait(.2);
-    return { broke: (g.lzLog?.fmBreak_jump || 0) - b0, fm: !!g.lz.fm, daze: g.enemies.some(e => e.def.lz === 'spear' && e.lzDaze > 0) }; });
-  check(r.broke === 1 && !r.fm && r.daze, `벽 앞에서 점프 → 진형 붕괴, 창잡이 어리둥절 ${JSON.stringify(r)}`);
+    return { broke: (g.lzLog?.fmBreak_jump || 0) - b0, fm: !!g.lz.fm, back: g.enemies.some(e => e.def.lz === 'spear' && e.lzRetreat > 0) }; });
+  check(r.broke === 1 && !r.fm && r.back, `벽 앞에서 점프 → 진형 붕괴, 물러남 ${JSON.stringify(r)}`);
   r = await formUp();
   r = await ev(async () => { const g = window.__game, T = window.__T, p = g.player, f = g.lz.fm, b0 = g.lzLog?.fmBreak_rear || 0; p.x = f.x - f.dir * 1.6; await T.wait(.2); return { broke: (g.lzLog?.fmBreak_rear || 0) - b0 }; });
   check(r.broke === 1, `벽 뒤로 돌아가면 진형 붕괴`);
