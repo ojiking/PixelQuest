@@ -264,6 +264,14 @@ function playGun(e, kind, k0, m, k, opt, t) {
     if (m === 'p5') {   // 후보5: 두웅(후보3) 위에 예전 리벳총 녹음을 겹침 (리벳총이 고른 녹음 후보, 없으면 후보2) — 차지 포는 낮게
       const rs = G.sets.rivet[sel.gun.rivet] ?? G.sets.rivet.f2;
       e.file(pick(rs.files), { t, vol: rs.vol * kv * G.plasma.mix.rivet, rate: (rs.rate ?? 1) * rate0 * (big ? .7 : 1) });
+      // '띠융' 강조: 높은 음에서 아래로 휘는 사인 + 반 옥타브 위 세모파, 살짝 떨림 (차지 포는 낮고 길게)
+      const X = G.plasma.mix, r = rate0 * (big ? B.pitch : 1), d = X.zt * (big ? B.len : 1), c = e.ctx;
+      for (const [w, mul, pk] of [['sine', 1, 1], ['triangle', 1.5, .45]]) {
+        const o = c.createOscillator(), lfo = c.createOscillator(), dep = c.createGain();
+        o.type = w; o.frequency.setValueAtTime(X.zf[0] * r * mul, t); o.frequency.exponentialRampToValueAtTime(X.zf[1] * r * mul, t + d);
+        lfo.frequency.value = 24; dep.gain.value = 40 * r * mul; lfo.connect(dep); dep.connect(o.frequency);
+        o.connect(e.env(t, X.zing * pk * kv * (big ? B.vol : 1), .004, d, dest)); o.start(t); lfo.start(t); o.stop(t + d + .06); lfo.stop(t + d + .06);
+      }
     }
     if (big) { e.tone(t, .35, { f0: 70, f1: 28, peak: .3 * kv, dest }); e.nz(t, .3, { f0: 1500, f1: 120, peak: .2 * kv, dest }); }
     return true;
