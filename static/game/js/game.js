@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, SUPPLY } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { assembleFactory, factoryFixedLayout } from './factory.js';
 import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
@@ -1010,6 +1010,7 @@ export class Game {
         const heal = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * ZONE_HEAL));
         if (heal > 0) { p.hp += heal; this.texts.add(p.x, p.y + 2.4, p.z, `+${heal}`, 'heal'); this.debris.puff(p.x, p.y + 1, p.z, [0x7af08f, 0xc8ffd0], 14, 1.6, .1, .6, -0.6); }
       }
+      if (this.zoneIdx < this.stage.zones.length) this.supplyDrop();   // [supply] 후반 챕터 구역 정리 보급
     }
   }
 
@@ -2007,9 +2008,30 @@ export class Game {
       return;
     }
     const roll = Math.random();
+    const foodTo = this.longKind() ? 0.5 + SUPPLY.crateFood : 0.75;   // [supply] 긴 스테이지 챕터는 상자에서 음식이 더 잘 나옴 (무기 50% 그대로, 골드 쪽을 줄임)
     if (roll < 0.5) this.items.push(new Item('weapon', rollWeapon(), p.x, p.z, { y: p.y + 0.5, vy: 4 }));
-    else if (roll < 0.75) this.items.push(new Item('food', null, p.x, p.z, { y: p.y + 0.5, vy: 4 }));
+    else if (roll < foodTo) this.items.push(new Item('food', null, p.x, p.z, { y: p.y + 0.5, vy: 4 }));
     else for (let i = 0; i < 2; i++) this.items.push(new Item('scrap', null, p.x, p.z, { y: p.y + .5, vy: rand(4, 6), vx: rand(-2, 2) }));
+  }
+
+  // [supply] 긴 스테이지 챕터(육포 공장·나이트클럽·로봇 공장·대공동)면 그 종류 이름, 아니면 null
+  longKind() { const r = this.run; return !r || r.lab ? null : r.factory ? 'factory' : r.nightclub ? 'nightclub' : r.robotpark ? 'robotpark' : r.cavern ? 'cavern' : null; }
+  // [supply] 구역 정리 보급: 주인공 앞에 음식(가끔 무기)이 위에서 떨어짐
+  supplyDrop() {
+    const kind = this.longKind(), p = this.player;
+    if (!kind || !p.alive) return;
+    let n = SUPPLY.zoneFood[kind] ?? 0;
+    if (!n) return;
+    if (Math.random() < SUPPLY.extraChance) n++;
+    const list = Array.from({ length: n }, () => ['food']);
+    if (Math.random() < SUPPLY.weaponChance) list.push(['weapon', rollWeapon()]);
+    list.forEach(([k, type], i) => {
+      const s = this.stage.safeSpot?.(p.x + p.facing * (SUPPLY.ahead + i * .6), p.z + (i % 2 ? .35 : -.2)) ?? { x: p.x + p.facing * SUPPLY.ahead, z: p.z };
+      const fl = this.floorAt(s.x, s.z);
+      this.items.push(new Item(k, type ?? null, s.x, s.z, { y: (fl > -90 ? fl : p.y) + SUPPLY.dropH + i * .5, vy: 0 }));
+    });
+    this.texts.add(p.x + p.facing * SUPPLY.ahead, p.y + 2.6, p.z, '보급', 'item');
+    this.supplyLog = (this.supplyLog ?? 0) + 1;   // 확인용 (테스트)
   }
 
   collectScrap(v) {

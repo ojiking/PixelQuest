@@ -257,6 +257,8 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
   - [lzjav] 투창 더 자주(`LIZARD.formation.spear.javCd`) — 사용자 "지금 상태 아주 좋고 창병이 창만 조금 더 자주 던지면 될거 같아".
   - 수치 전부 `config.js` `LIZARD.formation`. 무기방 **PageDown** 다섯 번째 묶음 = '친위대 진형 (방패 셋 + 창잡이 셋 + 전사 둘)'. 테스트 `tools/tests/lizard_foes.js`([lzscale]·[lzform] 항목).
 
+**후반 챕터 보급 [supply]**: 챕터 3~6 구역 정리마다 음식 보급 + 상자 음식 40% (`SUPPLY`, game.js `supplyDrop`, 테스트 `supply.js`). 사용자 체감 피드백 받을 것.
+
 **전리품 결정 넷 [backweapon] (2026-12-06 승인)**: ① 장착 3칸 유지, 전리품 30개 넘으면 4칸 ② 관객 조건은 '???'로 숨기고 결과 화면 작은 글씨로만 ③ 엔딩 뒤 황금 대도끼 드문 드롭 유지 ④ 시작 무기 둘 이상 → 하나는 등 — **만들었다가 사용자 요청으로 취소**("잘못 판단한거 같아"), 다시 넣지 말 것. ①②는 챕터 3~6 전리품을 만들 때 적용할 것.
 
 **나이트클럽 발전 기금 20단계 [fundcosmos]**: 우주 최고의 나이트클럽(누적 600,000)까지, 투자 100·1,000·가진 만큼 (`NC_FUND`, meta.js `investFund(meta, amt)`).
