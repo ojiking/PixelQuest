@@ -12,7 +12,43 @@
 
 > v2 (2026-12-06) 사용자: "조금 더 레트로 감성이 있었으면 해. 이게 오락실 게임의 오마쥬라는걸 잊지마" → 영화음악·현대 메탈 질감을 빼고 **90년대 초 오락실 벨트스크롤 마지막 스테이지 곡**으로: 오락실 FM 음원이 멜로디를 끌고, 오락실 샘플 드럼·FM 슬랩 베이스·오케스트라 히트·짧고 귀에 박히는 후렴. 동굴·황금·용 색은 FM 종소리·FM 금관 울부짖음·에코로만.
 
-## 2. 스테이지 곡 — 'Golden Hollow' (v2, 레트로 오락실) ← 지금 쓸 것
+> v3 (2026-12-06) 사용자: "어두운 느낌은 유지해줘" → v2의 레트로 오락실 소리는 그대로, 밝은 말(heroic·bright·nostalgic)을 빼고 어둡고 음산하게: 프리지안 단조·반음 하강, 낮은 음역의 떨리는(디튠) FM 리드, 음침한 FM 오르간 패드, 무거운 하프타임 마디, 불길한 반음 긴장.
+
+## 3. 스테이지 곡 — 'Golden Hollow' (v3, 어두운 레트로 오락실) ← 지금 쓸 것
+
+**[Style]**
+```
+dark early 90s arcade beat 'em up final stage music, authentic retro arcade FM sound chip timbres, ominous and menacing, a brooding minor-key melody hook in phrygian mode on a low detuned FM synth lead, creeping chromatic descending lines, dread-filled FM organ pads, grim slap FM bass riff, crunchy sampled arcade drum kit with heavy gated snare and rolling tom fills, dark orchestra hit stabs, gritty FM distortion guitar riff like 16-bit era sound chips, sinister low FM brass, a cold falling FM arpeggio like sinking deeper into a black cave, eerie FM bell chimes glinting like hidden gold in the dark, a deep FM brass growl like a dragon waiting below, cavernous echo on the drums, heavy half-time bars before the hook, the last level before the final boss, 140 BPM, C sharp minor, short loop structure with a strong dark hook, loop-friendly, no fade-out, gritty retro mix, instrumental
+Avoid: vocals, lyrics, spoken words, choir, happy, heroic major key, bright cheerful lead, modern cinematic orchestra, modern metal production, EDM drops, techno, 8-bit chiptune, fade-out ending
+```
+
+**[Lyrics]**
+```
+[mood: dark and ominous final stage of an old arcade brawler] [energy: menacing and driving] [sound: retro arcade FM chip, sampled drums, slap bass, dark orchestra hits]
+
+[Intro]
+[Cold falling FM arpeggio, a deep FM drum boom echoing in a black cave, eerie bell chime, dark orchestra hit]
+
+[Verse 1]
+[Instrumental - grim slap FM bass riff, crunchy arcade drums, FM guitar chugs, dread FM organ underneath]
+
+[Pre-Chorus]
+[Heavy half-time bars, chromatic descending FM brass, tension]
+
+[Chorus]
+[Brooding phrygian FM lead hook, sinister low FM brass answering, dark orchestra hits on the downbeats]
+
+[Instrumental Break]
+[Drums thin out, echoing eerie gold bells in the dark and a deep FM dragon growl from below, rolling tom fill]
+
+[Chorus]
+[Dark hook again with a wailing pitch-bend FM lead solo on top, full drums]
+
+[Outro]
+[Hard cut back to the verse riff for looping]
+```
+
+## 2. 스테이지 곡 — 'Golden Hollow' (v2, 레트로 오락실 — 사용자: 어두운 느낌 유지)
 
 **[Style]**
 ```
