@@ -543,3 +543,15 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 .perk.t-r .pk { color: #8fc4ff; }
 .perk.t-l { border-color: #e0b020; box-shadow: 0 0 0 2px #6a5410, 0 0 12px rgba(255, 200, 40, .35); }
 .perk.t-l .pk { color: #ffd84a; }
+
+/* [tutorial] 첫 스테이지 튜토리얼 — 화면 위쪽 작은 정보 상자 (게임은 멈추지 않음) */
+#tutor { position: absolute; left: 50%; top: 11cqh; transform: translateX(-50%); max-width: min(620px, 92%); width: max-content;
+  background: rgba(20, 14, 10, .78); border-left: 3px solid var(--accent); padding: 6px 14px; font-size: 15px; line-height: 1.5; color: #eee2cc; pointer-events: none; text-align: left; }
+#tutor b { color: var(--accent); }
+#tutor .tt-n { display: inline-block; min-width: 2.4em; color: #b8a888; font-size: .85em; }
+#tutor .tt-step.ok { color: #c8f0a0; }
+#tutor .tt-step.ok .tt-n { color: #9fe070; font-weight: 700; }
+#tutor .tt-tip { margin-top: 3px; font-size: .9em; color: #e8d8b0; }
+#tutor .tt-step + .tt-tip { border-top: 1px solid rgba(255,255,255,.12); padding-top: 3px; }
+#tutor .tt-skip { font-size: .72em; color: #8a7e6a; text-align: right; }
+.mobile #tutor { font-size: 11px; top: 14cqh; padding: 4px 10px; }

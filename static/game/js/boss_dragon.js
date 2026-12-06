@@ -15,6 +15,7 @@ import { applyHit } from './combat.js';
 import { Prop } from './props.js';
 import { TGD_POINTS, dragonWings, TGD_DIM } from './chars_dragon.js';
 import { H } from './chars_hd.js';
+import { IS_MOBILE } from './touch.js';   // [tghint] 안내 글씨의 버튼 이름
 
 const M = mat4.create(), PM = mat4.create(), WM = mat4.create(), V3 = [0, 0, 0];
 const live = e => e && !e.dead && !e.remove && e.alive;
@@ -52,7 +53,7 @@ function hit(g, e, v, h) { const ok = applyHit(g, v, { attacker: e, ...h }); if 
 // ================================================================ 단계
 function setPh(e, ph) {
   const T = e.tg, g = e.game; T.ph = ph; T.t = 0;
-  if (ph === 'sky' || ph === 'sky2') { T.hits = 0; T.need = ph === 'sky2' ? B.rage.wingHits : B.sky.wingHits; T.drumT = B.drums.first; e.grounded = false; }
+  if (ph === 'sky' || ph === 'sky2') { T.hits = 0; T.need = ph === 'sky2' ? B.rage.wingHits : B.sky.wingHits; T.drumT = B.drums.first; T.hintT = B.hint.first; T.hintN = 0; e.grounded = false; }
   if (ph === 'fall') { e.vy = -1; if (e.attack) e.endAttack(); }
   if (ph === 'down' || ph === 'collapse') { if (e.attack) e.endAttack(); e.vx = e.vz = 0; }
   if (ph === 'stagger') { if (e.attack) e.endAttack(); e.vx = -e.facing * 2.5; }
@@ -236,6 +237,7 @@ export function updateTgd(g, dt) {
       const k = Math.min(1, dt * (sw && act ? 9 : 3));
       e.y += (ty - e.y) * k; e.z += (tz - e.z) * k; e.vy = 0; e.grounded = false;
       dropDrums(g, e, dt);
+      skyHint(g, e, dt);
     } else if (T.ph === 'fall') {
       e.vy -= 32 * dt; e.y += e.vy * dt; e.z += (laneZ(-1.4) - e.z) * Math.min(1, dt * 4); e.vx = 0;
       if (e.y <= fy) {
@@ -359,6 +361,19 @@ function dropDrums(g, e, dt) {
   let x = 0; for (let k = 0; k < 6; k++) { x = rand(lo + .5, hi - .5); if (Math.abs(x - g.player.x) > 1.6 && Math.abs(x - e.x) > 1.5) break; }
   const z = laneZ(rand(-1.5, 2.5)), fy = floorY(g, x, z);
   R.drums.push({ x, z, fy, t: 0 });
+}
+// [tghint] 하늘 단계 안내: 시작하고 조금 뒤, 아직 못 맞혔으면 every초마다 (최대 max번) · 드럼통을 들면 머리 위 작은 글씨
+function skyHint(g, e, dt) {
+  const T = e.tg, H = B.hint, p = g.player;
+  if (T.hintT == null) { T.hintT = H.first; T.hintN = 0; }
+  if (T.hits === 0 && T.hintN < H.max && (T.hintT -= dt) <= 0) {
+    T.hintT = H.every; T.hintN++;
+    g.banner(IS_MOBILE ? '떨어진 드럼통을 [줍기]로 들고 점프하며 [공격]으로 던져 용을 맞혀라' : '떨어진 드럼통을 L로 들고 점프(K)하며 J로 던져 용을 맞혀라', H.dur);
+    log(g, 'hint');
+  }
+  const c = p.carry?.kind === 'barrel';
+  if (c && !T.carryTip) { T.carryTip = true; g.texts.add(p.x, p.y + 2.6, p.z, IS_MOBILE ? '용 쪽을 보고 [공격] = 던지기' : '용 쪽을 보고 J = 던지기', 'item'); }
+  if (!c) T.carryTip = false;
 }
 function goldFalls(g, e, dt) {
   const T = e.tg, G = B.goldfall, R = S(g);

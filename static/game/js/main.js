@@ -17,6 +17,7 @@ import { STAGE_COUNT, stageCount } from './level.js';
 import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked, needMet, mateOf, unlockScorpMate, goldAxeOpen, setGoldAxeOpen, markEndingSeen, ncFundLevel, investFund } from './meta.js';   // [ending] markEndingSeen·나이트클럽 발전 기금   // [scorpmate] mateOf·unlockScorpMate
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
+import { Tutorial } from './tutorial.js';   // [tutorial] 첫 스테이지 튜토리얼
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop, whip, whipOn, whipMode, setWhipMode, whipLabel, restoreWhip, labWhip, whipTest } from './sfx.js';   // [whipsfx] 채찍 소리
 import { gunSfx, gunOn, elecSfx, gunElecTick, cycleMode as cycleGunElec, modeLabel as gunElecLabel, auditionGun, auditionElec, labGunElec, restoreGunElec } from './gunsfx.js';   // [gunsfx][elecsfx] 총소리·전기 소리
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
@@ -153,6 +154,7 @@ function showTitle() {
       <div class="tmusicbox"><button class="btn small tmusic" data-act="music">${musicLabel()}</button>
       </div>
       <details class="tcontrols"><summary>조작법</summary>
+      ${meta.tutorial ? '<div class="row"><button class="btn ghost small" data-act="tutorial">튜토리얼 다시 보기</button></div>' : ''}
       ${IS_MOBILE ? `<div class="controls">
         <div><b>왼쪽 아래 드래그</b> 이동 (위아래 = 라인 이동)</div>
         <div><b>공격</b> 연타 콤보 · 전기톱은 누르고 있기 · 날아차기·내려찍기는 정비소에서 해금</div>
@@ -538,6 +540,39 @@ function startRun() {
   setScreen('');
   hud.classList.remove('hidden');
   helpT = meta.runs < 3 ? 75 : 0; // 처음 세 판은 75초 동안 조작법 표시
+  startTutorial();
+}
+
+// [tutorial] 첫 스테이지 튜토리얼: 본 게임 챕터 1 첫 스테이지 · 아직 안 끝냈으면 (meta.tutorial). 첫 스테이지를 깨면 끝으로 저장
+let tutor = null;
+const tutorBox = document.createElement('div');
+tutorBox.id = 'tutor'; tutorBox.className = 'hidden';
+$('stage').appendChild(tutorBox);
+function startTutorial() {
+  endTutorial();
+  const r = game.run;
+  if (meta.tutorial || !r || r.lab || r.dev || r.picked || r.chapter !== 1 || r.stage !== 0) return;
+  tutor = new Tutorial(game, IS_MOBILE); window.__tutor = tutor;
+}
+function endTutorial(done = false) {
+  if (tutor) { tutor.undo(); tutor = null; }
+  tutorBox.classList.add('hidden');
+  if (done && !meta.tutorial) { meta.tutorial = true; saveMeta(meta); }
+}
+let tutorHtml = '';
+function updateTutorial(dt) {
+  if (!tutor) return;
+  if (game.run?.stage !== 0 || game.run?.chapter !== 1) { endTutorial(true); return; }   // 첫 스테이지를 지남 = 끝
+  const v = mode === 'run' ? tutor.tick(dt) : null;
+  const show = (mode === 'run' || mode === 'pause') && !(game.bonus && !game.bonus.done);
+  tutorBox.classList.toggle('hidden', !show);
+  if (!v) return;
+  const html = (v.step ? `<div class="tt-step${v.ok ? ' ok' : ''}"><span class="tt-n">${v.ok ? '✓' : `${v.n + 1}/${v.total}`}</span> ${v.step}</div>` : '')
+    + (v.tip ? `<div class="tt-tip">${v.tip}</div>` : '')
+    + (v.step && !IS_MOBILE ? '<div class="tt-skip">H = 튜토리얼 숨기기</div>' : '');
+  if (html !== tutorHtml) { tutorHtml = html; tutorBox.innerHTML = html; }
+  const tip = tutorBox.querySelector('.tt-tip'); if (tip) tip.style.opacity = String(v.tipK);
+  if (!html) tutorBox.classList.add('hidden');
 }
 
 // [devch] 개발자 챕터 선택 (?dev=1 일 때만 — 2026-12-03 기획: '일단은 개발자모드로 진행하고, 챕터를 자유롭게 고를지 여부는 좀 있다가 정하자')
@@ -843,6 +878,7 @@ function act(a) {
   if (a !== 'reset') resetArmed = false;
   if (/^devch\d$/.test(a)) { startDevChapter(+a.slice(5)); return; }   // [devch] 개발자 챕터 선택 버튼
   if (/^pickch\d$/.test(a)) { startPickChapter(+a.slice(6)); return; }   // [chselect] 깬 챕터 고르기
+  if (a === 'tutorial') { meta.tutorial = false; saveMeta(meta); showBanner('다음 판 첫 스테이지에서 튜토리얼', 1.8); showTitle(); return; }   // [tutorial]
   if (a === 'pickretry') { startPickChapter(game.run?.picked ?? 1); return; }   // [chselect] 쓰러짐 화면 '이 챕터부터 다시'
   if (a === 'devretry') { startDevChapter(game.run?.dev?.chapter ?? game.run?.chapter ?? 1); return; }   // [devch] 쓰러짐 화면 '이 챕터부터 다시'
   switch (a) {
@@ -876,6 +912,7 @@ addEventListener('keydown', e => {
     showBanner(`픽셀 크기 x${renderer.pixelScale}`, 1);
   }
   if (e.code === 'Escape') { if (mode === 'hub' && panel) { panel = null; showHub(); } else togglePause(); }
+  if (e.code === 'KeyH' && mode === 'run' && tutor) { endTutorial(); helpT = 0; } else   // [tutorial] H = 튜토리얼 숨기기 (이번 판만 — 다음 판에 다시 나옴)
   if (e.code === 'KeyH' && mode === 'run') helpT = helpT > 0 ? 0 : 9999;
   if (e.code === 'KeyN') toggleMusic();
   if (e.code === 'KeyM') { setMuted(!isMuted()); syncMusicMute(); showBanner(isMuted() ? '소리 꺼짐' : '소리 켜짐', 1); }
@@ -942,7 +979,8 @@ function updateHud(dt) {
   if (DEV) godBtn.style.display = game.run && !game.run.lab ? '' : 'none';   // [godmode] 무기방엔 따로 있음(Shift+\ 무적 끄기)
   if (mode === 'run' && helpT > 0) helpT -= dt;
   if (HELP_TIPS.length) { const tip = '팁: ' + HELP_TIPS[Math.floor(performance.now() / 7000) % HELP_TIPS.length]; if (helpTip.textContent !== tip) helpTip.textContent = tip; }
-  helpBar.classList.toggle('hidden', !((mode === 'run' || mode === 'pause') && helpT > 0) || !!(game.bonus && !game.bonus.done));
+  helpBar.classList.toggle('hidden', !((mode === 'run' || mode === 'pause') && helpT > 0) || !!(game.bonus && !game.bonus.done) || !!tutor);   // [tutorial] 튜토리얼 중엔 조작법 띠 대신 튜토리얼
+  updateTutorial(dt);
   helpBar.style.opacity = String(Math.min(1, helpT / 2));
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.add('hidden'); }
   const bonus = game.bonus && !game.bonus.done ? game.bonus : null;

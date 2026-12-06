@@ -71,6 +71,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   });
   console.log(JSON.stringify(r.log));
   check((r.log.jumpThrow || 0) >= 3, `점프 던지기(공격·잡기 버튼)로 용에게 겨눠 던짐 (${r.log.jumpThrow || 0})`);
+  check((r.log.hint || 0) > 0, `하늘 단계 안내 글씨 (${r.log.hint || 0})`);
   check((r.log.wingHit || 0) >= 3, `드럼통이 날개에 맞음 (${r.log.wingHit || 0})`);
   check(r.ph === 'down', `추락해서 멍함 (${r.ph})`);
   await shot('down', "d && d.tg.ph === 'down'", 3);
