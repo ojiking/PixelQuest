@@ -2687,9 +2687,10 @@ export const ENDING = {
   // 짧은 스텝롤 (제목 · 줄). 이름은 실명 대신 역할만 (사용자가 이름을 주면 바꿈)
   staff: [
     ['TRIPLE GOLDEN DRAGON', ''],
-    ['기획 · 감독', '기획자'], ['게임 디자인', '기획자 · Claude'], ['프로그래밍', 'Claude'], ['복셀 아트 · 연출', 'Claude'],
-    ['일러스트', 'Higgsfield GPT Image · 기획자 감수'], ['음악', 'Suno (기획자 제작)'], ['효과음', '기획자 녹음 선별 · WebAudio 합성'],
-    ['테스트 플레이', '기획자'], ['', ''], ['THANK YOU FOR PLAYING', ''],
+    // 스텝롤 이름 (2026-12-06 사용자: '스텝롤은 오지훈(ojihoon) 이다')
+    ['기획 · 감독', '오지훈 (ojihoon)'], ['게임 디자인', '오지훈 · Claude'], ['프로그래밍', 'Claude'], ['복셀 아트 · 연출', 'Claude'],
+    ['일러스트', 'Higgsfield GPT Image · 오지훈 감수'], ['음악', 'Suno (오지훈 제작)'], ['효과음', '오지훈 녹음 선별 · WebAudio 합성'],
+    ['테스트 플레이', '오지훈'], ['', ''], ['THANK YOU FOR PLAYING', ''],
   ],
 };
 
