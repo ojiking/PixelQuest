@@ -70,6 +70,12 @@ function slotAt(f, deg, r) {   // 학익진 타원 위 한 점
   const a = deg * RAD;
   return { x: f.cx - f.dir * Math.cos(a) * r, z: f.cz + Math.sin(a) * r * FM.zK };
 }
+// 날개 자리가 화면 밖이면 각도를 주인공 위아래(90° 쪽)로 접어 화면 안에 둠 (화면 끝에서 한데 몰려 뭉치지 않게)
+function fitSlot(g, f, deg, r) {
+  const hw = (g.viewHalf ?? 8) - FM.edge;
+  for (let d = deg; Math.abs(d) >= 70; d -= sign(deg) * 10) { const s = slotAt(f, d, r); if (Math.abs(s.x - g.camX) < hw) return s; }
+  const s = slotAt(f, sign(deg) * 70, r); s.x = clamp(s.x, g.camX - hw, g.camX + hw); return s;
+}
 function formTick(g, dt) {
   const R = S(g), p = g.player;
   R.fmBroken = Math.max(0, (R.fmBroken ?? 0) - dt);
@@ -83,16 +89,40 @@ function formTick(g, dt) {
     const fy = g.floorAt(p.x, p.z);
     if (!p.grounded && (p.state === 'jump' || p.state === 'attack') && p.y > (fy > -90 ? fy : p.y) + FM.jumpH && Math.abs(p.x - f.x) < FM.jumpNear) return breakForm(g, 'jump');   // 방패 벽 위로 뛰어듦
     if ((p.x - f.x) * f.dir < -FM.rear) return breakForm(g, 'rear');   // 벽 뒤로 넘어감
-    // 포위망 중심이 주인공을 천천히 따라감
-    const k = Math.min(1, dt * FM.follow); f.cx += (p.x - f.cx) * k; f.cz += (p.z - f.cz) * k;
+    // [lzdeploy] 세 박자: 벌려 서기(deploy) → 멈춰 진을 침(hold) → 발맞춰 조여 옴(advance)
+    f.t += dt;
+    if (f.ph === 'deploy') {
+      const all = members(f).filter(live);
+      if (f.t > FM.deploy.t || all.every(e => e.lzSlot && Math.hypot(e.x - e.lzSlot.x, e.z - e.lzSlot.z) < FM.deploy.near)) {
+        f.ph = 'hold'; f.t = 0; log(g, 'fmHold');
+        for (const e of f.guards) { g.debris.puff(e.x + e.facing * .5, e.y + .1, e.z, [0xbda57a, 0x8f7c5c], 10, 2, .15, .5, .3); }
+        g.sfx?.('clang'); g.shake?.(.12);
+        const ld = f.guards[0]; g.texts.add(ld.x, ld.y + 2.4 * ld.scale, ld.z, '학익진', 'item');   // 정보성 작은 글씨
+      }
+    } else if (f.ph === 'hold') {
+      if (f.t > FM.hold) { f.ph = 'advance'; f.t = 0; log(g, 'fmAdvance'); }
+    } else {
+      f.step = (f.t % FM.beat) < FM.beat * FM.duty;   // 움직이는 박자에만 포위망 중심이 주인공을 따라가고 조여 옴
+      // 덤벼드는 차례: 한 번에 하나만 자리를 떠나 공격하고, 나머지는 진을 지킴 (모두 한꺼번에 덤비면 다시 우르르 뭉침)
+      const tn = f.turn;
+      if (tn && (!live(tn) || tn.lzTurnDone || g.time - f.turnAt > FM.turnMax)) { f.turn = null; f.turnNext = g.time + rand(...FM.turnGap); }
+      if (!f.turn && g.time >= (f.turnNext ?? 0)) {
+        const pool = [...f.guards, ...f.wars].filter(e => live(e) && e.cool <= 0);
+        if (pool.length) { f.turn = pool[(f.turnI = ((f.turnI ?? -1) + 1)) % pool.length]; f.turn.lzTurnDone = false; f.turnAt = g.time; log(g, 'fmTurn'); }
+      }
+      if (f.step) {
+        const k = Math.min(1, dt * FM.follow); f.cx += (p.x - f.cx) * k; f.cz += (p.z - f.cz) * k;
+        f.k = Math.max(1, f.k - FM.close * dt / FM.duty);
+      }
+    }
     const n = f.guards.length;
-    f.guards.forEach((e, i) => { e.lzSlot = slotAt(f, (i - (n - 1) / 2) * FM.guard.arc, FM.guard.r * e.scale); });
+    f.guards.forEach((e, i) => { e.lzSlot = slotAt(f, (i - (n - 1) / 2) * FM.guard.arc, FM.guard.r * e.scale * f.k); });
     const gz = f.guards.reduce((a, e) => a + e.z, 0) / n;
     for (const e of f.spears) {
-      if (e === f.back) { const gx = f.guards.reduce((a, v) => a + v.x, 0) / n; e.lzSlot = { x: gx - f.dir * FM.back, z: gz, back: true }; continue; }
-      const r = e.lzRole; e.lzSlot = slotAt(f, r.side * Math.min(175, FM.spear.ang[0] + r.lv * FM.spear.ang[1]), FM.spear.r);
+      if (e === f.back) { const gx = f.guards.reduce((a, v) => a + v.x, 0) / n; e.lzSlot = { x: gx - f.dir * FM.back, z: gz, back: true }; continue; }   // 방패 뒤
+      const r = e.lzRole; e.lzSlot = fitSlot(g, f, r.side * Math.min(175, FM.spear.ang[0] + r.lv * FM.spear.ang[1]), Math.min(FM.spear.r * f.k, Math.max(FM.spear.r, FM.spearMax)));
     }
-    for (const e of f.wars) { const r = e.lzRole; e.lzSlot = slotAt(f, r.side * Math.min(170, FM.warrior.ang[0] + r.lv * FM.warrior.ang[1]), FM.warrior.r); }
+    for (const e of f.wars) { const r = e.lzRole; e.lzSlot = fitSlot(g, f, r.side * Math.min(170, FM.warrior.ang[0] + r.lv * FM.warrior.ang[1]), FM.warrior.r * f.k); }
     return;
   }
   if (R.fmBroken > 0 || !live(p)) return;
@@ -106,9 +136,8 @@ function formTick(g, dt) {
   const wingSp = spears.filter(e => e !== back).slice(0, FM.wingMax);
   const wars = g.enemies.filter(e => e.def?.lz === 'warrior' && ok(e)).slice(0, Math.max(0, FM.wingMax - wingSp.length));
   wingRoles(wingSp, p); wingRoles(wars, p);
-  R.fm = { dir, x: gx, cx: p.x, cz: p.z, guards: guards.sort((a, b) => a.z - b.z), spears, wars, back, nextThrow: 0 };
+  R.fm = { dir, x: gx, cx: p.x, cz: p.z, guards: guards.sort((a, b) => a.z - b.z), spears, wars, back, nextThrow: 0, ph: 'deploy', t: 0, k: FM.deploy.k, step: false };
   for (const e of members(R.fm)) { e.lzFm = R.fm; e.lzDaze = 0; }
-  g.texts.add(guards[0].x, guards[0].y + 2.4 * guards[0].scale, guards[0].z, '학익진', 'item');   // 정보성 작은 글씨
   log(g, 'form');
 }
 const face = (e, t) => { e.facing = sign(t.x - e.x) || e.facing; };
@@ -117,14 +146,21 @@ function route(e, s, t) {
   if ((s.x - t.x) * (e.x - t.x) < 0 && Math.abs(e.x - t.x) < 2.6) return [s.x, e.inLane(t.z + (e.lzRole?.side ?? (sign(e.z - t.z) || 1)) * FM.sweep)];
   return [s.x, s.z];
 }
+// 자리로 이동: 벌려 서는 동안은 뛰고(deploy.run), 진을 친 뒤엔 모두 같은 걸음(march) — 멈추는 박자엔 자리에 서 있음
+function goSlot(e, x, z, mul = 1) {
+  const f = e.lzFm, far = Math.hypot(e.x - x, e.z - z) > FM.catchUp;   // 자리에서 멀리 벗어난 놈은 뛰어서 따라붙음
+  const sp = f.ph === 'deploy' || far ? e.def.speed * FM.deploy.run : FM.march * mul;
+  e.moveToward(e.inScreen(x, 1.0, z), e.inLane(z), sp);
+}
+const set = f => f.ph === 'advance';   // 진을 다 친 뒤에만 공격
 const FORM = {
   guard(e, t) {   // 앞쪽 방패 벽: 자리를 지키다 차례가 오면 밀치러 들어옴 (돌아서지 않음 — 뒤가 약점)
-    const f = e.lzFm, s = e.lzSlot, B = FM.guard, press = e.cool <= 0;
-    const tx = press ? t.x - f.dir * B.press * e.scale : s.x, tz = e.inLane(press ? t.z + (s.z - f.cz) * .4 : s.z);
-    e.moveToward(tx, tz, e.def.speed * B.step);
+    const f = e.lzFm, s = e.lzSlot, B = FM.guard, press = set(f) && f.turn === e && e.cool <= 0;
+    if (press) e.moveToward(t.x - f.dir * B.press * e.scale, e.inLane(t.z + (s.z - f.cz) * .4), e.def.speed * B.step);
+    else goSlot(e, s.x, s.z);
     e.facing = f.dir; e.turnT = 0;
     const dx = Math.abs(t.x - e.x), dz = Math.abs(t.z - e.z);
-    if (press && dx < 1.7 * e.scale && dz < .55) { e.doAttack('lzBash'); e.cool = rand(...Z.guard.cool) * 1.3; log(e.game, 'fmBash'); }
+    if (press && dx < 1.7 * e.scale && dz < .55) { e.doAttack('lzBash'); e.cool = rand(...Z.guard.cool) * 1.3; e.lzTurnDone = true; log(e.game, 'fmBash'); }
   },
   spear(e, t) {   // 날개 끝: 간격을 지키며 던질 차례가 오면 주인공 줄(z)에 맞춰 투창 · 방패 뒤 창잡이는 방패 너머로 찌름
     const f = e.lzFm, s = e.lzSlot, B = FM.spear, g = e.game;
@@ -132,27 +168,27 @@ const FORM = {
     e.lzJavCd ??= rand(.4, 1.6);
     if (e.cool <= 0 && dx < B.near && dz < .45) { face(e, t); e.doAttack(behind(e, 1.3) || Math.random() < .5 ? 'lzTail' : 'lzThrust'); e.cool = rand(...Z.spear.cool); return; }   // 너무 붙으면 찌르기·꼬리
     if (s.back) {
-      e.moveToward(s.x, e.inLane(s.z * .5 + t.z * .5), e.def.speed); e.facing = f.dir;
-      if (e.cool <= 0 && dx < FM.reach && dz < .5 && Math.abs(e.x - s.x) < .6) { e.doAttack('lzThrust'); e.cool = rand(...FM.thrustCool); log(g, 'fmThrust'); }
+      goSlot(e, s.x, set(f) ? s.z * .5 + t.z * .5 : s.z); e.facing = f.dir;
+      if (set(f) && e.cool <= 0 && dx < FM.reach && dz < .5 && Math.abs(e.x - s.x) < .6) { e.doAttack('lzThrust'); e.cool = rand(...FM.thrustCool); log(g, 'fmThrust'); }
       return;
     }
-    const [rx, rz] = route(e, s, t), ready = e.lzJavCd < B.align && e.hasArms() && rz === s.z;
-    e.moveToward(rx, e.inLane(ready ? t.z : rz), e.def.speed * (ready ? 1.1 : 1));
+    const [rx, rz] = route(e, s, t), ready = set(f) && e.lzJavCd < B.align && e.hasArms() && rz === s.z;
+    goSlot(e, rx, ready ? t.z : rz, ready ? 1.3 : 1);
     face(e, t);
     if (ready && e.cool <= 0 && e.lzJavCd <= 0 && g.time >= f.nextThrow && Math.abs(e.x - s.x) < 1.0 && dx > B.range[0] && dx < B.range[1] && dz < .4 && e.onScreen(ONSCREEN.aiMargin)) {
       e.doAttack('lzJavelin'); e.lzJavCd = rand(...B.javCd); f.nextThrow = g.time + B.volley; e.cool = .8; log(g, 'fmJav');
     }
   },
   warrior(e, t) {   // 위아래 날개: 포위망을 지키다 차례가 오면 옆·뒤에서 덤벼들어 할퀴고 돌아감
-    const s = e.lzSlot, B = FM.warrior;
+    const s = e.lzSlot, B = FM.warrior, f = e.lzFm;
     const dx = Math.abs(t.x - e.x), dz = Math.abs(t.z - e.z);
-    if (e.cool <= 0) {
+    if (set(f) && f.turn === e && e.cool <= 0) {
       const sd = sign(e.x - t.x) || 1;
       e.moveToward(t.x + sd * 1.0, t.z, e.def.speed * 1.15); face(e, t);
-      if (dx < 1.3 && dz < .4) { e.doAttack(behind(e) ? 'lzTail' : 'lzClaw'); e.cool = rand(...B.cool); log(e.game, 'fmClaw'); }
+      if (dx < 1.3 && dz < .4) { e.doAttack(behind(e) ? 'lzTail' : 'lzClaw'); e.cool = rand(...B.cool); e.lzTurnDone = true; log(e.game, 'fmClaw'); }
       return;
     }
-    const [rx, rz] = route(e, s, t); e.moveToward(rx, e.inLane(rz), e.def.speed); face(e, t);
+    const [rx, rz] = route(e, s, t); goSlot(e, rx, rz); face(e, t);
   },
 };
 

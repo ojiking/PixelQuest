@@ -2988,12 +2988,18 @@ export const LIZARD = {
   //  spear: r 날개 반지름(m — 이 간격을 지킴) · ang [첫 각도, 한 칸 더 갈 때 각도](도) · javCd 투창 간격(초) · volley 진형 안 투창 사이 최소 간격(초) · align 던지기 이만큼(초) 전부터 주인공 줄(z)에 맞춤 · range 투창 거리(m) · near 이보다 가까우면 찌르기·꼬리
   //  warrior: r 날개 반지름 · ang · cool 덤벼드는 간격(초)
   //  깨는 법: 벽 앞에서 점프(jumpNear·jumpH) · 방패 벽 뒤로 넘어가기(rear) · 방패 붙잡기 · 수호병 가드 브레이크/쓰러뜨림 → broken초 뒤 다시 짬, 날개는 daze초 어리둥절
-  formation: { need: [1, 1], follow: 1.6, zK: .55, wingMax: 6, sweep: 1.6,
-               guard: { r: 1.9, arc: 34, press: 1.05, step: .7 },
+  formation: { need: [1, 1], follow: 1.6, zK: .62, wingMax: 6, sweep: 1.6,
+               guard: { r: 2.5, arc: 30, press: 1.05, step: .7 },
                back: 1.15, thrustCool: [.9, 1.4], reach: 2.9,
-               spear: { r: 4.4, ang: [150, 14], javCd: [2.0, 3.2], volley: .55, align: .9, range: [2.2, 9], near: 1.3 },
-               warrior: { r: 2.0, ang: [100, 24], cool: [1.0, 1.7] },
-               jumpNear: 3.2, jumpH: .45, rear: .25, broken: 6, daze: 1.3 },
+               spear: { r: 4.6, ang: [150, 14], javCd: [2.0, 3.2], volley: .55, align: .9, range: [2.2, 9], near: 1.3 },
+               warrior: { r: 2.9, ang: [95, 22], cool: [1.4, 2.2] },
+               jumpNear: 3.2, jumpH: .45, rear: .25, broken: 6, daze: 1.3,
+               // [lzdeploy] catchUp: 자리에서 이만큼(m) 넘게 벗어나면 뛰어서 따라붙음 · turnGap: 덤벼드는 차례 사이 틈(초 — 한 번에 수호병·전사 하나만 자리를 떠나 공격) · turnMax: 한 차례 최대 시간(초) · 2026-12-06 사용자: "뭔가 진을 친다는 느낌보다는 우르르 몰려오는 느낌인데" → 세 박자: 벌려 서기 → 멈춰 진을 침 → 발맞춰 조여 옴
+               //  deploy: 짤 때 주인공이 있던 자리를 중심으로 넓게(k배) 벌려 섬 — 모두 자리에 닿거나(near m) t초가 지나면 멈춤, 달리는 걸음 배수 run (이 동안 공격 안 함, 바짝 붙으면 막기만)
+               //  hold: 멈춰서 방패를 땅에 박는 시간(초 — 먼지·쿵, 이때 '학익진' 글씨) · beat: 발맞춰 전진하는 한 박자(초), 그중 duty 비율만 움직이고 나머지는 멈춤
+               //  close: 움직이는 박자 동안 포위망이 줄어드는 빠르기(배율/초, deploy.k → 1) · march: 모두 같은 걸음(m/초 — 따로따로 뛰지 않게) · spearMax: 넓게 벌릴 때 창잡이 반지름 최대(m — 화면 밖으로 안 나가게)
+               //  edge: 날개 자리가 화면 끝에서 이만큼(m) 안쪽을 넘으면 각도를 주인공 위아래로 접음 (화면 끝에서 뭉치지 않게)
+               deploy: { k: 1.6, t: 3.2, near: .6, run: 1.2 }, hold: .9, beat: 1.1, duty: .55, close: .3, march: 2.2, spearMax: 5.8, edge: 1.4, catchUp: 1.6, turnGap: [.5, 1.0], turnMax: 2.6 },
 };
 Object.assign(ATTACKS, {
   lzClaw:   { startup: .30, active: .08, recovery: .34, range: [.1, 1.25], depth: .5,  dmg: 8,  knock: 2,   zone: 'high', mode: 'cut', sever: .7, hitstop: .06, anim: 'punchF', needArms: true },   // 발톱 할퀴기 (베기)
