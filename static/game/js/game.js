@@ -531,6 +531,7 @@ export class Game {
     this.items = this.items.filter(i => !i.remove);
     this.props = this.props.filter(p => !p.broken);
 
+    if (this.god && !this.run.lab) this.player.hp = this.player.maxHp;   // [godmode] 개발자 모드 무적: 체력을 늘 채움
     if (this.bonus) { /* 보너스: 차·장애물은 bonus.update */ } else if (this.run.lab && this.lab?.trial) this.updateTrial(dt); else if (this.run.lab) this.updateLab(dt); else this.updateZones(dt);
     this.updateCamera(dt);
     if (!this.run.lab || this.bonus) this.cullBehind(dt);
@@ -1301,6 +1302,7 @@ export class Game {
   }
 
   heroDown(v, h) {
+    if (v === this.player && this.god && !this.run?.lab) { v.hp = v.maxHp; v.invuln = 1.5; return; }   // [godmode] 개발자 모드 무적: 쓰러지지 않음
     if (v === this.player && this.run?.lab && this.lab?.mortal && !this.lab.trial) { this.banner('쓰러짐 — 체력 회복 (무적 꺼짐)', 1.6); v.hp = v.maxHp; v.invuln = 2; return; }   // [labmortal] 무기방 무적 끔: 죽는 대신 다시 채움
     if (v === this.player && this.run?.lab && this.lab?.trial) { this.banner('쓰러짐 — 처음부터 다시', 1.8); setTimeout(() => this.lab?.trial && this.labTrial(null, true), 1200); v.hp = 1; v.invuln = 9; return; }   // 시험 플레이: 다시 시작
     this.queueTaunt('ko', h.attacker?.team === 'enemy' ? h.attacker : null);   // 주인공·펄리수가 쓰러지면 비웃음
@@ -1518,6 +1520,7 @@ export class Game {
       return;
     }
     if (a === this.player && this.run?.lab && this.lab?.trial) { this.heroDown(a, {}); return; }   // 시험 플레이: 떨어져도 처음부터 다시
+    if (a === this.player && this.god && !this.run?.lab) { const s = this.lastSafe; a.x = s.x; a.z = s.z; a.y = s.y; a.vy = 0; a.fellOut = false; a.hp = a.maxHp; a.invuln = 1.5; return; }   // [godmode] 개발자 모드 무적: 떨어지면 마지막 안전한 자리로
     const safe = a === this.player ? this.lastSafe : this.lastSafe;
     if (a === this.bot) {
       // 볼트: 플레이어 근처로 복귀해서 자가 수리

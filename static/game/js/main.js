@@ -76,6 +76,21 @@ const game = new Game(renderer, input, texts, {
   onBonusEnd: r => { startLab(); showBanner(`보너스 결과 — ${bonusLine(r)}`, 3.2); },   // 무기방에서 시험한 보너스 스테이지 → 무기방으로
 });
 game.dev = DEV;   // 개발자 모드 (B 키 적 소환 등)
+// [godmode] 개발자 모드 전용 본 게임 무적 켬/끔 — 화면 왼쪽 아래 버튼 · Shift+\ (2026-12-06 사용자 "게임을 테스트 해야 하는데 자꾸 죽어서 할수가 없어"). 선택은 브라우저에 저장(pq_god). 일반 모드는 버튼도 없고 늘 꺼짐
+const godBtn = document.createElement('button');
+godBtn.id = 'god-btn'; godBtn.type = 'button'; godBtn.tabIndex = -1;
+function setGod(on) {
+  game.god = !!(DEV && on);
+  try { game.god ? localStorage.setItem('pq_god', '1') : localStorage.removeItem('pq_god'); } catch {}
+  godBtn.textContent = `무적 ${game.god ? '켬' : '끔'}`; godBtn.classList.toggle('on', game.god);
+  if (game.god && game.player) game.player.hp = game.player.maxHp;
+}
+if (DEV) {
+  hud.appendChild(godBtn);
+  godBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); setGod(!game.god); });
+  let saved = false; try { saved = localStorage.getItem('pq_god') === '1'; } catch {}
+  setGod(saved);
+} else game.god = false;
 game.sfx = playSfx;
 game.sample = playSample;
 game.fileSfx = (name, k) => fileSfx(name, k);
@@ -846,6 +861,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'BracketLeft') labOption('punchy');
   if (mode === 'run' && game.run?.lab && e.code === 'BracketRight') labOption(e.shiftKey ? 'hitassist' : 'hitfeel');
   if (mode === 'run' && game.run?.lab && e.code === 'Backslash') labOption(e.shiftKey ? 'mortal' : 'fire');
+  if (DEV && mode === 'run' && !game.run?.lab && e.code === 'Backslash' && e.shiftKey) setGod(!game.god);   // [godmode] 본 게임 무적 켬/끔
   if (mode === 'run' && game.run?.lab && e.code === 'Semicolon' && !e.shiftKey) labOption('scream');
   if (mode === 'run' && game.run?.lab && e.code === 'Semicolon' && e.shiftKey) labOption('laugh');   // [ncfoes] 여전사 웃음 목소리 고르기
   if (mode === 'run' && game.run?.lab && e.code === 'Period' && !e.shiftKey) labOption('aggro');
@@ -894,6 +910,7 @@ function setWidth(id, ratio) {
 }
 
 function updateHud(dt) {
+  if (DEV) godBtn.style.display = game.run && !game.run.lab ? '' : 'none';   // [godmode] 무기방엔 따로 있음(Shift+\ 무적 끄기)
   if (mode === 'run' && helpT > 0) helpT -= dt;
   if (HELP_TIPS.length) { const tip = '팁: ' + HELP_TIPS[Math.floor(performance.now() / 7000) % HELP_TIPS.length]; if (helpTip.textContent !== tip) helpTip.textContent = tip; }
   helpBar.classList.toggle('hidden', !((mode === 'run' || mode === 'pause') && helpT > 0) || !!(game.bonus && !game.bonus.done));

@@ -257,6 +257,8 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
   - [lzjav] 투창 더 자주(`LIZARD.formation.spear.javCd`) — 사용자 "지금 상태 아주 좋고 창병이 창만 조금 더 자주 던지면 될거 같아".
   - 수치 전부 `config.js` `LIZARD.formation`. 무기방 **PageDown** 다섯 번째 묶음 = '친위대 진형 (방패 셋 + 창잡이 셋 + 전사 둘)'. 테스트 `tools/tests/lizard_foes.js`([lzscale]·[lzform] 항목).
 
+**본 게임 무적 [godmode]**: 개발자 모드면 HUD 왼쪽 아래 `무적 켬/끔` 버튼·Shift+\ (저장 `pq_god`, 테스트 `god_mode.js`).
+
 **무기방 키 (오늘 추가·관련)**: PageDown 리자드맨 · Insert 고철 짐승 · Delete 용(Shift+Delete 땅부터/격노) · Shift+X 엔딩 · Shift+G 플라즈마 소리 · Shift+] 판정 비교 · Shift+\\ 무적 끄기.
 
 **마지막 테스트 (12-06 끝)**: `lizard_foes.js`·`cavern_zones.js`·`full_run.js` 통과. 가끔 다시 돌리면 통과하는 흔들림이 있음(리자드맨 전사 공격 종류·수호병 밀치기 확인, `gun_sfx.js`) — 실패하면 한 번 더 돌려 볼 것.

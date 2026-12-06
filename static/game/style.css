@@ -533,3 +533,8 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 .fund .btn { margin-top: 6px; }
 .endscr .iflash.go { animation: endflash .9s ease-out forwards; }   /* [ending] 인트로 번쩍(검게 끝남)과 달리 하얗게 번쩍 → 사라짐 */
 @keyframes endflash { 0% { opacity: 0; background: #fff; } 20% { opacity: 1; background: #fff; } 100% { opacity: 0; background: #fff; } }
+
+/* [godmode] 개발자 모드 전용 무적 켬/끔 버튼 — 화면 왼쪽 아래 (휴대폰은 조이스틱을 피해 체력바 아래) */
+#god-btn { position: absolute; left: 16px; bottom: 16px; pointer-events: auto; z-index: 5; font: inherit; font-size: 12px; padding: 4px 10px; color: #cfc6b8; background: rgba(0,0,0,.55); border: 2px solid #6d6355; border-radius: 4px; cursor: pointer; opacity: .8; }
+#god-btn.on { color: #ffe14a; border-color: #ffe14a; opacity: 1; }
+.mobile #god-btn { bottom: auto; top: 22cqh; left: max(16px, env(safe-area-inset-left, 0px)); font-size: 10px; padding: 3px 8px; }
