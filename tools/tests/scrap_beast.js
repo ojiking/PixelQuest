@@ -20,7 +20,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     const g = window.__game;
     window.__T = {
       clear(attack = true) { for (const a of g.actors) if (a.team !== 'hero' || a.rpRidden) { a.dead = true; a.remove = true; a.team = 'enemy'; g.releaseToken(a); } const p = g.player; if (p.rpRide) { p.rpRide = null; p.seated = null; } if (p.state !== 'idle') p.setState('idle'); p.x = 14; p.z = .6; p.y = g.floorAt(14, .6); p.vx = p.vz = 0; p.facing = 1; p.weapon = null; p.grabbing = null; p.carry = null; p.hp = p.maxHp; p.invuln = 0; p.hitstun = 0; p.rpHeldBy = null; g.lab.count = 0; g.lab.attack = attack; g.rpLog = {}; g.bot.x = -60; },
-      spawn(type, dx, dz = 0, o = {}) { const p = g.player, e = g.spawnEnemy(type, dx > 0 ? 1 : -1); e.x = p.x + dx; e.z = p.z + dz; e.y = g.floorAt(e.x, e.z); e.groundY = e.y; e.facing = dx > 0 ? -1 : 1; e.entered = true; Object.assign(e, o); return e; },
+      spawn(type, dx, dz = 0, o = {}) { const p = g.player, e = g.spawnEnemy(type, dx > 0 ? 1 : -1); e.x = p.x + dx; e.z = p.z + dz; e.y = g.floorAt(e.x, e.z); e.groundY = e.y; e.facing = dx > 0 ? -1 : 1; e.entered = true; if (e.def?.beast) { e.bsEntryDone = true; e.bsDecoyT = 1e9; } Object.assign(e, o); return e; },   // [beastdrop] 자리를 정해 세우는 시험은 천장 등장·미끼 적을 끔
       async wait(sec, cond, each) { const t0 = g.time; while (g.time - t0 < sec) { if (each) each(); if (cond && cond()) return true; await new Promise(r => setTimeout(r, 25)); } return cond ? !!cond() : true; },
       redStains(x, z, r = 1.2) { const st = g.stains; if (!st?.sample) return 0; let s = 0; for (let dx = -r; dx <= r; dx += .2) for (let dz = -r * .6; dz <= r * .6; dz += .2) s += st.sample(x + dx, g.floorAt(x + dx, z + dz), z + dz) || 0; return s; },
     };
@@ -34,6 +34,18 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   };
   const L = () => ev(() => window.__game.bsLog || {});
   let r;
+  console.log('\n[beastdrop/beastdecoy] 화면 가운데 천장 등장 · 미끼 적 우선 공격');
+  r = await ev(async () => { const g = window.__game, T = window.__T; T.clear(); g.player.x = g.camX - 5;
+    const e = T.spawn('scrap_beast', 6, 0, { bsEntryDone: false, bsDecoyT: undefined }); const out = { x0: null };
+    await T.wait(.3); out.hidden = e.hidden; out.x0 = +(e.x - g.camX).toFixed(2);
+    await T.wait(5, () => e.bsEntryDone); out.done = !!e.bsEntryDone; out.land = g.bsLog?.landing || 0;
+    const tg = { hero: 0, decoy: 0 }; let maxOff = 0;
+    await T.wait(18, null, () => { g.player.hp = g.player.maxHp; e.hp = e.maxHp; if (e.bsTarget && !e.attack) tg[e.bsTarget.team === 'hero' ? 'hero' : e.bsTarget.bsDecoy ? 'decoy' : 'x'] = (tg[e.bsTarget.team === 'hero' ? 'hero' : e.bsTarget.bsDecoy ? 'decoy' : 'x'] || 0) + 1; maxOff = Math.max(maxOff, Math.abs(e.x - g.camX)); });
+    out.tg = tg; out.decoys = g.bsLog?.decoy || 0; out.ff = g.bsLog?.ff || 0; out.maxOff = +maxOff.toFixed(2); out.vh = +g.viewHalf.toFixed(2); return out; });
+  console.log('   ', JSON.stringify(r));
+  check(r.hidden && Math.abs(r.x0) < .5 && r.done && r.land === 1, '화면 가운데 천장에서 숨어 있다가 떨어져 착지');
+  check(r.decoys >= 3 && r.ff > 0 && r.tg.decoy > r.tg.hero, `미끼 적이 계속 나오고 짐승이 먼저 노림 (${r.decoys}마리, 노림 ${JSON.stringify(r.tg)}, 미끼 맞힘 ${r.ff})`);
+  check(r.maxOff < r.vh - 2.2, `가장자리에 붙지 않음 (가운데에서 최대 ${r.maxOff} m, 화면 반폭 ${r.vh})`);
   console.log('\n[공격이 실제로 나옴]');
   r = await ev(async () => { const g = window.__game, T = window.__T; T.clear(); const e = T.spawn('scrap_beast', 6, 0); const seen = new Set();
     await T.wait(25, () => ['bsGuns', 'bsMissile'].every(k => seen.has(k)) && (g.bsLog?.boom || 0) > 0 && (g.bsLog?.bulletHit || 0) > 0, () => { g.player.hp = g.player.maxHp; e.hp = e.maxHp; if (e.attack) seen.add(e.attack.key); }); return { seen: [...seen], log: g.bsLog }; });
