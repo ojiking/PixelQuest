@@ -14,7 +14,7 @@ const REVIVE = process.env.REVIVE !== '0', SPEED = +(process.env.SPEED || 1), TA
 
 // ---------------------------------------------------------------- 브라우저 안: 측정 + 조작
 function pageBot(opt) {
-  const PT = window.__pt = { opt, zones: {}, deaths: [], dmgBy: {}, events: [], perks: [], weapons: {}, food: { n: 0, heal: 0, supply: 0 }, crates: 0, otherHeal: 0,
+  const PT = window.__pt = { opt, zones: {}, deaths: [], dmgBy: {}, events: [], perks: [], weapons: {}, food: { n: 0, heal: 0, supply: 0, supplyEaten: 0, other: 0 }, crates: 0, otherHeal: 0, healBy: {}, perkFx: { corpsebomb: 0, corpsebombKills: 0, executioner: 0, secondwind: 0 }, offers: [],
     hpIn: null, maxHpIn: null, bossDead: false, stuck: 0, nudges: 0, minHpRatio: 1, t0: null, dodges: 0, throws: 0, grabs: 0 };
   let g = null, p = null;
   const ev = (type, o = {}) => PT.events.push({ t: +(g.time - PT.t0).toFixed(1), type, ...o });
@@ -47,15 +47,32 @@ function pageBot(opt) {
     const ef = g.eatFood;
     g.eatFood = function (pl, it) {
       const before = pl.hp, r = ef.call(this, pl, it);
-      if (pl === g.player) { const h = pl.hp - before; step.heal += h; PT.food.n++; PT.food.heal += h; const z = zrec(); z.food++; z.foodHeal += h; ev('eat', { heal: Math.round(h), model: it.model || 'food' }); }
+      if (pl === g.player) { const h = pl.hp - before; step.heal += h; PT.food.n++; PT.food.heal += h; if (it.ptSup) PT.food.supplyEaten++; else PT.food.other++; const z = zrec(); z.food++; z.foodHeal += h; ev('eat', { heal: Math.round(h), model: it.model || 'food' }); }
       return r;
     };
     const bp = g.breakProp;
     g.breakProp = function (pr, dir) { if (pr.kind !== 'jerkyRack') { PT.crates++; zrec().crates++; } else ev('rack'); return bp.call(this, pr, dir); };
     const sd = g.supplyDrop;
-    g.supplyDrop = function () { const n0 = this.items.length, r = sd.call(this); PT.food.supply += this.items.slice(n0).filter(i => i.kind === 'food').length; return r; };
+    g.supplyDrop = function (...a) { const n0 = this.items.length, r = sd.apply(this, a); const fs = this.items.slice(n0).filter(i => i.kind === 'food'); fs.forEach(i => { i.ptSup = 1; }); PT.food.supply += fs.length; if (a[0]) ev('bossFood', { n: fs.length }); return r; };
+    // 회복 출처: 절단(피의 맛·전투 식량), 처치(전투 식량), 보스방 정비(구역 잠길 때)
+    const healWrap = (name, key) => { const f = g[name]; g[name] = function (...a) { const P = g.player, h0 = P?.hp; const r = f.apply(this, a); if (P && P.hp > h0 && P === g.player) { const d = P.hp - h0; PT.healBy[key] = (PT.healBy[key] || 0) + d; } return r; }; };
+    healWrap('updateZones', 'bossRoom'); healWrap('kill', 'kill(식량)');
+    // 처형자: 체력 40~70% 적의 머리를 날려 즉사 / 피의 맛: 절단 회복
+    const svp = g.severPart;
+    g.severPart = function (v, k, dir, h = {}) {
+      const P = g.player, h0 = P.hp, ex = k === 'head' && h.attacker === P && !v.dead && v.hp > v.maxHp * .4 && v.hp <= v.maxHp * .7 && this.run?.perks.has('executioner');
+      const r = svp.call(this, v, k, dir, h);
+      if (ex && v.dead) PT.perkFx.executioner++;
+      if (P.hp > h0) PT.healBy['절단(피의 맛·식량)'] = (PT.healBy['절단(피의 맛·식량)'] || 0) + (P.hp - h0);
+      return r;
+    };
+    // 시체 폭탄: 처치 중 일어난 주인공 편 폭발과 그 폭발로 죽은 적
+    const ex0 = g.explode; let inKill = 0;
+    g.explode = function (...a) { const k0 = this.run.kills; const r = ex0.apply(this, a); if (inKill && a[5] === 'hero' && this.run.perks.has('corpsebomb')) { PT.perkFx.corpsebomb++; PT.perkFx.corpsebombKills += this.run.kills - k0; } return r; };
+    const kl = g.kill; g.kill = function (...a) { inKill++; try { return kl.apply(this, a); } finally { inKill--; } };
     const hd = g.heroDown;
     g.heroDown = function (v, h) {
+      if (v === g.player && this.run?.perks.has('secondwind') && !this.run.secondUsed) { PT.perkFx.secondwind++; ev('secondwind'); return hd.call(this, v, h); }   // 오뚝이가 먼저 버팀
       if (v === g.player) {
         const by = h?.attacker ? (h.attacker.type || h.attacker.team) : h?.explosion ? 'explosion' : step.src || 'other';
         const d = { t: +(g.time - PT.t0).toFixed(0), by, stage: g.run.stage, zone: g.zoneIdx, lock: !!g.lock, x: +v.x.toFixed(1) };
@@ -114,7 +131,7 @@ function pageBot(opt) {
   // ------------------------------------------------ 조작 정책
   const held = new Set(), M = { atkT: 0, lT: 0, kT: 0, dashT: 0, grabStep: 0, prog: { x: -1, t: 0 }, laneTry: 1, carryT: 0, dodgeUntil: 0, dodgeZ: 0 };
   function policy(dt) {
-    const inp = g.input, P = g.player, T = g.time;
+    const inp = g.input, P = g.player, T = g.time; PT.pol = (PT.pol || 0) + 1;
     // 지난 갱신의 '탭' 키는 뗌
     for (const c of ['KeyJ', 'KeyK', 'KeyL', 'KeyI']) if (!held.has(c)) inp.down.delete(c);
     const tap = c => { inp.just.add(c); inp.down.add(c); };
@@ -132,8 +149,8 @@ function pageBot(opt) {
     if (P.state === 'grab') {   // 번쩍 든 적: 두 번 치고 던짐
       move(0, 0); if (T > M.atkT) { M.atkT = T + .3; if (M.grabStep++ < 2) tap('KeyJ'); else { tap('KeyL'); M.grabStep = 0; PT.throws++; } } return;
     }
-    const fl = (x, z) => g.floorAt(x, z);
-    const okFloor = (x, z) => { const f = fl(x, z); return f > -50 && f < P.y + 0.6 && f > P.y - 1.5; };
+    const fl = (x, z) => g.floorAt(x, z);   // 낭떠러지 = PIT(−100). 대공동 바닥은 −82까지 내려가므로 기준은 −95 (예전 −50은 대공동 깊은 바닥을 낭떠러지로 봤음)
+    const okFloor = (x, z) => { const f = fl(x, z); return f > -95 && f < P.y + 0.6 && f > P.y - 1.5; };
     const vis = a => Math.abs(a.x - g.camX) < g.viewHalf + 1;
     const foes = g.enemies.filter(e => !e.dead && !e.remove && e.state !== 'dying' && e.team === 'enemy' && vis(e));
     const dist = e => Math.abs(e.x - P.x) + 2 * Math.abs(e.z - P.z);
@@ -141,6 +158,57 @@ function pageBot(opt) {
     const w = P.weapon, reach = w ? 1.6 : 1.05;
     let mx = 0, mz = 0;
     const hpR = P.hp / P.maxHp;
+    // 0) [tgplan] 트리플 골든 드래곤 공략 — 하늘: 떨어진 폭탄 드럼통을 L로 줍고, 용 쪽을 보고 K 점프 중 L로 던짐(aimBarrel이 조준) → 날개 wingHits번이면 추락·멍함
+    //    땅: 용 앞(고간 머리가 맞는 쪽)에 붙어 J 연타 · 브레스/부채꼴 예고면 옆 라인으로 비킴 · 바닥 불은 피함
+    const tgd = g.enemies.find(e => e.def?.tgd && e.tg && !e.dead && !e.remove);   // 하늘의 용은 화면 밖(옆)에 떠 있을 때가 많아 foes(화면 안)에서 찾지 않음
+    if (tgd) { PT.tgSeen = (PT.tgSeen || 0) + 1; const r = dragonPlan(tgd); if (r) return; }
+    function dragonPlan(D) {
+      const ph = D.tg.ph, fly = ph === 'sky' || ph === 'sky2' || ph === 'intro';
+      const fires = g.tgd?.fires || [];
+      const inFire = (x, z) => fires.some(f => Math.hypot(f.x - x, (f.z - z) * 1.2) < f.r + .35);
+      const sideZ = (az, w) => { const c = [az - w - 1.1, az + w + 1.1].filter(z => okFloor(P.x, z) && !inFire(P.x, z)); c.sort((a, b) => Math.abs(a - P.z) - Math.abs(b - P.z)); return c[0]; };
+      // 브레스·부채꼴: 예고~분사 동안 그 줄(aimZ)에서 벗어남
+      const A = D.attack, k = A?.def?.tg || A?.key || '';
+      if (A && /breath|fan/i.test(String(k) + (A.key || '')) && A.aimZ != null && Math.abs(P.z - A.aimZ) < 1.6) {
+        const z = sideZ(A.aimZ, 1); if (z != null) { PT.tgDodge = (PT.tgDodge || 0) + 1; move(0, Math.sign(z - P.z)); return true; }
+      }
+      if (!fly && inFire(P.x, P.z) && !(ph === 'down' || ph === 'collapse')) { PT.tgFire = (PT.tgFire || 0) + 1; const z = sideZ(P.z, .6); move(0, z != null ? Math.sign(z - P.z) : 1); return true; }   // 하늘 단계는 드럼통이 우선 (불바다가 넓게 깔림)
+      if (fly) {
+        if (P.carry && (P.carry.kind === 'barrel' || P.carry.kind === 'moto')) {
+          const s = Math.sign(D.x - P.x) || 1, dist = Math.abs(D.x - P.x);
+          if (P.facing !== s) { move(s, 0); return true; }
+          if (dist < 2.5) { move(-s, 0); return true; }   // 너무 가까우면 조금 물러남
+          if (dist > 13) { move(s, 0); return true; }
+          if (P.grounded && !M.tgJump && T > M.kT) { M.tgJump = T; M.kT = T + .6; tap('KeyK'); move(s, 0); return true; }
+          if (!P.grounded && M.tgJump && T - M.tgJump > .12) { tap('KeyL'); M.tgJump = 0; PT.throws++; PT.tgAirThrows = (PT.tgAirThrows || 0) + 1; move(0, 0); return true; }
+          if (P.grounded && M.tgJump && T - M.tgJump > .8) M.tgJump = 0;
+          move(0, 0); return true;
+        }
+        if (P.carry) { tap('KeyL'); return true; }
+        const b = g.props.filter(o => o.kind === 'barrel' && !o.broken && !(o.fuse >= 0) && g.floorAt(o.x, o.z) > -95).sort((a, c) => Math.abs(a.x - P.x) + Math.abs(a.z - P.z) - Math.abs(c.x - P.x) - Math.abs(c.z - P.z))[0];
+        if (b) {
+          const dx = b.x - P.x, dz = b.z - P.z;
+          if (Math.abs(dx) < 0.8 && Math.abs(dz) < 0.5) { if (T > M.lT) { M.lT = T + .3; tap('KeyL'); PT.tgPick = (PT.tgPick || 0) + 1; } move(0, 0); return true; }
+          PT.tgSeek = (PT.tgSeek || 0) + 1; move(Math.abs(dx) > .3 ? Math.sign(dx) : 0, Math.abs(dz) > .25 ? Math.sign(dz) : 0); return true;
+        }
+        // 드럼통이 아직 없음: 졸개가 있으면 싸우고(일반 정책), 없으면 용 아래 근처에서 대기
+        if (foes.some(e => e !== D && Math.abs(e.x - P.x) < 4)) return false;
+        const tx = D.x - D.facing * 3; move(Math.abs(tx - P.x) > 1 ? Math.sign(tx - P.x) : 0, 0); return true;
+      }
+      if (P.carry && (P.carry.kind === 'barrel' || P.carry.kind === 'moto')) { const s = Math.sign(D.x - P.x) || 1; if (P.facing !== s) { move(s, 0); return true; } tap('KeyL'); PT.throws++; return true; }
+      // 땅: 앞쪽(용이 보는 쪽)에서 고간 머리를 침 — 멍함(down)·주저앉음(collapse)·휘청(stagger)이면 더 붙음
+      const f = D.facing || 1, open = ph === 'down' || ph === 'collapse' || ph === 'stagger';
+      const tx = D.x + f * (open ? 1.6 : 2.2), tz = D.z;
+      const dx = tx - P.x, dz = tz - P.z;
+      let mx = Math.abs(dx) > .35 ? Math.sign(dx) : 0, mz = Math.abs(dz) > .3 ? Math.sign(dz) : 0;
+      if (!mx && !mz || (Math.abs(dx) < 1 && Math.abs(dz) < .5)) {
+        if (P.facing !== -f) { move(-f, 0); return true; }
+        if (T > M.atkT) { M.atkT = T + .12; tap('KeyJ'); PT.tgHitTries = (PT.tgHitTries || 0) + 1; }
+        move(0, 0); return true;
+      }
+      if (mz && !okFloor(P.x, P.z + mz * .6)) mz = 0;
+      move(mx, mz); return true;
+    }
     // 1) 피하기: 공격 준비 중인 적(보스·예고 공격·큰 피해)이 가까움 → 라인을 바꾸거나 뒤로 대쉬
     if (T < M.dodgeUntil) { move(M.dodgeX || 0, M.dodgeZ); return; }
     const threat = foes.find(e => {
@@ -157,25 +225,17 @@ function pageBot(opt) {
       else { M.dodgeUntil = T + .35; M.dodgeX = 0; M.dodgeZ = dz; move(0, dz); M.dashT = T + .5; }
       return;
     }
-    // 2) 큰 용이 날고 있으면: 폭탄 드럼통을 주워 던짐
-    const dragon = foes.find(e => e.tg && ['intro', 'sky', 'sky2'].includes(e.tg.ph));
-    if (P.carry) {
-      const tgt = dragon || foes[0];
-      if (tgt) { const s = Math.sign(tgt.x - P.x) || 1; if (P.facing !== s) { move(s, 0); return; } if (Math.abs(tgt.x - P.x) < (dragon ? 14 : 7) && T > M.lT) { M.lT = T + .5; tap('KeyL'); PT.throws++; move(0, 0); return; } move(s, Math.sign(tgt.z - P.z)); return; }
+    // 2) 들고 있는 것(드럼통 등)은 가까운 적에게 던짐
+    if (P.carry && !tgd) {
+      const tgt = foes[0];
+      if (tgt) { const s = Math.sign(tgt.x - P.x) || 1; if (P.facing !== s) { move(s, 0); return; } if (Math.abs(tgt.x - P.x) < 7 && T > M.lT) { M.lT = T + .5; tap('KeyL'); PT.throws++; move(0, 0); return; } move(s, Math.sign(tgt.z - P.z)); return; }
       if (T > M.lT) { M.lT = T + .5; tap('KeyL'); } return;
     }
-    if (dragon) {
-      const b = g.props.filter(o => o.kind === 'barrel' && !o.broken && !(o.fuse >= 0) && okFloor(o.x, o.z)).sort((a, c) => Math.abs(a.x - P.x) - Math.abs(c.x - P.x))[0];
-      if (b) {
-        const dx = b.x - P.x, dz = b.z - P.z;
-        if (Math.abs(dx) < 0.8 && Math.abs(dz) < 0.45) { if (T > M.lT) { M.lT = T + .4; tap('KeyL'); } move(0, 0); return; }
-        move(Math.abs(dx) > .3 ? Math.sign(dx) : 0, Math.abs(dz) > .2 ? Math.sign(dz) : 0); return;
-      }
-    }
     // 3) 음식: 다쳤으면 주우러 감 (닿으면 자동으로 먹음)
-    const food = g.items.filter(i => i.kind === 'food' && !i.remove && Math.abs(i.x - P.x) < 9 && okFloor(i.x, i.z)).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x))[0];
+    const food = g.items.filter(i => i.kind === 'food' && !i.remove && !i.ptGiveUp && Math.abs(i.x - P.x) < 9 && okFloor(i.x, i.z)).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x))[0];
     const near = foes.filter(e => Math.abs(e.x - P.x) < 1.6 && Math.abs(e.z - P.z) < .7).length;
     if (food && (P.maxHp - P.hp >= (food.heal ?? 30) * .6 || hpR < .5) && (near === 0 || hpR < .4)) {
+      if (food.ptChase == null) food.ptChase = T; else if (T - food.ptChase > 8) { food.ptGiveUp = true; PT.foodGiveUp = (PT.foodGiveUp || 0) + 1; }   // 8초 쫓아도 못 먹으면 포기 (못 닿는 자리)
       const dx = food.x - P.x, dz = food.z - P.z;
       mx = Math.abs(dx) > .2 ? Math.sign(dx) : 0; mz = Math.abs(dz) > .15 ? Math.sign(dz) : 0;
       return terrain(mx, mz);
@@ -235,10 +295,10 @@ function pageBot(opt) {
     function terrain(mx, mz) {
       if (mx && P.grounded) {
         const f1 = fl(P.x + mx * .7, P.z);
-        if ((f1 < -50 || (f1 > P.y + .4 && f1 <= P.y + 1.3)) && T > M.kT) { M.kT = T + .5; tap('KeyK'); }
+        if ((f1 <= -95 || (f1 > P.y + .4 && f1 <= P.y + 1.3)) && T > M.kT) { M.kT = T + .5; tap('KeyK'); }
         else if (f1 > P.y + 1.3) mz = mz || M.laneTry;
       }
-      if (mz && !okFloor(P.x, P.z + mz * .6) && fl(P.x, P.z + mz * .6) < -50) mz = 0;   // 옆이 낭떠러지면 라인을 바꾸지 않음
+      if (mz && !okFloor(P.x, P.z + mz * .6) && fl(P.x, P.z + mz * .6) <= -95) mz = 0;   // 옆이 낭떠러지면 라인을 바꾸지 않음
       move(mx, mz);
       // 진행 막힘
       if (Math.abs(P.x - M.prog.x) > 1.5 || g.lock) M.prog = { x: P.x, t: T };
@@ -253,7 +313,7 @@ function pageBot(opt) {
     if (Math.abs(g.player.x - M.far.x) > 3) { M.far = { x: g.player.x, t: g.time }; return; }
     if (g.time - M.far.t > 45) {
       const P = g.player, s = g.stage.safeSpot?.(P.x + 2.5, P.z) ?? { x: P.x + 2.5, z: P.z };
-      P.x = s.x; P.z = s.z; const f = g.floorAt(s.x, s.z); if (f > -50) { P.y = f; P.vy = 0; }
+      P.x = s.x; P.z = s.z; const f = g.floorAt(s.x, s.z); if (f > -95) { P.y = f; P.vy = 0; }
       PT.nudges++; ev('nudge', { x: +P.x.toFixed(1) }); M.far = { x: P.x, t: g.time };
     }
   }, 1000);
@@ -271,7 +331,11 @@ function pageBot(opt) {
     await page.addInitScript(() => { window.__flat = true; });
     await page.addInitScript(pageBot, { revive: REVIVE, speed: SPEED });
     await page.goto('http://game.test/index.html'); await page.waitForTimeout(1200);
-    await page.click(`[data-act="devch${ch}"]`); await page.waitForTimeout(800);
+    if (process.env.LAB === 'tgd') {   // 무기방에서 용만 시험 (전략 확인용 — 무기방 주인공은 무적)
+      await page.click('[data-act="lab"]'); await page.waitForTimeout(1500);
+      await page.evaluate(() => { const g = window.__game; g.lab.count = 0; g.lab.attack = false; for (const e of g.enemies) { e.remove = true; e.dead = true; } });
+      await page.keyboard.press('Delete'); await page.waitForTimeout(500);
+    } else { await page.click(`[data-act="devch${ch}"]`); await page.waitForTimeout(800); }
     const w0 = Date.now(); let end = 'timeout', lastLog = 0; const tallies = [];
     while (Date.now() - w0 < MAXMIN * 60000) {
       await page.waitForTimeout(400);
@@ -281,7 +345,7 @@ function pageBot(opt) {
           h1: document.querySelector('#screen h1')?.textContent || null, running: g?.running, boss: PT?.bossDead, stage: g?.run?.stage, zone: g?.zoneIdx, nz: g?.stage?.zones?.length,
           x: g?.player?.x, L: g?.stage?.L, hp: g?.player?.hp, max: g?.player?.maxHp, deaths: PT?.deaths.length, t: g ? g.time - (PT?.t0 ?? g.time) : 0, chapter: g?.run?.chapter };
       });
-      if (Date.now() - lastLog > 30000) { lastLog = Date.now(); console.log(`[ch${ch}#${run}] ${((Date.now() - w0) / 60000).toFixed(1)}분 s${st.stage} z${st.zone}/${st.nz} x${st.x?.toFixed(0)}/${st.L} hp${Math.round(st.hp)}/${st.max} 사망${st.deaths}`); }
+      if (Date.now() - lastLog > 30000) { lastLog = Date.now(); if (process.env.LAB) console.log(await page.evaluate(() => JSON.stringify({ log: window.__game.tgLog, ph: window.__game.enemies.find(e => e.tg)?.tg.ph, hp: window.__game.enemies.find(e => e.tg)?.hp, pick: window.__pt.tgPick, air: window.__pt.tgAirThrows }))); console.log(`[ch${ch}#${run}] ${((Date.now() - w0) / 60000).toFixed(1)}분 s${st.stage} z${st.zone}/${st.nz} x${st.x?.toFixed(0)}/${st.L} hp${Math.round(st.hp)}/${st.max} 사망${st.deaths}`); }
       if (st.tally) {
         tallies.push(st.tally);
         const boss = /BOSS/i.test(st.tally);
@@ -290,7 +354,9 @@ function pageBot(opt) {
         continue;
       }
       if (st.perk) {
-        const pick = await page.evaluate(() => { const b = document.querySelectorAll('[data-perk]'); const i = Math.floor(Math.random() * b.length); const id = b[i].querySelector('.pn')?.textContent || b[i].dataset.perk; b[i].click(); window.__pt.perks.push(id); return id; });
+        const pick = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-perk]')]; const T = x => x.classList.contains('t-l') ? 'l' : x.classList.contains('t-r') ? 'r' : 'c';
+          const offer = b.map(x => ({ name: x.querySelector('.pn')?.textContent, tier: T(x) })); const i = Math.floor(Math.random() * b.length);
+          const id = offer[i].name + '(' + offer[i].tier + ')'; window.__pt.offers.push({ zone: window.__game.zoneIdx, offer, pick: id }); b[i].click(); window.__pt.perks.push(id); return id; });
         console.log(`[ch${ch}#${run}] 특성 선택: ${pick}`); continue;
       }
       if (st.boss && st.chapter === 6) { await page.waitForTimeout(2500); end = 'clear'; break; }   // 엔딩 컷신으로 넘어감
@@ -299,7 +365,7 @@ function pageBot(opt) {
     const res = await page.evaluate(() => {
       const g = window.__game, PT = window.__pt, P = g.player;
       return { ...PT, events: PT.events.slice(-400), endStage: g.run.stage, endZone: g.zoneIdx, nZones: g.stage.zones.length, endX: +P.x.toFixed(1), L: g.stage.L, hpOut: Math.round(P.hp), maxHpOut: P.maxHp,
-        gameSec: +(g.time - PT.t0).toFixed(0), kills: g.run.kills, scrap: Math.round(g.run.scrap), perksEnd: [...g.run.perks], heat: g.heat };
+        gameSec: +(g.time - PT.t0).toFixed(0), kills: g.run.kills, scrap: Math.round(g.run.scrap), perksEnd: [...g.run.perks], heat: g.heat, tgLog: g.tgLog ? { ...g.tgLog } : null, tgPh: g.enemies.find(e => e.tg)?.tg?.ph ?? null, tgHp: (() => { const d = g.enemies.find(e => e.tg); return d ? +(d.hp / d.maxHp).toFixed(2) : null; })() };
     });
     res.end = end; res.wallMin = +((Date.now() - w0) / 60000).toFixed(1); res.tallies = tallies; res.errs = errs.slice(0, 5); res.ch = ch; res.run = run;
     await page.screenshot({ path: `${SP}/playtest_${TAG}_ch${ch}_${run}.png` }).catch(() => {});
