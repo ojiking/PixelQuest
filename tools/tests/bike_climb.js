@@ -18,7 +18,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const ev = f => page.evaluate(f);
   await ev(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(1500);
   await page.keyboard.down('Shift'); await page.keyboard.press('Equal'); await page.keyboard.up('Shift'); await page.waitForTimeout(2500);
-  let r = await ev(() => { const g = window.__game, b = g.bonus; return { kind: b?.kind, mounted: g.player.mounted, gun: g.player.weapon?.type, y: b.car.y, x: b.car.x, view: !!b.view }; });
+  let r2; let r = await ev(() => { const g = window.__game, b = g.bonus; return { kind: b?.kind, mounted: g.player.mounted, gun: g.player.weapon?.type, y: b.car.y, x: b.car.x, view: !!b.view }; });
   check(r.kind === 'bike' && r.mounted && r.gun === 'shotgun' && r.view, '① 오토바이 + 샷건 · 뒤 시점', r);
   await page.screenshot({ path: `${SP}/bike_1.png` });
   // ② 쏘기: 폭주족을 앞에 세우고 J
@@ -30,7 +30,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await wait(.5);
     return { kills: b.log.kills - k0, gold: Math.round(g.run.scrap - s0), shots: b.log.shots, dead: e.dead, hp: c.hp };
   });
-  check(r.kills >= 1 && r.gold > 0 && r.dead && r.hp === 5, '② 샷건으로 폭주족 날려 버림 (골드, 오토바이 안 다침)', r);
+  check(r.kills >= 1 && r.gold > 0 && r.dead && r.hp === 8, '② 샷건으로 폭주족 날려 버림 (골드, 오토바이 안 다침)', r);
   await page.screenshot({ path: `${SP}/bike_2.png` });
   r = await ev(async () => {
     const g = window.__game, b = g.bonus, c = b.car, wait = s => new Promise(f => setTimeout(f, s * 1000)), key = async (code, s = .1) => { window.dispatchEvent(new KeyboardEvent('keydown', { code })); await wait(s); window.dispatchEvent(new KeyboardEvent('keyup', { code })); };
@@ -48,17 +48,26 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     await wait(.8);
     const over = b.log.overDrum, hp1 = c.hp, jumps = b.log.jump, at1 = b.log.hitAt;
     // 그냥 맞음
-    b.drums.push({ x: c.x + 6, z: c.z, y: b.C.at(c.x + 6) + .42, vx: -6, vy: 0, spin: 0 });
+    for (let k = 0; k < 100 && c.air; k++) await wait(.02);
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyJ' })); b.gunCd = 99;   // 산탄이 이 드럼통을 터뜨리지 않게
+    for (const e of g.enemies) if (!e.dead && e.road) { e.dead = true; e.remove = true; }
+    const dh = { x: c.x + 6, z: c.z, y: b.C.at(c.x + 6) + .42, vx: -6, vy: 0, spin: 0 }; b.drums.push(dh);
+    const tr = []; for (let k = 0; k < 100 && !dh.dead && !dh.over; k++) { tr.push([+(dh.x - c.x).toFixed(2), +(dh.z - c.z).toFixed(2), +(dh.y - .42 - c.y).toFixed(2), +c.hop.toFixed(2), c.air]); await wait(.02); } window.__tr = tr;
     await wait(1.2);
     // 도발
     for (let i = 0; i < 2; i++) b.spawnBiker(false);
     await key('KeyL', .08); await wait(.3);
     const angry = g.enemies.filter(e => !e.dead && e.road?.angry > 0).length;
-    return { at1, shot, hp0, jumps, over, hp1, hp2: c.hp, taunt: b.log.taunt, angry, y: c.y };
+    return { tr: window.__tr.slice(-6), boom: b.log.lastBoom, dhx: +(dh.x - c.x).toFixed(1), why: dh.dead ? "dead" : dh.over ? "over" : "?", chain: b.log.chain, at1, shot, hp0, jumps, over, hp1, hp2: c.hp, taunt: b.log.taunt, angry, y: c.y };
   });
   check(r.shot >= 1, '② 드럼통을 쏴서 터뜨림', r);
-  check(r.over >= 1 && r.hp1 === 5, '② 점프로 드럼통을 넘음 (안 다침)', r);
-  check(r.hp2 === 4, '② 드럼통에 맞으면 오토바이 체력 −1', r);
+  check(r.over >= 1 && r.hp1 === 8, '② 점프로 드럼통을 넘음 (안 다침)', r);
+  r2 = await ev(async () => { const b = window.__game.bonus, c = b.car, wait = s => new Promise(f => setTimeout(f, s * 1000)); let peak = 0, bounced = false;
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK' })); await wait(.1); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyK' }));
+    for (let k = 0; k < 100; k++) { peak = Math.max(peak, c.hop); if (c.bounceN > 0) bounced = true; await wait(.02); }
+    return { peak: +peak.toFixed(2), bounced, z: c.z }; });
+  check(r2.peak > 1.5 && r2.bounced, '② 오토바이 점프가 높고 착지에서 통통 튐', r2);
+  check(r.hp2 === 7, '② 드럼통에 맞으면 오토바이 체력 −1', r);
   check(r.taunt === 1 && r.angry >= 2, '② 도발 → 폭주족이 화나서 몰려옴', r);
   await page.screenshot({ path: `${SP}/bike_3.png` });
   // 오르막: 높이가 계속 오름
@@ -68,9 +77,13 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await ev(() => { const b = window.__game.bonus; b.car.x = 200; b.drumT = .2; b.bikerT = .2; });
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${SP}/bike_4.png` });
-  await ev(() => { const b = window.__game.bonus; b.car.x = b.C.holeX - 30; b.car.hp = 5; });
+  await ev(() => { const b = window.__game.bonus; b.car.x = b.C.top0 - 22; b.car.hp = 8; });
   await page.waitForTimeout(2600);
   await page.screenshot({ path: `${SP}/bike_5.png` });
+  for (let k = 0; k < 60 && !(await ev(() => window.__game.bonus?.launched)); k++) await page.waitForTimeout(100);
+  await page.waitForTimeout(300); await page.screenshot({ path: `${SP}/bike_5b.png` });
+  r = await ev(() => ({ fade: window.__game.bonus?.fade, launched: window.__game.bonus?.launched }));
+  check(r.launched, '③ 꼭대기 고개에서 튀어 오름 (구멍 안을 보여 주기 전)', r);
   await page.waitForTimeout(2500);
   r = await ev(() => ({ res: !!document.querySelector('.bonusres'), text: document.querySelector('.bonusres h1')?.textContent, reason: window.__game.run.bonusResult?.reason }));
   check(r.res && r.text === 'GOOD JOB!!' && r.reason === 'finish', '③ 구멍으로 뛰어듦 → GOOD JOB!!', r);

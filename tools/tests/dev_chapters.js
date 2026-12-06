@@ -46,6 +46,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     const btns = await page.evaluate(() => [...document.querySelectorAll('[data-act^="devch"]')].map(b => b.dataset.act));
     if (ch === 1) { console.log('타이틀 챕터 버튼:', btns.join(',')); if (btns.join(',') !== 'devch1,devch2,devch3,devch4,devch5,devch6') fails.push('타이틀에 챕터 선택 버튼 1~6이 없음'); await page.screenshot({ path: `${SP}/devch_title.png` }); }
     await page.click(`[data-act="devch${ch}"]`); await page.waitForTimeout(1500);
+    if (ch === 6) {   // [bikeclimb] 챕터 6은 보너스 '대공동으로'부터 → 끝까지 보내고 대공동 확인
+      const bk = await page.evaluate(() => window.__game.bonus?.kind);
+      if (bk !== 'bike') fails.push('챕터 6: 보너스 스테이지 대공동으로가 먼저 나오지 않음: ' + bk);
+      else { await page.evaluate(() => { const b = window.__game.bonus; b.car.x = b.C.holeX - 2; }); await page.waitForTimeout(3500); for (let i = 0; i < 3; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(700); } await page.waitForTimeout(1500); }
+    }
     const s = await state(page), w = want[ch];
     console.log(`챕터 ${ch}:`, JSON.stringify({ ...s, plays: s.plays.join('>') }));
     if (s.ch !== ch || s.dev !== ch) fails.push(`챕터 ${ch}: 챕터 번호 ${s.ch}`);
@@ -170,6 +175,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     if (!/CHAPTER 5 클리어/.test(h1 || '')) fails.push('CHAPTER 5 클리어 화면이 안 나옴: ' + h1);
     await page.keyboard.press('Enter'); await page.waitForTimeout(800);
     await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
+    // [bikeclimb] 챕터 6 앞 보너스 '대공동으로' → 끝까지 보냄
+    if (await ev(() => window.__game.bonus?.kind === 'bike')) { await ev(() => { const b = window.__game.bonus; b.car.x = b.C.holeX - 2; }); await page.waitForTimeout(3500); for (let i = 0; i < 3; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(700); } await page.waitForTimeout(1500); }
+    else fails.push('[bikeclimb] 챕터 5 → 6 사이에 보너스 대공동으로가 안 나옴');
     const c6 = await ev(() => { const g = window.__game; return { ch: g.run.chapter, robotpark: !!g.run.robotpark, rpark: !!g.stage.rpark, cavern: !!g.run.cavern, stCavern: !!g.stage.cavern, boss: g.run.boss, zones: g.stage.zones.length, biome: g.run.biomes[0], info: document.getElementById('stage-info')?.textContent }; });
     console.log('챕터 6:', JSON.stringify(c6));
     if (c6.ch !== 6 || c6.robotpark || c6.rpark || !c6.cavern || !c6.stCavern || c6.boss !== 'tg_dragon' || c6.zones !== 11) fails.push('[ch6main] 보통 판 챕터 6이 대공동(용)이 아님: ' + JSON.stringify(c6));

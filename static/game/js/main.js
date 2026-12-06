@@ -631,6 +631,9 @@ helpBar.appendChild(helpMain);
 if (HELP_TIPS.length) helpBar.appendChild(helpTip);
 function setHelpOff(off) { helpOff = off; try { localStorage.setItem('pq_help_off', off ? '1' : '0'); } catch (e) {} showBanner(off ? '조작법 안내 끔 (H = 다시 켜기)' : '조작법 안내 켬', 1.2); }
 $('stage').appendChild(helpBar);
+const bikeFade = document.createElement('div');   // [bikeclimb] 보너스 '대공동으로' 끝 암전 (구멍 안은 보여 주지 않음)
+bikeFade.style.cssText = 'position:absolute;inset:0;background:#000;pointer-events:none;display:none;opacity:0;z-index:5';
+$('stage').appendChild(bikeFade);
 
 let midPick = false;   // [midperk] 스테이지 중간 특성 고르기 (고르면 그 자리에서 이어서)
 function showPerks(mid = false) {
@@ -997,6 +1000,7 @@ function updateHud(dt) {
     helpBar.classList.toggle('hidden', !(mode === 'run' || mode === 'pause') || helpOff || !!game.run?.lab || main === null);
   }
   updateTutorial(dt);
+  { const f = game.bonus && !game.bonus.done ? (game.bonus.fade || 0) : 0; if (bikeFade.dataset.f !== String(f)) { bikeFade.dataset.f = String(f); bikeFade.style.opacity = String(f); bikeFade.style.display = f > 0 ? '' : 'none'; } }   // [bikeclimb] 꼭대기에서 튀어 오르며 암전
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.add('hidden'); }
   const bonus = game.bonus && !game.bonus.done ? game.bonus : null;
   hud.classList.toggle('bonus', !!bonus);

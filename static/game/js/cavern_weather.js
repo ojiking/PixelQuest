@@ -17,25 +17,27 @@ export function rainAt(x) {
 }
 
 export class CavernWeather {
-  constructor() {
+  // opt (다른 곳에서 빌려 쓸 때 — [bikeclimb] 보너스 '대공동으로' 뒤 시점): at(x) 비 세기 · box {x:[앞뒤], z:[좌우]} 카메라 기준 빗줄기 상자 · bolt(g) 번개 자리 {x, z, y0}
+  constructor(opt = {}) {
+    this.at = opt.at || rainAt; this.box = opt.box || { x: [-17, 17], z: [-9, 6.5] }; this.boltAt = opt.bolt || null;
     this.drops = Array.from({ length: R.n }, () => ({ x: 0, y: -1e9, z: 0, v: 0, on: false }));
     this.spl = []; this.buf = new Float32Array((R.n * R.len + R.splash.max * R.splash.n + LT.seg * 6 + 8) * 7);
     this.nextT = rnd(2, LT.every[0]); this.t = -1; this.bolt = null; this.flash = 0;
   }
   respawn(d, g, top) {
-    d.x = g.camX + rnd(-17, 17); d.z = rnd(-9, 6.5); d.v = rnd(R.speed[0], R.speed[1]);
-    d.on = Math.random() < rainAt(d.x);
+    d.x = g.camX + rnd(this.box.x[0], this.box.x[1]); d.z = rnd(this.box.z[0], this.box.z[1]); d.v = rnd(R.speed[0], R.speed[1]);
+    d.on = Math.random() < this.at(d.x);
     d.y = (g.camY ?? 0) + (top ? rnd(-6, 9) : rnd(7, 10));
   }
   update(dt, g) {
     const cy = g.camY ?? 0;
     for (const d of this.drops) {
-      if (d.y < -1e8 || Math.abs(d.x - g.camX) > 19) { this.respawn(d, g, true); continue; }
+      if (d.y < -1e8 || d.x - g.camX < this.box.x[0] - 2 || d.x - g.camX > this.box.x[1] + 2) { this.respawn(d, g, true); continue; }
       d.y -= d.v * dt; d.x += R.wind * dt;
       if (!d.on) { if (d.y < cy - 10) this.respawn(d, g, false); continue; }
       const f = g.floorAt(d.x, d.z);
       if (f > -90 && d.y <= f) {   // 바닥에 닿음 → 물방울 튐
-        if (this.spl.length < R.splash.max && Math.abs(d.x - g.camX) < 15) this.spl.push({ x: d.x, y: f, z: d.z, t: 0 });
+        if (this.spl.length < R.splash.max && d.x - g.camX > this.box.x[0] + 2 && d.x - g.camX < this.box.x[1] - 2) this.spl.push({ x: d.x, y: f, z: d.z, t: 0 });
         this.respawn(d, g, false);
       } else if (d.y < cy - 14) this.respawn(d, g, false);
     }
@@ -45,7 +47,7 @@ export class CavernWeather {
     this.nextT -= dt;
     if (this.nextT <= 0) {
       this.nextT = rnd(LT.every[0], LT.every[1]); this.t = 0;
-      const z = rnd(LT.z[0], LT.z[1]), x = g.camX + rnd(-22, 22), y0 = cy + topRay(z) + 6, len = rnd(14, 24), pts = [[x, y0]];
+      const bp = this.boltAt?.(g), z = bp ? bp.z : rnd(LT.z[0], LT.z[1]), x = bp ? bp.x : g.camX + rnd(-22, 22), y0 = bp ? bp.y0 : cy + topRay(z) + 6, len = rnd(14, 24), pts = [[x, y0]];
       for (let i = 1; i <= LT.seg; i++) { const p = pts[i - 1]; pts.push([p[0] + rnd(-1.6, 1.6), y0 - len * i / LT.seg]); }
       const br = [], bi = 3 + Math.floor(Math.random() * 6);   // 곁가지 하나
       for (let i = 0, p = pts[bi]; i < 6; i++) { p = [p[0] + rnd(.3, 1.4) * (bi & 1 ? 1 : -1), p[1] - len / LT.seg * .8]; br.push(p); }
@@ -57,7 +59,7 @@ export class CavernWeather {
       for (let i = 0; i < F.length - 1; i++) if (this.t >= F[i][0] && this.t < F[i + 1][0]) { const u = (this.t - F[i][0]) / (F[i + 1][0] - F[i][0]); f = F[i][1] + (F[i + 1][1] - F[i][1]) * u; }
       if (this.t >= F[F.length - 1][0]) this.t = -1;
     }
-    this.flash = f * Math.max(LT.deep, rainAt(g.camX));   // 깊은 곳(둥지)일수록 희미
+    this.flash = f * Math.max(LT.deep, this.at(g.camX));   // 깊은 곳(둥지)일수록 희미
   }
   draw(r, g) {
     const b = this.buf; let n = 0;

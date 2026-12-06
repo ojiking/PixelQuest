@@ -11,6 +11,7 @@ import { MeshBuilder, FACES, hash3 } from './voxel.js';
 import { rgb, shadeC, mixC } from './env.js';
 import { applyHit, buildHit } from './combat.js';
 import { IS_MOBILE } from './touch.js';
+import { CavernWeather } from './cavern_weather.js';   // [bikerain] 꼭대기 비·번개
 
 const M = mat4.create(), M2 = mat4.create(), IDENT = mat4.create();
 const TOP = FACES[2], PX = FACES[0], NX = FACES[1], PZ = FACES[4], NZ = FACES[5];
@@ -108,6 +109,7 @@ function buildChunks(r, C) {
     const mb = at(x), base = pick(COL.tower, Math.random());
     addTower(mb, x, z0, w, d, H, base);
   }
+  if (!B.hole.show) return [...map.values()].map(c => ({ x0: c.x0, x1: c.x0 + CH, mesh: c.mb.build(r) }));   // 구멍·고원은 안 그림 (사용자 "박스안이 보여지기전에 끝내는게 나을거 같아") — 길은 꼭대기에서 안개 속으로 끝남
   // 꼭대기 고원: 구멍 둘레 높은 땅 (구멍 앞뒤로 넓게) + 구멍 안 벽·바닥(녹은 황금)
   const T = C.topY, hw = B.hole.w, hz0 = Z[0] - 8, hz1 = Z[1] + 8, deep = T - B.hole.depth;
   for (let x = C.top0 - 6; x < holeX + hw + 50; x += 2) for (let z = -70; z < 74; z += 2) {
@@ -183,6 +185,20 @@ export class BikeClimb {
     const p = game.player;
     p.mounted = true; p.weapon = { type: 'shotgun', dur: 999 }; p.revving = false;
     if (game.bot) game.bot.hidden = true;   // 뒤 시점에서 주인공을 가리지 않게 펄리수·전갈은 이번 스테이지만 쉼
+    // [bikerain] 꼭대기에 가까워지면 비·번개 (챕터 6 대공동의 비와 이어짐) — 뒤 시점이라 빗줄기 상자는 카메라 앞쪽, 번개는 먼 앞 하늘
+    this.weather = new CavernWeather({ at: x => this.rainK(x), box: { x: [-6, 26], z: [-9, 11] }, bolt: w => ({ x: w.camX + rand(55, 95), z: rand(-45, 45), y0: w.camY + rand(26, 36) }) });
+    this.wg = { camX: 0, camY: 0, floorAt: (x, z) => (z > B.deck.z[0] && z < B.deck.z[1] && x < C.holeX ? C.at(x) : -100) };
+    this.mood0 = JSON.parse(JSON.stringify(game.stage.biome)); game.stage.biome = JSON.parse(JSON.stringify(game.stage.biome));
+  }
+  rainK(x) { const R = B.rain, t0 = this.C.top0; return clamp((x - (t0 - R.from)) / (R.from - R.full), 0, 1); }
+  // 비 세기만큼 하늘·안개·빛을 잿빛 비구름으로 + 번개 번쩍임
+  rainTick(dt) {
+    const c = this.car, w = this.wg; w.camX = c.x; w.camY = c.y;
+    this.weather.update(dt, w);
+    const k = this.rainK(c.x), f = this.weather.flash, M0 = this.mood0, MR = B.rain.mood, bi = this.g.stage.biome;
+    const mix = (a, b, out) => { for (let i = 0; i < 3; i++) out[i] = (a[i] + (b[i] - a[i]) * k) * (1 + f * .9); };
+    mix(M0.sky, MR.sky, bi.sky); mix(M0.fog, MR.fog, bi.fog);
+    for (const key of ['sky', 'ground', 'sun']) mix(M0.light[key], MR.light[key], bi.light[key]);
   }
   get biker() { return null; }
   camTarget() { return this.car.x + 6; }
@@ -192,16 +208,18 @@ export class BikeClimb {
     this.cz += (c.z * K.follow + .75 * (1 - K.follow) - this.cz) * Math.min(1, (dt || .016) * K.resp);
     const fy = this.C.at(c.x);
     this.cy += (fy - this.cy) * Math.min(1, (dt || .016) * K.resp);
-    if (this.launched) {   // 구멍으로 뛰어듦: 오토바이를 따라 내려가며 구멍 안(금빛 바닥)을 내려다봄
-      this.diveK = Math.min(1, (this.diveK || 0) + (dt || .016) * 1.2);
-      const ey = Math.max(c.y + K.up, this.C.topY + K.up - this.diveK * 6);
-      return { eye: [c.x - K.back * (1 - .35 * this.diveK), ey, this.cz], look: [c.x + 6, this.C.topY - K.dive * this.diveK, this.cz] };
+    if (this.launched) {   // 꼭대기 고개에서 하늘로 튀어 오름: 구멍 안은 보여 주지 않고 하늘을 올려다보며 암전 (사용자 "박스안이 보여지기전에 끝내는게 나을거 같아")
+      this.launchT = (this.launchT || 0) + (dt || .016);
+      this.fade = clamp((this.launchT - B.hole.fadeDelay) / B.hole.fade, 0, 1);
+      const ey = Math.max(this.ly0 + K.up, c.y + K.up * .6);
+      return { eye: [c.x - K.back, ey, this.cz], look: [c.x + K.ahead, ey + 2 + this.launchT * 4, this.cz] };
     }
     const ax = c.x + K.ahead, ay = this.C.at(Math.min(ax, this.C.holeX - 1));
     return { eye: [c.x - K.back, this.cy + K.up, this.cz], look: [ax, (ay + this.cy) / 2 + K.lookUp, this.cz * .9 + .75 * .1] };
   }
 
   update(dt) {
+    this.rainTick(dt);   // [bikerain]
     const g = this.g, c = this.car, S = B.speed, inp = g.input, live = !this.done && !this.reason && !c.wreck;
     // ---- 운전: W 가속 · S 감속 · A/D 좌우 (뒤 시점: 화면 오른쪽 = +z)
     const thr = live ? -inp.axisZ() : 0, steer = live ? inp.axisX() : 0;
@@ -215,11 +233,11 @@ export class BikeClimb {
     c.z = clamp(c.z + c.vz * dt, B.bike.z[0], B.bike.z[1]);
     // ---- 점프 (K) · 구멍으로 뛰어듦
     const fy = this.launched ? -1e9 : this.C.at(Math.min(c.x, this.C.holeX - .01));
-    if (live && inp.pressed('KeyK') && !c.air) { c.air = true; c.vy = B.hop.vy; this.log.jump++; g.sfx?.('jump'); g.debris.puff(c.x - .6, fy + .1, c.z, [0x8a7c66, 0x6e6452], 6, 1.2, .14, .4, -0.1); }
-    if (!this.launched && !this.reason && c.x >= this.C.holeX - .3) this.launch();
+    if (live && inp.pressed('KeyK') && (!c.air || (c.bounceN > 0 && c.hop < .35))) { c.air = true; c.vy = B.hop.vy; c.bounceN = 0; this.log.jump++; g.sfx?.('jump'); g.debris.puff(c.x - .6, fy + .1, c.z, [0x8a7c66, 0x6e6452], 6, 1.2, .14, .4, -0.1); }
+    if (!this.launched && !this.reason && c.x >= this.C.top0 + B.hole.at) this.launch();
     if (c.air || this.launched) {
-      c.vy -= B.hop.g * dt; c.y += c.vy * dt;
-      if (!this.launched && c.y <= fy && c.vy < 0) { c.y = fy; c.air = false; c.vy = 0; g.shake?.(.12); g.debris.puff(c.x, fy + .1, c.z, [0x8a7c66, 0x6e6452], 8, 1.6, .14, .4, -0.1); }
+      c.vy -= B.hop.g * (this.launched ? B.hole.lift : 1) * dt; c.y += c.vy * dt;   // 고개에서 튀어 오를 땐 하늘로 길게 날아오름
+      if (!this.launched && c.y <= fy && c.vy < 0) { c.y = fy; if (-c.vy > B.hop.bounceMin) { c.vy = -c.vy * B.hop.bounce; c.bounceN = (c.bounceN || 0) + 1; } else { c.air = false; c.vy = 0; c.bounceN = 0; } g.shake?.(.12); g.debris.puff(c.x, fy + .1, c.z, [0x8a7c66, 0x6e6452], 8, 1.6, .14, .4, -0.1); }
     } else c.y = fy;
     c.hop = this.launched ? 0 : Math.max(0, c.y - fy);
     if (c.flash > 0) c.flash -= dt;
@@ -355,9 +373,10 @@ export class BikeClimb {
       if (d.y > fy + .01 || d.vy > 0) { d.vy -= 20 * dt; d.y += d.vy * dt; if (d.y <= fy) { d.y = fy; d.vy = Math.random() < D.bounce ? rand(1.5, 3.5) : 0; } }
       else { d.y = fy; if (Math.random() < dt * D.bounce * 2) d.vy = rand(1.5, 3); }
       // 오토바이와 부딪힘 (점프로 높이 뜨면 밑으로 지나감)
-      if (!c.wreck && !this.launched && Math.abs(d.x - c.x) < B.bike.len / 2 + D.r && Math.abs(d.z - c.z) < B.bike.wid / 2 + D.r) {
+      const rel = d.x - c.x, crossed = d.rel > 0 && rel < 0; d.rel = rel;   // 프레임이 길어도 지나쳐 버리지 않게 (앞 → 뒤로 넘어간 것도 부딪힘)
+      if (!c.wreck && !this.launched && (Math.abs(rel) < B.bike.len / 2 + D.r || crossed) && Math.abs(d.z - c.z) < B.bike.wid / 2 + D.r) {
         // 너그럽게: 넘기 시작할 때 이미 뛰어올라 있거나(오르는 중) 충분히 높으면 이 드럼통은 끝까지 밑으로 지나감
-        if (d.over || c.hop > B.hop.clear || (c.air && c.vy > 0) || d.y - D.r > c.y + .4) { if (!d.over) { d.over = true; this.log.overDrum++; } continue; }
+        if (d.over || c.hop > B.hop.clear || (c.air && c.vy > 0 && !c.bounceN) || (d.y - D.r - this.C.at(d.x)) - c.hop > .9) {   /* 드럼통이 크게 튀어 오토바이 위로 넘어간 때만 (오르막이라 앞 바닥이 높은 건 빼고 제 바닥 기준) */ if (!d.over) { d.over = true; this.log.overDrum++; } continue; }
         this.drumBoom(d, 'hit');
         continue;
       }
@@ -369,6 +388,7 @@ export class BikeClimb {
   }
   drumBoom(d, why) {
     const g = this.g, c = this.car;
+    this.log.lastBoom = why;
     d.dead = true;
     mat4.identity(M); mat4.translate(M, d.x, d.y - B.drums.r, d.z);
     g.debris.burst(getModel(g.r, 'barrel').voxels, M, { frac: .6, size: .12, spread: 5 });
@@ -395,7 +415,7 @@ export class BikeClimb {
   // 꼭대기 끝: 구멍 가장자리에서 튀어 올라 대공동으로 뛰어듦
   launch() {
     const g = this.g, c = this.car;
-    this.launched = true; c.air = true; c.vy = B.hole.launch; c.v = Math.max(c.v, B.speed.base);
+    this.launched = true; this.ly0 = c.y; this.launchT = 0; this.fade = 0; c.air = true; c.vy = B.hole.launch; c.v = Math.max(c.v, B.speed.base);
     for (const e of g.enemies) if (!e.dead) { e.dead = true; e.remove = true; }
     this.drums.length = 0;
     g.slowmo(1.2, .45);
@@ -429,7 +449,7 @@ export class BikeClimb {
     if (Math.random() < .5) g.debris.puff(c.x - 1.0, c.y + .35, c.z - .15, [0x5a5856, 0x7a7672], 1, .5, .1, .6, -0.3);
     if (c.hp < B.bike.hp || c.wreck) g.debris.puff(c.x + .4, c.y + .7, c.z, c.wreck ? [0x2a2826, 0x3a3836, 0xff8a1f] : [0x6a6662, 0x8a8682], 1, 1, .14, .8, -0.6);
     if (c.x > this.C.holeX - 90 && Math.random() < .5) g.debris.spawn(this.C.holeX + rand(0, B.hole.w), this.C.topY + rand(-2, 1), rand(-6, 8), 0, rand(2, 4), 0, 1, .82, .35, .07, 1.6, -0.1);   // 구멍에서 피어오르는 금빛 (멀리서도 목적지가 보이게)
-    if (this.launched && Math.random() < .6) g.debris.spawn(this.C.holeX + rand(0, B.hole.w), this.C.topY - rand(4, 30), rand(-3, 6), 0, rand(3, 6), 0, 1, .8, .3, .06, 1.2, -0.2);   // 구멍 안 금빛 반짝임
+    if (B.hole.show && this.launched && Math.random() < .6) g.debris.spawn(this.C.holeX + rand(0, B.hole.w), this.C.topY - rand(4, 30), rand(-3, 6), 0, rand(3, 6), 0, 1, .8, .3, .06, 1.2, -0.2);   // 구멍 안 금빛 반짝임
   }
   updateFlyers(dt) {
     const g = this.g;
@@ -463,6 +483,7 @@ export class BikeClimb {
       mat4.identity(M2); mat4.translate(M2, f.x, f.y, f.z); mat4.rotateZ(M2, -f.a); mat4.rotateX(M2, f.b);
       r.drawMesh(getModel(r, f.model).mesh, M2);
     }
+    this.weather.draw(r, this.wg);   // [bikerain] 비·번개 (반투명이라 맨 끝)
   }
   shadows(add) {
     const c = this.car;

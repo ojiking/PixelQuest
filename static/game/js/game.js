@@ -379,8 +379,8 @@ export class Game {
     this.endTimer = -1;
     // 두 번째 회차(챕터 2) 시작: 첫 스테이지 전에 보너스 스테이지 '캐딜락 돌진' → 끝나면 afterBonus()로 챕터 첫 스테이지
     if (BONUS_ROAD.enabled && BONUS_ROAD.chapters.includes(r.chapter)) { this.startBonus('chapter'); return; }
-    // [bikeclimb] 챕터 6(대공동) 시작: 보너스 스테이지 '대공동으로' (개발자 챕터 선택·깬 챕터 고르기로 바로 시작할 땐 건너뜀)
-    if (BIKE_CLIMB.enabled && BIKE_CLIMB.chapters.includes(r.chapter) && !r.dev) { this.startBonus('chapter', 'bike'); return; }
+    // [bikeclimb] 챕터 6(대공동) 시작: 보너스 스테이지 '대공동으로' (개발자 챕터 선택 6으로 시작해도 나옴 — 캐딜락과 같음)
+    if (BIKE_CLIMB.enabled && BIKE_CLIMB.chapters.includes(r.chapter)) { this.startBonus('chapter', 'bike'); return; }
     this.loadStage(0);
     this.banner(`CHAPTER ${r.chapter} — ${this.stage.biome.name}`, 2.6);
   }
