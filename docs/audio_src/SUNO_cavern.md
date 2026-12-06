@@ -124,7 +124,40 @@ Avoid: vocals, lyrics, spoken words, choir singing, techno, EDM drops, circus or
 사용자: "용 보스 곡은 장엄한 느낌이 나면 좋겠는데" → 최종 보스답게 장엄함은 FM 가짜 오케스트라(금관 팡파르·오르간·팀파니)로, 드럼은 계속 달림. 이어서 "아케이드 게임 느낌을 더 강조해줘" → 오케스트라 말을 줄이고 **오락실 사운드 보드가 주인공**: 귀에 박히는 FM 리드 후렴·피치 벤드·빠른 FM 아르페지오 코드·PCM 샘플 드럼·FM 금관 찌르기·오케스트라 히트, 장엄함은 오락실식 팡파르로.
 완성되면 `static/game/audio/bgm/boss_dragon.mp3` → `MUSIC.tracks.boss_dragon` + `MUSIC.boss.tg_dragon = 'boss_dragon'` (지금은 철거반장 곡).
 
-## 용 보스 곡 — 'Golden Wyrm' (v2, 오락실 강조) ← 지금 쓸 것
+## 용 보스 곡 — 'Golden Wyrm' (v3, 80년대 오락실) ← 지금 쓸 것
+
+사용자: "아예 80년대로 해줘" → 90년대 초 사운드 보드 대신 **80년대 후반 오락실 기판**: 목소리 수가 적은 단순한 FM 음원(얇고 쨍한 금관·삑삑한 리드), 가늘고 거친 저해상도 PCM 드럼(작은 샘플 킥·스네어·짝짝이), 80년대 게이트 리버브 스네어, 단순하고 반복적인 짧은 멜로디, 오락실 스피커 하나로 나오는 모노 느낌. 장엄함은 80년대 액션 영화 신스 금관 팡파르로. 기타·현대 드럼 묵직함은 뺌.
+
+**[Style]**
+```
+late 1980s coin-op arcade final boss music, vintage 80s arcade FM sound chip with few voices, thin bright buzzy FM brass and square-ish FM lead, lo-fi low-bitrate PCM drum samples with a tiny punchy kick, gated reverb snare and handclaps, simple driving 80s arcade drum pattern, bouncy FM bass ostinato in octaves, short repetitive heroic-tragic minor-key melody hook that loops, fast FM arpeggio chords, grand 80s action movie synth brass fanfare for majesty, FM organ chords, FM timpani hits, FM bell sparkles like gold coins, a growling low FM brass dragon, mono arcade cabinet speaker sound, slightly crunchy and noisy, 1987 arcade boss battle energy, 150 BPM, C sharp minor, very short loop structure, loop-friendly, no fade-out, instrumental
+Avoid: vocals, lyrics, spoken words, choir, real orchestra, cinematic score, electric guitar, modern metal, modern drums, wide modern stereo mix, EDM, techno, 8-bit NES chiptune, happy major key, long intro, fade-out ending
+```
+
+**[Lyrics]**
+```
+[mood: majestic final boss of a 1980s arcade brawler, a colossal golden dragon] [energy: fanfare then relentless] [sound: vintage 80s arcade FM chip, lo-fi PCM drums, gated snare, FM brass fanfare]
+
+[Intro]
+[Two bars only - 80s synth brass fanfare with FM timpani hits, dragon growl]
+
+[Verse 1]
+[Instrumental - lo-fi PCM drums with gated snare and handclaps, bouncy FM bass in octaves, fast FM arpeggio chords]
+
+[Chorus]
+[Short repetitive heroic minor-key FM lead hook, FM brass fanfare answering, timpani hits]
+
+[Instrumental Break]
+[FM organ chords and timpani, gold bell sparkles, dragon growl, quick tom fill]
+
+[Chorus]
+[Hook again with a pitch-bend FM lead variation, full drums]
+
+[Outro]
+[Hard cut back to the verse for looping]
+```
+
+## 용 보스 곡 — 'Golden Wyrm' (v2, 90년대 초 오락실 강조)
 
 **[Style]**
 ```
