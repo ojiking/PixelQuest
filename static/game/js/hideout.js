@@ -445,6 +445,14 @@ export class Hideout {
     return M;
   }
 
+  // [goldtrophy] 클리어 특전 황금 대도끼: 전리품 선반 맨 위(상자들 앞)에 가로로 올려 둠 (못 얻었으면 검은 실루엣, 장착하면 깜빡임)
+  drawGoldAxeTrophy(r, m, M, got, on) {
+    const mesh = getModel(r, 'w_goldaxe').mesh, s = 0.72;
+    const tint = got ? (on && Math.floor(this.t * 3) % 2 ? GLOW : null) : DARK;
+    mat4.identity(M); mat4.translate(M, SHELF_X + 1.5 * SHELF_DX - 0.8, 2.9, SHELF_Z + 0.22); mat4.rotateZ(M, 0.06);
+    mat4.scale(M, s, s, s);
+    r.drawMesh(mesh, M, tint);
+  }
   put(mesh, x, y, z, yaw = 0, s = 1, tint = null) {
     mat4.identity(M); mat4.translate(M, x, y, z); if (yaw) mat4.rotateY(M, yaw); if (s !== 1) mat4.scale(M, s, s, s);
     this.r.drawMesh(mesh, M, tint);
@@ -499,7 +507,10 @@ export class Hideout {
     });
     // 전리품 (녹슨 선반 세 칸)
     const tr = this.meta?.trophies || {}, eq = this.meta?.equip || [];
+    let si = 0;
     TROPHIES.forEach((t, i) => {
+      if (t.id === 'goldaxe') { this.drawGoldAxeTrophy(r, m, M, !!tr[t.id], eq.includes(t.id)); return; }   // [goldtrophy] 클리어 특전은 선반 맨 위에 따로 올려 둠
+      i = si++;
       const shelfY = SHELF_Y[Math.floor(i / 4)], x = SHELF_X + (i % 4) * SHELF_DX, z = SHELF_Z;
       const got = tr[t.id];
       this.put(m.stand, x, shelfY, z);

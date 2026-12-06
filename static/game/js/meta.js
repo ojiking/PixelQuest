@@ -18,6 +18,7 @@ export function loadMeta() {
   }
   m.heat = Math.min(m.heat || 0, heatMax(m));
   m.stats ||= {}; m.trophies ||= {}; m.equip ||= []; m.seen ||= [];
+  if (m.endingSeen && !m.trophies.goldaxe) { m.trophies.goldaxe = true; m.stats.ending ||= 1; }   // [goldtrophy] 예전에 엔딩을 본 저장에도 진열대 황금 대도끼
   m.unlocks ||= {}; if (m.mate !== 'scorpion') m.mate = 'pearl';   // [scorpmate]
   m.endings ||= {}; m.ncFund ||= 0;   // [ending]
   return m;
@@ -69,6 +70,7 @@ export function markEndingSeen(meta, branch) {
   const first = !meta.endingSeen;
   meta.endingSeen = true;
   meta.unlocks = { ...(meta.unlocks || {}), goldAxe: true };
+  meta.stats = meta.stats || {}; meta.stats.ending = (meta.stats.ending || 0) + 1; meta.trophies = { ...(meta.trophies || {}), goldaxe: true };   // [goldtrophy] 클리어 특전: 전리품 진열대에 황금 대도끼
   if (branch === 'pearl' || branch === 'scorpion') meta.endings = { ...(meta.endings || {}), [branch]: true };
   saveMeta(meta);
   return first;

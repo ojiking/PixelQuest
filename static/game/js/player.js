@@ -313,7 +313,7 @@ export class Player extends Actor {
     this.lastTargetT = 3;
     this.game.addCombo();
     if (d.weapon && this.weapon && !d.shot && !d.flame) {
-      this.weapon.dur -= 1;
+      if (!WEAPONS[this.weapon.type]?.noWear) this.weapon.dur -= 1;   // [goldtrophy] 황금 대도끼는 닳지 않음
       if (this.weapon.dur <= 0) this.game.breakWeapon(this);
     } else if (d.weapon && this.carry?.limb) {
       this.carry.dur -= 1;

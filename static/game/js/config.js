@@ -229,6 +229,8 @@ export const TROPHIES = [
   { id: 'saw',      kind: 'item',  name: '쇠톱의 전기톱 팔', model: 'w_chainsaw', cond: '사이보그 폭주왕 처치',             test: s => (s.boss_cyborg || 0) >= 1, fx: 'startSaw', fxDesc: '전기톱을 들고 시작 (내구도 절반)' },
   { id: 'clutch',   kind: 'title', name: '구사일생',        model: 'medal',     cond: '체력 10 이하로 보스 처치',           test: s => (s.clutch || 0) >= 1, fx: 'clutch', fxDesc: '체력 25% 이하일 때 공격력 +35%' },
   { id: 'bath',     kind: 'title', name: '피범벅',          model: 'medal',     cond: '온몸이 피로 물듦',                   test: s => (s.bath || 0) >= 1, fx: 'bloodrush', fxDesc: '피에 젖을수록 빨라짐 (최대 +15%)' },
+  // [goldtrophy] 게임 클리어 특전 (2026-12-06 사용자 "게임을 클리어 하면, 클리어 특전으로 황금도끼를 사용할수 있게 할거고. 아지트의 전리품 진열대에서 선택가능하게"): 엔딩을 보면 진열대에 놓임(meta.js markEndingSeen) → 장착하면 스테이지마다 손이 비어 있으면 황금 대도끼를 들고 시작 (game.js giveStartWeapon·loadStage)
+  { id: 'goldaxe',  kind: 'item',  name: '황금 대도끼',     model: 'w_goldaxe', cond: '게임 클리어 (엔딩을 봄)',            test: s => (s.ending || 0) >= 1, fx: 'startGoldAxe', fxDesc: '스테이지마다 황금 대도끼를 들고 시작 (내구도 없음 · 버리고 다른 무기를 써도 됨)' },
   { id: 'faller',   kind: 'title', name: '추락 전문가',     model: 'medal',     cond: '낭떠러지에 5번 떨어짐',              test: s => (s.fall || 0) >= 5, fx: 'parachute', fxDesc: '판마다 한 번, 떨어져도 살아남음 (체력 -30)' },
 ];
 
@@ -885,7 +887,8 @@ export const WEAPONS = {
   // [goldaxe] 황금 대도끼: 엔딩을 본 뒤에만 나오는 이스터에그 무기 (말도 안 되는 리치·위력). 상자 가중치는 0 — 해금되면 GOLD_AXE.dropWeight로만 나옴
   //  egg: 이스터에그 표시(rollWeapon이 따로 처리) · noPickup: 적이 주워 들지 않음 · bossMul: 보스에게는 피해를 이 배율만큼만 (한 방에 끝나지 않게, 보스 체력 520이면 약 10방)
 //  bossSever: 보스에게 쓰는 부위 파괴 배율 (소방 도끼 수준 — 보스 팔다리가 한두 방에 다 떨어져 전용 공격이 망가지지 않게)
-  goldaxe:  { name: '황금 대도끼',   dmg: 140, reach: 1.5, dur: 30, sever: 9,   knock: 1.6, throwDmg: 200, mode: 'cut', fling: 2.2, bisect: .95, slow: 1.2, weight: 0, combo: ['gaxe', 'gaxeF'], egg: true, noPickup: true, bossMul: .4, bossSever: 2.8 },
+  // [goldtrophy] noWear: 내구도가 없음 — 휘둘러도 닳지 않아 스테이지 끝까지 들고 다닐 수 있음 (2026-12-06 사용자 "황금도끼는 내구도가 없어서 스테이지 끝까지 들고갈수도 있어")
+  goldaxe:  { noWear: true, name: '황금 대도끼',   dmg: 140, reach: 1.5, dur: 30, sever: 9,   knock: 1.6, throwDmg: 200, mode: 'cut', fling: 2.2, bisect: .95, slow: 1.2, weight: 0, combo: ['gaxe', 'gaxeF'], egg: true, noPickup: true, bossMul: .4, bossSever: 2.8 },
 };
 export const FIST_SEVER = .55;
 

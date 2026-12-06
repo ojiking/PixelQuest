@@ -123,7 +123,8 @@ export class Game {
   // 전리품 효과: 시작 무기
   giveStartWeapon() {
     const fx = this.stats.player.fx;
-    if (fx?.has('startSaw')) this.player.weapon = { type: 'chainsaw', dur: Math.round(WEAPONS.chainsaw.dur / 2) };
+    if (fx?.has('startGoldAxe')) this.player.weapon = { type: 'goldaxe', dur: WEAPONS.goldaxe.dur };   // [goldtrophy] 클리어 특전 (내구도 없음 — WEAPONS.goldaxe.noWear)
+    else if (fx?.has('startSaw')) this.player.weapon = { type: 'chainsaw', dur: Math.round(WEAPONS.chainsaw.dur / 2) };
     else if (fx?.has('startLid')) this.player.weapon = { type: 'manhole', dur: WEAPONS.manhole.dur };
     else if (this.run?.devWeapon) this.player.weapon = { type: this.run.devWeapon, dur: WEAPONS[this.run.devWeapon].dur };   // [devch] 개발자 챕터 선택: 건너뛴 챕터 보상 시작 무기
   }
@@ -416,6 +417,8 @@ export class Game {
       h.latchers = []; h.latchMash = 0; h.latchFace = null;   // [foes] 매달린 인간돼지 풀기
       if (h.state !== 'ko') h.setState('idle');
     }
+    // [goldtrophy] 황금 대도끼 장착 중이면 스테이지마다 빈손일 때 다시 쥐여 줌 (버렸어도 다음 스테이지 시작엔 다시 듦)
+    if (!this.run?.lab && !this.player.weapon && this.stats.player.fx?.has('startGoldAxe')) this.player.weapon = { type: 'goldaxe', dur: WEAPONS.goldaxe.dur };
     this.player.x = 3; this.player.z = 0;
     this.bot.x = 1.6; this.bot.z = 0.9;
     if (i > 0) {
