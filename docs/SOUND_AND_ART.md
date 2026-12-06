@@ -22,6 +22,15 @@
 - **전기 소리 '[elecsfx]'** (2026-12-04 사용자 "나이트클럽 스테이지에서도 전기가 빠지지직 거리는 효과음도 제대로 구현되어야 한다", "그리고 주인공이 전기에 감전될때의 효과음도 필요하다"): 전기 바닥(파직 → 지지직 고리 + 띄엄띄엄 지직 → 픽, 쇠창살 예고 틱틱) · 전류 폭탄 '빠직' · 여왕 전기 철구 · **감전 공용**(원인 상관없이 `shockT`가 새로 생기면, 주인공 = 큰 빠지지직 + 경직 동안 떨리는 지글 + Barrett '윽!'에 떨림 / 적 = 작은 파직). 예전엔 전기 소리가 없어서 **승인 전 기본 = 최소 합성음**. 승인되면 `ELEC_SFX.kinds.<종류>.gameDefault`.
 - **플라즈마 소리 '[plasma]'** (2026-12-06 사용자 "플라즈마 소리 만들어봐"): 전갈 로봇 BFG 탄 — 합성 후보 p1~p4 + p5(p3 '두웅' 위에 리벳총 녹음 + 높은 '띠융' 강조, 사용자 "3번과 old를 섞은 느낌" · "띠융하는 소리가 조금 더 강조") → **사용자 승인: "5번을 본 게임 기본값으로"**. `GUN_SFX.kinds.plasma`, 무기방 Shift+G.
 - **엔딩 곡 '[endmusic]'** (2026-12-06): 펄리수 엔딩 = 사용자가 Suno Cover로 만든 `ending_pearl`(타이틀 곡을 빅비트 EDM으로) — "이건 여동생을 구했을때의 엔딩곡으로 하고" · **전갈 엔딩은 타이틀 곡**("전갈로봇을 선택했을때는 이곡이 안나오고 타이틀곡이 다시 나오게"). 전갈 전용 곡은 아직 없음. 대공동(챕터 6) 스테이지 곡은 같은 날 '[cvmusic]'으로 들어옴(사용자: "레트로 감성… 오락실 게임의 오마쥬라는걸 잊지마" · "어두운 느낌은 유지") — 용 보스 곡은 아직 없음(철거반장 곡, `MUSIC.boss` 주석).
+- **음악 기본 스타일 = 80년대 후반 데이터 이스트풍 오락실 소리 '[deco80s]'** (2026-12-06 사용자: "데이터 이스트 사에서 만든 느낌을 내봐" → "이 스타일 너무 좋은데. 기록해줘"). 앞으로 새 곡(보스·스테이지·엔딩)의 출발점. 흐름: 90년대 초 FM → "아예 80년대로" → 데이터 이스트풍. **회사 이름은 프롬프트에 넣지 않음**(Suno가 막고 흉내가 됨) — 특징을 말로:
+  - 소리: FM 칩 두 개를 겹친 듯 두껍고 거칠게 일그러진 FM 금관·리드, 쉬지 않는 펑키한 FM 베이스 오스티나토, 지글거리는 저해상도 ADPCM 드럼(쿵 킥·짝 스네어·오케스트라 히트), 오락실 스피커 하나의 모노·잡음.
+  - 멜로디: 미국 액션 영화 같은 허세가 섞인 단조 후렴, 살짝 어긋나고 엉뚱함, 갑자기 한 음 위로 조 바꿈, 빠른 FM 아르페지오. 투박한 B급 매력(깨끗한 믹스 금지).
+  - 뺄 것: 보컬·합창·진짜 오케스트라·영화음악·전기 기타·현대 메탈/드럼·넓은 스테레오·EDM·테크노·8비트 칩튠·페이드아웃.
+  - Style 핵심 문장(곡마다 이 뒤에 그 곡의 분위기·템포·조·악기 한두 개만 덧붙임):
+    ```
+    late 1980s arcade beat 'em up music with a raw low-budget coin-op charm, two stacked FM sound chips giving a thick, crunchy, slightly harsh and grimy FM tone, fat overdriven FM brass and a brash buzzy FM lead, funky punchy FM bass ostinato that never stops, gritty lo-fi ADPCM drum samples with a heavy thumping kick, a cracking snare and orchestra hit stabs, swaggering macho American action movie bravado in the melody, a bold minor-key hook that is a little off-kilter and quirky, sudden abrupt key changes up a step, fast FM arpeggio runs, mono arcade cabinet speaker sound, noisy and crunchy
+    ```
+  - 처음 쓴 곳: 용 보스 곡 v4 (`docs/audio_src/SUNO_cavern.md`). 곡이 나오면 실제로 어떻게 들리는지 사용자 평가를 여기 덧붙일 것.
 - 생성 효과음(힉스필드 Mirelo, 2026-11-30)은 **반려**(싱크 어긋남·잡음·기합이 비명 같음). 지금은 꺼짐.
 - 사용자는 **블루투스 이어폰** 사용(0.15~0.25초 지연). 타이밍 판단은 폰 스피커·유선 기준. 당분간 '소리 느낌(질감·무게)' 위주.
 - **Claude는 소리를 들을 수 없음** → 숫자로 측정(크기·소리 시작·대역별 비중·잡음)하고, 새 소리는 무기방에서 사용자가 듣고 승인한 뒤에 본 게임 기본값으로.
