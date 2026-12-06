@@ -518,7 +518,7 @@ export class Game {
       this.run.hintSeen ??= new Set();
       if (SEG_HINTS[seg.type] && !this.run.hintSeen.has(seg.type)) { this.run.hintSeen.add(seg.type); this.banner(SEG_HINTS[seg.type], 1.6); }
     }
-    if (P.grounded && P.floor >= 0 && P.state !== 'ko' && [-.4, .4].every(d => this.floorAt(P.x + d, P.z) >= 0 && this.floorAt(P.x, P.z + d * .7) >= 0)) {
+    if (P.grounded && P.floor > -90 && P.state !== 'ko' && [-.4, .4].every(d => this.floorAt(P.x + d, P.z) > -90 && this.floorAt(P.x, P.z + d * .7) > -90) && !this.stage.voidAt?.(P.x, P.z) && !this.traps.some(t => t.inBand && P.x >= t.a - .5 && P.x <= t.b + .5)) {   // 움직이는 엘리베이터 위·옆은 빼고   // [balance1] 지하(음수 바닥)도 안전한 자리로 셈 — 예전엔 0 이상만이라 대공동 승강로에서 위층으로 되돌아가 다시 떨어짐
       this.lastSafe = { x: P.x, z: P.z, y: P.floor };
     }
     this.separate();
@@ -556,6 +556,7 @@ export class Game {
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     if (this.goT > 0) this.goT -= dt;
     if (this.midPerkT > 0 && (this.midPerkT -= dt) <= 0 && this.player.alive) this.hooks.onMidPerk?.();   // [midperk]
+    if (!this.run.lab) for (const e of this.enemies) if (e.isBoss && e.alive && !e.halfFed && e.hp < e.maxHp * .5) { e.halfFed = true; this.supplyDrop(SUPPLY.bossHalfFood); }   // [balance1] 보스 체력 절반: 음식 보급
 
     if (this.endTimer >= 0) {
       this.endTimer -= dt;
@@ -981,7 +982,8 @@ export class Game {
       const z = zones[this.zoneIdx];
       if (z && (!z.after || this.stage.factory?.finale?.st.landed) && this.player.x >= z.trigger) {   // [finale] after 'landed': 떨어진 뒤 걸어서 시체 방 한가운데(trigger)에 와야 잠김
         this.lock = { cx: z.cx ?? z.trigger + this.viewHalf * 0.35, zone: z, wave: -1, queue: [], spawnT: 0, nextT: 0.4 };
-        if (z.boss) this.hooks.onBossZone?.(this.run.boss ?? 'boss');   // 보스 구역: 보스 곡으로 (main.js)
+        if (z.boss) this.hooks.onBossZone?.(this.run.boss ?? 'boss');
+        if (z.boss && this.player.alive && this.player.hp < this.player.maxHp * SUPPLY.bossRoomHp) { const p = this.player, hv = Math.round(p.maxHp * SUPPLY.bossRoomHp) - p.hp; p.hp += hv; this.texts.add(p.x, p.y + 2.4, p.z, `+${hv}`, 'heal'); this.debris.puff(p.x, p.y + 1, p.z, [0x7af08f, 0xc8ffd0], 14, 1.6, .1, .6, -0.6); }   // [balance1] 보스방 앞 정비: 체력을 60%까지   // 보스 구역: 보스 곡으로 (main.js)
         this.queueTaunt('zone');   // 무리가 나타나면 가끔 하나가 비웃음
       }
       return;
@@ -1026,6 +1028,7 @@ export class Game {
         const heal = Math.min(p.maxHp - p.hp, Math.round(p.maxHp * ZONE_HEAL));
         if (heal > 0) { p.hp += heal; this.texts.add(p.x, p.y + 2.4, p.z, `+${heal}`, 'heal'); this.debris.puff(p.x, p.y + 1, p.z, [0x7af08f, 0xc8ffd0], 14, 1.6, .1, .6, -0.6); }
       }
+      this.rationZ = 0;   // [balance1] 전투 식량 구역 상한 초기화
       if (this.zoneIdx < this.stage.zones.length) this.supplyDrop();   // [supply] 후반 챕터 구역 정리 보급
       if (this.longKind() && this.zoneIdx < this.stage.zones.length - 1 && this.zoneIdx % PERK_PICK.every === 0) this.midPerkT = PERK_PICK.delay;   // [midperk] 긴 스테이지 중간 특성 고르기 (보스 구역 바로 앞은 빼고)
     }
@@ -1277,7 +1280,7 @@ export class Game {
     }   // 부서지는 처치: 뼈 으스러짐·살 터짐·낮은 붐 (강화 타격음일 때)
     if (h.explosion) { this.stat('blast'); this.goreBonus(v, 'blast'); }
     if (v.isBoss) { this.stat('boss_' + v.type); if (this.player.hp <= 10 && this.player.alive) this.stat('clutch'); }
-    if (this.run.perks.has('ration')) this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3);
+    if (this.run.perks.has('ration') && (this.rationZ ?? 0) < SUPPLY.rationCap) { const p = this.player, hv = Math.min(3, p.maxHp - p.hp, SUPPLY.rationCap - (this.rationZ ?? 0)); p.hp += hv; this.rationZ = (this.rationZ ?? 0) + hv; }   // [balance1] 전투 식량: 구역당 최대 rationCap
     if (h?.attacker === this.player && !v.isBoss && v.team === 'enemy' && this.run.perks.has('corpsebomb') && Math.random() < PERK_PICK.corpsebomb.chance) { const C = PERK_PICK.corpsebomb; this.explode(v.x, v.z, C.r, C.dmg, v, 'hero'); }   // [perks2] 시체 폭탄 (주인공 편은 안 맞음)
     const [a, b] = v.def.scrap;
     const n = randi(a, b);
@@ -2042,16 +2045,17 @@ export class Game {
   // [supply] 긴 스테이지 챕터(육포 공장·나이트클럽·로봇 공장·대공동)면 그 종류 이름, 아니면 null
   longKind() { const r = this.run; return !r || r.lab ? null : r.factory ? 'factory' : r.nightclub ? 'nightclub' : r.robotpark ? 'robotpark' : r.cavern ? 'cavern' : null; }
   // [supply] 구역 정리 보급: 주인공 앞에 음식(가끔 무기)이 위에서 떨어짐
-  supplyDrop() {
+  supplyDrop(force = 0) {
     const kind = this.longKind(), p = this.player;
-    if (!kind || !p.alive) return;
-    let n = SUPPLY.zoneFood[kind] ?? 0;
+    if (!p.alive || (!kind && !force)) return;
+    let n = force || (SUPPLY.zoneFood[kind] ?? 0);
     if (!n) return;
-    if (Math.random() < SUPPLY.extraChance) n++;
+    if (!force && Math.random() < SUPPLY.extraChance) n++;
     const list = Array.from({ length: n }, () => ['food']);
-    if (Math.random() < SUPPLY.weaponChance) list.push(['weapon', rollWeapon()]);
+    if (!force && Math.random() < SUPPLY.weaponChance) list.push(['weapon', rollWeapon()]);
     list.forEach(([k, type], i) => {
-      const s = this.stage.safeSpot?.(p.x + p.facing * (SUPPLY.ahead + i * .6), p.z + (i % 2 ? .35 : -.2)) ?? { x: p.x + p.facing * SUPPLY.ahead, z: p.z };
+      let s = this.stage.safeSpot?.(p.x + p.facing * (SUPPLY.ahead + i * .6), p.z + (i % 2 ? .35 : -.2)) ?? { x: p.x + p.facing * SUPPLY.ahead, z: p.z };
+      if (Math.abs(this.floorAt(s.x, s.z) - (p.floor ?? p.y)) > .4) s = { x: p.x + p.facing * .5 * (i + 1) * .5, z: p.z };   // [balance1] 다른 층·뒤쪽에 떨어지면 못 먹음 → 주인공 바로 옆 같은 층에
       const fl = this.floorAt(s.x, s.z);
       this.items.push(new Item(k, type ?? null, s.x, s.z, { y: (fl > -90 ? fl : p.y) + SUPPLY.dropH + i * .5, vy: 0 }));
     });

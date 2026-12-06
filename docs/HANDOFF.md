@@ -259,6 +259,8 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
 
 **C안 (로그라이트로 되돌리기) 진행 중 — 2026-12-06 사용자 확정**: 줄기(챕터 1→6·보스·엔딩)는 고정, 한 판은 매번 다르게. 순서: ① 긴 챕터 중간 특성 [midperk] ✅ ② 판 안 상인 ③ 갈림길 방(무기고·정비실·금고·피의 방) ④ 특성 30종+·등급·맞물림 [perks2] (23종까지 ✅) ⑤ 로봇 공장·대공동 구역 섞기 ⑥ 엔딩 뒤 순환 판. 사용자: "밸런스에 주의하고, 게임 테스터를하나 고용해서 진행해" — 자동 플레이 봇(`tools/tests/playtest_bot.js`, 테스터 에이전트가 만드는 중)으로 챕터별 피해·회복을 재서 조정. 깬 챕터 고르기 [chselect] ✅ (main.js `pickChapters`·`startPickChapter`).
 
+**밸런스 [balance1]**: 테스터 기준선 `docs/balance/playtest_baseline.md`, 봇 `tools/tests/playtest_bot.js`(+`playtest_summary.js`). 다시 재기: `cd tools/tests && NODE_PATH=$(npm root -g) SPEED=3 CH=1,3,4,5,6 MAXMIN=12 TAG=after node playtest_bot.js && node playtest_summary.js`. 아직 안 한 테스터 제안: 챕터 1 돌격 헬멧·폭탄 꼬마 완화, 함정 주인공 피해 상한(최대 체력 15%), 불바다 지속 −25%. `cavern_path.js`의 '엘리베이터 판 위에 붙어 있음' 실패는 이번 변경 전부터 있음.
+
 **후반 챕터 보급 [supply]**: 챕터 3~6 구역 정리마다 음식 보급 + 상자 음식 40% (`SUPPLY`, game.js `supplyDrop`, 테스트 `supply.js`). 사용자 체감 피드백 받을 것.
 
 **전리품 결정 넷 [backweapon] (2026-12-06 승인)**: ① 장착 3칸 유지, 전리품 30개 넘으면 4칸 ② 관객 조건은 '???'로 숨기고 결과 화면 작은 글씨로만 ③ 엔딩 뒤 황금 대도끼 드문 드롭 유지 ④ 시작 무기 둘 이상 → 하나는 등 — **만들었다가 사용자 요청으로 취소**("잘못 판단한거 같아"), 다시 넣지 말 것. ①②는 챕터 3~6 전리품을 만들 때 적용할 것.

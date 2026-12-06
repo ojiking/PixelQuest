@@ -265,12 +265,16 @@ export const PERK_PICK = { every: 3, delay: 1.4,
   corpsebomb: { chance: .2, r: 1.7, dmg: 22 }, executioner: .7, pyrofist: .6,   // 시체 폭탄 확률·반지름·피해 · 처형자 머리 즉사 문턱 · 불꽃 주먹 불 시간(BURN.time 배)
 };
 export const SUPPLY = {
-  zoneFood: { factory: 1, nightclub: 2, robotpark: 1, cavern: 1 },   // 구역 정리마다 떨어지는 음식 수 (긴 스테이지 챕터만)
+  zoneFood: { factory: 1, nightclub: 2, robotpark: 1, cavern: 2 },   // 구역 정리마다 떨어지는 음식 수 (긴 스테이지 챕터만) — [balance1] 대공동 1 → 2 (테스터: 6장 구역 피해가 5장의 2.5배인데 보급은 같았음)
   extraChance: .4,      // 하나 더 떨어질 확률
   weaponChance: .3,     // 무기도 하나 떨어질 확률 (상자가 적은 곳의 무기 보급)
   ahead: 1.8,           // 주인공 앞 몇 m에 떨어뜨림
   dropH: 4,             // 떨어지기 시작하는 높이(m)
   crateFood: .4,        // 긴 스테이지 챕터의 상자 음식 확률 (보통 .25)
+  // [balance1] 게임 테스터 기준선(docs/balance/playtest_baseline.md): 후반 보스방은 회복할 길이 없는 체력 벽이었음
+  bossRoomHp: .6,       // 보스 구역에 들어설 때 체력이 이보다 적으면 여기까지 채움 (모든 챕터)
+  bossHalfFood: 2,      // 보스 체력이 절반 아래로 처음 내려갈 때 떨어지는 음식 수 (모든 챕터)
+  rationCap: 30,        // 특성 '전투 식량'이 한 구역에서 채울 수 있는 최대 체력 (챕터 3 처치 170~200명이라 과했음)
 };
 
 // ---------------- 적 공격성 (2026-12-01 QA: '가만히 서 있어도 한참 기다려야 때린다' → 새 방식) ----------------
@@ -2279,9 +2283,9 @@ export const NIGHTCLUB_FOES = {
   //  bomb: speed 날아가는 속도(m/s, 시간 = 거리/speed를 t 범위로 자름) · arc 포물선 높이 [기본 m, 거리 1 m당 +] · zone 전기 바닥(반지름 r m · 깜빡이는 예고 warn초 · 지속 dur초 · 경직 stun초)
   //  volley(대장): 재사용 · 개수 · 간격(초) · 겨누는 자리 [x, z] 오프셋
   bomber:  { keep: [5.0, 6.8], back: 3.4, range: 9, cd: [2.4, 3.4], lead: .35, spread: .5, first: [.8, 1.6],
-             bomb: { speed: 8, t: [.55, 1.0], arc: [1.3, .12] }, zone: { r: 2.7, warn: .55, dur: 2.4, stun: 1.1 } },   // r 1.35 → 2.7 (2026-12-03 사용자: 너무 좁아 피하기 쉬움 → 두 배)
+             bomb: { speed: 8, t: [.55, 1.0], arc: [1.3, .12] }, zone: { r: 2.7, warn: .55, dur: 2.4, stun: 1.1, dmg: 4 } },   // [balance1] 주인공 피해 6 → 4 (4장 피해 1위)   // r 1.35 → 2.7 (2026-12-03 사용자: 너무 좁아 피하기 쉬움 → 두 배)
   captain: { keep: [5.5, 7.2], back: 3.6, range: 10, cd: [2.0, 2.8], lead: .35, spread: .4, first: [.6, 1.2], volley: { cd: [6, 8], n: 4, gap: .16, off: [[0, 0], [1.9, .3], [-1.9, -.3], [0, 1.6]] },
-             bomb: { speed: 8, t: [.55, 1.0], arc: [1.5, .12] }, zone: { r: 3.4, warn: .55, dur: 3.0, stun: 1.2 } },   // r 2.0 → 3.4 (일반 폭탄수 두 배에 맞춰 대장도 키움 — 연발 4개라 두 배면 길을 다 막음)
+             bomb: { speed: 8, t: [.55, 1.0], arc: [1.5, .12] }, zone: { r: 3.4, warn: .55, dur: 3.0, stun: 1.2, dmg: 4 } },   // r 2.0 → 3.4 (일반 폭탄수 두 배에 맞춰 대장도 키움 — 연발 4개라 두 배면 길을 다 막음)
   // 애완 인간돼지 — sight 알아채는 거리 · bite 물기 거리 · cool 물기 간격 · charge 돌진(거리 min~max · 라인 차 dz · 재사용 cd · 첫 대기) · rage 광분(시간·속도 배율·돌진 재사용 배율)
   //  tokens: 동시에 돌진·물기 하는 돼지 수 · backTo: 돌진 준비가 되면 이 거리(m)까지 물러나 라인을 맞춤
   pig:   { sight: 11, bite: 1.5, cool: [1.0, 1.6], charge: { min: 2.8, max: 8.5, dz: .55, cd: [3.5, 5.5], first: [1.5, 3] }, rage: { time: 4, speed: 1.7, cd: .35 }, tokens: 2, backTo: 4.6 },
@@ -2514,8 +2518,8 @@ export const RPBOSS_ATTACKS = {
   rpbPilot:  { startup: .7,   active: .15, recovery: .9,   dmg: 7,  knock: 4, anim: 'rpbPilot',  telegraph: true, custom: 'rpboss', hitstop: .06, shake: .1 },
   rpxGun:    { startup: 1.15, active: 1.7, recovery: 1.0,  dmg: 4,  knock: 2, anim: 'rpxGun',    telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .03, shake: .06 },
   rpxClaw:   { startup: .85,  active: .4,  recovery: 1.0,  dmg: 16, knock: 7, anim: 'rpxClaw',   telegraph: true, custom: 'rpboss', hitstop: .12, shake: .3 },
-  rpxFlame:  { startup: .85,  active: 2.0, recovery: 1.0,  dmg: 4,  knock: 2, anim: 'rpxFlame',  telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .03, shake: .05 },
-  rpxStomp:  { startup: 1.0,  active: .1,  recovery: 1.1,  dmg: 18, knock: 8, anim: 'rpxStomp',  telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .16, shake: .35 },
+  rpxFlame:  { startup: .85,  active: 2.0, recovery: 1.0,  dmg: 3,   /* [balance1] 4 → 3 */  knock: 2, anim: 'rpxFlame',  telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .03, shake: .05 },
+  rpxStomp:  { startup: 1.0,  active: .1,  recovery: 1.1,  dmg: 14,   /* [balance1] 18 → 14 */ knock: 8, anim: 'rpxStomp',  telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .16, shake: .35 },
   rpxWreck:  { startup: 2.3,  active: .2,  recovery: .4,   dmg: 0,  knock: 0, anim: 'rpxWreck',  custom: 'rpboss' },
 };
 Object.assign(ATTACKS, RPBOSS_ATTACKS);
@@ -3149,7 +3153,8 @@ export const TGD = {
   cool: [.55, 1.1],                        // 공격 사이 쉬는 시간(초)
   keep: [4.4, 8.0],                        // 땅에서 상대와 두려는 거리(m)
   speed: 2.3,                              // 땅 걸음(m/s)
-  breath: { len: 13, w: .8, tick: .12, dmg: 5, ignite: 2.5, track: .7, burn: 3.2, burnR: 1.0, burnDmg: 3, burnTick: .3, gap: .9 },   // 브레스: 길이(m) · 불길 반폭 · 피해 간격(초) · 피해 · 불붙이기 · 조준이 따라오는 빠르기(m/s) · 남는 불바다(초·반경·피해·간격) · 불바다 간격(m)
+  breath: { len: 13, w: .8, tick: .12, dmg: 4,   // [balance1] 5 → 4
+            ignite: 2.5, track: .7, burn: 3.2, burnR: 1.0, burnDmg: 3, burnTick: .3, gap: .9 },   // 브레스: 길이(m) · 불길 반폭 · 피해 간격(초) · 피해 · 불붙이기 · 조준이 따라오는 빠르기(m/s) · 남는 불바다(초·반경·피해·간격) · 불바다 간격(m)
   fan: { len: 9.5, ang: .55, tick: .14, dmg: 6 },     // 땅 브레스: 앞 부채꼴 (길이 m · 반각 rad)
   fireball: { n: 6, gap: .2, flight: 1.05, r: 2.0, dmg: 15, up: 5 },   // 불덩이: 개수 · 간격 · 날아가는 시간 · 폭발 반경·피해 · 솟는 속도
   swoop: { y: .5, speed: 15, dmg: 22, knock: 8, w: 1.8 },   // 급강하: 바닥 위 높이 · 빠르기 · 피해 · 넉백 · 몸 폭(z)

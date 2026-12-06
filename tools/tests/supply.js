@@ -41,6 +41,28 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     else { if (!r.log || !r.foods || !r.ate) fails.push(`챕터 ${ch}: 보급 음식이 없거나 못 먹음 ${JSON.stringify(r)}`); }
     await page.close();
   }
+  // [balance1] 보스 체력 절반 → 음식 2개 (챕터 1, 개발자 판)
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on('pageerror', e => errs.push('boss: ' + e.message));
+    await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(f)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
+    await page.addInitScript(() => { window.__flat = true; });
+    await page.goto('http://game.test/index.html'); await page.waitForTimeout(1200);
+    await page.click('[data-act="devch1"]'); await page.waitForTimeout(1500);
+    const r = await page.evaluate(async () => {
+      const g = window.__game, p = g.player; p.maxHp = p.hp = 9999;
+      const b = g.spawnEnemy('boss', 1); b.x = p.x + 4; b.z = p.z; b.entered = true;
+      const f0 = g.items.filter(i => i.kind === 'food').length;
+      await new Promise(r => setTimeout(r, 300)); const before = g.items.filter(i => i.kind === 'food').length - f0;
+      b.hp = b.maxHp * .45; await new Promise(r => setTimeout(r, 500));
+      const after = g.items.filter(i => i.kind === 'food').length - f0;
+      b.hp = b.maxHp * .3; await new Promise(r => setTimeout(r, 400));
+      return { before, after, again: g.items.filter(i => i.kind === 'food').length - f0 };
+    });
+    console.log('보스 절반 보급:', JSON.stringify(r));
+    if (r.before !== 0 || r.after !== 2 || r.again !== 2) fails.push('보스 체력 절반 보급 (한 번, 2개): ' + JSON.stringify(r));
+    await page.close();
+  }
   console.log(errs.length ? '오류: ' + errs.join(' | ') : '페이지 오류 없음');
   console.log(fails.length ? '실패:\n- ' + fails.join('\n- ') : '통과');
   await browser.close(); process.exit(fails.length || errs.length ? 1 : 0);

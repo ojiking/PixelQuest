@@ -690,7 +690,7 @@ export function updateNcFoes(g, dt) {
         s.x = s.x0 + (s.tx - s.x0) * u; s.z = s.z0 + (s.tz - s.z0) * u; s.y = s.y0 + (s.ty + .2 - s.y0) * u + s.arc * 4 * u * (1 - u); s.spin += dt * 14;
         if (u >= 1) {   // 착지 → 깜빡이다가 전기 바닥
           s.phase = 'land'; s.y = s.ty + .2;
-          s.zone = spawnElectricZone(g, s.tx, s.tz, { r: s.Z.r, warn: s.Z.warn, dur: s.Z.dur, stun: s.Z.stun, owner: s.owner });
+          s.zone = spawnElectricZone(g, s.tx, s.tz, { r: s.Z.r, warn: s.Z.warn, dur: s.Z.dur, stun: s.Z.stun, dmg: s.Z.dmg, owner: s.owner });   // [balance1] dmg
           g.sfx?.('thud'); g.debris.sparks(s.x, s.y, s.z, 0x9fe8ff, 6, 2); log(g, 'bombLand');
         }
       } else if (!s.zone || s.zone.t >= s.zone.warn || s.zone.done) {   // 전기가 흐르기 시작: 폭탄이 터져 사라짐
