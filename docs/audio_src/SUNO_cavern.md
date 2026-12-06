@@ -124,7 +124,43 @@ Avoid: vocals, lyrics, spoken words, choir singing, techno, EDM drops, circus or
 사용자: "용 보스 곡은 장엄한 느낌이 나면 좋겠는데" → 최종 보스답게 장엄함은 FM 가짜 오케스트라(금관 팡파르·오르간·팀파니)로, 드럼은 계속 달림. 이어서 "아케이드 게임 느낌을 더 강조해줘" → 오케스트라 말을 줄이고 **오락실 사운드 보드가 주인공**: 귀에 박히는 FM 리드 후렴·피치 벤드·빠른 FM 아르페지오 코드·PCM 샘플 드럼·FM 금관 찌르기·오케스트라 히트, 장엄함은 오락실식 팡파르로.
 완성되면 `static/game/audio/bgm/boss_dragon.mp3` → `MUSIC.tracks.boss_dragon` + `MUSIC.boss.tg_dragon = 'boss_dragon'` (지금은 철거반장 곡).
 
-## 용 보스 곡 — 'Golden Wyrm' (v3, 80년대 오락실) ← 지금 쓸 것
+## 용 보스 곡 — 'Golden Wyrm' (v4, 80년대 후반 그 회사 오락실 소리) ← 지금 쓸 것
+
+사용자: "데이터 이스트 사에서 만든 느낌을 내봐" → 회사 이름은 프롬프트에 넣지 않음(Suno가 막음·남의 곡 흉내가 됨) — 그 시절 그 회사 오락실 기판 소리의 특징만 말로: FM 칩 두 개를 겹친 듯한 두껍고 거칠게 일그러진 FM 금관·리드, 저음이 꽉 찬 펑키한 FM 베이스 오스티나토, 지글거리는 저해상도 ADPCM 드럼(묵직한 킥·짝 소리 스네어·오케스트라 히트), 살짝 어긋난 듯 투박하고 날것인 B급 매력, 미국 액션 영화 같은 허세 섞인 영웅 멜로디, 갑자기 조가 바뀌는 엉뚱한 전개.
+
+**[Style]**
+```
+late 1980s arcade beat 'em up final boss music with a raw low-budget coin-op charm, two stacked FM sound chips giving a thick, crunchy, slightly harsh and grimy FM tone, fat overdriven FM brass and a brash buzzy FM lead, funky punchy FM bass ostinato that never stops, gritty lo-fi ADPCM drum samples with a heavy thumping kick, a cracking snare and orchestra hit stabs, swaggering macho American action movie bravado in the melody, a bold heroic-tragic minor-key hook that is a little off-kilter and quirky, sudden abrupt key changes up a step, fast FM arpeggio runs, grand FM brass fanfare for majesty, FM timpani hits, FM bell sparkles like gold, a growling low FM brass dragon, mono arcade cabinet speaker sound, noisy and crunchy, 1988 arcade boss battle energy, 150 BPM, C sharp minor, very short loop structure, loop-friendly, no fade-out, instrumental
+Avoid: vocals, lyrics, spoken words, choir, real orchestra, cinematic score, electric guitar, modern metal, modern drums, clean polished mix, wide modern stereo, EDM, techno, 8-bit NES chiptune, happy major key, long intro, fade-out ending
+```
+
+**[Lyrics]**
+```
+[mood: swaggering, majestic final boss of a gritty 1980s arcade brawler, a colossal golden dragon] [energy: brash fanfare then relentless] [sound: crunchy stacked FM chips, lo-fi ADPCM drums, funky FM bass, FM brass fanfare]
+
+[Intro]
+[Two bars only - brash overdriven FM brass fanfare with timpani hits and an orchestra hit, dragon growl]
+
+[Verse 1]
+[Instrumental - funky punchy FM bass ostinato, thumping ADPCM kick and cracking snare, fast FM arpeggio runs]
+
+[Chorus]
+[Bold swaggering minor-key FM lead hook, fat FM brass answering, orchestra hits]
+
+[Instrumental Break]
+[FM organ chords and timpani, gold bell sparkles, dragon growl, quirky FM fill]
+
+[Key Change]
+[Abrupt jump up a step, the hook returns louder]
+
+[Chorus]
+[Hook with a brash pitch-bend FM lead variation, full drums]
+
+[Outro]
+[Hard cut back to the verse for looping]
+```
+
+## 용 보스 곡 — 'Golden Wyrm' (v3, 80년대 오락실)
 
 사용자: "아예 80년대로 해줘" → 90년대 초 사운드 보드 대신 **80년대 후반 오락실 기판**: 목소리 수가 적은 단순한 FM 음원(얇고 쨍한 금관·삑삑한 리드), 가늘고 거친 저해상도 PCM 드럼(작은 샘플 킥·스네어·짝짝이), 80년대 게이트 리버브 스네어, 단순하고 반복적인 짧은 멜로디, 오락실 스피커 하나로 나오는 모노 느낌. 장엄함은 80년대 액션 영화 신스 금관 팡파르로. 기타·현대 드럼 묵직함은 뺌.
 
