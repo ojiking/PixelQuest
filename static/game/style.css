@@ -538,3 +538,8 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 #god-btn { position: absolute; left: 16px; bottom: 16px; pointer-events: auto; z-index: 5; font: inherit; font-size: 12px; padding: 4px 10px; color: #cfc6b8; background: rgba(0,0,0,.55); border: 2px solid #6d6355; border-radius: 4px; cursor: pointer; opacity: .8; }
 #god-btn.on { color: #ffe14a; border-color: #ffe14a; opacity: 1; }
 .mobile #god-btn { bottom: auto; top: 22cqh; left: max(16px, env(safe-area-inset-left, 0px)); font-size: 10px; padding: 3px 8px; }
+/* [perks2] 특성 등급: 희귀 = 파랑 테두리, 전설 = 금색 테두리 */
+.perk.t-r { border-color: #4f8fd8; }
+.perk.t-r .pk { color: #8fc4ff; }
+.perk.t-l { border-color: #e0b020; box-shadow: 0 0 0 2px #6a5410, 0 0 12px rgba(255, 200, 40, .35); }
+.perk.t-l .pk { color: #ffd84a; }

@@ -256,6 +256,14 @@ export const ZONE_HEAL = 0;
 // [supply] 후반 챕터 보급 (2026-12-06 사용자 "후반 스테이지로 갈수록 상자와 에너지 보급에 너무 박한거 같아")
 //  챕터 3~6은 긴 스테이지 하나라 스테이지 사이 회복(STAGE_HEAL)이 없고, 상자도 적음(나이트클럽 0개·대공동 290 m에 6개 — 챕터 1은 100 m에 9개씩 세 스테이지)
 //  → 이 챕터들은 구역을 정리할 때마다 주인공 앞에 음식이 떨어짐 + 상자에서 음식이 더 잘 나옴
+// [midperk] 긴 스테이지 챕터(3~6)도 특성을 고름 — 예전엔 스테이지 사이에만 골라서 챕터 3~6에선 하나도 못 얻음 (C안 1단계, 2026-12-06 사용자 "c 안으로 가보자. 밸런스에 주의하고")
+//  every 구역을 정리할 때마다 (마지막 보스 구역 앞까지) 잠깐 뒤 특성 고르기 화면 — 챕터 3: 2번 · 4: 1번 · 5: 2번 · 6: 3번
+export const PERK_PICK = { every: 3, delay: 1.4,
+  weights: { c: 60, r: 30, l: 10 },
+  skipped: { 3: 2, 4: 1, 5: 2, 6: 3 },   // 챕터 선택으로 건너뛴 긴 챕터가 주던 중간 특성 수 (건너뛴 챕터 보상 — game.startDevChapter)   // [perks2] 등급별 나올 비율 (세 장을 이 비율로 하나씩 뽑음, 같은 특성은 한 번만)
+  snack: 1.5, jacket: .88, bloodgold: 1.5, swift: 1.1, vampire: 2, brawler: 1.3, armsman: 1.2, secondwind: .3,
+  corpsebomb: { chance: .2, r: 1.7, dmg: 22 }, executioner: .7, pyrofist: .6,   // 시체 폭탄 확률·반지름·피해 · 처형자 머리 즉사 문턱 · 불꽃 주먹 불 시간(BURN.time 배)
+};
 export const SUPPLY = {
   zoneFood: { factory: 1, nightclub: 2, robotpark: 1, cavern: 1 },   // 구역 정리마다 떨어지는 음식 수 (긴 스테이지 챕터만)
   extraChance: .4,      // 하나 더 떨어질 확률
@@ -1528,17 +1536,33 @@ export const BIOMES = {
 };
 
 // ---------------- 런(한 판) 안의 특성 ----------------
+// tier = 등급 (c 흔함 · r 희귀 · l 전설) — 고를 때 PERK_PICK.weights 비율로 섞여 나옴
+//  [perks2] C안 4단계 (2026-12-06): 10종 → 23종. 긴 챕터 중간 고르기([midperk])로 판마다 13번쯤 고르게 돼서 늘림
 export const PERKS = [
-  { id: 'finisher', name: '마무리 강화',   desc: '콤보 마지막 타 피해 +40%' },
-  { id: 'durable',  name: '튼튼한 손잡이', desc: '무기 내구도 +60%' },
-  { id: 'ration',   name: '전투 식량',     desc: '적 처치 시 체력 +3' },
-  { id: 'sever',    name: '해체 전문가',   desc: '부위 파괴 피해 +60%' },
-  { id: 'overclock',name: '펄리수 오버클럭', desc: '펄리수 이동·공격 속도 +25%' },
-  { id: 'botpower', name: '펄리수 강화 펀치', desc: '펄리수 공격력 +35%' },
-  { id: 'blast',    name: '방폭 조끼',     desc: '폭발 피해 -60%' },
-  { id: 'thrower',  name: '투척의 달인',   desc: '던지기 피해 +80%' },
-  { id: 'scrapper', name: '고물상',        desc: '골드 획득량 +50%' },
-  { id: 'tough',    name: '강인함',        desc: '최대 체력 +25 (즉시 회복)' },
+  { id: 'finisher', tier: 'r', name: '마무리 강화',   desc: '콤보 마지막 타 피해 +40%' },
+  { id: 'durable',  tier: 'c', name: '튼튼한 손잡이', desc: '무기 내구도 +60%' },
+  { id: 'ration',   tier: 'c', name: '전투 식량',     desc: '적 처치 시 체력 +3' },
+  { id: 'sever',    tier: 'r', name: '해체 전문가',   desc: '부위 파괴 피해 +60%' },
+  { id: 'overclock',tier: 'r', name: '펄리수 오버클럭', desc: '펄리수 이동·공격 속도 +25%' },
+  { id: 'botpower', tier: 'r', name: '펄리수 강화 펀치', desc: '펄리수 공격력 +35%' },
+  { id: 'blast',    tier: 'c', name: '방폭 조끼',     desc: '폭발 피해 -60%' },
+  { id: 'thrower',  tier: 'r', name: '투척의 달인',   desc: '던지기 피해 +80%' },
+  { id: 'scrapper', tier: 'c', name: '고물상',        desc: '골드 획득량 +50%' },
+  { id: 'tough',    tier: 'c', name: '강인함',        desc: '최대 체력 +25 (즉시 회복)' },
+  // [perks2] 새 특성
+  { id: 'snack',    tier: 'c', name: '영양 보충',     desc: '음식 회복량 +50%' },
+  { id: 'jacket',   tier: 'c', name: '두꺼운 가죽 재킷', desc: '받는 피해 -12%' },
+  { id: 'bloodgold',tier: 'c', name: '피 묻은 돈',    desc: '고어 보너스 골드 +50%' },
+  { id: 'swift',    tier: 'c', name: '가벼운 발',     desc: '이동 속도 +10%' },
+  { id: 'grip',     tier: 'c', name: '단단한 그립',   desc: '넘어져도 무기를 놓치지 않음' },
+  { id: 'vampire',  tier: 'r', name: '피의 맛',       desc: '내가 적의 부위를 자를 때마다 체력 +2' },
+  { id: 'brawler',  tier: 'r', name: '맨주먹 대장',   desc: '맨손·발 공격 피해 +30%' },
+  { id: 'armsman',  tier: 'r', name: '무기 숙련자',   desc: '무기 공격 피해 +20%' },
+  { id: 'looter',   tier: 'r', name: '상자 털이',     desc: '상자를 부수면 하나 더 나옴' },
+  { id: 'secondwind',tier: 'r', name: '오뚝이',       desc: '이번 판에 한 번, 쓰러질 피해를 받으면 체력 30%로 버팀' },
+  { id: 'pyrofist', tier: 'l', name: '불꽃 주먹',     desc: '콤보 마지막 타가 적에게 불을 붙임' },
+  { id: 'corpsebomb',tier: 'l', name: '시체 폭탄',    desc: '내가 처치한 적이 20% 확률로 터짐 (나는 안 다침)' },
+  { id: 'executioner',tier: 'l', name: '처형자',      desc: '체력 70% 이하인 적도 머리를 날리면 즉사 (보통 40%)' },
 ];
 
 // ---------------- 영구 업그레이드 (정비소) ----------------

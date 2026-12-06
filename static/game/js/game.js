@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, SUPPLY } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, SUPPLY, PERK_PICK } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { assembleFactory, factoryFixedLayout } from './factory.js';
 import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
@@ -70,6 +70,20 @@ function chapterBiomes(ch, U) {
 }
 function bossFor(ch, list) { return ch === 1 ? 'boss' : ch === 2 ? 'cyborg' : pick(list); }
 
+// [perks2] 특성 n장 뽑기: 한 장마다 등급을 비율(PERK_PICK.weights — 등급 전체의 비율)로 먼저 정하고 그 등급에서 하나 — 같은 특성은 한 번만, 그 등급이 다 떨어지면 남은 등급에서
+export function pickPerks(pool, n) {
+  const W = PERK_PICK.weights, left = [...pool], out = [];
+  while (out.length < n && left.length) {
+    const tiers = [...new Set(left.map(p => p.tier ?? 'c'))];
+    const tot = tiers.reduce((s, t) => s + (W[t] ?? 1), 0);
+    let r = Math.random() * tot, t = tiers[tiers.length - 1];
+    for (const k of tiers) { r -= W[k] ?? 1; if (r < 0) { t = k; break; } }
+    const of = left.filter(p => (p.tier ?? 'c') === t), pk = of[Math.floor(Math.random() * of.length)];
+    out.push(pk); left.splice(left.indexOf(pk), 1);
+  }
+  return out;
+}
+
 export class Game {
   constructor(renderer, input, texts, hooks) {
     this.r = renderer; this.input = input; this.texts = texts; this.hooks = hooks;
@@ -128,7 +142,7 @@ export class Game {
     else if (fx?.has('startLid')) this.player.weapon = { type: 'manhole', dur: WEAPONS.manhole.dur };
     else if (this.run?.devWeapon) this.player.weapon = { type: this.run.devWeapon, dur: WEAPONS[this.run.devWeapon].dur };   // [devch] 개발자 챕터 선택: 건너뛴 챕터 보상 시작 무기
   }
-  // [devch] 개발자 챕터 선택 (main.js — ?dev=1 일 때만): 챕터 ch부터 새 판. 건너뛴 챕터 보상 = 특성 무작위 + 시작 무기 + 그 챕터 적 강화 (config.js DEV_CHAPTERS)
+  // [devch] 챕터 선택 (main.js — 개발자 모드는 모든 챕터, [chselect] 보통은 깬 챕터만): 챕터 ch부터 새 판. 건너뛴 챕터 보상 = 특성 무작위 + 시작 무기 + 그 챕터 적 강화 (config.js DEV_CHAPTERS)
   //  챕터 1 = 그냥 새 판 / 2 = 보너스 스테이지부터 (본 게임 챕터 2 시작과 같음) / 3 = 육포 공장 (해금 여부 무시) / 4 = 지옥 나이트클럽
   startDevChapter(stats, ch) {
     ch = Math.max(1, Math.min(DEV_CHAPTERS.list.length, ch | 0));
@@ -138,8 +152,8 @@ export class Game {
     if (ch <= 1) return r;
     // 건너뛴 챕터마다 보스 전 스테이지 수만큼 특성 (육포 공장·나이트클럽은 스테이지 하나라 0개)
     let n = 0;
-    for (let c = 1; c < ch; c++) n += c === FACTORY_CHAPTER.chapter || c === NIGHTCLUB_CHAPTER.chapter || c === ROBOTPARK_CHAPTER.chapter || c === CAVERN_CHAPTER.chapter ? 0 : stageCount({}) - 1;   // [robotpark]
-    for (const p of shuffle([...PERKS]).slice(0, n)) r.perks.add(p.id);   // 즉시 효과(강인함 등)는 continueRun의 applyPerks가 새 주인공에 적용
+    for (let c = 1; c < ch; c++) n += c === FACTORY_CHAPTER.chapter || c === NIGHTCLUB_CHAPTER.chapter || c === ROBOTPARK_CHAPTER.chapter || c === CAVERN_CHAPTER.chapter ? (PERK_PICK.skipped[c] ?? 0) : stageCount({}) - 1;   // [robotpark] · [midperk] 긴 챕터는 중간 특성 수만큼
+    for (const p of pickPerks(PERKS, n)) r.perks.add(p.id);   // [perks2] 등급 비율대로   // 즉시 효과(강인함 등)는 continueRun의 applyPerks가 새 주인공에 적용
     r.chapter = ch - 1;
     this.continueRun(stats, { factory: ch === FACTORY_CHAPTER.chapter, nightclub: ch === NIGHTCLUB_CHAPTER.chapter, cavern: ch === CAVERN_CHAPTER.chapter, devWeapon: DEV_CHAPTERS.weapon[ch] });   // [cavern] 6 = 대공동   // [robotpark] 챕터 5는 continueRun이 챕터 번호로 고름
     return r;
@@ -382,6 +396,7 @@ export class Game {
       if (id === 'tough') { pl.maxHp += 25; pl.hp = pl.maxHp; }
       if (id === 'overclock') { bot.atkSpeed *= 1.25; bot.speed *= 1.25; }
       if (id === 'botpower') bot.power *= 1.35;
+      if (id === 'swift') { pl.spd *= PERK_PICK.swift; pl.zspd *= PERK_PICK.swift; }   // [perks2] 가벼운 발
     }
   }
 
@@ -448,7 +463,7 @@ export class Game {
     this.debris.clear(); this.gibs.clear(); this.texts.clear();
     this.lock = null; this.zoneIdx = 0; this.curSeg = null; this.endTimer = -1; this.rescuePending = false;
     this.tauntQ = null; this.lastTaunt = -99;
-    this.slowT = 0; this.bannerLater = null; this.hitstopT = 0; this.hsEaseT = 0; this.hsHeat = 0; this.camK = [0, 0]; this.camKV = [0, 0]; this.hfSnap = []; this.combo = 0; this.goT = 0;
+    this.slowT = 0; this.bannerLater = null; this.hitstopT = 0; this.hsEaseT = 0; this.hsHeat = 0; this.camK = [0, 0]; this.camKV = [0, 0]; this.hfSnap = []; this.combo = 0; this.goT = 0; this.midPerkT = 0;
     for (const h of [this.player, this.bot]) {
       h.interrupt(); h.vx = h.vy = h.vz = 0; h.grounded = true; h.fellOut = false; h.hidden = false; h.facing = 1; h.invuln = 0;
       h.carry = null; h.grabbing = null; if (h.berserk) { h.berserk = false; h.berserkT = 0; }
@@ -540,6 +555,7 @@ export class Game {
     if (!this.run.lab || this.bonus) this.cullBehind(dt);
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     if (this.goT > 0) this.goT -= dt;
+    if (this.midPerkT > 0 && (this.midPerkT -= dt) <= 0 && this.player.alive) this.hooks.onMidPerk?.();   // [midperk]
 
     if (this.endTimer >= 0) {
       this.endTimer -= dt;
@@ -1011,6 +1027,7 @@ export class Game {
         if (heal > 0) { p.hp += heal; this.texts.add(p.x, p.y + 2.4, p.z, `+${heal}`, 'heal'); this.debris.puff(p.x, p.y + 1, p.z, [0x7af08f, 0xc8ffd0], 14, 1.6, .1, .6, -0.6); }
       }
       if (this.zoneIdx < this.stage.zones.length) this.supplyDrop();   // [supply] 후반 챕터 구역 정리 보급
+      if (this.longKind() && this.zoneIdx < this.stage.zones.length - 1 && this.zoneIdx % PERK_PICK.every === 0) this.midPerkT = PERK_PICK.delay;   // [midperk] 긴 스테이지 중간 특성 고르기 (보스 구역 바로 앞은 빼고)
     }
   }
 
@@ -1178,7 +1195,7 @@ export class Game {
   goreBonus(v, key) {
     const b = GORE_BONUS[key];
     if (!b || !this.run) return;
-    const n = Math.max(1, Math.round(b.v * this.stats.player.scrapMul * (1 + HEAT.scrap * this.heat)));
+    const n = Math.max(1, Math.round(b.v * this.stats.player.scrapMul * (1 + HEAT.scrap * this.heat) * (this.run.perks?.has('bloodgold') ? PERK_PICK.bloodgold : 1)));   // [perks2] 피 묻은 돈
     this.run.scrap += n;
     const y = (v.y ?? 0) + 2.2 * (v.scale ?? 1);
     this.texts.add(v.x, y, v.z, `${b.label} +${n}`, 'coin');
@@ -1188,10 +1205,12 @@ export class Game {
 
   severPart(v, k, dir, h = {}) {
     // 머리 즉사는 체력이 HEAD_KILL.hpFrac 이하일 때만 (그 전엔 머리가 버팀: 체력이 남았는데 갑자기 죽지 않게)
-    if (k === 'head' && !v.dead && v.hp > v.maxHp * HEAD_KILL.hpFrac) { v.parts.head.hp = Math.max(1, v.parts.head.max * 0.05); return; }
+    const headFrac = h.attacker === this.player && this.run?.perks.has('executioner') ? PERK_PICK.executioner : HEAD_KILL.hpFrac;   // [perks2] 처형자
+    if (k === 'head' && !v.dead && v.hp > v.maxHp * headFrac) { v.parts.head.hp = Math.max(1, v.parts.head.max * 0.05); return; }
     v.severPart(k, dir, h);
     if (k !== 'head' && !v.dead && v.hp > 0 && v.team === 'enemy') this.scream?.('sever', v);   // 비명 장치: 살아서 팔다리가 잘림 → 찢어지는 비명
     if (h.attacker === this.player) this.backsplash(v, this.player, BLOOD.backsplash * 2);   // 절단: 크게 되튐
+    if (h.attacker === this.player && this.run?.perks.has('vampire') && this.player.alive) { const p = this.player, hv = Math.min(p.maxHp - p.hp, PERK_PICK.vampire); if (hv > 0) { p.hp += hv; this.texts.add(p.x, p.y + 2.3, p.z, `+${hv}`, 'heal'); } }   // [perks2] 피의 맛
     if (v.mounted && /^(leg|shin)/.test(k)) this.dismount(v, dir);
     this.run.severs++; this.stat('severs');
     this.sfx?.(h.mode === 'crush' ? 'crush' : 'splat');
@@ -1259,6 +1278,7 @@ export class Game {
     if (h.explosion) { this.stat('blast'); this.goreBonus(v, 'blast'); }
     if (v.isBoss) { this.stat('boss_' + v.type); if (this.player.hp <= 10 && this.player.alive) this.stat('clutch'); }
     if (this.run.perks.has('ration')) this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3);
+    if (h?.attacker === this.player && !v.isBoss && v.team === 'enemy' && this.run.perks.has('corpsebomb') && Math.random() < PERK_PICK.corpsebomb.chance) { const C = PERK_PICK.corpsebomb; this.explode(v.x, v.z, C.r, C.dmg, v, 'hero'); }   // [perks2] 시체 폭탄 (주인공 편은 안 맞음)
     const [a, b] = v.def.scrap;
     const n = randi(a, b);
     const pieces = Math.min(n, 10);
@@ -1306,6 +1326,7 @@ export class Game {
   }
 
   heroDown(v, h) {
+    if (v === this.player && this.run?.perks.has('secondwind') && !this.run.secondUsed && !this.run.lab) { this.run.secondUsed = true; v.hp = Math.round(v.maxHp * PERK_PICK.secondwind); v.invuln = 2; this.texts.add(v.x, v.y + 2.4, v.z, '오뚝이', 'heal'); this.debris.puff(v.x, v.y + 1, v.z, [0xffe066, 0xfff4c0], 16, 1.8, .1, .6, -0.6); return; }   // [perks2] 오뚝이: 판마다 한 번 버팀
     if (v === this.player && this.god && !this.run?.lab) { v.hp = v.maxHp; v.invuln = 1.5; return; }   // [godmode] 개발자 모드 무적: 쓰러지지 않음
     if (v === this.player && this.run?.lab && this.lab?.mortal && !this.lab.trial) { this.banner('쓰러짐 — 체력 회복 (무적 꺼짐)', 1.6); v.hp = v.maxHp; v.invuln = 2; return; }   // [labmortal] 무기방 무적 끔: 죽는 대신 다시 채움
     if (v === this.player && this.run?.lab && this.lab?.trial) { this.banner('쓰러짐 — 처음부터 다시', 1.8); setTimeout(() => this.lab?.trial && this.labTrial(null, true), 1200); v.hp = 1; v.invuln = 9; return; }   // 시험 플레이: 다시 시작
@@ -1314,7 +1335,7 @@ export class Game {
     v.interrupt();
     v.setState('ko');
     v.vx = (h.dir || 1) * 4; v.vy = 5; v.liftOff(); v.facing = -(h.dir || 1);
-    v.weapon && v === this.player && this.dropWeapon(v);
+    v.weapon && v === this.player && !this.run?.perks.has('grip') && this.dropWeapon(v);   // [perks2] 단단한 그립
     if (v.carry) this.dropCarry(v);
     if (v === this.bot) {
       v.koT = v.koTime ?? BOT.koTime; this.sample?.('robotDown');   // [scorpmate] 동료 전갈은 SCORP_MATE.koTime
@@ -1719,7 +1740,7 @@ export class Game {
   }
 
   eatFood(p, it) {
-    const heal = Math.min(p.maxHp - p.hp, it.heal ?? 30);
+    const heal = Math.min(p.maxHp - p.hp, Math.round((it.heal ?? 30) * (p === this.player && this.run?.perks.has('snack') ? PERK_PICK.snack : 1)));   // [perks2] 영양 보충
     this.lastEat = { model: it.model ?? 'food', heal, t: this.time };   // 자동 테스트 확인용
     p.hp += heal;
     this.texts.add(p.x, p.y + 2.3, p.z, `+${heal}`, 'heal');
@@ -1736,8 +1757,9 @@ export class Game {
         o.remove = true;
         this.sfx?.('pickup');
         if (o.kind === 'food') {
-          p.hp = Math.min(p.maxHp, p.hp + 30);
-          this.texts.add(p.x, p.y + 2.2, p.z, '+30', 'heal');
+          const hv = Math.round(30 * (this.run?.perks.has('snack') ? PERK_PICK.snack : 1));   // [perks2] 영양 보충
+          p.hp = Math.min(p.maxHp, p.hp + hv);
+          this.texts.add(p.x, p.y + 2.2, p.z, `+${hv}`, 'heal');
         } else {
           if (p.carry) this.dropCarry(p);
           if (p.weapon) this.dropWeapon(p);
@@ -2007,6 +2029,9 @@ export class Game {
       this.sfx?.('thud');
       return;
     }
+    for (let n = this.run?.perks.has('looter') ? 2 : 1, k = 0; k < n; k++) this.crateLoot(p);   // [perks2] 상자 털이: 하나 더
+  }
+  crateLoot(p) {
     const roll = Math.random();
     const foodTo = this.longKind() ? 0.5 + SUPPLY.crateFood : 0.75;   // [supply] 긴 스테이지 챕터는 상자에서 음식이 더 잘 나옴 (무기 50% 그대로, 골드 쪽을 줄임)
     if (roll < 0.5) this.items.push(new Item('weapon', rollWeapon(), p.x, p.z, { y: p.y + 0.5, vy: 4 }));

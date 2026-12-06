@@ -1,5 +1,5 @@
 // 판정 / 데미지 / 부위 파괴 규칙
-import { WEAPONS, FIST_SEVER, BLOOD, BERSERK, KIAI, SHIELD_GUARD, DASH_HIT, HIT_ASSIST } from './config.js';
+import { WEAPONS, FIST_SEVER, BLOOD, BERSERK, KIAI, SHIELD_GUARD, DASH_HIT, HIT_ASSIST, PERK_PICK, BURN } from './config.js';
 import { sign } from './math.js';
 
 // 공격 zone별로 맞는 부위 확률 (torso = 부위 피해 없음)
@@ -47,7 +47,7 @@ function poiseOf(v) {
   return v.poise;
 }
 
-function buildHit(att, d, v) {
+export function buildHit(att, d, v) {
   let dmg = d.dmg, sever = FIST_SEVER, knock = d.knock, zone = d.zone, mode = d.mode, fling = 1, bisect = 0;
   const held = d.weapon ? att.heldDef() : null;
   if (held) {
@@ -68,13 +68,15 @@ function buildHit(att, d, v) {
   if (held && att.wpow) dmg *= att.wpow;                       // 무기 숙련
   if (d.anim === 'dashAtk' && att.dashLv) dmg *= 1 + 0.25 * att.dashLv; // 대쉬 숙련
   if (att.perk('sever')) sever *= 1.6;
+  if (!held && !d.weapon && !att.carry && att.perk('brawler')) dmg *= PERK_PICK.brawler;   // [perks2] 맨주먹 대장
+  if (held && att.perk('armsman')) dmg *= PERK_PICK.armsman;                              // [perks2] 무기 숙련자
   if (att.st8?.fx?.has('clutch') && att.hp < att.maxHp * 0.25) dmg *= 1.35;   // 전리품: 구사일생
   const dir = d.aoe ? (sign(v.x - att.x) || att.facing) : att.facing;
   // 강한 일격: 무기(신체 무기 포함)로 쓰러뜨리거나, 맨손 마무리 계열(콤보 마무리·숄더 태클·날아차기·내려찍기·광폭) → 맞은 순간 부서짐
   const strong = !!held || !!d.finisher || ['dashAtk', 'flykick', 'stomp'].includes(d.anim) || d.stomp || !!att.berserk || dmg >= 20;
   return {
     attacker: att, dmg, knock, dir, zone, knockdown: !!d.knockdown, sever, mode, fling, bisect, strong, weaponHit: !!held,
-    launch: d.launch, hitstun: d.hitstun, ignite: d.ignite, otg: d.otg || att.otgAll, otgWeak: !d.otg && att.otgAll, hitstop: d.hitstop ?? .05, shake: d.shake ?? (d.knockdown ? .12 : .04),
+    launch: d.launch, hitstun: d.hitstun, ignite: d.ignite || (d.finisher && att.perk('pyrofist') ? BURN.time * PERK_PICK.pyrofist : undefined),   // [perks2] 불꽃 주먹 otg: d.otg || att.otgAll, otgWeak: !d.otg && att.otgAll, hitstop: d.hitstop ?? .05, shake: d.shake ?? (d.knockdown ? .12 : .04),
     finisher: !!d.finisher, big: !!d.big,   // 콤보 마무리·큰 한 방: 타격감 새 방식(HITFEEL)은 길고 강하게, 강화2 타격음은 크고 두껍게
   };
 }
@@ -161,6 +163,7 @@ export function applyHit(game, v, h) {
   if (h.attacker && !h.explosion && v.facing === h.dir && v.state !== 'down') { dmg *= h.attacker.backMul ?? 1.5; back = true; }
   if (v.state === 'down' && h.otgWeak) dmg *= 0.6;          // 쓰러진 적 공격 (업그레이드)
   if (h.explosion && v.perk('blast')) dmg *= 0.4;
+  if (v.perk('jacket')) dmg *= PERK_PICK.jacket;   // [perks2] 두꺼운 가죽 재킷
   dmg *= v.dmgTakenMul ?? 1;
   dmg = Math.max(1, Math.round(dmg));
   v.hp -= dmg;

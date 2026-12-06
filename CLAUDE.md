@@ -118,6 +118,7 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 - 스테이지 클리어 뒤에는 결과 화면(STAGE CLEAR!!)이 있어 Enter 두 번이 필요 — 새 테스트에서 잊지 말 것 (`full_run.js`의 `passTally`).
 - 인수인계·현재 상태·다음 할 일은 `docs/HANDOFF.md`.
 - 무기방 버튼·B 키는 개발자 모드(주소 `?dev=1`, 저장 `pq_dev`, 자동 테스트는 늘 켜짐)에서만 보임 — 테스터에게 숨김.
+- **[chselect] 깬 챕터 고르기**(보통 모드): 타이틀·아지트(새 게임)에 최고 챕터(`meta.bestChapter`)까지 버튼 — main.js `pickChapters`·`startPickChapter`(속은 `game.startDevChapter`, `run.dev`는 지우고 `run.picked`). **[midperk][perks2]** 긴 챕터(3~6)는 구역 3개마다 특성 고르기(`PERK_PICK`, game.js `midPerkT` → hook `onMidPerk` → main.js `showPerks(true)`), 특성 23종 등급 c/r/l(`pickPerks` — game.js export). 테스트 `runbuild.js`.
 - **개발자 챕터 선택**(`[devch]`, 개발자 모드에서만): 타이틀·아지트의 `챕터 선택 [1~6]`(4 = 지옥 나이트클럽 + 여왕, `run.nightclub` · 5 = 뮤턴트 로봇 공장, `run.robotpark` [robotpark] · 6 = 대공동 + 트리플 골든 드래곤, `run.cavern` [cavern] — [ch6main] 2026-12-06부터 보통 판의 챕터 6도 대공동, 7 이후는 무작위)과 쓰러짐 화면 `이 챕터부터 다시`. 건너뛴 챕터 보상(특성·시작 무기·적 강화)은 `config.js` `DEV_CHAPTERS`·`game.startDevChapter`. 일반 모드는 아무 변화 없어야 함 — 바꾸면 `dev_chapters.js`로 확인.
 - **[godmode] 본 게임 무적**(개발자 모드에서만): HUD 왼쪽 아래 `무적 켬/끔` 버튼(휴대폰은 체력바 아래) · Shift+\ — 체력을 늘 채우고 쓰러짐·낭떠러지 추락도 막음(마지막 안전한 자리로). 저장 `pq_god`, `game.god`(main.js `setGod`), 일반 모드엔 버튼도 없음. 테스트 `god_mode.js` (2026-12-06 사용자 "게임을 테스트 해야 하는데 자꾸 죽어서 할수가 없어")
 - 무기방 주인공은 기본 무적(체력을 매 프레임 채움) — **Shift+\ = 무적 끄기**([labmortal], 실제처럼 다침, 쓰러지면 체력만 다시 채움). 적 세기를 조정할 땐 이걸 끄고, 그 챕터의 적 공격력(`CHAPTER.enemyPow`)도 생각할 것 (사용자: "무기방에서 무적 상태일때 상대한거랑 챕터6에서 구현된 녀석을 상대하는건 전혀 다르네").
