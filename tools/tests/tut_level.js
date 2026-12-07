@@ -17,6 +17,7 @@ const MOBILE = process.argv.includes('--mobile');
   const waitStep = async (s, ms = 8000) => { const t0 = Date.now(); let v; while (Date.now() - t0 < ms) { v = await st(); if (v?.step === s) return v; await p.waitForTimeout(100); } return v; };
   const shot = n => p.screenshot({ path: path.join(OUT, `tut_level_${n}${MOBILE ? '_m' : ''}.png`) });
 
+  ok(await ev(() => { const s = window.__game.stage; return s.segments.length === 1 && s.segments[0].type === 'open' && ![...s.hmap.values()].some(v => v <= -100); }), '[labpit] 무기방 마당은 평평 (낭떠러지 없음)');
   await p.keyboard.press('h'); await p.waitForTimeout(300);   // 무기방 H 키
   let v = await st(); ok(v?.step === 'intro', `시작 = 인사 (${v?.step})`);
   ok(await ev(() => !document.getElementById('aibox').classList.contains('hidden')), '대사 상자 보임');

@@ -237,8 +237,8 @@ export class Stage {
       cursor = a1;
     });
     if (this.lab || this.bonus) this.addSeg('open', 0, this.L);
-    if (opts.tutorial) { fill(this.hmap, TUT_LEVEL.pit[0], TUT_LEVEL.pit[1], PIT_Z0, PIT_Z1, PIT); }   // [tutlevel] 앞뒤 끝까지 낭떠러지 (점프로만 건넘)
     else if (this.L - 6 - cursor >= 5) this.addSeg(this.pickSeg(PATH_TYPES), cursor, this.L - 6);
+    if (opts.tutorial) { fill(this.hmap, TUT_LEVEL.pit[0], TUT_LEVEL.pit[1], PIT_Z0, PIT_Z1, PIT); }   // [tutlevel] 앞뒤 끝까지 낭떠러지 (점프로만 건넘)   // [labpit] else 줄 앞에 끼워 넣었다가 무기방·보너스에 무작위 구간(낭떠러지)이 깔리던 버그
 
     this.solid = new Map();   // 주차된 차·쓰레기통 (올라설 수 있는 장애물 높이)
     this.solids = [];
