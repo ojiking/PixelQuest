@@ -6,6 +6,7 @@ import { Game, pickPerks, nextChapter, chapterLabel } from './game.js';   // [lo
 import { PERKS, PERK_PICK, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, WHIP_SFX, BOSS_INTRO, BONUS_ROAD } from './config.js';   // [whipsfx] WHIP_SFX
 import { BUTCHER, HIT_ASSIST } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
 import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
+import { TUT_LEVEL } from './config.js';   // [tutmain] 튜토리얼 이름
 import { ENDING, NC_FUND } from './config.js';   // [ending] 엔딩·나이트클럽 발전 기금
 import { SCORP_MATE } from './config.js';   // [scorpmate] 정비소에 세울 전갈 모델
 import { HUD_TRAIL } from './config.js';   // [uipulp] 체력바 뼈색 '방금 깎인 양'
@@ -71,9 +72,11 @@ window.__hideoutObj = hideout;   // 디버그용 (테스트 hideout_pearl.js)
 
 const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
-  onStageStart: (i, o) => { if (game.run?.lab) { if (game.lab?.trial) playMusic(o?.nightclub ? 'nightclub' : o?.robotpark ? (MUSIC.biome.robotpark ?? MUSIC.fallback) : o?.cavern ? (MUSIC.biome.cavern ?? MUSIC.fallback) : 'factory'); else stopMusic(); return; }   // [robotpark] 로봇 공장 시험 플레이 곡   // 무기방은 조용히 — 육포 공장 시험 플레이(G)만 스테이지 곡
+  onStageStart: (i, o) => { if (o?.tutorial) { playMusic(MUSIC.tutorial ?? MUSIC.fallback); return; }   // [tutmain] 테스트 룸 = 밝은 곡
+    if (game.run?.lab) { if (game.lab?.trial) playMusic(o?.nightclub ? 'nightclub' : o?.robotpark ? (MUSIC.biome.robotpark ?? MUSIC.fallback) : o?.cavern ? (MUSIC.biome.cavern ?? MUSIC.fallback) : 'factory'); else stopMusic(); return; }   // [robotpark] 로봇 공장 시험 플레이 곡   // 무기방은 조용히 — 육포 공장 시험 플레이(G)만 스테이지 곡
     if (mode !== 'run' && mode !== 'perk' && mode !== 'tally') return;   // 타이틀 뒤에서 미리 만든 판은 조용히
     playMusic(MUSIC.biome[game.run?.biomes?.[i]] ?? MUSIC.fallback); },   // 지역(바이옴)별 곡 (무기방은 조용히)
+  onTutorialEnd: skipped => tutorialEnd(skipped),   // [tutmain] 튜토리얼 끝(또는 건너뜀)
   onBossZone: type => { if (!game.run?.lab || game.lab?.trial) playMusic(MUSIC.boss[type] ?? MUSIC.boss.boss); },   // 보스 구역에 들어서면 보스 곡
   onBossSpawn: type => showBossIntro(type),   // 보스가 나타나는 순간: 일러스트 + 큰 이름
   onBonusStart: () => { if (!game.run?.lab) playMusic('bonus'); else stopMusic(); },   // 보너스 스테이지 '캐딜락 돌진' (무기방에서 시험할 땐 조용히)
@@ -158,7 +161,6 @@ function showTitle() {
         ${devChapterRow()}
       </div>` : ''}
       <div class="tmusicbox"><button class="btn small tmusic" data-act="music">${musicLabel()}</button>
-      ${meta.tutorial ? '<button class="btn small tmusic ttut" data-act="tutorial">튜토리얼 다시 보기</button>' : ''}
       ${IS_MOBILE && fullLabel() ? `<button class="btn small tmusic tfull" data-act="fullscreen">${fullLabel()}</button>` : ''}</div>
       <details class="tcontrols"><summary>조작법</summary>
       ${IS_MOBILE ? `<div class="controls">
@@ -278,7 +280,7 @@ function showHub(msg = '') {
     <button class="hbtn" data-open="trophy" data-anchor="trophy"><span class="hl pp-plate"><i class="hg"></i>전리품 진열대</span></button>
 
     <button class="btn primary hgo" data-act="start">${hubCont ? `다음 스테이지로 ▶ ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}` : '아케이드 모드 시작'} (Enter)</button>
-    <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${!hubCont ? `<div class="hdevch">${DEV ? devChapterRow() : ''}<div class="row"><button class="btn ghost small" data-act="stagesel" ${stageSelAny() ? '' : 'disabled title="아케이드 모드에서 챕터를 깨면 열림"'}>스테이지 선택 ▶</button></div></div>` : ''}`;   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
+    <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${!hubCont ? `<div class="hdevch">${DEV ? devChapterRow() : ''}<div class="row"><button class="btn ghost small" data-act="stagesel" ${stageSelAny() ? '' : 'disabled title="아케이드 모드에서 챕터를 깨면 열림"'}>스테이지 선택 ▶</button><button class="btn ghost small" data-act="tutagain">튜토리얼 다시 하기</button></div></div>` : ''}`;   // [tutmain] 아지트에서만 다시 하기   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
   if (IS_MOBILE) hubUI.innerHTML = hubUI.innerHTML.replace(/ \((Enter|Esc)\)/g, '');
   hubUI.classList.remove('hidden');
   hubUI.classList.toggle('paneled', !!panel);   // [uipulp] 창이 열리면 뒤의 정비소 버튼은 숨김 (창 버튼과 겹쳐 눌리지 않게)
@@ -547,7 +549,23 @@ function skipBossIntro() { if (bossIntro && performance.now() - bossIntro.t0 > B
 addEventListener('keydown', e => { if (mode === 'bossintro' && !e.repeat) skipBossIntro(); });
 addEventListener('pointerup', () => { if (mode === 'bossintro') skipBossIntro(); });
 
-function startRun() {
+// [tutmain] 튜토리얼 테스트 룸 (2026-12-07 사용자 "튜토리얼 본 게임에 넣자"): 처음 시작(아케이드 — 인트로 컷신 뒤)에 한 번 → 끝내거나 건너뛰면 meta.tutorial 저장 → 챕터 1
+//  다음부터는 자동으로 건너뜀, 다시 하기는 아지트 '튜토리얼 다시 하기'(끝나면 아지트로). 자동 테스트(navigator.webdriver)는 건너뜀 (window.__tutorial = true면 함)
+let tutFrom = null;
+function startTutorialRun(from) {
+  stopMusic(); leaveHub(); hubCont = false; tutFrom = from;
+  mode = 'run';
+  game.startTutorialRun(computeStats(meta), IS_MOBILE);
+  setScreen(''); hud.classList.remove('hidden');
+}
+function tutorialEnd(skipped) {
+  if (!meta.tutorial) { meta.tutorial = true; saveMeta(meta); }
+  const from = tutFrom; tutFrom = null;
+  if (from === 'hub') { showHub(skipped ? '' : '튜토리얼 완료'); return; }
+  startRun(true);
+}
+function startRun(noTut = false) {
+  if (!noTut && !meta.tutorial && (!navigator.webdriver || window.__tutorial)) { startTutorialRun('start'); return; }   // [tutmain] 처음 시작이면 튜토리얼 먼저
   stopMusic();
   leaveHub(); hubCont = false;
   mode = 'run';                     // 먼저 run으로 (스테이지 음악이 시작 판에서 나오게)
@@ -565,7 +583,8 @@ $('stage').appendChild(tutorBox);
 function startTutorial() {
   endTutorial();
   const r = game.run;
-  if (meta.tutorial || !r || r.lab || r.dev || r.picked || r.chapter !== 1 || r.stage !== 0) return;
+  return;   // [tutmain] 예전 챕터 1 위 튜토리얼 상자는 테스트 룸 튜토리얼로 바뀌어 더 쓰지 않음 (조작법은 화면 아래 띠가 늘 안내)
+  if (meta.tutorial || !r || r.lab || r.dev || r.picked || r.chapter !== 1 || r.stage !== 0) return;   // eslint-disable-line no-unreachable
   tutor = new Tutorial(game, IS_MOBILE); window.__tutor = tutor;
 }
 function endTutorial(done = false) {
@@ -980,7 +999,7 @@ function act(a) {
   if (/^pickch\d$/.test(a)) { startPickChapter(+a.slice(6)); return; }
   if (a === 'stagesel') { showStageSelect(mode === 'hub' ? 'hub' : 'title'); return; }   // [stagesel]
   if (a === 'stageback') { stageBack(); return; }   // [chselect] 깬 챕터 고르기
-  if (a === 'tutorial') { meta.tutorial = false; saveMeta(meta); showBanner('다음 판 첫 스테이지에서 튜토리얼', 1.8); showTitle(); return; }   // [tutorial]
+  if (a === 'tutagain') { startTutorialRun('hub'); return; }   // [tutmain] 아지트 '튜토리얼 다시 하기'
   if (a === 'pickretry') { startPickChapter(game.run?.picked ?? 1); return; }   // [chselect] 쓰러짐 화면 '이 챕터부터 다시'
   if (a === 'devretry') { startDevChapter(game.run?.dev?.chapter ?? game.run?.chapter ?? 1); return; }   // [devch] 쓰러짐 화면 '이 챕터부터 다시'
   switch (a) {
@@ -1152,6 +1171,8 @@ function updateHud(dt) {
   setText('tactic', b.state === 'ko' ? `수리 중 ${Math.ceil(b.koT)}s` : game.rescuePending ? '구조 중!' : b.tacticDef.name);
   setText('scrap-n', String(Math.floor(game.run.scrap)));
   const z = game.stage.zones.length;
+  { const mt = document.querySelector('#hud .unit.mate'); if (mt) mt.style.display = game.run.tutorial ? 'none' : ''; }   // [tutmain] 튜토리얼엔 펄리수가 없으니 동료 칸도 숨김
+  if (game.run.tutorial) setText('stage-info', `튜토리얼 · ${TUT_LEVEL.title}`); else
   if (game.run.lab) setText('stage-info', `무기방 (개발자) · 적 공격 ${game.lab.attack ? '켬' : '끔'} · 적 ${game.lab.count}명`); else
   setText('stage-info', `${chapterLabel(game.run)} · STAGE ${game.run.stage + 1}/${stageCount(game.run)} · ${game.stage.biome.name} · 구역 ${Math.min(game.zoneIdx + 1, z)}/${z}`);
   setText('ptitle', game.stats.title ? `「${game.stats.title}」 ` : '');

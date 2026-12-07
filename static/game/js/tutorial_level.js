@@ -226,16 +226,17 @@ export class TutorialLevel {
 
 // game.js에서 부름: 무기방 안 시험 시작
 export function startTutorialLevel(game, mobile) {
-  const L = game.lab; L.floors = false; L.trial = true; L.club = false; L.attack = false; L.count = 0; L.trialEndT = -1;
+  const L = game.lab;   // 무기방 시험판일 때만 ([tutmain] 본 게임 튜토리얼은 game.lab 없음)
+  if (L) { L.floors = false; L.trial = true; L.club = false; L.attack = false; L.count = 0; L.trialEndT = -1; }
   game.run.boss = 'boss'; game.run.seen = new Set(['grunt']);
   game.loadStage(0, { tutorial: true, trial: true });
   Object.assign(game.bot, { hidden: true, x: -40, koT: 1e9 }); game.bot.setState('ko');   // 펄리수는 나오지 않음
-  for (const s of L.slots) s.item = null;
+  if (L) for (const s of L.slots) s.item = null;
   const p = game.player;
   p.hp = p.maxHp; p.weapon = null; p.carry = null;
   p.x = T.start; p.z = 0.4; p.y = p.groundY = 0; p.vx = p.vz = p.vy = 0; game.camX = p.x;
   game.tut = new TutorialLevel(game, mobile);
   if (typeof window !== 'undefined') window.__tutLevel = game.tut;
-  game.banner('튜토리얼 레벨 — 시험판', 1.6);
+  game.banner(L ? '튜토리얼 레벨 — 시험판' : T.title, 1.6);
   return game.tut;
 }

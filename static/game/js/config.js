@@ -276,6 +276,7 @@ export const TUTORIAL = {
 //  테스트 룸: 걷기 → 갱 때리기 → 낭떠러지 점프 → 무기 들고 갱 박살 → 갱을 둥근 골대에 던져 넣기. 안내는 시스템 AI 얼굴 그림 + 대사 상자
 //  대사(lines)는 사용자가 쓴 그대로 — 고치지 말 것. 키 안내(hint)만 Claude가 붙임 (휴대폰은 mo)
 export const TUT_LEVEL = {
+  title: '테스트 룸',     // [tutmain] 본 게임 튜토리얼 배너·스테이지 이름
   L: 66,                 // 테스트 룸 길이(m)
   start: 4,              // 시작 x
   pit: [22, 24],         // 낭떠러지 x 구간 (앞뒤 끝까지 — 점프로만 건넘). 걸으며 뛰면 약 3.8 m 날아감 → 2 m면 가장자리 앞에서 뛰어도 넘음
@@ -316,7 +317,27 @@ export const TUT_LEVEL = {
   //  사용자 "일반 공격을 연습할때, 대쉬 공격이나 던지기를 해도 잘한다고 통과하고, 대쉬 공격 해라고 할때는 일반공격으로 적을 해치워도 잘한다고 칭찬하면서 넘어간다" (2026-12-07)
   wrong: { attack: '그건 일반 공격이 아니에요. J 키로 때려 주세요.', dash: '그건 대쉬 공격이 아니에요. 달리면서 J 키로 들이받아 주세요.' },
   wrongTime: 2.2,
-  skip: { confirm: 2.5 },   // [tutskip] 건너뛰기: 한 번 누른 뒤 이 시간(초) 안에 다시 누르면 끝냄 (PC Tab · 대사 상자 오른쪽 버튼)        // 안내가 떠 있는 시간(초)
+  skip: { confirm: 2.5 },
+  // [tutroom] 실내 실험실 테스트 룸 (tut_room.js — 2026-12-07 사용자 "배경이 그냥 야외인데, 실내 실험실 같은 분위기의 배경으로 해줘")
+  //  흙빛·채도 낮은 실험실(콘크리트·강철·녹), 선명한 색은 피뿐 — 경고 줄무늬도 바랜 황토색. 네온 금지
+  room: {
+    s: .25,                          // 복셀 크기(m)
+    backZ: -4.75, frontZ: 7,         // 바닥 뒤 끝(= 뒤 벽 앞면) · 앞 끝 z
+    wallH: 6.5,                      // 뒤 벽 높이(m) — 고정 카메라 화면 위 끝보다 높게
+    pitDepth: 8,                     // 낭떠러지 구덩이 깊이(m, 바닥은 칠흑에 가깝게)
+    windows: [[9, 4.5], [33, 5], [55, 4]],   // 관측창 [가운데 x, 폭 m] (y 2.0~3.4, 어두운 유리 너머 흐린 불빛)
+    door: [63.5, 3.2],               // 끝 출구 셔터 [가운데 x, 폭]
+    capsule: [2.2, -4.1],            // 주인공이 깨어난 재생 캡슐 (깨진 유리, 흘러나온 흐린 호박색 액체)
+    lampEvery: 8, lamp: { y: 4.25, z: -4.35, r: 7.5, k: 1.15, c: [1.05, .96, .8] },   // 벽 등: 간격·높이·불빛(반경·세기·색 — 흐린 형광등 흰빛)
+    rail: { z: 6.1, h: .7 },         // 앞 난간 (발을 가리지 않는 높이)
+    boom: { z0: -4.2, z1: 5.4, y: 1.0, cube: .16, lift: 2.2 },   // 단계 차단기: 뒤 기둥 z0 → 앞 끝 z1, 팔 높이 y, 칸 크기, 올라가는 빠르기(라디안/초)
+    col: {
+      tile: [0x6c6860, 0x716d65, 0x67635b], joint: 0x47443f, grime: 0x57534b, line: 0x8a7a4a, stripeY: 0x9c7c34, stripeK: 0x2a2826,
+      grate: 0x3c3a36, grateH: 0x2a2926, steel: [0x55534f, 0x4b4945, 0x605d58], rust: 0x6a4a32, kick: 0x393836,
+      panel: [0x6a6760, 0x635f58, 0x6e6b64], seam: 0x45423d, upper: [0x534f49, 0x4e4a44], glass: 0x1b1f22, glass2: 0x2a3034, frame: 0x47464a,
+      pipe: [0x5e5246, 0x6b665e], pitWall: [0x3a3936, 0x33322f], pitBot: 0x161514, bulb: 0xe8dcbc, amber: 0xc48a2c, liquid: 0x7a6436, door: [0x5a564e, 0x4e4a43],
+    },
+  },   // [tutskip] 건너뛰기: 한 번 누른 뒤 이 시간(초) 안에 다시 누르면 끝냄 (PC Tab · 대사 상자 오른쪽 버튼)        // 안내가 떠 있는 시간(초)
   hint: {                // 대사 아래 작은 키 안내 [PC, 휴대폰]
     move: ['방향키 또는 WASD', '왼쪽 아래를 드래그'], attack: ['J = 공격 (연타 = 콤보)', '공격 버튼 (연타 = 콤보)'],
     dash: ['대쉬 공격: Shift(또는 좌우 두 번)로 달리다가 J — 숄더 태클로 들이받기', '대쉬 버튼으로 달리다가 공격 — 숄더 태클로 들이받기'],
@@ -1080,6 +1101,7 @@ export const MUSIC = {
   // 어느 장면에 어떤 곡: 지역(스테이지 바이옴)별 → 보스 구역에 들어가면 보스 곡 → 결과 화면 clear → 보너스·아지트. 곡이 없는 지역은 fallback
   biome: { city: 'city', plains: 'plains', desert: 'desert', snow: 'snow', factory: 'factory', nightclub: 'nightclub', robotpark: 'robotpark', cavern: 'cavern' },   // nightclub: 지옥 나이트클럽(챕터 4 — 본 게임 연결 전엔 무기방 O 시험 플레이) · factory: 육포 공장(챕터 3 — 본 게임 연결 전엔 무기방 G 시험 플레이에서 나옴)
   boss: { boss: 'boss_demolition', cyborg: 'boss_cyborg', butcher: 'boss_butcher', tg_dragon: 'boss_dragon' },   // [dragonmusic] tg_dragon = 트리플 골든 드래곤 전용 곡        // 최종 보스 종류 → 곡 (보스 구역에 들어서는 순간 바뀜)
+  tutorial: 'bonus',   // [tutmain] 튜토리얼 테스트 룸 — 2026-12-07 사용자 "음악중 좀 밝은 음악으로 배경음악을 해줘" (곡 조성 분석으로 장조가 뚜렷한 곡: clear·bonus — clear는 결과 화면 곡이라 bonus)
   fallback: 'stage1',                                              // 곡이 정해지지 않은 지역 (예전 스테이지 1 곡)
   // 곡 목록: 모두 사용자가 Suno로 만든 곡 (2026-11-30). 음량은 곡마다 크기(LUFS)를 재서 체감 크기를 맞춤. 지역·보스·보너스·아지트 곡은 끝의 페이드를 잘라 반복
   tracks: {
@@ -3023,6 +3045,13 @@ export const BFG = {
 // 지상(0) → 지하 26 m를 일곱 가지 방법으로 오르내림: ① 무너진 고속도로 경사로 ② 화물 엘리베이터(위에서 싸움) ③ 멈춘 에스컬레이터 오르막(굴러오는 드럼통)
 //  ④ 짧은 낭떠러지 → 폭포 웅덩이(물속은 느림, 전기가 닿으면 웅덩이 전체 감전) ⑤ 기울어진 빌딩 지붕 오르막 ⑥ 무너지는 지붕 미끄럼 ⑦ 둥지 리프트
 // 높이는 x로만 바뀜 (stage.elev — 엘리베이터 자리는 그때그때 판 높이). 본 게임 챕터 흐름에는 아직 안 넣음 (무기방 시험장만)
+// [tutroom] 튜토리얼 테스트 룸 (실내 실험실): 어둑한 형광등 빛, 흙빛 회색
+export const TUT_BIOME = {
+  ...BIOMES.city, city: false, nyc: false, name: '테스트 룸', puddles: null,
+  sky: [0.16, 0.155, 0.145], fog: [0.17, 0.165, 0.155], fogNear: 22, fogFar: 70, hfog: [0.2, 1.5],
+  light: { sky: [.44, .44, .45], ground: [.26, .25, .23], sun: [.58, .55, .5] },
+  particles: { kind: 'dust', n: 28, size: .022, color: [.55, .53, .5], speed: .15, alpha: .28 },
+};
 export const CAVERN_BIOME = {
   ...BIOMES.city, city: false, nyc: false, name: '대공동', puddles: null,
   sky: [0.34, 0.31, 0.27], fog: [0.33, 0.29, 0.25], fogNear: 20, fogFar: 70, hfog: [0.5, 3.0],   // 흙먼지 낀 어두운 지하 공동 (채도 낮은 흙빛 — 선명한 색은 피와 아래 황금빛뿐)

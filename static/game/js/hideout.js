@@ -40,6 +40,7 @@ const HERO = [1.25, 0.15], BOT = [5.55, -1.0];
 //  stick = 립스틱 기울기, glass = 손거울 [rz, ry] (손 끝 기준), light = 펄리수를 비추는 화장대 불빛
 const VANITY_LIGHT = { x: 5.2, y: 2.3, z: .6, r: 2.6, k: 2.2, c: [1, .78, .6] };
 const VANITY = { yaw: -2.0, at: [.1, .1], armF: [.45, .12], handF: [2.3, .05], armB: [.95, -.1], handB: [1.6, .2], head: [.08, .28], hip: .06, cycle: 3.4, dabPart: .7, dabSpeed: 9, stick: 3.14, glass: [3.14, 0] };
+const AI_HUB = { at: [3.15, 2.05, -0.75], yaw: -.35, job: [2.95, .62, -.8], eye: [1.7, 1.7, 1.6, -1] };   // [tutmain] 시스템 AI: 떠 있는 자리·돌림·고치는 부품 자리(벤치 위)·눈 빛(정점색 × 세기, 빛 계산 없음)
 const SHELF_X = -6.65, SHELF_DX = 0.72, SHELF_Y = [2.06, 1.26, 0.46], SHELF_Z = -2.62;
 const BOARD = { x0: 0.45, x1: 4.45, y0: 1.38, y1: 3.72 };   // 코르크판
 const POSTER_S = 0.7;                                          // 포스터 크기 배율
@@ -97,6 +98,25 @@ export class Hideout {
       for (let y = 11; y < 22; y++) g.set(3, y, 3, y % 2 ? 0x5a5650 : 0x7a7670);   // 사슬
       g.set(2, 11, 3, 0x5a5650); g.set(4, 11, 3, 0x5a5650);
     });
+    // [tutmain] 시스템 AI (장식 — 사용자 "아지트는 이전과 똑같이 하고 AI는 그냥 장식적인 요소로 뭔가 일을 하고 잇는 느낌만"): 녹슨 둥근 몸·빛나는 흰 눈 둘·옆 귀 원판·턱 판, 몸 아래 긴 집게팔 (원화 docs/art/system_ai/ai2_hub.webp)
+    const AIC = { body: [0x9a8466, 0x8e7a5e, 0xa28c6c], rust: 0x74462e, seam: 0x5e5040, rim: 0x4e463c, arm: 0x7e6c54, joint: 0x5a5044 };
+    m.aiBody = vox(16, 16, 16, .04, [8, 8, 8], g => {
+      for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) for (let z = 0; z < 16; z++) {
+        const d = Math.hypot(x - 7.5, y - 7.5, z - 7.5); if (d > 7.6) continue;
+        let c = AIC.body[Math.floor(h3(x, y, z) * 3)];
+        if (h3(x >> 1, y >> 1, z + 9) < .16 && y < 11) c = AIC.rust;                  // 녹 얼룩 (아래쪽에 흘러내림)
+        if (x === 7 || (y === 11 && d > 6.4)) c = AIC.seam;                            // 판 이음매
+        if (y <= 3 && x >= 5 && x <= 10) c = AIC.rim;                                  // 턱 판
+        if (z <= 3 && Math.hypot(y - 8, x - 7.5) < 3.2 && d > 6.2) c = AIC.rim;         // 옆 귀 원판 (-z 쪽)
+        g.set(x, y, z, c);
+      }
+      for (const ex of [4.5, 10.5]) for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) { const k = Math.hypot(x - ex, y - 9); if (k < 2.7 && k >= 2) g.set(x, y, 15, AIC.rim), g.set(x, y, 14, AIC.rim); }   // 눈 테
+      for (let x = 6; x <= 9; x++) g.set(x, 9, 15, AIC.rim);                            // 눈 사이 다리
+    });
+    m.aiEyes = vox(16, 16, 2, .04, [8, 8, -7], g => { for (const ex of [4.5, 10.5]) for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) if (Math.hypot(x - ex, y - 9) < 1.9) g.set(x, y, 0, 0xf2eee4); });   // 빛나는 흰 눈 (몸 앞면 바로 앞)
+    m.aiSeg = vox(3, 12, 3, .04, [1, 12, 1], g => { box(g, 0, 0, 0, 2, 11, 2, AIC.arm); box(g, 0, 0, 0, 2, 1, 2, AIC.joint); box(g, 0, 10, 0, 2, 11, 2, AIC.joint); });   // 팔 마디 (위 끝 기준, 아래로 0.48 m)
+    m.aiClaw = vox(2, 6, 2, .04, [1, 6, 1], g => { box(g, 0, 2, 0, 1, 5, 1, AIC.arm); g.set(0, 0, 0, AIC.joint); g.set(0, 1, 0, AIC.joint); g.set(1, 1, 0, AIC.joint); });   // 집게 한쪽
+    m.aiJob = vox(9, 6, 9, .05, [4, 0, 4], g => { for (let x = 0; x < 9; x++) for (let y = 0; y < 6; y++) for (let z = 0; z < 9; z++) { const d = Math.hypot(x - 4, y, z - 4); if (d < 4.5 && !(y > 3 && x > 3 && x < 6)) g.set(x, y, z, h3(x, y, z) < .25 ? AIC.rust : AIC.body[1]); } });   // 고치는 중인 쪼개진 둥근 부품 (벤치 위)
     // 역기 (z 방향으로 긴 봉 + 원판)
     m.barbell = vox(3, 3, 34, 0.06, [1.5, 1.5, 17], g => { g.fill(1, 1, 0, 1, 1, 33, 0xb8bcc2); g.fill(1, 1, 4, 1, 1, 6, 0x6a6a66); g.fill(1, 1, 27, 1, 1, 29, 0x6a6a66); });
     m.plate = vox(2, 11, 11, 0.06, [1, 5.5, 5.5], g => { for (let y = 0; y < 11; y++) for (let z = 0; z < 11; z++) { const d = (y - 5) ** 2 + (z - 5) ** 2; if (d <= 26) { g.set(0, y, z, d <= 2 ? 0x8a8f96 : d > 20 ? 0x2e2e30 : 0x1e1e22); g.set(1, y, z, d <= 2 ? 0x8a8f96 : 0x1e1e22); } } });
@@ -476,6 +496,25 @@ export class Hideout {
     return M;
   }
 
+  // [tutmain] 시스템 AI: 벤치 위에 떠서 몸을 까딱이며 집게팔로 쪼개진 부품을 고침 (가끔 불꽃). 말 걸기·창 없음
+  drawAi(r, m) {
+    const A = AI_HUB, t = this.t, bob = Math.sin(t * 1.7) * .05;
+    const bx = A.at[0], by = A.at[1] + bob, bz = A.at[2];
+    mat4.identity(M); mat4.translate(M, A.job[0], A.job[1], A.job[2]); r.drawMesh(m.aiJob, M);
+    mat4.identity(M); mat4.translate(M, bx, by, bz); mat4.rotateY(M, A.yaw + Math.sin(t * .6) * .12); mat4.rotateX(M, .25 + Math.sin(t * 1.3) * .05);
+    r.drawMesh(m.aiBody, M); r.drawMesh(m.aiEyes, M, A.eye);
+    // 팔: 몸 아래에서 내려와 두 번 꺾여 부품에 닿음 (작업 박자마다 콕콕)
+    const work = Math.max(0, Math.sin(t * 5.5)) * .14;
+    mat4.identity(PM); mat4.translate(PM, bx, by - .3, bz); mat4.rotateY(PM, A.yaw); mat4.rotateZ(PM, -.55);
+    r.drawMesh(m.aiSeg, PM);
+    mat4.translate(PM, 0, -.48, 0); mat4.rotateZ(PM, .95 + work);
+    r.drawMesh(m.aiSeg, PM);
+    mat4.translate(PM, 0, -.48, 0); mat4.rotateZ(PM, -.2 - work * .6);
+    const g = .22 + Math.max(0, Math.sin(t * 5.5 + 1)) * .25;
+    for (const sd of [-1, 1]) { mat4.copy(M, PM); mat4.rotateX(M, sd * g); r.drawMesh(m.aiClaw, M); }
+    mat4.point(TMP, PM, 0, -.22, 0);
+    if (Math.sin(t * 5.5) > .96 && Math.random() < .5) for (let i = 0; i < 5; i++) this.emit(TMP[0], TMP[1], TMP[2], (Math.random() - .5) * 1.4, Math.random() * 1.6, (Math.random() - .5) * 1.2, .35 + Math.random() * .25, 0xffd890, .025);   // 용접 불꽃
+  }
   // [goldtrophy] 클리어 특전 황금 대도끼: 전리품 선반 맨 위(상자들 앞)에 가로로 올려 둠 (못 얻었으면 검은 실루엣, 장착하면 깜빡임)
   drawGoldAxeTrophy(r, m, M, got, on) {
     const mesh = getModel(r, 'w_goldaxe').mesh, s = 0.72;
@@ -519,6 +558,7 @@ export class Hideout {
     mat4.identity(M); mat4.translate(M, (TMP[0] + TMP2[0]) / 2, (TMP[1] + TMP2[1]) / 2, (TMP[2] + TMP2[2]) / 2); mat4.rotateY(M, yaw);
     r.drawMesh(m.barbell, M);
     for (const dz of [-0.62, 0.62]) { mat4.copy(PM, M); mat4.translate(PM, 0, 0, dz); r.drawMesh(m.plate, PM); }
+    this.drawAi(r, m);   // [tutmain] 시스템 AI (장식)
     // 볼트 충전 + 정비 팔 + 충전 표시
     this.botPose();
     if (this.vanity) this.drawVanity(r, m);

@@ -167,6 +167,21 @@ export class Game {
   // ------------------------------------------------ 무기방 (개발자 전용 실험실)
   // 모든 무기를 위쪽 라인에 일렬로 진열. 버리거나 던지거나 부서지면 사라지고 제자리에 다시 생김.
   // 가장 평범한 적(골목 깡패)이 어슬렁거림. 적 공격·적 수·내구도 무한은 실시간 옵션
+  // [tutmain] 본 게임 튜토리얼 (main.js — 처음 시작 때 인트로 뒤 · 아지트 '튜토리얼 다시 하기'): 테스트 룸 하나만 있는 판. 끝나면 hooks.onTutorialEnd(건너뛰었는지)
+  startTutorialRun(stats, mobile = false) {
+    this.stats = stats;
+    WEAPON_POOL = null; WEAPON_MUL = {}; this.heat = 0;
+    this.run = {
+      tutorial: true, chapter: 1, stat: {}, stage: 0, scrap: 0, kills: 0, severs: 0, maxCombo: 0, time: 0,
+      perks: new Set(), biomes: ['plains'], boss: 'boss', introduced: new Set(), seen: new Set(['grunt']), rescueUsed: true,
+      hintSeen: new Set(Object.keys(SEG_HINTS)),
+    };
+    this.lab = null;
+    this.player = new Player(this, stats.player);
+    this.bot = makeBot(this, stats.bot);
+    this.rescuePending = false; this.endTimer = -1;
+    return startTutorialLevel(this, mobile);
+  }
   startLab(stats) {
     this.stats = stats;
     WEAPON_POOL = null; WEAPON_MUL = {};
@@ -563,7 +578,7 @@ export class Game {
     this.props = this.props.filter(p => !p.broken);
 
     if (this.god && !this.run.lab) this.player.hp = this.player.maxHp;   // [godmode] 개발자 모드 무적: 체력을 늘 채움
-    if (this.bonus) { /* 보너스: 차·장애물은 bonus.update */ } else if (this.run.lab && this.lab?.trial) this.updateTrial(dt); else if (this.run.lab) this.updateLab(dt); else this.updateZones(dt);
+    if (this.bonus) { /* 보너스: 차·장애물은 bonus.update */ } else if (this.run.lab && this.lab?.trial) this.updateTrial(dt); else if (this.run.lab) this.updateLab(dt); else if (this.run.tutorial) { if (this.tut?.update(dt) === 'end') { const sk = this.tut.skipped; this.tut = null; this.running = false; this.hooks.onTutorialEnd?.(sk); return true; } }   /* [tutmain] 본 게임 튜토리얼 (테스트 룸 — 구역 없음) */ else this.updateZones(dt);
     this.updateCamera(dt);
     if (!this.run.lab || this.bonus) this.cullBehind(dt);
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
@@ -575,7 +590,7 @@ export class Game {
       this.endTimer -= dt;
       if (this.endTimer < 0) { this.running = false; this.hooks.onRunEnd(false); }
     }
-    if (!this.bonus && !this.run.lab && !this.lock && this.zoneIdx >= this.stage.zones.length && this.player.x > this.stage.L - 5 && this.endTimer < 0) {
+    if (!this.bonus && !this.run.lab && !this.run.tutorial && !this.lock && this.zoneIdx >= this.stage.zones.length && this.player.x > this.stage.L - 5 && this.endTimer < 0) {
       this.running = false;
       const final = this.run.stage + 1 >= stageCount(this.run);
       this.hooks.onStageClear(final);
