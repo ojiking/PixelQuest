@@ -70,11 +70,16 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   // [bikeaim] 총구가 정면 · [bikehop] 통통 높이 튀며 오는 드럼통
   r2 = await ev(async () => { const g = window.__game, b = g.bonus, c = b.car, p = g.player, wait = s => new Promise(f => setTimeout(f, s * 1000));
     const a = p.weaponTip(0), t = p.weaponTip(1.1), side = Math.abs(t[2] - a[2]) / Math.hypot(t[0] - a[0], t[2] - a[2]);
-    const D = { x: c.x + 30, z: c.z, y: b.C.at(c.x + 30) + .42, vx: -4.5, vy: 7, spin: 0, dead: false, hop: true }; b.drums.push(D);
-    let hi = 0, lands = 0, up = true; for (let k = 0; k < 120 && !D.dead; k++) { const h = D.y - .42 - b.C.at(D.x); hi = Math.max(hi, h); if (up && D.vy < 0) up = false; if (!up && D.vy > 0) { lands++; up = true; } await wait(.02); }
+    b.drumT = 99; const D = { x: c.x + 60, z: c.z + 2.5, y: b.C.at(c.x + 60) + .42, vx: -4.5, vy: 10, spin: 0, dead: false, hop: true }; b.drums.push(D);
+    let hi = 0, lands = 0, up = true; for (let k = 0; k < 250 && !D.dead; k++) { const h = D.y - .42 - b.C.at(D.x); hi = Math.max(hi, h); if (up && D.vy < 0) up = false; if (!up && D.vy > 0) { lands++; up = true; } await wait(.02); }
     return { side: +side.toFixed(2), hi: +hi.toFixed(2), lands }; });
   check(r2.side < .1, '② [bikeaim] 샷건 총구가 정면을 봄', r2);
-  check(r2.hi > .8 && r2.lands >= 1, '② [bikehop] 통통 높이 튀며 오는 드럼통', r2);
+  check(r2.hi > 1.8 && r2.lands >= 1, '② [bikehop] 통통 높이 튀며 오는 드럼통', r2);
+  // [bikereload] 다 쏘면 재장전 (그동안 못 쏨) → 끝나면 다시 가득
+  r2 = await ev(async () => { const b = window.__game.bonus, wait = s => new Promise(f => setTimeout(f, s * 1000)); b.ammo = 1; b.reloadT = 0; b.gunCd = 0; const s0 = b.log.shots;
+    b.fire(); const r = { ammo: b.ammo, reload: +b.reloadT.toFixed(2) }; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ' })); await wait(.5); r.blocked = b.log.shots - s0 === 1;
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyJ' })); await wait(1.6); r.after = b.ammo; r.done = b.reloadT === 0; return r; });
+  check(r2.ammo === 0 && r2.reload > 1 && r2.blocked && r2.done && r2.after === 5, '② [bikereload] 다 쏘면 재장전 · 그동안 못 쏨 · 끝나면 다시 5발', r2);
   check(r.hp2 === 7, '② 드럼통에 맞으면 오토바이 체력 −1', r);
   check(r.taunt === 1 && r.angry >= 2, '② 도발 → 폭주족이 화나서 몰려옴', r);
   await page.screenshot({ path: `${SP}/bike_3.png` });

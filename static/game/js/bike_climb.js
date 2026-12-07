@@ -186,7 +186,7 @@ export class BikeClimb {
     this.C = C;
     this.car = { x: B.start, z: .75, y: C.at(B.start), v: S.base * .6, vz: 0, hop: 0, vy: 0, hp: B.bike.hp, wreck: false, flash: 0, fxT: 0, air: false, lastV: 0 };
     this.stat = { kills: 0, drums: 0, hits: 0, chain: 0, streak: 0, best: 0, taunts: 0, escaped: 0, types: {} };
-    this.streakT = 0; this.gunCd = .3; this.recoil = 0; this.pumpT = -1; this.taunt = 0; this.tauntCd = 0;
+    this.streakT = 0; this.gunCd = .3; this.recoil = 0; this.pumpT = -1; this.ammo = B.gun.mag; this.reloadT = 0; this.taunt = 0; this.tauntCd = 0;
     this.drums = []; this.drumT = 2; this.bikerT = 1.2; this.flyers = [];
     this.scrap0 = game.run.scrap; this.reason = null; this.endT = -1; this.done = false; this.launched = false;
     this.cz = .75; this.cy = this.car.y;
@@ -272,7 +272,8 @@ export class BikeClimb {
     if (this.streakT > 0 && (this.streakT -= dt) <= 0) this.stat.streak = 0;
     // ---- 샷건 (J, 무한) · 도발 (L)
     this.gunCd -= dt; this.tauntCd -= dt; this.recoil = Math.max(0, this.recoil - dt); this.taunt = Math.max(0, this.taunt - dt);
-    if (live && inp.held('KeyJ') && this.gunCd <= 0 && this.taunt <= 0) this.fire();
+    if (this.reloadT > 0 && (this.reloadT -= dt) <= 0) { this.reloadT = 0; this.ammo = B.gun.mag; this.log.reloads = (this.log.reloads || 0) + 1; }   // [bikereload] 재장전 끝
+    if (live && inp.held('KeyJ') && this.gunCd <= 0 && this.taunt <= 0 && this.reloadT <= 0) this.fire();
     if (this.pumpT >= 0 && (this.pumpT -= dt) < 0) g.shellEject(g.player);
     if (live && inp.pressed('KeyL') && this.tauntCd <= 0) this.doTaunt();
     this.seat(dt);
@@ -300,6 +301,9 @@ export class BikeClimb {
     if (this.taunt > 0) {   // 도발: 샷건을 하늘로 치켜듦
       const u = Math.sin(Math.min(1, this.taunt / B.taunt.dur) * Math.PI);
       P.armF.rz = 1.2 + 1.9 * u; P.handF.rz = .2; p.grip = -1.2; P.head.rz = .25 * u; P.torso.rz = .1 * u;
+    } else if (this.reloadT > 0) {   // [bikereload] 재장전: 총을 몸 앞으로 당겨 세우고 탄을 밀어 넣듯 까딱임
+      const u = Math.sin(Math.min(1, (B.gun.reload - this.reloadT) / .2) * Math.PI / 2) * Math.sin(Math.min(1, this.reloadT / .2) * Math.PI / 2);
+      P.armF.rz = 1.62 - .9 * u + .12 * Math.sin(this.reloadT * 22) * u; P.handF.rz = .05; p.grip = -1.75 + 1.1 * u; P.armF.rx = 0; P.handF.rx = 0; P.head.rz = -.15 * u;
     } else {   // 앞으로 겨눔 (한 손 사격, 다른 손은 핸들) — 쏘면 총구가 튐
       P.armF.rz = 1.62 + .45 * k; P.handF.rz = .05; p.grip = -1.75 + .25 * k;
       P.armF.rx = 0; P.handF.rx = 0;   // [bikeaim] 총구가 정면(길 앞)을 보게 — 몸 바깥으로 벌린 팔(rx)을 펴서 오른쪽 위로 비껴 보이지 않게 (사용자 "총구의 위치를 정면을 가르치도록")
@@ -309,6 +313,7 @@ export class BikeClimb {
   fire() {
     const g = this.g, c = this.car, p = g.player, G = B.gun;
     this.gunCd = G.cd; this.recoil = G.recoil; this.pumpT = .2; this.log.shots++;
+    if (--this.ammo <= 0) this.reloadT = G.reload;   // [bikereload] 다 쏘면 재장전
     const tip = p.weaponTip ? p.weaponTip(1.1) : [c.x + 1, c.y + 1.3, c.z];
     g.muzzleFlash(tip, 1);
     const inCone = (x, z) => { const dx = x - c.x; return dx > G.near && dx < G.range && Math.abs(z - c.z) < G.w0 + (G.w1 - G.w0) * dx / G.range; };
@@ -533,7 +538,7 @@ export class BikeClimb {
     return { hp: Math.max(0, c.hp), max: B.bike.hp, kills: this.stat.kills, crates: 0, barrels: this.stat.hits, streak: this.stat.streak,
       prog: clamp((c.x - B.start) / (this.C.holeX - B.start), 0, 1), biker: null, scrap: Math.max(0, Math.floor(this.g.run.scrap - this.scrap0)), speed: c.v,
       title: `보너스 스테이지 · 대공동으로 · 높이 ${Math.round(c.y)} m`,
-      line: `폭주족 ${this.stat.kills} · 드럼통 명중 ${this.stat.drums}${this.stat.streak >= 3 ? ` · ${this.stat.streak}연속` : ''}`,
+      line: `${this.reloadT > 0 ? '재장전…' : '탄 ' + '●'.repeat(this.ammo) + '○'.repeat(B.gun.mag - this.ammo)} · 폭주족 ${this.stat.kills} · 드럼통 명중 ${this.stat.drums}${this.stat.streak >= 3 ? ` · ${this.stat.streak}연속` : ''}`,
       sub: `정상까지 ${Math.max(0, Math.round(this.C.holeX - c.x))}m`, name: '오토바이',
       hint: IS_MOBILE ? '공격 = 샷건 · 점프 · 도발' : 'A/D 좌우 · W 가속 · S 감속 · J 샷건 · K 점프 · L 도발' };
   }
