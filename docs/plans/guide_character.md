@@ -60,3 +60,10 @@
 
 ## 4. 다음 단계
 사용자가 2장을 정하면 → 인물 시트(그림 시안 프롬프트 포함) → 사용자 승인 → `tutorial_level.md`에 대사 자리 넣기.
+
+## 5. 시스템 AI 컨셉아트 (안 — 사용자 승인 뒤 만듦)
+- 모습(사용자 결정): 동그란 몸체 + 빛나는 눈, 아주 단순, 표정 없음. 아지트 구석에 서 있음
+- 정할 것: 떠 있음 / 바퀴·다리 / 받침대에 고정 · 눈 개수(하나 / 둘) · 눈 빛 색(아트 원칙: 네온 금지 → 따뜻한 호박색이나 흐린 흰빛 추천, 빨강은 피·위험과 겹침) · 몸 색(낡은 크림색 쇠·녹 자국 등 흙빛)
+- 만드는 법: 힉스필드 GPT Image 2.6 (`docs/SOUND_AND_ART.md` 힉스필드 CLI), 16비트 오락실 컷신 그림체(인트로 `docs/art/intro/generate.sh`와 같은 결) → 같은 그림을 `tools/pixelize_intro.py`로 도트화하면 컷신 일러스트로 바로 씀
+- 프롬프트 초안(영어):
+  "A very simple round robot assistant: a smooth spherical body of worn cream-colored metal with rust stains and scratches, a single glowing amber eye-lens, no mouth, no facial expression, small and plain, standing in the corner of a grimy repair garage in a ruined New York, muted desaturated earthy palette, late-80s 16-bit arcade cutscene pixel art style, character concept sheet, front and side views"
