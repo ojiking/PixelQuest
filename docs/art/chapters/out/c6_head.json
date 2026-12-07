@@ -1,0 +1,41 @@
+[
+  {
+    "created_at": "2026-12-07T01:20:13.96141Z",
+    "display_name": "GPT Image 2.6",
+    "id": "85117674-2cdd-42ff-950e-9be5a69f943d",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_012013_85117674-2cdd-42ff-950e-9be5a69f943d_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "8b0afef6-8b4b-4a0f-9ed4-2524e4cd715d",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/8b0afef6-8b4b-4a0f-9ed4-2524e4cd715d_resize.jpg"
+          },
+          "role": "image"
+        },
+        {
+          "data": {
+            "id": "ad6e8db2-1f8c-4c5f-8087-2fa90e3b8091",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/ad6e8db2-1f8c-4c5f-8087-2fa90e3b8091.png"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Cutscene: in a ruined circus-tent robot factory, the severed head of the huge blue-skinned mutant boss from the reference (only the head and a stump of neck left, lying on scrap metal) talks up at a tall muscular brawler hero with a red headband with long trailing ribbon, wild dark curly hair, sleeveless dark vest, big fists (same character as the hero in the reference) who crouches over it; the head wears a smug arrogant smirk. Gory, comedic. Authentic early-1990s 16-bit console / arcade game cutscene screen, true low-resolution pixel art drawn at a native 320x180 resolution and upscaled with nearest-neighbor so every pixel is a big crisp visible square. Flat cel-shaded colors with only 2-3 shades per color, hard dark outlines, limited palette of about 32 colors, simple checkerboard dithering, sprite-like characters, no painterly texture, no blur, no gradients, no film grain. No text, no letters, no numbers, no logos, no UI, no borders, no speech bubbles. Original designs only. Gritty B-movie action comedy tone.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_012013_85117674-2cdd-42ff-950e-9be5a69f943d.png",
+    "status": "completed"
+  }
+]

@@ -1,0 +1,41 @@
+[
+  {
+    "created_at": "2026-12-07T01:20:14.878837Z",
+    "display_name": "GPT Image 2.6",
+    "id": "6bd2ef1a-2d6b-43ff-b778-3fb31e70b143",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_012014_6bd2ef1a-2d6b-43ff-b778-3fb31e70b143_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "c0aba2ae-8b56-4123-810f-222c19b7f46b",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/c0aba2ae-8b56-4123-810f-222c19b7f46b_resize.jpg"
+          },
+          "role": "image"
+        },
+        {
+          "data": {
+            "id": "62cb8a60-aad1-43f9-9d3f-d8593ceb1fd9",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/62cb8a60-aad1-43f9-9d3f-d8593ceb1fd9.webp"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Cutscene: dramatic split composition — in the foreground a solemn, grim close-up of the severed blue mutant boss head from the first reference, eyes narrowed with reverence; behind it, looming huge in a golden underground cavern, the colossal three-headed golden dragon from the second reference happily munching on gold bars like chocolate bars, crumbs of gold falling from its jaws. Powerful, epic, bold. Authentic early-1990s 16-bit console / arcade game cutscene screen, true low-resolution pixel art drawn at a native 320x180 resolution and upscaled with nearest-neighbor so every pixel is a big crisp visible square. Flat cel-shaded colors with only 2-3 shades per color, hard dark outlines, limited palette of about 32 colors, simple checkerboard dithering, sprite-like characters, no painterly texture, no blur, no gradients, no film grain. No text, no letters, no numbers, no logos, no UI, no borders, no speech bubbles. Original designs only. Gritty B-movie action comedy tone.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_012014_6bd2ef1a-2d6b-43ff-b778-3fb31e70b143.png",
+    "status": "completed"
+  }
+]

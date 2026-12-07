@@ -1,0 +1,33 @@
+[
+  {
+    "created_at": "2026-12-07T01:19:13.887Z",
+    "display_name": "GPT Image 2.6",
+    "id": "1fd5c096-5dc3-49e1-abcd-8b06f9fcba08",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_011913_1fd5c096-5dc3-49e1-abcd-8b06f9fcba08_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "34994295-18b6-4537-8d5f-4fd805b7b170",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/34994295-18b6-4537-8d5f-4fd805b7b170_resize.jpg"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Cutscene: close-up of the beaten demolition-crew gang boss from the reference (same character), lying knocked down on a rubble floor, face swollen and bruised with a bloody nose dripping, missing teeth, grinning a nasty mocking grin up at the camera. Wrecked construction site at night. Authentic early-1990s 16-bit console / arcade game cutscene screen, true low-resolution pixel art drawn at a native 320x180 resolution and upscaled with nearest-neighbor so every pixel is a big crisp visible square. Flat cel-shaded colors with only 2-3 shades per color, hard dark outlines, limited palette of about 32 colors, simple checkerboard dithering, sprite-like characters, no painterly texture, no blur, no gradients, no film grain. No text, no letters, no numbers, no logos, no UI, no borders, no speech bubbles. Original designs only. Gritty B-movie action comedy tone.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_011913_1fd5c096-5dc3-49e1-abcd-8b06f9fcba08.png",
+    "status": "completed"
+  }
+]

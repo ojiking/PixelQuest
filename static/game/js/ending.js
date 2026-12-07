@@ -6,12 +6,17 @@ import { ENDING as E } from './config.js';
 
 // branch: 'pearl' | 'scorpion' — 반환값 { skip, get step } (테스트가 어디쯤인지 봄)
 export function playEnding(screen, branch, done) {
-  const B = E[branch] ?? E.pearl, cuts = [...E.common, ...B.cuts];
+  const B = E[branch] ?? E.pearl;
+  return playCore(screen, [...E.common, ...B.cuts], B, done);
+}
+// [chcuts] 챕터 시작 컷신: 엔딩과 같은 재생기에서 큰 글씨 카드·스텝롤만 뺌 (마지막 컷 뒤·Esc = 끝)
+export function playCuts(screen, cuts, done) { return playCore(screen, cuts, null, done); }
+function playCore(screen, cuts, B, done) {
   screen.className = 'overlay introscr endscr';
   screen.classList.remove('hidden');
   screen.innerHTML = `<div class="istage"></div><div class="iembers"></div><div class="ibar top"></div><div class="ibar bot"></div>
     <div class="icap"><span class="iwho"></span><span class="itext"></span><span class="icur">▌</span></div><div class="iskip">Esc 건너뛰기 · 아무 키 다음 ▶</div>
-    <div class="endcard hidden"><h1 class="happy ${B.card.cls}"></h1><p class="endmore dim hidden">아무 키나 누르세요 ▶</p></div>
+    <div class="endcard hidden"><h1 class="happy ${B?.card.cls ?? ''}"></h1><p class="endmore dim hidden">아무 키나 누르세요 ▶</p></div>
     <div class="staffroll hidden"><div class="sr"></div></div><div class="iflash"></div><div class="crt"></div>`;
   const $ = q => screen.querySelector(q);
   const stage = $('.istage'), text = $('.itext'), who = $('.iwho'), embers = $('.iembers'), flash = $('.iflash'), cap = $('.icap');
@@ -67,13 +72,14 @@ export function playEnding(screen, branch, done) {
   const nextCut = () => {
     clearTimeout(autoT);
     ci++;
-    if (ci >= cuts.length) { showCard(); return; }
+    if (ci >= cuts.length) { B ? showCard() : finish(); return; }
     const c = cuts[ci];
     // 컷에 머무는 시간 = 정해 둔 dur에서 글자 찍는 시간을 뺀 나머지 (마지막 줄 뒤 쉼)
     const chars = c.lines.reduce((s, [w, t]) => s + [...t].length + (w ? 2 : 0), 0);
     c.restT = Math.max(1.2, c.dur - E.textDelay - chars * E.typeMs / 1000 - (c.lines.length - 1) * E.lineGap);
     showImg(c.img, c);
     embers.classList.toggle('on', !!c.embers);
+    if (c.flash) { flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); }   // [chcuts] 번쩍 나타나는 컷
     text.textContent = ''; who.textContent = ''; who.classList.remove('on');
     li = -1; lineDone = true;
     autoT = later(nextLine, E.textDelay * 1000);
@@ -106,7 +112,7 @@ export function playEnding(screen, branch, done) {
   };
   const onKey = e => {
     if (e.repeat) return; e.preventDefault(); e.stopPropagation();
-    if (e.code === 'Escape' && step === 'cut') { showCard(); return; }
+    if (e.code === 'Escape' && step === 'cut') { B ? showCard() : finish(); return; }
     advance();
   };
   const onTap = () => advance();
@@ -117,6 +123,9 @@ export function playEnding(screen, branch, done) {
 
 // 그림을 미리 받아 둠 (main.js — 용을 쓰러뜨린 순간). 다 받았으면 true
 export function preloadEnding(branch) {
-  const B = E[branch] ?? E.pearl, list = [...E.common, ...B.cuts].map(c => c.img).concat(B.card.img);
+  const B = E[branch] ?? E.pearl;
+  return preloadImgs([...E.common, ...B.cuts].map(c => c.img).concat(B.card.img));
+}
+export function preloadImgs(list) {
   return Promise.all(list.map(src => new Promise(res => { const im = new Image(); im.onload = () => res(true); im.onerror = () => res(false); im.src = src; })));
 }

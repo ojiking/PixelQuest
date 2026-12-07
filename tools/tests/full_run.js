@@ -17,7 +17,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     if (!file.startsWith(ROOT) || !fs.existsSync(file)) return route.fulfill({ status: 404, body: 'nf' });
     route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
   });
-  await page.addInitScript(() => { window.__flat = true;
+  await page.addInitScript(() => { window.__flat = true; window.__chapterCuts = true;   // [chcuts] 챕터 시작 컷신도 실제 흐름대로
     window.__plays = []; const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__plays.push(this.src.split('/').pop()); return pl.call(this); }; });   // 어떤 곡이 나왔는지 기록
   await page.goto('http://game.test/index.html');
   await page.waitForFunction(() => window.__game);
@@ -125,7 +125,14 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.screenshot({ path: SP + '/10_hub.png' });
   console.log('bought:', buy, 'meta:', await page.evaluate(() => localStorage.getItem('pixelquest_meta_v1')));
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
-  await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
+  await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  // [chcuts] 아지트 → 챕터 2: 시작 컷신이 먼저 나오고 Esc로 건너뜀
+  let cutSeen = false;
+  for (let i = 0; i < 60 && !cutSeen; i++) { cutSeen = await page.evaluate(() => !!document.querySelector('.endscr .icut')); if (!cutSeen) await page.waitForTimeout(150); }
+  await page.waitForTimeout(1500); await page.screenshot({ path: SP + '/10b_cut.png' });
+  await page.keyboard.press('Escape'); await page.waitForTimeout(900);
+  console.log('chapter 2 cutscene:', cutSeen, 'closed:', await page.evaluate(() => !document.querySelector('.endscr')));
+  if (!cutSeen) errs.push('no chapter 2 cutscene');
   // 챕터 2 시작 = 보너스 스테이지(캐딜락) 먼저 → 결승선으로 건너뜀 → 결과 화면(Enter 두 번: 숫자 다 보이기 → 계속) → 챕터 첫 스테이지
   let bonusSeen = false;   // 느린 환경에선 보너스 코스 생성이 1초를 넘길 수 있어 최대 8초까지 기다림
   for (let i = 0; i < 40 && !bonusSeen; i++) { bonusSeen = await page.evaluate(() => !!window.__game.bonus); if (!bonusSeen) await page.waitForTimeout(200); }

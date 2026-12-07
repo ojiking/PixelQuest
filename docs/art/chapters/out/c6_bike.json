@@ -1,0 +1,41 @@
+[
+  {
+    "created_at": "2026-12-07T01:20:13.690015Z",
+    "display_name": "GPT Image 2.6",
+    "id": "808c7bd1-cf38-402f-b741-d30d2c9cbf02",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_012013_808c7bd1-cf38-402f-b741-d30d2c9cbf02_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "90d07162-11b6-45d6-b151-00b738871089",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/90d07162-11b6-45d6-b151-00b738871089.png"
+          },
+          "role": "image"
+        },
+        {
+          "data": {
+            "id": "45055d21-5d6b-4f66-8f45-6454723a07b9",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/45055d21-5d6b-4f66-8f45-6454723a07b9_resize.jpg"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Cutscene: a tall muscular brawler hero with a red headband with long trailing ribbon, wild dark curly hair, sleeveless dark vest, big fists (same character as the hero in the reference) rides a big beat-up chopper motorcycle across a collapsed ruined highway toward a stormy horizon, one hand on the handlebar and a pump shotgun resting on his shoulder in the other hand, red headband ribbon flying, a gigantic dark sinkhole cavern glowing gold far ahead. Heroic, cool. Authentic early-1990s 16-bit console / arcade game cutscene screen, true low-resolution pixel art drawn at a native 320x180 resolution and upscaled with nearest-neighbor so every pixel is a big crisp visible square. Flat cel-shaded colors with only 2-3 shades per color, hard dark outlines, limited palette of about 32 colors, simple checkerboard dithering, sprite-like characters, no painterly texture, no blur, no gradients, no film grain. No text, no letters, no numbers, no logos, no UI, no borders, no speech bubbles. Original designs only. Gritty B-movie action comedy tone.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_012013_808c7bd1-cf38-402f-b741-d30d2c9cbf02.png",
+    "status": "completed"
+  }
+]

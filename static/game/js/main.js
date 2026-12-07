@@ -9,7 +9,8 @@ import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바�
 import { ENDING, NC_FUND } from './config.js';   // [ending] 엔딩·나이트클럽 발전 기금
 import { SCORP_MATE } from './config.js';   // [scorpmate] 정비소에 세울 전갈 모델
 import { PEARL_ANDROID } from './config.js';   // [pearlvanity] 펄리수 엔딩 뒤 정비소엔 거울 앞 인간형 펄리수
-import { DEV_CHAPTERS } from './config.js';   // [devch] 개발자 챕터 선택
+import { DEV_CHAPTERS, CHAPTER_CUTS } from './config.js';   // [chcuts] 챕터 시작 컷신
+import { DEV_CHAPTERS as _DC } from './config.js';   // [devch] 개발자 챕터 선택
 import { spawnRpBoss, rpbossSkipToExo } from './boss_mutant.js';   // [rpboss] 무기방 Shift+Q = 뮤턴트 두목 소환, Shift+R = 바로 2차전(외골격)
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
@@ -22,7 +23,7 @@ import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as play
 import { gunSfx, gunOn, elecSfx, gunElecTick, cycleMode as cycleGunElec, modeLabel as gunElecLabel, auditionGun, auditionElec, labGunElec, restoreGunElec } from './gunsfx.js';   // [gunsfx][elecsfx] 총소리·전기 소리
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 import { playIntro } from './intro.js';
-import { playEnding, preloadEnding } from './ending.js';   // [ending] 트리플 골든 드래곤 뒤 엔딩 컷신
+import { playEnding, preloadEnding, playCuts, preloadImgs } from './ending.js';   // [ending] 트리플 골든 드래곤 뒤 엔딩 컷신
 import { scream, screamOn, setScreamOn, restoreScream, laugh, laughModes, getLaughMode, setLaughMode, laughLabel, getLaughRate, cycleLaughRate, fvoice, fvoiceOn, setFvoiceOn, restoreFvoice, fvoiceAudition } from './scream.js';   // [ncfoes] 웃음 목소리 · [fvoice] 여성 목소리
 
 const $ = id => document.getElementById(id);
@@ -319,7 +320,7 @@ function renderLabUI() {
       B('shock', '전기 바닥 시험 (주인공 앞)'), B('ncfoes', `나이트클럽 적 소환: <b>${game.labNcNext()}</b> (E)`), B('ncacro', `여전사 체술: <b>${game.ncAcro === false ? '끔' : '켬'}</b> (Shift+E)`)]],   // [ncfoes]   // [acro]
     ['로봇 공장', [B('rpfoes', `로봇 공장 적 소환: <b>${game.labRpNext()}</b> (T)`), B('rpscorp', '빈 전갈 로봇 + 하반신 파괴 시험 — L로 타고 J로 꼬리 (Shift+T)'), B('lzfoes', `황금 리자드맨 소환: <b>${game.labLzNext()}</b> (PageDown)`), B('beastMob', '고철 짐승 + 졸개 무리 — 난전 (Shift+Insert)'),   // [lizard]
      
-      B('mate', `동료 바꾸기: <b>${game.bot?.hidden ? '쉬는 중' : game.bot?.scorpMate ? '전갈 로봇' : '펄리수'}</b> (Z)`), B('mateReset', `전갈 동료 해금 초기화: <b>${meta.unlocks?.scorpionMate ? '해금됨' : '잠김'}</b> (Shift+Z)`), B('mateEnd', `엔딩 뒤 동료: <b>${game.bot?.pearlAndroid ? '인간형 펄리수' : game.bot?.bfg ? '전갈 BFG' : '-'}</b> (X)`), B('ending', '엔딩 보기 — 지금 동료의 갈래 (Shift+X)')]],   // [scorpmate]   // [ending]   // [rpfoes]
+      B('mate', `동료 바꾸기: <b>${game.bot?.hidden ? '쉬는 중' : game.bot?.scorpMate ? '전갈 로봇' : '펄리수'}</b> (Z)`), B('mateReset', `전갈 동료 해금 초기화: <b>${meta.unlocks?.scorpionMate ? '해금됨' : '잠김'}</b> (Shift+Z)`), B('mateEnd', `엔딩 뒤 동료: <b>${game.bot?.pearlAndroid ? '인간형 펄리수' : game.bot?.bfg ? '전갈 BFG' : '-'}</b> (X)`), B('ending', '엔딩 보기 — 지금 동료의 갈래 (Shift+X)'), B('chcuts', '챕터 시작 컷신 보기 — 2→6 차례로 (Shift+C)')]],   // [scorpmate]   // [ending]   // [rpfoes]
     ['보스', [   // [labboss] 게임에 나오는 모든 보스전 (2026-12-06 사용자: "트리플 골든 드래곤 보스전을 무기방 보스전 항목에 넣어줘. 게임에 나오는 다른 모든 보스전도 거기에 넣어줘")
       B('bossDemo', '챕터 1 · 철거반장 굴삭'), B('bossCyborg', '챕터 2 · 사이보그 폭주왕 쇠톱'), B('bossButcher', '챕터 3 · 강철 가면 도살자'), B('btrage', '　└ 도살자 바로 격노 (Y)'),
       B('queen', '챕터 4 · 지옥 나이트클럽 여왕 (Q)'), B('qnrage', '　└ 여왕 바로 격노 (R)'), B('rpboss', '챕터 5 · 뮤턴트 두목 (Shift+Q)'), B('rpexo', '　└ 두목 바로 2차전: 외골격 (Shift+R)'),
@@ -396,6 +397,7 @@ function labOption(k) {
   if (k === 'rpscorp') game.labRpScorp();
   if (k === 'mate') game.labSetMate(game.bot?.scorpMate && !game.bot.hidden ? 'pearl' : 'scorpion');
   if (k === 'mateEnd') game.labSetMate(game.bot?.pearlAndroid ? 'bfg' : 'android');   // [ending] 인간형 펄리수 ↔ BFG 전갈 (엔딩을 안 봤어도 시험용 기본값)
+  if (k === 'chcuts') { labChapterCuts(); return; }   // [chcuts]
   if (k === 'ending') { labEnding(); return; }   // [ending] 엔딩 컷신만 보기 (해금·기록 없음) → 무기방으로   // [scorpmate] 동료를 펄리수 ↔ 전갈로 바로 바꿈 (저장 안 함, 깨어 있는 상태로)
   if (k === 'goldaxe') { setGoldAxeOpen(meta, !goldAxeOpen(meta)); showBanner(`황금 대도끼 해금: ${goldAxeOpen(meta) ? '켬 — 본 게임 무기 뽑기에 드물게 나옴' : '끔'} (시험용)`, 1.4); }   // [goldaxe] 엔딩 해금 시험 (저장됨)
   if (k === 'mateReset') { meta.unlocks = { ...(meta.unlocks || {}), scorpionMate: false }; meta.mate = 'pearl'; saveMeta(meta); showBanner('전갈 동료 해금 초기화 (시험용)', 1.4); }   // [scorpmate]   // [rpfoes] 빈 전갈 + 뮤턴트 둘·해골 로봇 (적 공격 끔 — 하반신 파괴 바로 시험)
@@ -588,6 +590,9 @@ function startPickChapter(ch) {
   if (!pickChapters().some(c => c.ch === ch)) return;
   stopMusic();
   leaveHub(); hubCont = false; panel = null;
+  chapterCuts(ch, () => startPicked(ch));   // [chcuts] 고른 챕터의 시작 컷신 먼저
+}
+function startPicked(ch) {
   mode = 'run';
   game.startDevChapter(computeStats(meta), ch);
   game.run.dev = null; game.run.picked = ch;   // 개발자 표시는 지움 (기록은 보통 판처럼)
@@ -761,6 +766,27 @@ function bonusLine(b) {
   return `깔아뭉갬 ${b.kills} · 상자 ${b.crates} · 드럼통 ${b.barrels} · 폭주족 ${b.biker === 'caught' ? '들이받음' : b.biker === 'escaped' ? '놓침' : '-'}${b.wreck ? ' · 차 대파' : ''} · 골드 +${b.scrap}`;
 }
 // 보스를 잡음 → (보너스 스테이지) → 챕터 클리어 → 아지트에서 정비 후 다음 챕터로
+// [chcuts] 챕터 시작 컷신 (사용자 줄거리, config.js CHAPTER_CUTS): 있으면 재생하고 끝나면(Esc 건너뛰기 포함) then
+//  자동 테스트(webdriver)는 window.__chapterCuts를 켠 테스트만 봄 (다른 테스트 흐름은 예전 그대로)
+let cutsCtl = null;   // 재생 중인 챕터 컷신 (테스트가 봄)
+function chapterCuts(ch, then) {
+  const cuts = CHAPTER_CUTS[ch];
+  if (!CHAPTER_CUTS.enabled || !cuts?.length || (navigator.webdriver && !window.__chapterCuts)) { then(); return; }
+  const prev = mode; mode = 'cuts';   // 게임 갱신은 mode가 'run'일 때만 → 그동안 멈춤
+  hud.classList.add('hidden');
+  preloadImgs(cuts.map(c => c.img)).then(() => {
+    if (mode !== 'cuts') return;
+    if (CHAPTER_CUTS.music) playMusic(CHAPTER_CUTS.music); else stopMusic();
+    cutsCtl = playCuts(screen, cuts, () => { cutsCtl = null; stopMusic(); setScreen(''); mode = prev === 'cuts' ? 'run' : prev; then(); });
+  });
+}
+// [chcuts] 무기방 Shift+C: 챕터 2~6 시작 컷신을 차례로 봄 → 끝나면 무기방으로
+let labCutCh = 1;
+function labChapterCuts() {
+  labCutCh = labCutCh >= 6 ? 2 : labCutCh + 1;
+  const keep = window.__chapterCuts; window.__chapterCuts = true;
+  chapterCuts(labCutCh, () => { window.__chapterCuts = keep; mode = 'run'; hud.classList.remove('hidden'); });
+}
 // [ending] 무기방: 엔딩 컷신만 봄 (지금 동료의 갈래, 해금·기록 없음) → 끝나면 무기방으로 돌아옴
 function labEnding() {
   const branch = endingBranch(), prev = mode;
@@ -901,7 +927,7 @@ function act(a) {
     case 'close': panel = null; showHub(); break;
     case 'lab': if (DEV) startLab(); break;
     case 'start':
-      if (mode === 'hub' && hubCont && game.run) { leaveHub(); setScreen(''); hubCont = false; mode = 'run'; game.continueRun(computeStats(meta)); hud.classList.remove('hidden'); }
+      if (mode === 'hub' && hubCont && game.run) { leaveHub(); setScreen(''); hubCont = false; chapterCuts(game.run.chapter + 1, () => { mode = 'run'; game.continueRun(computeStats(meta)); hud.classList.remove('hidden'); }); }   // [chcuts] 다음 챕터 컷신 → 이어서
       else if (mode === 'title') startFromTitle();
       else startRun();
       break;
@@ -961,6 +987,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && !e.shiftKey) labOption('ncfoes');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyZ') labOption(e.shiftKey ? 'mateReset' : 'mate');
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyC' && e.shiftKey) labOption('chcuts');   // [chcuts] 챕터 시작 컷신
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyX') labOption(e.shiftKey ? 'ending' : 'mateEnd');   // [ending] X = 인간형 펄리수 / BFG 전갈, Shift+X = 엔딩 보기   // [scorpmate] Z = 동료 바꾸기, Shift+Z = 전갈 해금 초기화
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Insert') { e.preventDefault(); labOption(e.shiftKey ? 'beastMob' : 'beast'); }   // [beast] 고철 짐승 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Delete') { e.preventDefault(); labOption(e.shiftKey ? 'tgdGround' : 'tgd'); }   // [tgdragon] 트리플 골든 드래곤

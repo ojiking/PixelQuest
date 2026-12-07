@@ -1,0 +1,41 @@
+[
+  {
+    "created_at": "2026-12-07T01:19:14.238369Z",
+    "display_name": "GPT Image 2.6",
+    "id": "fdc42c08-3484-45ee-85a4-b698d8723b79",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_011914_fdc42c08-3484-45ee-85a4-b698d8723b79_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "1ce8696b-4bde-4340-ae9f-5b5f76dc3fcc",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/1ce8696b-4bde-4340-ae9f-5b5f76dc3fcc.png"
+          },
+          "role": "image"
+        },
+        {
+          "data": {
+            "id": "f461328c-1385-4121-b53b-b73ae15a5314",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/f461328c-1385-4121-b53b-b73ae15a5314_resize.jpg"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Cutscene: a tall muscular brawler hero with a red headband with long trailing ribbon, wild dark curly hair, sleeveless dark vest, big fists (same character as the hero in the reference) chews a strip of dark dried meat jerky with wide surprised delighted eyes, while his other big hand squeezes and grabs the face of the severed cyborg biker head from the second reference, squashing its cheeks. A torn bag of jerky in front. Funny, gross. Authentic early-1990s 16-bit console / arcade game cutscene screen, true low-resolution pixel art drawn at a native 320x180 resolution and upscaled with nearest-neighbor so every pixel is a big crisp visible square. Flat cel-shaded colors with only 2-3 shades per color, hard dark outlines, limited palette of about 32 colors, simple checkerboard dithering, sprite-like characters, no painterly texture, no blur, no gradients, no film grain. No text, no letters, no numbers, no logos, no UI, no borders, no speech bubbles. Original designs only. Gritty B-movie action comedy tone.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_011914_fdc42c08-3484-45ee-85a4-b698d8723b79.png",
+    "status": "completed"
+  }
+]

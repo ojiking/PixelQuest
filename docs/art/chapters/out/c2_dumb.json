@@ -1,0 +1,33 @@
+[
+  {
+    "created_at": "2026-12-07T01:20:12.487131Z",
+    "display_name": "GPT Image 2.6",
+    "id": "8ec05cb2-f9f2-4602-9c3c-2125e70beefd",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_012012_8ec05cb2-f9f2-4602-9c3c-2125e70beefd_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "8256d226-ebd0-4ee4-9030-2ea1eba2dfc2",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/8256d226-ebd0-4ee4-9030-2ea1eba2dfc2.png"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Cutscene: comedic close-up of a tall muscular brawler hero with a red headband with long trailing ribbon, wild dark curly hair, sleeveless dark vest, big fists (same character as the hero in the reference) with a dumbfounded, exasperated expression — half-lidded eyes, one eyebrow twitching, mouth hanging open in disbelief, a big sweat drop on his temple. Simple dark background with speed lines. Authentic early-1990s 16-bit console / arcade game cutscene screen, true low-resolution pixel art drawn at a native 320x180 resolution and upscaled with nearest-neighbor so every pixel is a big crisp visible square. Flat cel-shaded colors with only 2-3 shades per color, hard dark outlines, limited palette of about 32 colors, simple checkerboard dithering, sprite-like characters, no painterly texture, no blur, no gradients, no film grain. No text, no letters, no numbers, no logos, no UI, no borders, no speech bubbles. Original designs only. Gritty B-movie action comedy tone.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_012012_8ec05cb2-f9f2-4602-9c3c-2125e70beefd.png",
+    "status": "completed"
+  }
+]

@@ -2842,6 +2842,39 @@ export const ENDING = {
   ],
 };
 
+// ================= [chcuts] 챕터 시작 컷신 (2026-12-07 사용자 줄거리 "일단 위와같이 스토리 정리했다") — ending.js playCuts =================
+// 보스를 잡고 아지트에서 다음 챕터로 갈 때(깬 챕터 고르기도) 그 챕터 첫 장면 전에 재생. 자막은 사용자 글 그대로(띄어쓰기·오타만 고침). 줄거리는 사용자가 씀 — 지어내지 말 것
+//  그림 img/chapters/ (docs/art/chapters/generate.sh → tools/pixelize_intro.py). 컷 형식·조작은 엔딩과 같음 (아무 키 = 다음, Esc = 건너뛰기)
+//  타이밍(fade·typeMs·textDelay·lineGap)은 ENDING 값을 씀. 무기방 Shift+C = 챕터 컷신 차례로 보기
+export const CHAPTER_CUTS = {
+  enabled: true,
+  music: null,      // 컷신 동안 틀 곡 (null = 음악 없음 → 컷신이 끝나면 챕터 음악)
+  2: [   // 철거반장의 금고 → 돈은 사이보그 폭주왕에게
+    { img: 'img/chapters/c2_safe.png', dur: 4.5, from: [1.02, 0, 0], to: [1.12, 0, -1], lines: [['슈퍼 맥스', '생각보다 돈이 없잖아.']] },
+    { img: 'img/chapters/c2_gang.png', dur: 7.5, from: [1.12, 0, 2], to: [1.02, 0, 0], lines: [['철거반장', '크흐흐… 너무 늦었어. 이럴 줄 알고… 대부분의 돈을 사이보그 폭주왕에게 진작에 털렸거든.']] },
+    { img: 'img/chapters/c2_dumb.png', dur: 4.0, from: [1.0, 0, 0], to: [1.14, 0, 0], lines: [['슈퍼 맥스', '뭐 이런 얼간이들이 다 있어?']] },
+    { img: 'img/chapters/c2_cadillac.png', dur: 4.5, from: [1.16, -2, 0], to: [1.02, 1, 0], embers: true, lines: [['슈퍼 맥스', '내 돈을 찾으러 간다!']] },
+  ],
+  3: [   // 폭주왕의 머리 → 돈은 인육 육포로
+    { img: 'img/chapters/c3_head.png', dur: 8.0, from: [1.04, 0, 0], to: [1.14, 0, -1], lines: [['슈퍼 맥스', '내 돈 어딨어?'], ['사이보그 폭주왕', '후후후… 그 돈으로 대부분 인육 육포를 샀지. 먹어 볼 자신이 있나?']] },
+    { img: 'img/chapters/c3_jerky.png', dur: 5.0, from: [1.02, 0, 0], to: [1.16, 0, 0], lines: [['슈퍼 맥스', '뭐야, 맛있잖아 이거. 공장이 어디라고?']] },
+  ],
+  4: [   // 육포 공장 → 진짜 주인은 지옥 나이트클럽 여주인 (슈퍼 맥스의 나레이션)
+    { img: 'img/chapters/c4_factory.png', dur: 7.5, from: [1.12, 0, 1], to: [1.02, 0, -1], lines: [['', '결국 여기에도 돈은 없다.'], ['', '이 육포 공장의 진짜 주인이 지옥 나이트클럽의 여주인이라는 사실을 알아냈고,']] },
+    { img: 'img/chapters/c4_queen.png', dur: 7.0, from: [1.02, 0, 0], to: [1.14, 0, -1], embers: true, lines: [['', '모은 돈으로 금괴를 사서 보관한다는 사실을 알아냈다.'], ['', '내 금괴야, 기다려라.']] },
+  ],
+  5: [   // 텅 빈 클럽 금고 → 금괴를 들고 달아나는 뮤턴트
+    { img: 'img/chapters/c5_vault.png', dur: 4.5, from: [1.02, 0, 0], to: [1.16, 0, -1], lines: [['슈퍼 맥스', '도대체 내 금괴는 어디에 있는 거야!']] },
+    { img: 'img/chapters/c5_thief.png', dur: 7.0, from: [1.04, 1, 0], to: [1.14, -1, 0], lines: [['', '그때, 숨어서 지켜보던 뮤턴트가 금괴 몇 개를 들고 도망간다.'], ['슈퍼 맥스', '이봐, 너 거기서! 딱 봐도 수상하잖아!']] },
+  ],
+  6: [   // 뮤턴트 두목의 머리 → 금괴는 트리플 골든 드래곤의 간식 → 대공동으로
+    { img: 'img/chapters/c6_head.png', dur: 8.0, from: [1.04, 0, 0], to: [1.12, 0, -1], lines: [['뮤턴트 두목', '왜 조용히 세계 정복을 준비하는 우리를 건드는 거냐.'], ['슈퍼 맥스', '세계 정복이고 뭐고, 나는 금괴에만 관심 있어.']] },
+    { img: 'img/chapters/c6_head.png', dur: 8.0, from: [1.12, 0, -1], to: [1.2, 0, -2], lines: [['', '뮤턴트 두목이 피식 웃는다.'], ['뮤턴트 두목', '그 금괴는 우리 주인님의 간식이다. 너 따위가 넘볼 물건이 아니야.'], ['슈퍼 맥스', '너희 주인? 그게 누구냐?']] },
+    { img: 'img/chapters/c6_dragon.png', dur: 6.5, from: [1.16, 0, 2], to: [1.02, 0, 0], embers: true, flash: true, lines: [['뮤턴트 두목', '트리플 골든 드래곤. 이 세계의 주인.']] },
+    { img: 'img/chapters/c6_bike.png', dur: 7.0, from: [1.04, -1, 0], to: [1.16, 1, -1], lines: [['', '트리플 골든 드래곤을 찾아서… 나는 이 세상 끝에 있다는 대공동으로 향했다.']] },
+  ],
+};
+
 // [ending] 엔딩 뒤 인간형 펄리수 (pearl_mate.js · 모델 chars_nightclub.js pearl_android): 채찍이 기본 무기 (FLEX 'whip' — 사거리 WEAPONS.whip.reach)
 export const PEARL_ANDROID = {
   model: 'pearl_android', scale: 1.0,
