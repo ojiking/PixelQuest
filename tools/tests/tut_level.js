@@ -1,0 +1,95 @@
+// [tutlevel] 무기방 튜토리얼 레벨 시험판 (H 키): 단계가 차례로 넘어가는지 — 걷기 → 갱 때리기 → 낭떠러지(떨어지면 제자리) → 점프 → 무기 → 무기로 박살 → 골대 던지기 → 끝 → 무기방
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '../../static/game'), OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.webmanifest': 'application/json' };
+const MOBILE = process.argv.includes('--mobile');
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage(MOBILE ? { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : { viewport: { width: 1280, height: 720 } });
+  const errs = [], fails = []; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails.push(m); };
+  p.on('pageerror', e => errs.push(e.message));
+  await p.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(f)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
+  await p.addInitScript(() => { window.__flat = true; });
+  await p.goto('http://game.test/index.html'); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelector('[data-act="lab"]').click()); await p.waitForTimeout(1500);
+  const ev = (f, a) => p.evaluate(f, a);
+  const st = () => ev(() => { const t = window.__game.tut; return t ? { step: t.step, falls: t.falls, goals: t.goals, alive: t.alive().length, x: +window.__game.player.x.toFixed(2), text: t.view()?.full } : null; });
+  const waitStep = async (s, ms = 8000) => { const t0 = Date.now(); let v; while (Date.now() - t0 < ms) { v = await st(); if (v?.step === s) return v; await p.waitForTimeout(100); } return v; };
+  const shot = n => p.screenshot({ path: path.join(OUT, `tut_level_${n}${MOBILE ? '_m' : ''}.png`) });
+
+  await p.keyboard.press('h'); await p.waitForTimeout(300);   // 무기방 H 키
+  let v = await st(); ok(v?.step === 'intro', `시작 = 인사 (${v?.step})`);
+  ok(await ev(() => !document.getElementById('aibox').classList.contains('hidden')), '대사 상자 보임');
+  ok(await ev(() => window.__game.bot.hidden), '펄리수 안 나옴');
+  await p.waitForTimeout(1200); await shot('1_intro');
+  v = await waitStep('move', 9000); ok(v?.step === 'move', '인사 뒤 걷기 단계');
+  await p.keyboard.down('d'); await p.waitForTimeout(1200); await p.keyboard.up('d');
+  v = await waitStep('gangs', 3000); ok(['gangs', 'attack'].includes(v?.step), `걸으면 갱 등장 (${v?.step})`);
+  v = await waitStep('attack', 5000); ok(v?.step === 'attack' && v.alive === 3, `공격 단계, 갱 ${v?.alive}`);
+  // 갱을 실제로 때려 잡음 (가장 가까운 갱 옆으로 옮겨 J 연타)
+  for (let i = 0; i < 60; i++) {
+    const left = await ev(() => { const g = window.__game, pl = g.player, e = g.tut.alive().sort((a, b) => Math.abs(a.x - pl.x) - Math.abs(b.x - pl.x))[0]; if (!e) return 0; if (Math.abs(e.x - pl.x) > 1.3 || Math.abs(e.z - pl.z) > .4) { pl.x = e.x - 1; pl.z = e.z; pl.facing = 1; } return g.tut.alive().length; });
+    if (!left) break; await p.keyboard.press('j'); await p.waitForTimeout(140);
+    if (i === 8) await shot('2_attack');
+  }
+  ok(await ev(() => window.__game.tut.log.filter(l => l === 'praise').length >= 1), '갱이 죽을 때 칭찬');
+  await waitStep('dash', 4000); await p.waitForTimeout(1500); v = await st(); ok(v?.step === 'dash' && v.alive === 2, `다 잡으면 대쉬 공격 단계 (갱 ${v?.alive})`);
+  ok(await ev(() => window.__game.tut.base?.text.includes('대쉬')), '대쉬 공격 대사');
+  if (process.env.TRACE) console.log(JSON.stringify(await ev(() => { const g = window.__game; return { p: g.player.x, gs: g.tut.gangs.slice(-2).map(e => [+e.x.toFixed(2), e.z, e.dead, e.hp, e.state]) }; })));
+  await p.waitForTimeout(500); await shot('2b_dash');
+  // 실제 대쉬 공격: 갱 3.5 m 뒤에서 Shift 대쉬 → J
+  for (let k = 0; k < 5 && !(await ev(() => window.__game.tut.dashHits > 0)); k++) {
+    await ev(() => { const g = window.__game, pl = g.player, e = g.tut.alive()[0]; if (!e) return; pl.x = e.x - 3.5; pl.z = e.z; pl.facing = 1; e.cool = 3; e.vx = 0; });
+    await p.keyboard.down('d'); await p.keyboard.press('Shift'); await p.waitForTimeout(120); await p.keyboard.press('j'); await p.waitForTimeout(500); await p.keyboard.up('d');
+  }
+  ok(await ev(() => window.__game.tut.dashHits > 0), '대쉬 공격이 갱에게 맞음');
+  for (let i = 0; i < 60; i++) {
+    const left = await ev(() => { const g = window.__game, pl = g.player, e = g.tut.alive().sort((a, b) => Math.abs(a.x - pl.x) - Math.abs(b.x - pl.x))[0]; if (!e) return 0; if (Math.abs(e.x - pl.x) > 1.3 || Math.abs(e.z - pl.z) > .4) { pl.x = e.x - 1; pl.z = e.z; pl.facing = 1; } return g.tut.alive().length; });
+    if (!left) break; await p.keyboard.press('j'); await p.waitForTimeout(140);
+  }
+  v = await waitStep('jump', 4000); ok(v?.step === 'jump', '대쉬 공격 뒤 다 잡으면 점프 단계');
+  // 낭떠러지에 떨어지기 → 핀잔 + 제자리
+  await ev(() => { const pl = window.__game.player; pl.x = 22.8; pl.z = 0.4; });
+  await p.waitForTimeout(2500); v = await st();
+  ok(v.falls === 1 && v.step === 'jump' && v.x < 22, `떨어지면 낭떠러지 앞으로 (falls ${v.falls}, x ${v.x})`);
+  ok(await ev(() => window.__game.tut.view()?.full.includes('운동신경')), '떨어지면 핀잔 대사');
+  await shot('3_fall');
+  // 달려서 점프
+  await ev(() => { const pl = window.__game.player; pl.x = 20.2; pl.z = 0.4; pl.facing = 1; });
+  await ev(() => { window.__tr = []; const f = () => { const q = window.__game.player; window.__tr.push([+q.x.toFixed(2), +q.y.toFixed(2), q.grounded, q.state]); if (window.__tr.length < 120) requestAnimationFrame(f); }; f(); });
+  await p.keyboard.down('d'); await p.waitForTimeout(250); await p.keyboard.press('k'); await p.waitForTimeout(900); await p.keyboard.up('d');
+  if (process.env.TRACE) console.log(JSON.stringify(await ev(() => window.__tr)));
+  v = await waitStep('weapon', 3000); ok(v?.step === 'weapon', `점프로 건너면 무기 단계 (x ${v?.x}, falls ${v?.falls})`);
+  // 무기 줍기
+  await p.waitForTimeout(800);
+  await ev(() => { const g = window.__game, pl = g.player, it = g.items.find(i => i.kind === 'weapon' && i.type === 'pipe'); pl.x = it.x - .2; pl.z = it.z; });
+  if (process.env.TRACE) console.log(JSON.stringify(await ev(() => { const g = window.__game, pl = g.player; return { st: pl.state, x: pl.x, z: pl.z, items: g.items.map(i => [i.kind, i.type, +i.x.toFixed(2), +i.z.toFixed(2), +i.y.toFixed(2)]) }; })));
+  for (let k = 0; k < 4 && !(await ev(() => !!window.__game.player.weapon)); k++) { await ev(() => { const g = window.__game, pl = g.player, it = g.items.find(i => i.kind === 'weapon' && i.type === 'pipe'); if (it) { pl.x = it.x - .2; pl.z = it.z; } }); await p.keyboard.press('l'); await p.waitForTimeout(300); }   // 착지 순간엔 L이 안 먹으니 다시
+  if (process.env.TRACE) console.log('after', JSON.stringify(await ev(() => { const g = window.__game, pl = g.player; return { st: pl.state, x: pl.x, w: pl.weapon?.type, step: g.tut.step }; })));
+  v = await waitStep('play', 2000); ok(v?.step === 'play', '무기를 들면 연주 단계 (갱 풀려남)');
+  await p.waitForTimeout(600); await shot('4_play');
+  for (let i = 0; i < 80; i++) {
+    const left = await ev(() => { const g = window.__game, pl = g.player, e = g.tut.alive().sort((a, b) => Math.abs(a.x - pl.x) - Math.abs(b.x - pl.x))[0]; if (!e) return 0; if (Math.abs(e.x - pl.x) > 1.4 || Math.abs(e.z - pl.z) > .4) { pl.x = e.x - 1.1; pl.z = e.z; pl.facing = 1; } return g.tut.alive().length; });
+    if (!left) break; await p.keyboard.press('j'); await p.waitForTimeout(140);
+  }
+  v = await waitStep('throw', 6000); ok(v?.step === 'throw', `다 박살 내면 던지기 단계 (${v?.step})`);
+  ok(await ev(() => !window.__game.player.weapon), '던지기 단계엔 맨손');
+  await p.waitForTimeout(1500); await shot('5_throw');
+  // 골대 앞에서 갱을 들어 골대 쪽으로 던짐
+  let goal = false;
+  for (let k = 0; k < 4 && !goal; k++) {
+    await ev(() => { const g = window.__game, pl = g.player, T = g.tut, e = T.alive()[0]; const hx = 52; pl.x = hx - 3.2; pl.z = 0.4; pl.facing = 1; e.x = pl.x + .7; e.z = pl.z; e.state === 'down' || e.setState('idle'); });
+    await p.keyboard.press('l'); await p.waitForTimeout(400);
+    const held = await ev(() => !!window.__game.player.grabbing);
+    await p.keyboard.press('l'); await p.waitForTimeout(1200);
+    v = await st(); goal = v.goals > 0; console.log(`  던지기 ${k + 1}: 들었나 ${held}, 골 ${v.goals}`);
+  }
+  ok(goal, '던진 갱이 골대에 들어감');
+  await shot('6_goal');
+  v = await waitStep('done', 2000); ok(v?.step === 'done', '골 뒤 끝 대사');
+  const t0 = Date.now(); while (Date.now() - t0 < 12000 && await ev(() => !!window.__game.tut)) await p.waitForTimeout(200);
+  ok(await ev(() => !window.__game.tut && window.__game.run.lab && !window.__game.lab.trial), '끝나면 무기방 마당으로');
+  ok(await ev(() => document.getElementById('aibox').classList.contains('hidden')), '대사 상자 사라짐');
+  console.log('ERRORS:', errs.length ? errs : 'none'); console.log(fails.length ? 'FAILS ' + fails.length : 'ALL OK');
+  await b.close(); process.exit(fails.length || errs.length ? 1 : 0);
+})();

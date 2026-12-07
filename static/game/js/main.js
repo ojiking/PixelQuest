@@ -319,7 +319,7 @@ function renderLabUI() {
   // 옵션을 종류별 탭으로 묶음 (2026-12-02 사용자: 휴대폰에서 메뉴가 너무 많아 조작이 어렵다) — 휴대폰은 고른 탭만 2열로, PC는 탭 줄 + 고른 탭
   const B = (k, t) => `<button class="btn small" data-lab="${k}">${t}</button>`;
   const tabs = [
-    ['전투', [B('attack', `적 공격: <b>${L.attack ? '켬' : '끔'}</b> (1)`), B('count', `적 수: <b>${L.count}</b> (2)`), B('infinite', `내구도: <b>${L.infinite ? '무한' : '정상'}</b> (3)`),
+    ['전투', [B('tutlevel', '튜토리얼 레벨 시험판 — 시스템 AI 테스트 룸 (H)'), B('attack', `적 공격: <b>${L.attack ? '켬' : '끔'}</b> (1)`), B('count', `적 수: <b>${L.count}</b> (2)`), B('infinite', `내구도: <b>${L.infinite ? '무한' : '정상'}</b> (3)`),
       B('rage', '피 뒤집어쓰기 → 광폭 (4)'), B('puddle', '발밑에 피 웅덩이 (5)'),
       B('fire', '불 번짐 시험: 적 무리에 불붙이기 (\\)'), B('taunt', "갱스터 도발 시험 (')"),
       B('goldaxe', `황금 대도끼 해금(엔딩 뒤 보상): <b>${goldAxeOpen(meta) ? '해금됨' : '잠김'}</b> (PgUp)`)]],   // [goldaxe] 본 게임 해금만 켬/끔 — 진열대에는 늘 있음
@@ -400,6 +400,7 @@ function labOption(k) {
   if (k === 'traps') game.labTraps();   // [traps] 육포 공장 함정 세우기 순환: 분쇄기 해치 → 고기 압착기 → 바닥 원형 톱 (주인공 앞)
   if (k === 'foes') game.labFoes();   // [foes] 육포 공장 적 소환 순환: 인간돼지 무리 → 도살꾼 → 해체꾼 → 조련사+돼지 → 섞인 무리 (적 공격 자동 켬)
   if (k === 'rpark') { game.labRobotPark(); L.open = false; }
+  if (k === 'tutlevel') { game.labTutorial(IS_MOBILE); L.open = false; }   // [tutlevel] 튜토리얼 레벨 시험판
   if (k === 'cavern') { if (game.stage?.cavern) game.labCavernNext(); else { game.labCavern(); L.open = false; } }   // [cavern] 대공동 시험장 / 안에서는 다음 장치 앞으로
   if (k === 'cvshock') { game.labCavernShock(); if (IS_MOBILE) L.open = false; }   // [cavern] 웅덩이 감전 시험   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (k === 'club') { game.labClub(); L.open = false; }   // [nightclub] 지옥 나이트클럽 시험 플레이 (방 무작위 조립 → 앱스 보스)
@@ -508,7 +509,7 @@ function placeLabTags() {
     const sx = (cx / cw * 0.5 + 0.5) * W, sy = (1 - (cy / cw * 0.5 + 0.5)) * H;
     // 이름표는 뱀돌이 근처(LAB_TAG_NEAR m 안) 무기와 든 무기만 → 한 줄로 겹쳐 읽을 수 없던 문제. 이웃끼리는 위아래로 엇갈리게
     const held = game.player.weapon?.type === s.type, near = Math.abs(s.x - game.player.x) < LAB_TAG_NEAR;
-    el.style.display = game.lab.floors || (!near && !held) || sx < -60 || sx > W + 60 ? 'none' : '';   // 육포 공장(층 시험장·시험 플레이)엔 진열대가 없으니 이름표도 숨김
+    el.style.display = game.lab.floors || game.lab.trial || (!near && !held) || sx < -60 || sx > W + 60 ? 'none' : '';   // 육포 공장(층 시험장)·모든 시험 플레이엔 진열대가 없으니 이름표도 숨김 ([tutlevel] trial 추가)
     el.style.transform = `translate(${sx}px, ${sy - (+el.dataset.i % 2) * 16}px) translate(-50%, -100%)`;
     el.classList.toggle('held', held);
   }
@@ -586,6 +587,23 @@ function updateTutorial(dt) {
   if (html !== tutorHtml) { tutorHtml = html; tutorBox.innerHTML = html; }
   const tip = tutorBox.querySelector('.tt-tip'); if (tip) tip.style.opacity = String(v.tipK);
   if (!html) tutorBox.classList.add('hidden');
+}
+
+// [tutlevel] 시스템 AI 대사 상자 (튜토리얼 레벨 시험판 — 얼굴 그림 + 글자가 하나씩 찍히는 대사 + 작은 키 안내)
+const aiBox = document.createElement('div');
+aiBox.id = 'aibox'; aiBox.className = 'hidden';
+aiBox.innerHTML = '<img class="ai-face" src="img/system_ai.png" alt=""><div class="ai-body"><div class="ai-name">시스템 AI</div><div class="ai-text"></div><div class="ai-hint"></div></div>';
+$('stage').appendChild(aiBox);
+const aiText = aiBox.querySelector('.ai-text'), aiHint = aiBox.querySelector('.ai-hint');
+function updateAiBox() {
+  const v = game.tut && (mode === 'run' || mode === 'pause') ? game.tut.view() : null;
+  aiBox.classList.toggle('hidden', !v);
+  if (!v) return;
+  if (aiText.textContent !== v.text) aiText.textContent = v.text;
+  aiBox.classList.toggle('pop', v.pop);
+  const h = v.hint ?? '';
+  if (aiHint.textContent !== h) aiHint.textContent = h;
+  aiHint.style.display = h ? '' : 'none';
 }
 
 // [devch] 개발자 챕터 선택 (?dev=1 일 때만 — 2026-12-03 기획: '일단은 개발자모드로 진행하고, 챕터를 자유롭게 고를지 여부는 좀 있다가 정하자')
@@ -1026,6 +1044,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG' && e.shiftKey) { labOption('gunPlasma'); return; }   // [plasma]
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Home') labOption('rpark');
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyH') labOption('tutlevel');   // [tutlevel] 튜토리얼 레벨 시험판
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'End') labOption(e.shiftKey ? 'cvshock' : 'cavern');   // [cavern] End = 대공동 시험장(안에서는 다음 장치) · Shift+End = 웅덩이 감전 시험   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyO') labOption('club');   // [nightclub] 지옥 나이트클럽 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
@@ -1082,6 +1101,7 @@ function updateHud(dt) {
     helpBar.classList.toggle('hidden', !(mode === 'run' || mode === 'pause') || helpOff || !!game.run?.lab || main === null);
   }
   updateTutorial(dt);
+  updateAiBox();   // [tutlevel]
   { const f = game.bonus && !game.bonus.done ? (game.bonus.fade || 0) : 0; if (bikeFade.dataset.f !== String(f)) { bikeFade.dataset.f = String(f); bikeFade.style.opacity = String(f); bikeFade.style.display = f > 0 ? '' : 'none'; } }   // [bikeclimb] 꼭대기에서 튀어 오르며 암전
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.add('hidden'); }
   const bonus = game.bonus && !game.bonus.done ? game.bonus : null;

@@ -15,6 +15,7 @@ import { Player } from './player.js';
 import { Companion } from './companion.js';
 import { Enemy } from './enemy.js';
 import { Stage, stageCount, PIT, SEG_HINTS } from './level.js';
+import { startTutorialLevel } from './tutorial_level.js';   // [tutlevel] 튜토리얼 레벨 시험판 (무기방 H)
 import { FACTORY_CHAPTER, CHAPTER_BIOMES } from './config.js';
 import { NIGHTCLUB_CHAPTER, DEV_CHAPTERS, PERKS } from './config.js';   // [devch] 개발자 챕터 선택
 import { chunkVisible } from './env.js';
@@ -220,6 +221,7 @@ export class Game {
   }
   updateTrial(dt) {
     const L = this.lab;
+    if (this.tut) { if (this.tut.update(dt) === 'end') { this.tut = null; L.trial = false; L.floors = true; this.labFloors(); this.banner('튜토리얼 시험 클리어 — 무기방으로', 2.2); } return; }   // [tutlevel]
     this.updateZones(dt);
     if (L.trialEndT >= 0) { L.trialEndT -= dt; if (L.trialEndT < 0) { L.trial = false; L.floors = !!L.club || !!this.stage?.rpark || !!this.stage?.cavern; L.club = false; this.labFloors(); } return; }   // [robotpark] 로봇 공장도 무기방 마당으로   // 끝 → 층 시험장 ([nightclub] 나이트클럽은 평범한 무기방 마당으로)
     if (this.stage?.cavern) { const cp = CAVERN_SPOTS.filter(s => this.player.x > s[0] - .5).pop(); if (cp) L.cvCheck = cp[0]; if (this.player.x < this.stage.L - 6) return; }   // [cavern] 끝까지 걸어가야 클리어 ([cvzones] 구역 10개를 깬 뒤 길 끝까지) · 지난 장치 기억
@@ -260,6 +262,8 @@ export class Game {
     if (at > 0) { this.zoneIdx = this.stage.zones.filter(z => z.trigger < at).length; this.player.x = at; this.bot.x = at - 1.4; this.camX = at; for (const h of [this.player, this.bot]) h.y = h.groundY = this.floorAt(h.x, h.z); }   // [rplevels] 지하에서 시작해도 그 바닥에
     this.banner('뮤턴트 로봇 공장 — 시험 플레이', 2.2);
   }
+  // [tutlevel] 무기방 '튜토리얼 레벨 시험판'(H 키): 테스트 룸 — 걷기·갱 때리기·낭떠러지 점프·무기·골대 던지기 (tutorial_level.js)
+  labTutorial(mobile = false) { if (this.run?.lab && !this.bonus) return startTutorialLevel(this, mobile); }
   // [cavern] 무기방 '대공동 시험장'(End 키): 챕터 6 길 연출 장치 일곱 가지 (고속도로 경사로 → 화물 엘리베이터 전투 → 에스컬레이터 오르막·드럼통 → 낭떠러지 웅덩이 → 지붕 오르막 → 무너지는 지붕 미끄럼 → 둥지 리프트)
   //  적 공격 켜짐·펄리수 같이 싸움. 쓰러지면 마지막으로 지난 장치 앞에서 다시, 끝까지 가면 '시험 클리어' 후 무기방 마당으로. at: 시작 x (그 앞 구역은 끝난 것으로)
   labCavern(at = 0) {
@@ -422,7 +426,7 @@ export class Game {
     if (this.run?.cavern && !this.run.lab && !opts.cavern) opts = { ...opts, cavern: cavernLayout() };   // [cavern] 챕터 6 대공동 (개발자 챕터 선택)
     if (this.run?.robotpark && !this.run.lab && !opts.robotpark) { const seed = (Math.random() * 1e9) | 0; opts = { ...opts, robotpark: assembleRobotPark(seed) }; }   // [robotpark] 챕터 5 뮤턴트 로봇 공장
     if (this.stage) this.stage.dispose(this.r);
-    this.bonus = null;
+    this.bonus = null; this.tut = null;   // [tutlevel] 다른 스테이지로 가면 튜토리얼 시험판 끝
     this.hooks.onStageStart?.(i, opts);   // 스테이지 음악 (main.js) — opts.nightclub이면 나이트클럽 곡
     for (const h of [this.player, this.bot]) if (h) { h.seated = null; h.lean = 0; h.spin = 0; h.mounted = false; h.revving = false; }   // 보너스 스테이지(캐딜락) 좌석 자세 풀기 — 안 풀면 다음 판에서도 앉은 자세로 굳음
     this.resetStageStat();
@@ -1341,6 +1345,7 @@ export class Game {
     if (v === this.player && this.run?.perks.has('secondwind') && !this.run.secondUsed && !this.run.lab) { this.run.secondUsed = true; v.hp = Math.round(v.maxHp * PERK_PICK.secondwind); v.invuln = 2; this.texts.add(v.x, v.y + 2.4, v.z, '오뚝이', 'heal'); this.debris.puff(v.x, v.y + 1, v.z, [0xffe066, 0xfff4c0], 16, 1.8, .1, .6, -0.6); return; }   // [perks2] 오뚝이: 판마다 한 번 버팀
     if (v === this.player && this.god && !this.run?.lab) { v.hp = v.maxHp; v.invuln = 1.5; return; }   // [godmode] 개발자 모드 무적: 쓰러지지 않음
     if (v === this.player && this.run?.lab && this.lab?.mortal && !this.lab.trial) { this.banner('쓰러짐 — 체력 회복 (무적 꺼짐)', 1.6); v.hp = v.maxHp; v.invuln = 2; return; }   // [labmortal] 무기방 무적 끔: 죽는 대신 다시 채움
+    if (v === this.player && this.tut) { v.hp = v.maxHp; return; }   // [tutlevel] 튜토리얼에선 쓰러지지 않음
     if (v === this.player && this.run?.lab && this.lab?.trial) { this.banner('쓰러짐 — 처음부터 다시', 1.8); setTimeout(() => this.lab?.trial && this.labTrial(null, true), 1200); v.hp = 1; v.invuln = 9; return; }   // 시험 플레이: 다시 시작
     this.queueTaunt('ko', h.attacker?.team === 'enemy' ? h.attacker : null);   // 주인공·펄리수가 쓰러지면 비웃음
     v.hp = 0;
@@ -1556,6 +1561,7 @@ export class Game {
       a.remove = true;
       return;
     }
+    if (a === this.player && this.tut) { this.tut.onFall(a); return; }   // [tutlevel] 떨어지면 핀잔 + 낭떠러지 앞으로
     if (a === this.player && this.run?.lab && this.lab?.trial) { this.heroDown(a, {}); return; }   // 시험 플레이: 떨어져도 처음부터 다시
     if (a === this.player && this.god && !this.run?.lab) { const s = this.lastSafe; a.x = s.x; a.z = s.z; a.y = s.y; a.vy = 0; a.fellOut = false; a.hp = a.maxHp; a.invuln = 1.5; return; }   // [godmode] 개발자 모드 무적: 떨어지면 마지막 안전한 자리로
     const safe = a === this.player ? this.lastSafe : this.lastSafe;
@@ -1903,6 +1909,7 @@ export class Game {
       attacker: p, grab: true, dmg: T.dmg * p.power * this.stats.player.throwMul, knock: T.knock, dir, zone: 'all',
       knockdown: true, launch: T.up, sever: 0.5, hitstop: .08, shake: .2,
     });
+    this.tut?.onThrow(e);   // [tutlevel] 골대 판정
     this.addCombo();
     this.sfx?.('heavy');
   }

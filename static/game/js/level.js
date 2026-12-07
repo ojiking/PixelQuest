@@ -1,6 +1,6 @@
 // 블록 지형 생성 + 스테이지 구성(전투 구역, 오브젝트, 함정 배치)
 import { initBikeStage } from './bike_climb.js';   // [bikeclimb]
-import { RPBOSS } from './config.js';   // [rpboss] 뮤턴트 두목 보스 구역 웨이브
+import { RPBOSS, TUT_LEVEL } from './config.js';   // [tutlevel] TUT_LEVEL   // [rpboss] 뮤턴트 두목 보스 구역 웨이브
 import { FACTORY_BIOME, NIGHTCLUB_BIOME } from './config.js';   // [devch] NIGHTCLUB_BIOME   // 챕터 3 육포 공장
 import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY, FACTORY_FINALE, HARBOR } from './config.js';
 import { hash3, hexToRgb, FACES, MeshBuilder, faceAO } from './voxel.js';
@@ -209,7 +209,7 @@ export class Stage {
     this.biomeKey = biomeKey;
     this.bonus = opts.bonus || null;
     this.lab = !this.bonus && !!game.run.lab;            // 무기방(개발자): 평평한 빈 마당
-    this.L = this.bonus ? this.bonus.length : this.lab ? 44 : this.final ? 106 : 100;
+    this.L = this.bonus ? this.bonus.length : opts.tutorial ? TUT_LEVEL.L : this.lab ? 44 : this.final ? 106 : 100;   // [tutlevel] 튜토리얼 시험판 테스트 룸
     this.period = this.bonus ? this.bonus.period : 0;
     this.props = [];
     this.traps = [];
@@ -237,6 +237,7 @@ export class Stage {
       cursor = a1;
     });
     if (this.lab || this.bonus) this.addSeg('open', 0, this.L);
+    if (opts.tutorial) { fill(this.hmap, TUT_LEVEL.pit[0], TUT_LEVEL.pit[1], PIT_Z0, PIT_Z1, PIT); }   // [tutlevel] 앞뒤 끝까지 낭떠러지 (점프로만 건넘)
     else if (this.L - 6 - cursor >= 5) this.addSeg(this.pickSeg(PATH_TYPES), cursor, this.L - 6);
 
     this.solid = new Map();   // 주차된 차·쓰레기통 (올라설 수 있는 장애물 높이)

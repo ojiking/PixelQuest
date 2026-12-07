@@ -162,3 +162,19 @@
 /* 무기방(개발자): 위 가운데는 무기방 버튼 자리 — 정보 줄은 아래(조작법 띠가 없는 자리), 보스 바는 조금 아래로 */
 .mobile #hud.lab #stage-info { top: auto; bottom: 1.5cqh; }
 .mobile #hud.lab #boss { top: 22cqh; }
+
+/* [tutlevel] 시스템 AI 대사 상자 (튜토리얼 레벨 시험판): 화면 위쪽 가운데 — 얼굴 그림 + 대사(글자가 하나씩) + 작은 키 안내 */
+#aibox { position: absolute; left: 50%; top: 16cqh; transform: translateX(-50%); width: min(660px, 92%); display: flex; gap: 12px; align-items: flex-start;
+  background: linear-gradient(rgba(28, 21, 16, .94), rgba(12, 9, 7, .94)); border-left: 4px solid var(--pp-gold); outline: 1px solid var(--pp-line);
+  padding: 8px 14px 8px 8px; pointer-events: none; clip-path: polygon(0 0, calc(100% - var(--pp-cut)) 0, 100% var(--pp-cut), 100% 100%, 0 100%); }
+#aibox .ai-face { width: 72px; height: 72px; flex: none; image-rendering: pixelated; background: var(--pp-bg0); outline: 1px solid var(--pp-line2); }
+#aibox .ai-body { flex: 1; min-width: 0; text-align: left; }
+#aibox .ai-name { font-size: 12px; color: var(--pp-gold); letter-spacing: .08em; margin-bottom: 2px; }
+#aibox .ai-text { font-size: 17px; line-height: 1.45; color: var(--pp-ink); min-height: 1.45em; word-break: keep-all; }
+#aibox.pop .ai-text { color: var(--pp-gold2); }
+#aibox .ai-hint { margin-top: 5px; font-size: 12px; color: var(--pp-dim); border-top: 1px solid var(--pp-line); padding-top: 4px; }
+.mobile #aibox { top: 19.5cqh; width: min(520px, 64%); gap: 7px; padding: 4px 9px 4px 4px; }
+.mobile #aibox .ai-face { width: 40px; height: 40px; }
+.mobile #aibox .ai-name { display: none; }
+.mobile #aibox .ai-text { font-size: 12px; line-height: 1.35; }
+.mobile #aibox .ai-hint { font-size: 10.5px; }
