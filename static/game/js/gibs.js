@@ -2,7 +2,7 @@
 import { mat4, rand } from './math.js';
 import { hexToRgb } from './voxel.js';
 import { WOUND } from './models.js';
-import { GIB_THROW, GIB_BOUNCE, SETTLE, FACTORY } from './config.js';
+import { GIB_THROW, GIB_BOUNCE, SETTLE, FACTORY, GIB_PICK } from './config.js';
 import { applyHit } from './combat.js';
 
 const M = mat4.create(), R = mat4.create();
@@ -59,13 +59,16 @@ export class Gibs {
     }
   }
 
-  // 바닥에 놓인 조각 중 (x, z)에서 가장 가까운 것
-  nearest(x, z) {
+  // (x, z)에서 가장 가까운 집을 수 있는 조각: 바닥에 놓인 것 + [gibcatch] 통통 튀는 중인 것(y = 집는 쪽 발 높이, 손이 닿는 높이만)
+  nearest(x, z, y = null) {
     let best = null, bd = 1e9;
     for (const g of this.list) {
-      if (!g.rest) continue;
       const dx = Math.abs(g.pos[0] - x), dz = Math.abs(g.pos[2] - z);
-      if (dx < 0.9 && dz < 0.6 && dx + dz < bd) { best = g; bd = dx + dz; }
+      if (g.rest) { if (dx < 0.9 && dz < 0.6 && dx + dz < bd) { best = g; bd = dx + dz; } continue; }
+      if (y == null || g.thrown) continue;   // 누가 던져 날아가는 조각은 못 잡음
+      const h = g.pos[1] - y;
+      if (h > GIB_PICK.up || h < -GIB_PICK.down) continue;
+      if (dx < GIB_PICK.dx && dz < GIB_PICK.dz && dx + dz < bd) { best = g; bd = dx + dz; }
     }
     return best;
   }

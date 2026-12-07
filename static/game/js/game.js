@@ -1746,7 +1746,7 @@ export class Game {
     if (p.weapon) return { type: 'throwWeapon' };
     const e = this.grabbable(p);
     if (e) return { type: 'grab', obj: e, x: e.x, y: e.y + 2.2 * e.scale, z: e.z, verb: '번쩍 들기', label: e.blockedGrab ? '방패에 막힘' : '' };
-    const gib = this.gibs.nearest(p.x, p.z);
+    const gib = this.gibs.nearest(p.x, p.z, p.y);   // [gibcatch] 튀는 중인 것도
     if (gib) return { type: 'gib', obj: gib, x: gib.pos[0], y: gib.pos[1] + 0.6, z: gib.pos[2], verb: '줍기', label: PART_NAME[gib.part] ?? '조각' };
     return null;
   }
@@ -1795,6 +1795,7 @@ export class Game {
         this.startGrab(p, o); return;
       case 'gib': {
         p.carry = this.gibs.take(o);
+        if (!o.rest) { o.rest = true; o.vel = [0, 0, 0]; o.wx = o.wz = 0; this.gibCatch = (this.gibCatch || 0) + 1; }   // [gibcatch] 튀는 중에 낚아챔 (확인용 횟수)
         this.sfx?.('pickup');
         const lk = limbKind(o.part);
         p.carry.limb = lk; p.carry.local = null;
