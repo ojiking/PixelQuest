@@ -96,7 +96,7 @@ export class PearlAndroid extends Companion {
     const g = this.game, A = this.android;
     if (A.neck && this.neckCd <= 0 && v.parts?.head?.alive && v.hp <= v.maxHp * PA.neck.hp) {
       this.neckCd = PA.neck.cd; this.skillLog.neck++;
-      if (PA.neck.stage.on && g.lab && !v.grabbedBy && !v.mounted && !v.pqChoke) { this.startChoke(v); return; }   // [pqchoke] 무기방 시험: 감기 → 조이기 → 뜯기 연출
+      if (PA.neck.stage.on && !v.grabbedBy && !v.mounted && !v.pqChoke) { this.startChoke(v); return; }   // [pqchoke] 감기 → 조이기 → 뜯기 연출 (2026-12-07 본 게임 반영)
       v.hp = Math.min(v.hp, v.maxHp * HEAD_KILL.hpFrac);   // 머리 즉사 조건을 채움
       g.severPart(v, 'head', -this.facing, { mode: 'cut', attacker: this, dir: -this.facing });   // 머리는 펄리수 쪽으로 날아옴
       g.goreBonus?.(v, 'pqNeck');
