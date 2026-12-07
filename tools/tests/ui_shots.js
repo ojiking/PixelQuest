@@ -28,7 +28,9 @@ function audit() {
   for (const el of ctrls) { const r = el.getBoundingClientRect(); if ((r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) && !inScroll(el)) out.off.push(name(el) + ` [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}]`); }
   const texts = [...document.querySelectorAll('body *')].filter(el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && vis(el));
   for (const el of texts) { const fs = parseFloat(getComputedStyle(el).fontSize); if (fs < 10) out.tiny.push(name(el) + ' ' + fs + 'px'); }
-  const btns = [...document.querySelectorAll('button, .tb, [data-act], [data-open]')].filter(vis);
+  // 스크롤 영역 밖으로 잘려 실제로 안 보이는 버튼은 빼고 셈 (가운데 점을 누르면 그 버튼이 잡혀야 보이는 것)
+  const hit = el => { const r = el.getBoundingClientRect(), t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return t && (t === el || el.contains(t) || t.contains(el)); };
+  const btns = [...document.querySelectorAll('button, .tb, [data-act], [data-open]')].filter(el => vis(el) && hit(el));
   for (let i = 0; i < btns.length; i++) for (let j = i + 1; j < btns.length; j++) {
     const a = btns[i].getBoundingClientRect(), b = btns[j].getBoundingClientRect();
     if (btns[i].contains(btns[j]) || btns[j].contains(btns[i])) continue;
@@ -57,9 +59,12 @@ function audit() {
     await ev(() => { const g = window.__game; for (let i = 0; i < 3; i++) g.spawnEnemy('grunt', 1); g.addScrap?.(0); });
     await p.waitForTimeout(1500); await shot('hud');
     // 보스 체력바 보이기 (모양 확인용)
-    await ev(() => { const bx = document.getElementById('boss'); bx.classList.remove('hidden'); document.getElementById('boss-name').textContent = '철거반장'; document.getElementById('hp-boss').style.width = '64%'; });
-    await shot('hud_boss');
-    await ev(() => document.getElementById('boss').classList.add('hidden'));
+    // 진짜 보스를 세워 보스 체력바 확인 (소개 화면은 넘김)
+    if (want('hud_boss')) {
+      await ev(() => { const g = window.__game; const e = g.spawnEnemy('boss', 1); if (e) { e.x = g.player.x + 4; e.hp = e.maxHp * .64; } });
+      await p.waitForTimeout(3600); await ev(() => document.querySelector('#screen.bossintro, .bossintro') && window.__game.hooks); await shot('hud_boss');
+      await ev(() => { const g = window.__game; for (const e of g.enemies) e.dead = true; });
+    }
     await p.keyboard.press('Escape'); await shot('pause'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     await ev(() => window.__game.hooks.onBossSpawn('boss')); await p.waitForTimeout(900); await shot('bossintro'); await p.waitForTimeout(2500);
     await ev(() => window.__game.hooks.onStageClear(false)); await p.waitForTimeout(2600); await shot('stageclear');

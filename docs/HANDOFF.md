@@ -115,6 +115,7 @@ CLAUDE.md, docs/HANDOFF.md, docs/DESIGN.md를 읽고 프로젝트를 파악해�
 - 엔딩은 2026-12-06 정함 — 챕터 6 트리플 골든 드래곤 뒤 동료(펄리수 / 전갈 로봇)에 따라 두 갈래, 판은 이어짐 (아래 9-10).
 
 ## 8. 다음에 할 일 (후보, 사용자와 정할 것)
+0. **[uipulp] UI 개편 B '느와르 펄프' (2026-12-07)** — 공용 바탕 `ui.css`(글꼴·색 토큰·부품) + 화면별 `ui_hud.css`·`ui_menus.css`·`ui_hub.css`·`ui_mobile.css`. 새 창·버튼은 `--pp-*` 토큰과 `.pp-plate`/`.pp-row`/`.pp-tag`로. 바꾼 뒤엔 `tools/tests/ui_shots.js`로 5개 크기를 찍어 확인(밖·작은 글씨·겹침 0). 남은 후보: 휴대폰 버튼 위치·크기 사용자 설정(데드 셀 방식), 무기방 옵션 창(`#labui`)은 예전 모양(개발자 전용), 휴대폰 무기방 '나가기' 탭이 화면 밖(lab_mobile.js — 개편 전부터 있던 문제).
 1. **타격감 계속 다듬기** — 사용자가 가장 중요하게 여김. 지금 기본은 사용자 녹음 타격음(`recHit()`, 0-5) + 강화2 합성(`SOUNDS3`) + `HITFEEL` 히트스톱·떨림 + 너그러운 판정(`HIT_ASSIST`, 12-06). 소리·히트스톱·화면 흔들림·피 연출을 함께 보며 사용자 피드백으로 다듬음.
 2. **효과음** — 생성 효과음(Mirelo)은 반려, 이후 사용자 Kling 녹음·Seed Audio 생성 후보를 무기방에서 비교해 승인받는 방식으로 정착(총·전기·채찍·여성 목소리·플라즈마 — `docs/SOUND_AND_ART.md`). 새 소리도 같은 방식으로.
 3. **음악** — 타이틀·인트로·지역 4곡·챕터 1·2 보스 2곡·결과·보너스·아지트·육포 공장·도살자·나이트클럽·여왕·로봇 공장·뮤턴트 두목·펄리수 엔딩(`ending_pearl`)·대공동(`cavern`, 12-06 [cvmusic])이 있음(모두 사용자 Suno). 용 보스(`boss_dragon`, 12-06 [dragonmusic])도 들어옴. **아직 없는 곡: 전갈 엔딩(지금 타이틀 곡) — 사용자 Suno 이달 한도가 다 차 당분간 새 곡 없음(12-06).** 연결은 `config.js` `MUSIC` — 파일을 `audio/bgm/`에 넣고 `MUSIC.tracks` + `MUSIC.biome`/`MUSIC.boss`에 이름만 추가. Suno 프롬프트는 `anthropic-skills:suno-music-prompting` 스킬 — **새 곡은 사용자가 좋아한 80년대 후반 데이터 이스트풍 스타일([deco80s], `docs/SOUND_AND_ART.md`의 Style 핵심 문장)에서 출발**. 용 보스 곡은 v4 프롬프트로 만들어 연결됨([dragonmusic]).

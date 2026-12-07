@@ -3320,3 +3320,9 @@ Object.assign(ENEMIES, {
 BURN.noPanic.push('tg_dragon');
 BOSS_INTRO.tg_dragon = { img: 'img/boss/tg_dragon.webp', tag: '세계를 무너뜨린 최흉의 병기 — 하늘을 나는 머리 셋 황금용, 고간의 머리가 약점' };   // 원화 docs/art/chapter6/ch6_boss4.webp
 GORE_BONUS.tgDrop = { label: '용 추락', v: 6 };   // 드럼통으로 용을 떨어뜨림
+
+// [uipulp] 전투 HUD 체력바 '방금 깎인 양'(뼈색 조각): 맞은 뒤 잠깐 멈췄다가 줄어듦 — main.js updateHud
+export const HUD_TRAIL = {
+  delay: 0.45,   // 맞고 나서 뼈색 조각이 줄기 시작할 때까지 (초)
+  speed: 0.7,    // 줄어드는 빠르기 (체력바 전체 = 1, 초당)
+};

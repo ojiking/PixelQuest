@@ -24,6 +24,7 @@
   - 엔딩은 2026-12-06 확정([ending]): 챕터 6 트리플 골든 드래곤 뒤, 데려온 동료(펄리수 / 전갈 로봇 — 사용자 글의 '지네 로봇')에 따라 두 갈래, 마지막에 큰 영어 HAPPY ENDING(사용자 요청 예외). 판은 이어짐.
   - **아트: 황폐한 도시, 배경은 더블드래곤처럼 채도 낮은 흙빛 팔레트, 선명한 색은 피뿐.** 네온·알록달록 금지 (상세: `docs/ART_DIRECTION.md`).
   - **음악은 80년대 후반 데이터 이스트풍 오락실 소리**(2026-12-06 [deco80s], 사용자 "이 스타일 너무 좋은데. 기록해줘") — 두꺼운 FM 금관·펑키한 FM 베이스·저해상도 ADPCM 드럼·허세 섞인 단조 후렴·투박한 B급 매력. 새 Suno 프롬프트는 `docs/SOUND_AND_ART.md`의 Style 핵심 문장에서 출발. 회사 이름은 프롬프트에 넣지 않음.
+  - **UI는 B '느와르 펄프'로 확정**(2026-12-07 [uipulp], 사용자 "B로 가자"): 숯빛 판·비스듬히 잘린 모서리·금색 가는 테·굵은 한글 제목, 체력 = 피 빨강, 골드 = 금, 나머지 흙빛. 원색 버튼·파랑·초록·남색 창 금지. 색·부품은 `ui.css`.
   - **배경은 폐허 뉴욕으로 확정. 목표 화면은 `docs/art/target_ingame.webp`** — 분명한 복셀 느낌, 큰 체형(약 1.4배)과 짜리몽땅한 보통 체형(큰 머리·큰 주먹)의 크기 차이.
 
 ## 실행
@@ -110,7 +111,8 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 | `gunsfx.js` | [gunsfx][elecsfx] 총소리·전기 소리: 종류별 후보(`config.js` `GUN_SFX`·`ELEC_SFX`, 파일 `audio/sfx/gun/`·`elec/`, 'old' = 예전 · 'f1~' 녹음 · 'synth' 합성). 총은 쏘는 쪽이 `game.gunSfx(kind)`(리벳·기관총 `robotpark_foes.js` fireShot, 보스 회전포 `boss_mutant.js` gunTick, 탄 맞음), 총열 '위잉'·전기 바닥 '파직·지지직'·쇠창살·전류 폭탄·여왕 철구·**감전 공용(shockT가 새로 생기면 — 주인공은 큰 빠지지직 + 경직 동안 지글 + 떨리는 신음)**은 매 프레임 `gunElecTick`이 살핌. 동시 재생·화면 밖 감쇠, 미리 듣기 렌더 `renderPreview`. 무기방 Shift+1~4/6~9 순환(저장 `pq_gunsfx`·`pq_elecsfx`), Shift+5/0 들어 보기, [plasma] 전갈 BFG 플라즈마탄 `plasma`(합성 후보 p1~p4 `SY.pl_*` + p5 = p3 위에 리벳총 녹음을 겹침, 큰 구는 `opt.big`, 'old' = 리벳총 빌림, **기본값 p5**(사용자 승인), 무기방 Shift+G), 테스트 `gun_sfx.js`·`elec_sfx.js` |
 | `scream.js` | 비명 장치: 적이 상황별 비명(맞음·팔다리 잘림·머리 날아감·죽음·불 패닉·낭떠러지·보스 최후). 비명 재료를 재생 속도·자르기·떨림으로 바꿔 여러 목소리로. 수치 `config.js` `SCREAM`, 무기방 ; 키 |
 | `music.js` | 배경 음악 재생(`playMusic`/`stopMusic`, M 키 음소거 연동, 사파리용으로 미리 허락받은 재생기 2개를 돌려 씀). 곡 목록·장면별 연결(지역·보스·결과·보너스·아지트)은 `config.js` `MUSIC`, 파일은 `static/game/audio/bgm/` (효과음 파일은 `audio/sfx/`, 규칙은 `audio/README.md`) |
-| `touch.js` / `input.js` | 모바일 터치 UI(휴대폰에서만) / 키보드 입력 |
+| `touch.js` / `input.js` | 모바일 터치 UI(휴대폰에서만 — [uipulp] 떠 있는 조이스틱 `STICK`·엄지 부채꼴 버튼, `#touch`는 `#stage` 밖 화면 전체 층이라 양옆 검은 띠까지 씀) / 키보드 입력 |
+| `ui.css` · `ui_hud.css` · `ui_menus.css` · `ui_hub.css` · `ui_mobile.css` | [uipulp] UI 스타일 B '느와르 펄프'(style.css 뒤에 읽혀 덮어씀): `ui.css` = 글꼴(Galmuri11·Black Han Sans 부분 글꼴 `fonts/`)·색 토큰 `--pp-*`·창·버튼·카드·부품 `.pp-plate`/`.pp-row`/`.pp-tag`, 나머지는 전투 HUD·메뉴 창·아지트·휴대폰 조작. 새 UI는 이 토큰·부품으로. 검수 `tools/tests/ui_shots.js`(화면 15개 × 5개 크기 + 화면 밖·작은 글씨·겹침 자동 검사) |
 
 ## 작업 규칙
 - 수치는 `config.js`에 상수로 두고 한국어 주석으로 의미를 적는다.

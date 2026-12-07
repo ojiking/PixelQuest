@@ -393,7 +393,7 @@ export class Hideout {
   // 버튼을 붙일 월드 좌표 (전리품 선반 위 / 주인공 머리 위 / 현상수배 판 위 / 볼트 머리 위 / 셔터 문 위 = 현상수배)
   anchors() {
     return {
-      hero: [HERO[0] + 1.25, 1.05, HERO[1] + .5],
+      hero: [HERO[0] + .55, 1.75, HERO[1] + .3],   // [uipulp] 이름표 지시선 끝(점)이 주인공 어깨에 닿게
       bot: [BOT[0] + .1, this.vanity ? 2.8 : 2.45, BOT[1]],   // [pearlvanity] 인간형은 키가 커서 이름표를 위로
       wanted: [BOARD.x1 + .05, BOARD.y1 + .38, ROOM.back + .1],
       trophy: [SHELF_X + 1.05, 3.45, SHELF_Z],

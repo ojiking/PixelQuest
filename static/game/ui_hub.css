@@ -1,2 +1,190 @@
 /* [uipulp] 아지트(정비소) — 정비소 화면 버튼과 업그레이드·무기·펄리수 등 창들
    공용 색·부품은 ui.css (--pp-*, .pp-plate, .pp-row …). style.css 뒤에 읽힘. */
+
+/* ================= 정비소 화면 (3D 장면 위) ================= */
+/* 창이 열리면 뒤의 버튼은 숨김 — 창 버튼과 겹치지 않게 (main.js showHub가 .paneled를 붙임) */
+#hubui.paneled > * { visibility: hidden; }
+
+/* 물건 이름표: 숯빛 판 + 아래로 금색 지시선 + 끝 점(= 물건 자리). main.js placeHubButtons가 아래 가운데를 물건에 맞춤 */
+#hubui .hbtn {
+  --lead: clamp(14px, 3cqh, 26px);
+  background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0 0 var(--lead); animation: none;
+  color: var(--pp-ink); font: 700 clamp(12px, 2cqh, 19px) var(--font); letter-spacing: .5px; text-shadow: 1px 1px 0 #000;
+}
+#hubui .hbtn::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 2px; height: var(--lead); margin-left: -1px;
+  background: linear-gradient(var(--pp-gold), rgba(233, 182, 48, .35)); }
+#hubui .hbtn::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 7px; height: 7px; margin-left: -3.5px; transform: rotate(45deg);
+  background: var(--pp-gold); box-shadow: 0 0 0 1px #000, 0 0 8px rgba(233, 182, 48, .7); animation: hpulse 1.6s ease-in-out infinite; }
+@keyframes hpulse { 50% { box-shadow: 0 0 0 1px #000, 0 0 2px rgba(233, 182, 48, .2); } }
+#hubui .hbtn .hl { display: flex; align-items: center; gap: 8px; min-height: 2.2em; padding: 0 1.6em 0 .7em; box-shadow: 0 3px 0 rgba(0, 0, 0, .5);
+  border-left-width: 3px; transition: color .1s; }
+#hubui .hbtn:hover .hl, #hubui .hbtn:focus-visible .hl { color: var(--pp-gold2); background: linear-gradient(rgba(58, 44, 24, .96), rgba(22, 16, 10, .96)); }
+#hubui .hbtn:hover { background: none; }
+#hubui .hbtn:focus-visible { outline: none; }
+#hubui .hheat { font: 700 1em var(--font); line-height: 1.2; color: #fff3e0; background: var(--pp-blood); padding: 0 6px; margin-left: 2px; }
+
+/* 작은 금색 기호 (이모지 대신 CSS로 그림): 단련 = 역기 · 펄리수 = 톱니 · 난이도 = 피 마름모 · 전리품 = 잔 */
+#hubui .hg { flex: none; width: .95em; height: .95em; display: inline-block; }
+#hubui [data-open="hero"] .hg { background:
+  linear-gradient(var(--pp-gold), var(--pp-gold)) center / 100% 2px no-repeat,
+  linear-gradient(var(--pp-gold), var(--pp-gold)) 10% 50% / 3px 80% no-repeat,
+  linear-gradient(var(--pp-gold), var(--pp-gold)) 90% 50% / 3px 80% no-repeat; }
+#hubui [data-open="bot"] .hg { background:
+  radial-gradient(circle, var(--pp-gold) 0 62%, transparent 64%),
+  linear-gradient(var(--pp-gold), var(--pp-gold)) center / 22% 100% no-repeat,
+  linear-gradient(var(--pp-gold), var(--pp-gold)) center / 100% 22% no-repeat;
+  -webkit-mask: radial-gradient(circle, transparent 0 22%, #000 25%); mask: radial-gradient(circle, transparent 0 22%, #000 25%); }
+#hubui [data-open="diff"] .hg { background: var(--pp-blood2); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); width: .8em; }
+#hubui [data-open="trophy"] .hg { background: var(--pp-gold); clip-path: polygon(0 0, 100% 0, 100% 20%, 80% 55%, 58% 62%, 58% 80%, 80% 80%, 80% 100%, 20% 100%, 20% 80%, 42% 80%, 42% 62%, 20% 55%, 0 20%); }
+
+/* 왼쪽 위: 골드·기록 */
+#hubui .hinfo { left: 2cqw; top: 2.4cqh; text-shadow: 1px 1px 0 #000; font-size: clamp(12px, 2cqh, 19px); max-width: 60cqw; }
+#hubui .hbank { display: flex; align-items: baseline; gap: 10px; }
+#hubui .hbank .hcap { font: 400 .95em var(--pp-title); color: var(--pp-dim); letter-spacing: 1px; }
+#hubui .hinfo .hbank b { font: 400 1.6em var(--pp-title); color: var(--pp-gold); letter-spacing: 1px; }
+#hubui .hbank .hst { color: var(--pp-dim); font-size: .9em; white-space: nowrap; }
+#hubui .hcont { display: inline-block; margin-top: 6px; color: #fff3e0; background: linear-gradient(90deg, var(--pp-blood), rgba(78, 11, 8, .7)); padding: 3px 18px 3px 10px;
+  font-weight: 700; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+#hubui .hinfo .msg { margin-top: 6px; color: var(--pp-gold2); }
+
+/* 아래 가운데: 출동 */
+#hubui .hgo { font: 400 clamp(15px, 3cqh, 24px) var(--pp-title); letter-spacing: 1.5px; padding: .45em 1.8em .5em; white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); box-shadow: none; }
+/* 아래 오른쪽: 기록 초기화 / 아래 왼쪽: 스테이지 선택·개발자 챕터 */
+#hubui .hreset { color: var(--pp-mute); }
+#hubui .hreset:hover { color: var(--pp-blood2); border-color: transparent; }
+#hubui .hdevch { text-shadow: 1px 1px 0 #000; }
+#hubui .hdevch .row { justify-content: flex-start; margin-top: 4px; }
+#hubui .hdevch .devch { margin-top: 0; gap: 4px; }
+#hubui .hdevch .devch > .dim { font-size: 12px; margin-right: 4px; }
+#hubui .hdevch [data-act="stagesel"] { color: var(--pp-ink); border-left: 3px solid var(--pp-gold); background: rgba(12, 9, 7, .8); }
+#hubui .hdevch [data-act="stagesel"]:hover:not([disabled]) { color: var(--pp-gold2); }
+#hubui .hdevch [data-act="stagesel"][disabled] { color: var(--pp-mute); border-left-color: var(--pp-line); }
+
+/* ================= 정비소 창 (주인공 단련 · 펄리수 · 난이도 · 전리품) ================= */
+.overlay.hubpanel { background: rgba(6, 4, 2, .62); }
+.overlay.hubpanel .panel.hub { display: flex; flex-direction: column; max-width: 980px; max-height: min(92vh, 900px); overflow: hidden; text-align: left; padding: 18px 22px 16px; }
+.overlay.hubpanel .panel.hub-diff { max-width: 560px; }
+/* 머리: 제목(굵은 글꼴) 왼쪽 · 보유 골드 오른쪽 · 아래 금 테 */
+.hub .hhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; flex: none;
+  padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--pp-line2); }
+.hub .hhead h1 { margin: 0; font-size: clamp(22px, 3.4vh, 32px); line-height: 1.1; text-align: left; }
+.hub .hhead h1 small { font: 700 .5em var(--font); color: var(--pp-dim); letter-spacing: 0; margin-left: 6px; text-shadow: none; vertical-align: middle; }
+.hub .bank { margin: 0; font-size: 13px; color: var(--pp-dim); background: rgba(0, 0, 0, .45); border-left: 3px solid var(--pp-gold); padding: 3px 12px 4px 10px; white-space: nowrap; }
+.hub .bank b { font: 400 20px var(--pp-title); color: var(--pp-gold); margin-left: 6px; letter-spacing: 1px; }
+.hub > .msg { flex: none; margin: 0 0 8px; padding: 5px 10px; color: var(--pp-gold2); background: linear-gradient(90deg, rgba(233, 182, 48, .14), transparent); border-left: 3px solid var(--pp-gold); }
+/* 가운데만 스크롤 */
+.hub .hbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 8px 4px 0; margin-right: -6px;
+  scrollbar-width: thin; scrollbar-color: var(--pp-line2) transparent; }
+.hub .hbody::-webkit-scrollbar { width: 8px; } .hub .hbody::-webkit-scrollbar-thumb { background: var(--pp-line2); }
+/* 닫기 줄: 늘 창 아래 (예전 sticky 규칙을 끔) */
+.hub .row { position: static; flex: none; background: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--pp-line); }
+.hub .row .btn { min-width: 160px; font-family: var(--pp-title); font-weight: 400; font-size: 18px; letter-spacing: 1.5px; }
+
+/* 업그레이드 목록: 묶음 두 칸 · 묶음 제목은 굵은 글꼴 + 금 막대 */
+.hub .ugrid { display: block; columns: 320px 2; column-gap: 24px; }   /* 묶음을 두 단으로 흘림 (키 다른 묶음 사이 빈칸 없게) */
+.hub .ugroup { break-inside: avoid; margin-bottom: 14px; }
+.hub .ugroup h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding-bottom: 5px; font-size: 17px; color: var(--pp-ink); border-bottom: 1px solid var(--pp-line); }
+.hub .ugroup h3::before { content: ''; width: 4px; height: .9em; background: var(--pp-gold); flex: none; }
+.hub .ucard { grid-template-columns: 1fr 96px; gap: 3px 12px; padding: 8px 10px 9px 12px; margin-bottom: 6px; border: 1px solid #2e251b; border-left: 3px solid var(--pp-line2); background: rgba(0, 0, 0, .38); }
+.hub .ucard:hover { border-left-color: var(--pp-gold); background: rgba(40, 30, 18, .5); }
+.hub .uname { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 14px; }
+.hub .uname .un { font-weight: 700; color: var(--pp-ink); }
+.hub .udesc { font-size: 12px; line-height: 1.45; color: var(--pp-dim); }
+.hub .uneed { color: #b98a5e; }
+/* 단계 칸: 채움 = 금, 빈칸 = 금 테 */
+.hub .pips { display: inline-flex; gap: 3px; margin: 0; font-size: 0; }
+.hub .pips i { width: 9px; height: 9px; border: 1px solid #8a6a26; background: rgba(0, 0, 0, .4); }
+.hub .pips i.on { background: var(--pp-gold); border-color: var(--pp-gold2); box-shadow: 0 0 4px rgba(233, 182, 48, .45); }
+.hub .utag { font: 700 11px var(--font); color: var(--pp-dim); border: 1px solid var(--pp-line2); padding: 0 6px; letter-spacing: .5px; }
+.hub .utag.eq { color: #1a1206; background: var(--pp-gold); border-color: var(--pp-gold); }
+/* 가격 칸: 동전 + 숫자 오른쪽 정렬, 폭 고정 */
+.hub .ucard .ucost { grid-row: 1 / span 2; grid-column: 2; align-self: center; width: 100%; min-height: 36px; padding: 4px 10px; display: flex; align-items: center; justify-content: flex-end; gap: 2px;
+  font: 400 18px var(--pp-title); letter-spacing: 1px; color: var(--pp-gold2); }
+.hub .ucard .ucost .gc { width: .75em; height: .75em; }
+.hub .ucard.poor .ucost { color: #8c7a5c; }
+.hub .ucard.poor .ucost .gc { filter: grayscale(.75) brightness(.7); }
+.hub .ucard.need { opacity: .72; border-left-style: dashed; }
+.hub .ucard.need .ucost { color: var(--pp-mute); }
+.hub .ucard.need .ucost .gc { filter: grayscale(1) brightness(.6); }
+.hub .ucard.max { border-left-color: var(--pp-gold); background: linear-gradient(90deg, rgba(233, 182, 48, .09), rgba(0, 0, 0, .38) 60%); }
+.hub .ucard.max .ucost { justify-content: center; background: transparent; border: 1px solid #6e5420; box-shadow: none; color: var(--pp-gold); font-size: 15px; }
+
+/* 형태·동료 고르기 (예전 주황 → 금) */
+.hub .matehd { margin: 2px 0 8px; font-size: 16px; color: var(--pp-ink); }
+.hub .clspick { gap: 10px; margin-bottom: 14px; }
+.hub .cls { min-height: 44px; padding: 8px 12px; gap: 3px; color: var(--pp-dim); background: rgba(0, 0, 0, .38); border: 1px solid #2e251b; border-left: 3px solid var(--pp-line2); }
+.hub .cls b { font: 400 17px var(--pp-title); letter-spacing: .5px; color: var(--pp-ink); }
+.hub .cls span { font-size: 12px; line-height: 1.4; }
+.hub .cls:hover { border-left-color: var(--pp-gold); }
+.hub .cls.on { border-color: #6e5420; border-left-color: var(--pp-gold); background: linear-gradient(90deg, rgba(233, 182, 48, .16), rgba(0, 0, 0, .38)); }
+.hub .cls.on b { color: var(--pp-gold2); }
+.hub .cls.on b::after { content: '선택됨'; font: 700 10px var(--font); color: #1a1206; background: var(--pp-gold); padding: 1px 5px; margin-left: 8px; vertical-align: 3px; letter-spacing: .5px; }
+
+/* 나이트클럽 발전 기금 (예전 보라·분홍 → 흙빛 + 금) */
+.hub .fund { margin: 0 0 14px; padding: 10px 12px; border: 1px solid #2e251b; border-left: 3px solid var(--pp-gold); background: rgba(0, 0, 0, .38); }
+.hub .fund h3 { margin: 0 0 8px; font-size: 17px; color: var(--pp-ink); }
+.hub .fund h3 small { font-size: 12px; }
+.hub .fund .fundrow { font-size: 13px; }
+.hub .fund .fundrow b { color: var(--pp-gold2); }
+.hub .fund .fundbar { height: 10px; background: #120d09; border: 1px solid var(--pp-line); }
+.hub .fund .fundbar i { background: linear-gradient(90deg, #7a5a18, var(--pp-gold)); }
+.hub .fund > .dim { font-size: 12px; }
+.hub .fundbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.hub .fund .btn { margin-top: 0; }
+
+/* 난이도: ◀ 숫자 ▶ 큰 조절기 */
+.hub .heat { flex-direction: column; gap: 12px; margin: 6px 0 4px; font-size: 14px; text-align: center; }
+.hub .heat.dim { padding: 18px 8px; }
+.hub .hstep { display: flex; align-items: center; gap: 14px; }
+.hub .heat .hstep .btn { width: 52px; height: 52px; padding: 0; font-size: 20px; }
+.hub .hvbox { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-width: 150px; padding: 4px 14px; background: rgba(0, 0, 0, .45); border-left: 3px solid var(--pp-blood); }
+.hub .hlbl { font-size: 12px; color: var(--pp-dim); }
+.hub .heat .hv { font: 400 44px var(--pp-title); line-height: 1; color: var(--pp-blood2); text-shadow: 2px 2px 0 #000; }
+.hub .hmx { color: var(--pp-dim); font-size: 14px; }
+.hub .hpips { display: flex; gap: 4px; }
+.hub .hpips i { width: 22px; height: 7px; border: 1px solid #5a2a22; background: rgba(0, 0, 0, .4); }
+.hub .hpips i.on { background: var(--pp-blood); border-color: var(--pp-blood2); }
+.hub .hfx { display: flex; gap: 6px 18px; flex-wrap: wrap; justify-content: center; color: var(--pp-dim); font-size: 13px; }
+.hub .hfx em { font-style: normal; font-weight: 700; color: #e06a55; }
+
+/* 전리품 진열대 */
+.hub .tnote { font-size: 12px; margin: 0 0 8px; }
+.hub .tgrid { display: grid; columns: auto; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 18px; }
+.hub .tcard { grid-template-columns: 1fr 104px; }
+.hub .tcard .tbtns { gap: 5px; }
+.hub .tcard .tbtns .btn { width: 100%; min-height: 32px; padding: 4px 8px; font-size: 12px; }
+.hub .tcard.locked { opacity: .5; border-left-style: dashed; }
+.hub .tcard.locked .un { color: var(--pp-mute); }
+.hub .tcard.on { border-color: #6e5420; border-left-color: var(--pp-gold); box-shadow: none; background: linear-gradient(90deg, rgba(233, 182, 48, .12), rgba(0, 0, 0, .38) 60%); }
+.hub .tcard .fx { color: var(--pp-bone); }
+
+/* ================= 낮은 화면 (휴대폰 가로) ================= */
+@media (max-height: 520px) {
+  .overlay.hubpanel { padding: 6px 10px; }
+  .overlay.hubpanel .panel.hub { max-height: 100%; padding: 10px 14px 8px; }
+  .hub .hhead { padding-bottom: 6px; margin-bottom: 6px; }
+  .hub .hhead h1 { font-size: 20px; }
+  .hub .bank b { font-size: 17px; }
+  .hub .row { margin-top: 6px; padding-top: 6px; }
+  .hub .ugrid { gap: 10px 16px; }
+  .hub .ucard { padding: 5px 8px 6px 10px; margin-bottom: 5px; }
+  .hub .uname { font-size: 13px; }
+  .hub .udesc { font-size: 11px; line-height: 1.35; }
+  .hub .ugroup h3 { font-size: 15px; margin-bottom: 6px; }
+  .hub .cls { padding: 6px 10px; } .hub .cls span { font-size: 11px; }
+  .hub .heat .hstep .btn { width: 48px; height: 48px; }
+  .hub .heat .hv { font-size: 34px; }
+  #hubui .hbtn { font-size: 12px; }
+}
+/* 손가락으로 누르는 기기: 누르는 곳 44px 이상 */
+html.mobile #hubui .hbtn .hl { min-height: 30px; }
+html.mobile #hubui .hbtn { --lead: 14px; }
+html.mobile #hubui .hgo, html.mobile #hubui .hreset, html.mobile #hubui .hdevch .btn { min-height: 44px; }
+html.mobile .hub .ucard .ucost { min-height: 44px; }
+html.mobile .hub .row .btn { min-height: 44px; }
+html.mobile .hub .tcard .tbtns .btn { min-height: 44px; }
+html.mobile .hub .fund .btn { min-height: 44px; }
+html.mobile .hub .cls { min-height: 48px; }
+/* 전리품 창의 '호칭 달기' (ghost 버튼)도 누를 수 있는 버튼처럼 테를 보임 */
+.hub .tcard .tbtns .btn.ghost { border-color: var(--pp-line2); color: var(--pp-dim); }

@@ -8,6 +8,7 @@ import { BUTCHER, HIT_ASSIST } from './config.js';   // 무기방 Y 키 = 도살
 import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
 import { ENDING, NC_FUND } from './config.js';   // [ending] 엔딩·나이트클럽 발전 기금
 import { SCORP_MATE } from './config.js';   // [scorpmate] 정비소에 세울 전갈 모델
+import { HUD_TRAIL } from './config.js';   // [uipulp] 체력바 뼈색 '방금 깎인 양'
 import { PEARL_ANDROID } from './config.js';   // [pearlvanity] 펄리수 엔딩 뒤 정비소엔 거울 앞 인간형 펄리수
 import { DEV_CHAPTERS, CHAPTER_CUTS, STAGE_SELECT } from './config.js';   // [chcuts] 챕터 시작 컷신
 import { DEV_CHAPTERS as _DC } from './config.js';   // [devch] 개발자 챕터 선택
@@ -146,16 +147,15 @@ function showTitle() {
       <img class="tlogo" src="img/title_logo.webp" alt="트리플 골든드래곤 TRIPLE GOLDEN DRAGON">
       <div class="tcenter">
         <div class="tcoin">INSERT COIN</div>
-        <div class="tstart"><button class="tplate on" data-act="start"><b>아케이드 모드</b><small>챕터 1부터 끝까지 · Enter</small></button><button class="tplate" data-act="stagesel" ${stageSelAny() ? '' : 'disabled'}><b>스테이지 선택</b><small class="tmode">${stageSelAny() ? '깬 챕터 하나만' : '🔒 아케이드에서 챕터를 깨면 열림'}</small></button></div>
+        <div class="tstart"><button class="tplate on" data-act="start"><b>아케이드 모드</b><small>챕터 1부터 끝까지 · Enter</small></button><button class="tplate" data-act="stagesel" ${stageSelAny() ? '' : 'disabled'}><b>스테이지 선택</b><small class="tmode">${stageSelAny() ? '깬 챕터 하나만' : '<i class="pp-lock"></i>아케이드에서 챕터를 깨면 열림'}</small></button></div>
       </div>
       ${DEV ? `<div class="tmenu">
-        <div class="row"><button class="btn ghost small" data-act="lab">🔧 무기방 (개발자 전용)</button></div>
+        <div class="row"><button class="btn ghost small" data-act="lab">무기방 <small>(개발자 전용)</small></button></div>
         ${devChapterRow()}
       </div>` : ''}
       <div class="tmusicbox"><button class="btn small tmusic" data-act="music">${musicLabel()}</button>
-      </div>
+      ${meta.tutorial ? '<button class="btn small tmusic ttut" data-act="tutorial">튜토리얼 다시 보기</button>' : ''}</div>
       <details class="tcontrols"><summary>조작법</summary>
-      ${meta.tutorial ? '<div class="row"><button class="btn ghost small" data-act="tutorial">튜토리얼 다시 보기</button></div>' : ''}
       ${IS_MOBILE ? `<div class="controls">
         <div><b>왼쪽 아래 드래그</b> 이동 (위아래 = 라인 이동)</div>
         <div><b>공격</b> 연타 콤보 · 전기톱은 누르고 있기 · 날아차기·내려찍기는 정비소에서 해금</div>
@@ -187,10 +187,13 @@ function upgradeCard(u) {
   const lv = level(meta, u.id), cost = upgradeCost(meta, u);
   const locked = !needMet(meta, u);   // 아직 조건을 못 채운 해금 (예: 육포 공장 — 챕터 2 클리어)
   const can = cost != null && meta.scrap >= cost && !locked;
-  return `<div class="ucard ${cost == null ? 'max' : ''}">
-    <div class="uname">${u.name} <span class="pips">${u.max > 5 ? `Lv ${lv}/${u.max}` : '■'.repeat(lv) + '□'.repeat(u.max - lv)}</span></div>
-    <div class="udesc">${u.desc}${locked ? `<br><span class="dim">${u.need.text}</span>` : ''}</div>
-    <button class="btn small" data-buy="${u.id}" ${can ? '' : 'disabled'}>${cost == null ? (u.unlock ? '해금됨' : 'MAX') : `<i class="gc"></i>${cost}`}</button>
+  // [uipulp] 상태: max = 다 올림 · need = 조건 못 채움(잠김) · poor = 골드 모자람 — 단계는 금색 칸(채움/빈칸), 해금 항목은 '해금' 이름표
+  const st = cost == null ? 'max' : locked ? 'need' : can ? '' : 'poor';
+  const pips = u.unlock ? `<span class="utag">해금</span>` : `<span class="pips" title="${lv} / ${u.max}">${'<i class="on"></i>'.repeat(lv)}${'<i></i>'.repeat(Math.max(0, u.max - lv))}</span>`;
+  return `<div class="ucard ${st}">
+    <div class="uname"><span class="un">${u.name}</span>${pips}</div>
+    <div class="udesc">${u.desc}${locked ? `<br><span class="uneed">잠김 · ${u.need.text}</span>` : ''}</div>
+    <button class="btn small ucost" data-buy="${u.id}" ${can ? '' : 'disabled'}>${cost == null ? (u.unlock ? '해금됨' : 'MAX') : `<i class="gc"></i>${cost}`}</button>
   </div>`;
 }
 function groupCards(names) {
@@ -211,15 +214,17 @@ function fundHtml() {
     <div class="fundrow"><b>${lv ? L[lv - 1].name : '아직 빈 터'} <small class="dim">(${lv} / ${L.length}단계)</small></b><span class="dim">${next ? `다음: ${next.name} (${f.toLocaleString()} / ${next.at.toLocaleString()})` : '우주 최고의 나이트클럽 완성!'}</span></div>
     <div class="fundbar"><i style="width:${Math.round(k * 100)}%"></i></div>
     <div class="dim">단계마다 골드 획득 +${Math.round(NC_FUND.scrap * 100)}% · 펄리수 공격력 +${Math.round(NC_FUND.pow * 100)}% (지금 +${Math.round(NC_FUND.scrap * 100 * lv)}% · +${Math.round(NC_FUND.pow * 100 * lv)}%)</div>
-    <button class="btn small" data-fund="${NC_FUND.step}" ${can()}>투자 <i class="gc"></i>${NC_FUND.step}</button>
+    <div class="fundbtns"><button class="btn small" data-fund="${NC_FUND.step}" ${can()}>투자 <i class="gc"></i>${NC_FUND.step}</button>
     <button class="btn small" data-fund="${NC_FUND.bulk}" ${meta.scrap >= NC_FUND.bulk && next ? '' : 'disabled'}>투자 <i class="gc"></i>${NC_FUND.bulk.toLocaleString()}</button>
-    <button class="btn small" data-fund="all" ${can()}>가진 만큼 투자</button></div>`;
+    <button class="btn small" data-fund="all" ${can()}>가진 만큼 투자</button></div></div>`;
 }
 
 function panelHtml(kind, msg) {
-  const bank = `<div class="bank">보유 골드 <b><i class="gc"></i>${Math.floor(meta.scrap)}</b></div>${msg ? `<div class="msg">${msg}</div>` : ''}`;
+  // [uipulp] 창 짜임: 머리(제목 + 보유 골드) · 알림 · 가운데만 스크롤(.hbody) · 닫기 줄은 늘 아래에 보임
+  const bank = `<div class="bank">보유 골드 <b><i class="gc"></i>${Math.floor(meta.scrap)}</b></div>`;
   const close = `<div class="row"><button class="btn primary" data-act="close">닫기 (Esc)</button></div>`;
-  if (kind === 'hero') return `<div class="panel hub"><h1>주인공 단련</h1>${bank}<div class="ugrid">${groupCards(['해금 · 무기고', '슈퍼 맥스 · 기본', '슈퍼 맥스 · 무기', '슈퍼 맥스 · 기술'])}</div>${close}</div>`;
+  const wrap = (title, body, side = bank) => `<div class="panel hub hub-${kind}"><div class="hhead"><h1>${title}</h1>${side}</div>${msg ? `<div class="msg">${msg}</div>` : ''}<div class="hbody">${body}</div>${close}</div>`;
+  if (kind === 'hero') return wrap('주인공 단련', `<div class="ugrid">${groupCards(['해금 · 무기고', '슈퍼 맥스 · 기본', '슈퍼 맥스 · 무기', '슈퍼 맥스 · 기술'])}</div>`);
   if (kind === 'bot') {
     const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
     const pick = `<div class="clspick">${Object.entries(BOT.classes).map(([k, c]) => `<button class="cls ${k === cls ? 'on' : ''}" data-cls="${k}"><b>${c.name}</b><span>${c.desc}</span></button>`).join('')}</div>`;
@@ -231,23 +236,23 @@ function panelHtml(kind, msg) {
     const pearlCards = andr ? `<div class="ugroup"><h3>인간형 펄리수</h3>${UPGRADES.filter(u => u.group === '인간형 펄리수').map(upgradeCard).join('')}</div><div class="ugroup"><h3>펄리수 · 공용</h3>${common.map(upgradeCard).join('')}</div>` : groupCards(['펄리수']);
     const bfgCards = bfg ? groupCards(['전갈 로봇 BFG']) : '';
     const title = andr ? `펄리수 업그레이드 <small class="dim">인간형 · 채찍</small>` : `펄리수 업그레이드 <small class="dim">Lv ${botLevel(meta)} · ${BOT.classes[cls].name}</small>`;
-    return `<div class="panel hub"><h1>${title}</h1>${bank}${matePick}${andr ? fundHtml() : `${matePick ? '<h3 class="matehd">펄리수 형태</h3>' : ''}${pick}`}<div class="ugrid">${pearlCards}${bfgCards}</div>${close}</div>`;
+    return wrap(title, `${matePick}${andr ? fundHtml() : `${matePick ? '<h3 class="matehd">펄리수 형태</h3>' : ''}${pick}`}<div class="ugrid">${pearlCards}${bfgCards}</div>`);
   }
-  if (kind === 'diff') return `<div class="panel hub"><h1>난이도 선택</h1>${bank}${heatRow()}${close}</div>`;
+  if (kind === 'diff') return wrap('난이도 선택', heatRow());
   if (kind === 'trophy') {
     const got = TROPHIES.filter(t => meta.trophies[t.id]).length;
     const cards = TROPHIES.map(t => {
       const has = meta.trophies[t.id], on = meta.equip.includes(t.id), isTitle = meta.title === t.id;
       return `<div class="ucard tcard ${has ? '' : 'locked'} ${on ? 'on' : ''}">
-        <div class="uname">${has ? t.name : '???'} <span class="pips">${t.kind === 'title' ? '호칭' : '전리품'}</span></div>
+        <div class="uname"><span class="un">${has ? t.name : '???'}</span><span class="utag">${t.kind === 'title' ? '호칭' : '전리품'}</span>${on ? '<span class="utag eq">장착</span>' : ''}${isTitle ? '<span class="utag eq">다는 중</span>' : ''}</div>
         <div class="udesc">${has ? '' : '조건: '}${t.cond}${t.fx ? `<br><span class="fx">효과: ${t.fxDesc}</span>` : ''}</div>
         <div class="tbtns">${has && t.fx ? `<button class="btn small" data-equip="${t.id}" ${!on && meta.equip.length >= TROPHY_SLOTS ? 'disabled' : ''}>${on ? '장착 해제' : '장착'}</button>` : ''}
         ${has && t.kind === 'title' ? `<button class="btn small ghost" data-title="${t.id}">${isTitle ? '호칭 해제' : '호칭 달기'}</button>` : ''}</div>
       </div>`;
     }).join('');
-    return `<div class="panel hub"><h1>전리품 진열대 <small class="dim">${got} / ${TROPHIES.length}</small></h1>
-      <div class="bank">효과 장착 <b>${meta.equip.length} / ${TROPHY_SLOTS}</b> <span class="dim">· 호칭은 체력바 옆에 표시됩니다</span></div>${msg ? `<div class="msg">${msg}</div>` : ''}
-      <div class="ugrid tgrid">${cards}</div>${close}</div>`;
+    return wrap(`전리품 진열대 <small class="dim">${got} / ${TROPHIES.length}</small>`,
+      `<div class="tnote dim">호칭은 체력바 옆에 표시됩니다</div><div class="ugrid tgrid">${cards}</div>`,
+      `<div class="bank">효과 장착 <b>${meta.equip.length} / ${TROPHY_SLOTS}</b></div>`);
   }
   return '';
 }
@@ -260,17 +265,18 @@ function showHub(msg = '') {
   hideout.setState(meta, mateOf(meta) === 'scorpion' ? SCORP_MATE.model : meta.endings?.pearl ? PEARL_ANDROID.model : BOT.classes[meta.botClass === 'tank' ? 'tank' : 'attack'].model, unlocked(meta).bosses);   // [scorpmate] 전갈을 고르면 정비소에 전갈 · [pearlvanity] 펄리수 엔딩을 봤으면 인간형 펄리수
   const ch = game.run?.chapter || 1;
   hubUI.innerHTML = `
-    <div class="hinfo"><b><i class="gc"></i>${Math.floor(meta.scrap)}</b> <span class="dim">· 출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span>
+    <div class="hinfo"><div class="hbank pp-plate"><span class="hcap">정비소</span><b><i class="gc"></i>${Math.floor(meta.scrap)}</b><span class="hst">출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span></div>
       ${hubCont ? `<div class="hcont">${chapterLabel(game.run)} 클리어! 업그레이드 후 다음 챕터로</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
-    <button class="hbtn" data-open="hero" data-anchor="hero">💪 주인공 단련</button>
-    <button class="hbtn" data-open="bot" data-anchor="bot">🔧 ${meta.unlocks?.scorpionMate ? '동료 선택 · ' : ''}펄리수 업그레이드</button>
-    <button class="hbtn" data-open="diff" data-anchor="wanted">☠ 난이도 선택${meta.heat ? ` (${meta.heat})` : ''}</button>
-    <button class="hbtn" data-open="trophy" data-anchor="trophy">🏆 전리품 진열대</button>
-    
+    <button class="hbtn" data-open="hero" data-anchor="hero"><span class="hl pp-plate"><i class="hg"></i>주인공 단련</span></button>
+    <button class="hbtn" data-open="bot" data-anchor="bot"><span class="hl pp-plate"><i class="hg"></i>${meta.unlocks?.scorpionMate ? '동료 선택 · 업그레이드' : '펄리수 업그레이드'}</span></button>
+    <button class="hbtn" data-open="diff" data-anchor="wanted"><span class="hl pp-plate"><i class="hg"></i>난이도 선택${meta.heat ? ` <span class="hheat">${meta.heat}</span>` : ''}</span></button>
+    <button class="hbtn" data-open="trophy" data-anchor="trophy"><span class="hl pp-plate"><i class="hg"></i>전리품 진열대</span></button>
+
     <button class="btn primary hgo" data-act="start">${hubCont ? `다음 스테이지로 ▶ ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}` : '아케이드 모드 시작'} (Enter)</button>
     <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${!hubCont ? `<div class="hdevch">${DEV ? devChapterRow() : ''}<div class="row"><button class="btn ghost small" data-act="stagesel" ${stageSelAny() ? '' : 'disabled title="아케이드 모드에서 챕터를 깨면 열림"'}>스테이지 선택 ▶</button></div></div>` : ''}`;   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
   if (IS_MOBILE) hubUI.innerHTML = hubUI.innerHTML.replace(/ \((Enter|Esc)\)/g, '');
   hubUI.classList.remove('hidden');
+  hubUI.classList.toggle('paneled', !!panel);   // [uipulp] 창이 열리면 뒤의 정비소 버튼은 숨김 (창 버튼과 겹쳐 눌리지 않게)
   if (panel) setScreen(panelHtml(panel, msg), 'wide hubpanel');
   else setScreen('');
 }
@@ -281,9 +287,11 @@ function leaveHub() { panel = null; hubUI.classList.add('hidden'); }
 function heatRow() {
   const mx = heatMax(meta), h = meta.heat || 0;
   if (!mx) return `<div class="heat dim">난이도: 보스를 처음 잡으면 해금 — 적이 강해지는 대신 골드를 더 얻음</div>`;
-  return `<div class="heat">난이도 <button class="btn small" data-heat="-1" ${h <= 0 ? 'disabled' : ''}>◀</button>
-    <b class="hv">${h}</b> / ${mx} <button class="btn small" data-heat="1" ${h >= mx ? 'disabled' : ''}>▶</button>
-    <span class="dim">적 체력 +${Math.round(HEAT.enemyHp * h * 100)}% · 공격력 +${Math.round(HEAT.enemyPow * h * 100)}% · 골드 +${Math.round(HEAT.scrap * h * 100)}%</span></div>`;
+  // [uipulp] ◀ 숫자 ▶ 큰 조절기 + 단계 칸(금) + 효과 세 줄 (적 쪽은 피 빨강, 골드는 금)
+  return `<div class="heat"><div class="hstep"><button class="btn small" data-heat="-1" ${h <= 0 ? 'disabled' : ''}>◀</button>
+    <span class="hvbox"><span class="hlbl">난이도</span><b class="hv">${h}</b><span class="hmx">/ ${mx}</span></span><button class="btn small" data-heat="1" ${h >= mx ? 'disabled' : ''}>▶</button></div>
+    <div class="hpips">${Array.from({ length: mx }, (_, i) => `<i class="${i < h ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="hfx"><span>적 체력 <em>+${Math.round(HEAT.enemyHp * h * 100)}%</em></span><span>적 공격력 <em>+${Math.round(HEAT.enemyPow * h * 100)}%</em></span><span>골드 <b>+${Math.round(HEAT.scrap * h * 100)}%</b></span></div></div>`;
 }
 
 // ------------------------------------------------------------ 무기방 (개발자 전용)
@@ -594,8 +602,8 @@ function showStageSelect(from) {
   stageFrom = from; leaveHub(); mode = 'stagesel';
   setScreen(`<div class="panel stagesel"><h1>스테이지 선택</h1><p class="dim">고른 챕터 하나만 플레이 · 깬 챕터만 열림</p>
     <div class="sslist">${STAGE_SELECT.map(s => { const open = stageSelOpen(s.ch);
-      return `<button class="sscard${open ? '' : ' locked'}" data-act="pickch${s.ch}" ${open ? '' : 'disabled'}><span class="ssimg" style="background-image:url(${s.img})"></span><b>CHAPTER ${s.ch}</b><span>${open ? s.name : '🔒 잠김'}</span>${open ? `<small class="dim">${s.boss}</small>` : ''}</button>`; }).join('')}</div>
-    <button class="btn ghost" data-act="stageback">◀ 뒤로 (Esc)</button></div>`, 'wide');
+      return `<button class="sscard${open ? '' : ' locked'}" data-act="pickch${s.ch}" ${open ? '' : 'disabled'}><span class="ssimg" style="background-image:url(${s.img})">${open ? '' : '<i class="pp-lock"></i>'}</span><span class="sstxt"><b>CHAPTER ${s.ch}</b><span class="ssname">${open ? s.name : '잠김'}</span>${open ? `<small class="dim">${s.boss}</small>` : ''}</span></button>`; }).join('')}</div>
+    <button class="btn ghost ssback" data-act="stageback">◀ 뒤로 (Esc)</button></div>`, 'wide stageselscr');
 }
 function stageBack() { setScreen(''); if (stageFrom === 'hub') showHub(); else showTitle(); }
 function startPickChapter(ch) {
@@ -658,11 +666,11 @@ function showPerks(mid = false) {
   const owned = game.run.perks;
   perkChoices = pickPerks(PERKS.filter(p => !owned.has(p.id)), 3);
   setScreen(`
-    <div class="panel">
+    <div class="panel perkpick">
       <h1>${mid ? `구역 ${game.zoneIdx} / ${game.stage.zones.length} 정리` : `STAGE ${game.run.stage + 1} 클리어!`}</h1>
       <p class="dim">${mid ? '이번 판에 가져갈 특성을 하나 고르세요' : '다음 스테이지에 가져갈 특성을 하나 고르세요'} (1·2·3)</p>
       <div class="perks">${perkChoices.map((p, i) => `
-        <button class="perk t-${p.tier ?? 'c'}" data-perk="${i}"><div class="pk">${i + 1}${p.tier === 'l' ? ' · 전설' : p.tier === 'r' ? ' · 희귀' : ''}</div><div class="pn">${p.name}</div><div class="pd">${p.desc}</div></button>`).join('')}
+        <button class="perk t-${p.tier ?? 'c'}" data-perk="${i}"><div class="pk"><kbd>${i + 1}</kbd>${p.tier === 'l' ? '<span class="ptier">전설</span>' : p.tier === 'r' ? '<span class="ptier">희귀</span>' : ''}</div><div class="pn">${p.name}</div><div class="pd">${p.desc}</div></button>`).join('')}
       </div>
     </div>`);
 }
@@ -688,7 +696,7 @@ function bankRun(bonus) {
   return gained;
 }
 function trophyLine(got) {
-  return got.length ? `<div class="newt">🏆 새 전리품: ${got.map(t => `<b>${t.name}</b>`).join(', ')} <span class="dim">(아지트 진열대에서 확인)</span></div>` : '';
+  return got.length ? `<div class="newt"><span class="pp-tag">새 전리품</span> ${got.map(t => `<b>${t.name}</b>`).join(', ')} <span class="dim">(아지트 진열대에서 확인)</span></div>` : '';
 }
 function runStats(r) {
   const t = Math.floor(r.time);
@@ -836,7 +844,7 @@ function finishChapter() {
   saveMeta(meta);
   hubCont = !r.picked;   // [stagesel] 스테이지 선택 모드는 그 챕터 하나로 끝 (아케이드 모드만 다음 챕터로 이어 감)
   setScreen(`
-    <div class="panel">
+    <div class="panel runend">
       <h1 class="win">${r.picked ? '스테이지 선택 — ' : ''}${chapterLabel(r)} 클리어!</h1>
       <div class="stats">
         <div>이번 챕터 골드 <b><i class="gc"></i>${gained}</b> <span class="dim">(보스 보너스 25 포함)</span></div>
@@ -863,7 +871,7 @@ function finishRun(win) {
   saveMeta(meta);
   hubCont = false;
   setScreen(`
-    <div class="panel">
+    <div class="panel runend">
       <h1 class="lose">슈퍼 맥스 쓰러짐…</h1>
       <div class="stats">
         <div>도달 <b>${chapterLabel(r)} · STAGE ${r.stage + 1} / ${stageCount(game.run)}</b></div>
@@ -872,21 +880,31 @@ function finishRun(win) {
       </div>
       ${trophyLine(got)}
       <p class="dim">죽어도 골드는 남습니다. 아지트에서 슈퍼 맥스와 펄리수를 강화하고 처음부터 다시.</p>
-      <button class="btn primary" data-act="hub">아지트로 (Enter)</button>${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked} 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}
+      <div class="row rbtns"><button class="btn primary" data-act="hub">아지트로 (Enter)</button>${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked} 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}</div>
     </div>`);
 }
 
+// [uipulp] 일시정지 메뉴: 줄 목록(.pp-row) — 고른 줄 = 왼쪽 금 띠. ↑↓(W/S)로 옮기고 Enter로 고름, 마우스·터치는 바로 누름
+let pauseSel = 0;   // 고른 줄 (소리·음악을 바꿔 다시 그려도 그 줄에 머묾)
+function pauseRows() { return [...screen.querySelectorAll('.pausemenu .pp-row')]; }
+function pauseMove(d) {
+  const rows = pauseRows();
+  if (!rows.length) return;
+  pauseSel = (pauseSel + d + rows.length) % rows.length;
+  rows.forEach((r, i) => r.classList.toggle('on', i === pauseSel));
+  playSfx('ui');
+}
 function togglePause() {
   if (mode === 'run') {
     mode = 'pause';
-    setScreen(`<div class="panel"><h1>일시정지</h1>
-      <p class="dim">${game.bot.scorpMate ? '전갈 로봇' : '펄리수'} 전술: <b>${game.bot.tacticDef.name}</b> — ${game.bot.tacticDef.desc}</p>
-      <div class="controls">${IS_MOBILE ? HELP_MOBILE : HELP_DESKTOP}</div>
-      <div class="row"><button class="btn small" data-act="mute">소리 전체: ${isMuted() ? '꺼짐' : '켜짐'} (M)</button>
-      <button class="btn small" data-act="musicp">음악: ${musicOn() ? '켜짐' : '꺼짐'} (N)</button></div>
-      <div class="row"><button class="btn primary" data-act="resume">계속 (Esc)</button>
-      <button class="btn ghost" data-act="giveup">포기하고 정비소로</button></div></div>`);
+    const row = (a, label, key, i) => `<button class="pp-row${i === pauseSel ? ' on' : ''}${a === 'giveup' ? ' danger' : ''}" data-act="${a}" data-i="${i}"><span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}</button>`;
+    setScreen(`<div class="panel pausemenu"><h1>일시정지</h1>
+      <p class="ptac">${game.bot.scorpMate ? '전갈 로봇' : '펄리수'} 전술 <b>${game.bot.tacticDef.name}</b> <span class="dim">— ${game.bot.tacticDef.desc}</span></p>
+      <div class="pmlist">${row('resume', '계속', 'Esc', 0)}${row('mute', `소리 전체 <em>${isMuted() ? '꺼짐' : '켜짐'}</em>`, 'M', 1)}${row('musicp', `음악 <em>${musicOn() ? '켜짐' : '꺼짐'}</em>`, 'N', 2)}${row('giveup', '포기하고 정비소로', '', 3)}</div>
+      <div class="controls">${IS_MOBILE ? HELP_MOBILE : HELP_DESKTOP}</div></div>`);
+    if (!IS_MOBILE) screen.querySelector('.pausemenu').addEventListener('mousemove', e => { const r = e.target.closest('.pp-row'); if (r && +r.dataset.i !== pauseSel) { pauseSel = +r.dataset.i; pauseRows().forEach((x, i) => x.classList.toggle('on', i === pauseSel)); } });
   } else if (mode === 'pause') {
+    pauseSel = 0;
     mode = 'run';
     setScreen('');
   }
@@ -950,6 +968,7 @@ function act(a) {
     case 'musicp': setMusicOn(!musicOn()); mode = 'run'; togglePause(); break;   // 일시정지 메뉴: 음악만 끄기/켜기
     case 'music': toggleMusic(); break;   // 타이틀 ♪ 버튼
     case 'giveup':
+      pauseSel = 0;
       if (game.bonus && !game.bonus.done) { mode = 'run'; setScreen(''); game.bonus.skip(); break; }   // 보너스 스테이지: 건너뛰기만 (챕터 클리어는 그대로)
       if (game.run?.lab) { leaveLab(); showTitle(); break; } game.running = false; finishRun(false); break;
     case 'reset':
@@ -971,7 +990,9 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyH' && mode === 'run' && !game.run?.lab) setHelpOff(!helpOff);   // [helpbar] H = 조작법 띠 켜기/끄기 (튜토리얼은 첫 스테이지가 끝나면 저절로 사라짐)
   if (e.code === 'KeyN') toggleMusic();
   if (e.code === 'KeyM') { setMuted(!isMuted()); syncMusicMute(); showBanner(isMuted() ? '소리 꺼짐' : '소리 켜짐', 1); }
+  if (mode === 'pause' && ['ArrowUp', 'KeyW', 'ArrowDown', 'KeyS'].includes(e.code)) pauseMove(e.code === 'ArrowUp' || e.code === 'KeyW' ? -1 : 1);   // [uipulp] 일시정지 줄 옮기기
   if (e.code === 'Enter') {
+    if (mode === 'pause') { e.preventDefault(); pauseRows()[pauseSel]?.click(); return; }
     if (mode === 'title') startFromTitle();
     else if (mode === 'result') { panel = null; showHub(); }
     else if (mode === 'tally') tallyNext();
@@ -1030,6 +1051,17 @@ function setWidth(id, ratio) {
   const key = id + 'w';
   if (Math.abs((hudCache[key] ?? -1) - v) > 0.2) { hudCache[key] = v; $(id).style.width = v + '%'; }
 }
+// [uipulp] 체력바 뼈색 '방금 깎인 양' (id-trail): 체력이 줄면 잠깐 멈췄다가(HUD_TRAIL.delay) 천천히 따라 내려감, 늘면 바로 맞춤
+const hpTrail = {};
+function trailBar(id, ratio, dt) {
+  ratio = Math.max(0, Math.min(1, ratio));
+  const t = hpTrail[id] ??= { v: ratio, wait: 0, last: ratio };
+  if (ratio < t.last - 1e-4) t.wait = HUD_TRAIL.delay;
+  t.last = ratio;
+  if (ratio >= t.v) t.v = ratio;
+  else if ((t.wait -= dt) <= 0) t.v = Math.max(ratio, t.v - HUD_TRAIL.speed * dt);
+  setWidth(id + '-trail', t.v);
+}
 
 function updateHud(dt) {
   if (DEV) godBtn.style.display = game.run && !game.run.lab ? '' : 'none';   // [godmode] 무기방엔 따로 있음(Shift+\ 무적 끄기)
@@ -1046,6 +1078,7 @@ function updateHud(dt) {
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.add('hidden'); }
   const bonus = game.bonus && !game.bonus.done ? game.bonus : null;
   hud.classList.toggle('bonus', !!bonus);
+  hud.classList.toggle('lab', !!game.run?.lab);   // [uipulp] 무기방: 휴대폰에선 정보 줄·보스 바 자리를 옮김 (ui_hud.css)
   $('bonus-hud').classList.toggle('hidden', !bonus || (mode !== 'run' && mode !== 'pause'));
   if (touch) {
     touch.show(mode === 'run');
@@ -1070,6 +1103,7 @@ function updateHud(dt) {
   }
   const p = game.player, b = game.bot;
   setWidth('hp-player', p.hp / p.maxHp);
+  trailBar('hp-player', p.hp / p.maxHp, dt);   // [uipulp]
   setWidth('hp-bot', b.hp / b.maxHp);
   setText('hp-player-t', `${Math.max(0, Math.ceil(p.hp))} / ${p.maxHp}`);
   {  // 광폭 게이지: 평소엔 채워지는 양, 광폭 중엔 남은 양(마를 때까지)
@@ -1088,7 +1122,7 @@ function updateHud(dt) {
   setText('ptitle', game.stats.title ? `「${game.stats.title}」 ` : '');
   const boss = game.enemies.find(e => e.isBoss && !e.dead) ?? game.enemies.find(e => e.def?.beast && !e.dead && e.onScreen?.(1));   // [beast] 고철 짐승도 보스 체력바
   $('boss').classList.toggle('hidden', !boss);
-  if (boss) { setText('boss-name', boss.def.name); setWidth('hp-boss', boss.hp / boss.maxHp); }
+  if (boss) { setText('boss-name', boss.def.name); setWidth('hp-boss', boss.hp / boss.maxHp); trailBar('hp-boss', boss.hp / boss.maxHp, dt); }   // [uipulp] 보스도 뼈색 조각
   $('go').classList.toggle('hidden', !(game.goT > 0 && Math.floor(game.time * 3) % 2 === 0));
   const c = $('combo');
   c.classList.toggle('hidden', game.combo < 2);
@@ -1100,8 +1134,9 @@ function updateHud(dt) {
 function placeHubButtons() {
   const st = $('stage'), W = st.clientWidth, H = st.clientHeight, A = hideout.anchors();
   for (const b of hubUI.querySelectorAll('[data-anchor]')) {
-    const [x, y] = hideout.project(A[b.dataset.anchor], W, H);
-    b.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    let [x, y] = hideout.project(A[b.dataset.anchor], W, H);
+    const hw = b.offsetWidth / 2 + 4; if (W > hw * 2) x = Math.min(Math.max(x, hw), W - hw);   // [uipulp] 좁은 화면에서 이름표가 화면 밖으로 나가지 않게
+    b.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;   // [uipulp] 이름표 아래 금색 지시선 끝(점)이 물건 자리에 닿게
   }
 }
 
