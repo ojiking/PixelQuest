@@ -13,6 +13,7 @@
 | 파일 | 쓰는 곳 |
 |---|---|
 | `bgm/title.mp3` | 타이틀 화면 |
+| `bgm/cuts.mp3` | 챕터 시작 컷신 (인트로 곡 전체판) |
 | `bgm/stage1.mp3` | 챕터마다 첫 번째 스테이지 (`MUSIC.stages[0]`) |
 
 ## 효과음 (시범, `config.js` `SFX_SAMPLES`)

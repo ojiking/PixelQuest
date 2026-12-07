@@ -1027,6 +1027,7 @@ export const MUSIC = {
   // 곡 목록: 모두 사용자가 Suno로 만든 곡 (2026-11-30). 음량은 곡마다 크기(LUFS)를 재서 체감 크기를 맞춤. 지역·보스·보너스·아지트 곡은 끝의 페이드를 잘라 반복
   tracks: {
     title: { src: 'audio/bgm/title.mp3', vol: .55, loop: true },   // 타이틀 화면
+    cuts: { src: 'audio/bgm/cuts.mp3', vol: .55, loop: true },   // [chcuts] 챕터 시작 컷신 — 인트로 곡의 전체판(1분 58초, 앞 무음 0.4초 제거). 2026-12-07 사용자 "컷씬의 음악을 게임 처음 시작 컷씬때 썼던 음악을 써줘"
     intro: { src: 'audio/bgm/intro.mp3', vol: .55, loop: false },  // 인트로 컷신 (앞 30초, 끝 3.5초 서서히 줄어듦 — 인트로 약 25초, 게임 시작 때 페이드아웃)
     clear: { src: 'audio/bgm/clear.mp3', vol: .6, loop: true, fadeIn: 0, cut: .2, preload: true },   // 결과 화면 — 바로 '빰빰빰' (2026-12-02 사용자: 한 템포 늦다 → 미리 받아 두고, 서서히 키우지 않고 바로 큰 소리, 앞 곡은 0.2초에 끊음)    // 결과 화면 STAGE CLEAR!! / BOSS DOWN!! / GOOD JOB!! (Victory Groove)
     stage1: { src: 'audio/bgm/stage1.mp3', vol: .52, loop: true }, // 예전 스테이지 1 곡 — 지금은 fallback으로만
@@ -2862,7 +2863,7 @@ export const ENDING = {
 //  타이밍(fade·typeMs·textDelay·lineGap)은 ENDING 값을 씀. 무기방 Shift+C = 챕터 컷신 차례로 보기
 export const CHAPTER_CUTS = {
   enabled: true,
-  music: null,      // 컷신 동안 틀 곡 (null = 음악 없음 → 컷신이 끝나면 챕터 음악)
+  music: 'cuts',    // 컷신 동안 틀 곡 (MUSIC.tracks — 인트로 곡 전체판, null = 음악 없음) → 컷신이 끝나면 서서히 멈추고 챕터 음악
   2: [   // 철거반장의 금고 → 돈은 사이보그 폭주왕에게
     { img: 'img/chapters/c2_safe.png', dur: 4.5, from: [1.02, 0, 0], to: [1.12, 0, -1], lines: [['슈퍼 맥스', '생각보다 돈이 없잖아.']] },
     { img: 'img/chapters/c2_gang.png', dur: 7.5, from: [1.12, 0, 2], to: [1.02, 0, 0], lines: [['철거반장', '크흐흐… 너무 늦었어. 돈은 진작에 거의 다 사이보그 폭주왕한테 털렸거든.']] },

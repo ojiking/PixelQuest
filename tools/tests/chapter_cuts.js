@@ -1,5 +1,6 @@
 // [chcuts] 챕터 시작 컷신 (2026-12-07 사용자 줄거리) 확인
 // ① 무기방 Shift+C를 다섯 번: 챕터 2→6 컷신을 자막마다 넘기며 끝까지 — 그림이 다 뜨는지, 자막이 config CHAPTER_CUTS와 같은지, 끝나면 무기방으로
+// ①-2 컷신 동안 인트로 곡 전체판(MUSIC.tracks.cuts)이 나옴
 // ② Esc = 건너뛰기 (바로 무기방으로)
 // 아지트 → 다음 챕터 흐름(챕터 2 컷신 → 캐딜락 보너스)은 full_run.js가 확인
 // 실행: cd tools/tests && NODE_PATH=$(npm root -g) node chapter_cuts.js
@@ -19,16 +20,18 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await ev(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(1500);
   for (let ch = 2; ch <= 6; ch++) {
     await page.keyboard.press('Shift+KeyC');
-    const seen = [], caps = [];
+    const seen = [], caps = [], musics = [];
     for (let i = 0; i < 200; i++) {
-      const s = await ev(() => ({ on: !!document.querySelector('.endscr'), img: document.querySelector('.endscr .icut:last-child')?.style.backgroundImage ?? '', who: document.querySelector('.endscr .iwho')?.textContent ?? '', text: document.querySelector('.endscr .itext')?.textContent ?? '', mode: window.__game.run?.lab }));
+      const s = await ev(() => ({ on: !!document.querySelector('.endscr'), img: document.querySelector('.endscr .icut:last-child')?.style.backgroundImage ?? '', who: document.querySelector('.endscr .iwho')?.textContent ?? '', text: document.querySelector('.endscr .itext')?.textContent ?? '', mode: window.__game.run?.lab, music: window.__musicLast }));
       if (!s.on && i > 3) break;
+      if (s.music && !musics.includes(s.music)) musics.push(s.music);
       const k = s.img.match(/chapters\/(\w+)/)?.[1];
       if (k && !seen.includes(k)) { seen.push(k); await page.waitForTimeout(1300); await page.screenshot({ path: `${SP}/chcut_${k}.png` }); continue; }
       const cap = s.who + '|' + s.text;
       if (s.text.length > 1 && caps[caps.length - 1] !== cap) caps.push(cap);
       await page.keyboard.press('Space'); await page.waitForTimeout(250);   // 찍는 중 → 다 보이기 → 다음 자막
     }
+    if (!musics.includes('cuts')) fails.push(`챕터 ${ch} 컷신 음악이 안 나옴: ${musics}`);
     const full = caps.filter(c => want[ch].includes(c));
     console.log(`챕터 ${ch}: 그림 ${seen.join(',')} · 자막 ${full.length}/${want[ch].length}`);
     if (full.length !== want[ch].length) fails.push(`챕터 ${ch} 자막이 다 안 나옴: ${JSON.stringify(caps)}`);
