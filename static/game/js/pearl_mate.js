@@ -8,7 +8,7 @@
 import { Companion } from './companion.js';
 import { PEARL_ANDROID as PA, BOT, HEAD_KILL } from './config.js';
 import { spawnElectricZone } from './nightclub_lights.js';
-import { applyHit } from './combat.js';   // [pearlskills] 방전 — 전기 바닥 공용
+import { applyHit, tryHits } from './combat.js';   // [pearlskills] 방전 — 전기 바닥 공용
 import { mat4 } from './math.js';
 const CM = mat4.create(), CP = mat4.create(), CQ = [0, 0, 0];   // [pqchoke] 손·목 위치 계산용
 
@@ -23,7 +23,7 @@ export class PearlAndroid extends Companion {
     this.reachMul = A.reach;
     this.koTime = BOT.koTime - 2 * A.regen;
     this.spinCd = 1;
-    this.heelCd = 0; this.flingCd = 0; this.neckCd = 0; this.novaCd = 2;   // [pearlskills]
+    this.heelCd = 0; this.flingCd = 0; this.neckCd = 0; this.novaCd = 2; this.flurryCd = 1.5;   // [pearlskills] [pqflurry]
     this.skillLog = { heel: 0, fling: 0, neck: 0, nova: 0 };            // 확인용 (테스트)
   }
 
@@ -42,19 +42,22 @@ export class PearlAndroid extends Companion {
     this.keepDist = PA.keep * this.reachMul;   // 채찍 끝에 걸리는 거리에 섬 (companion.js)
     // 감전 표시 시간 줄이기 (전기 채찍 — 나이트클럽 밖에선 아무도 안 줄여 줌)
     if (this.shocked?.length) this.shocked = this.shocked.filter(e => { if (e.shockT > 0) e.shockT -= dt; return e.shockT > 0 && !e.dead; });
-    this.heelCd -= dt; this.flingCd -= dt; this.neckCd -= dt; this.novaCd -= dt;   // [pearlskills]
+    this.heelCd -= dt; this.flingCd -= dt; this.neckCd -= dt; this.novaCd -= dt; this.flurryCd -= dt;   // [pearlskills] [pqflurry]
     if (this.choke) { this.chokeTick(dt); return; }   // [pqchoke] 목 조르기 처형 연출 중: AI·이동 멈춤
     if (this.slamming) this.slamTick(dt);
     if (this.android.nova && this.novaCd <= 0 && !this.dead && this.state !== 'ko' && this.nearbyEnemies(PA.nova.r) >= PA.nova.n) this.discharge();
     const wasKo = this.state === 'ko';
     if (wasKo && this.koT > this.koTime) this.koT = this.koTime;   // 나노 수리: 쓰러진 시간 줄임
     super.update(dt);
+    if (this.attack?.key === 'pqFlurry') this.flurryTick(dt);   // [pqflurry]
     if (wasKo && this.state === 'getup' && this.android.regen) this.hp = Math.min(this.maxHp, Math.round(this.maxHp * (BOT.koReviveRatio + .15 * this.android.regen)));
   }
 
   // 가까운 목표에 낼 공격 (companion.js가 부름): 회전 채찍 → 채찍 콤보
   pickMelee(t, dx, dz) {
     if (this.android.heel && this.heelCd <= 0 && dx < PA.heel.near && dz < .45) { this.heelCd = PA.heel.cd; this.skillLog.heel++; return 'pqHeel'; }   // [pearlskills] 붙은 적은 걷어참
+    const FL = PA.flurry;   // [pqflurry] 오호호호호!! 채찍 난타 (무기방 시험)
+    if (FL.on && (!FL.lab || this.game.lab) && this.flurryCd <= 0 && dx < FL.near && dz < .5) { this.flurryCd = FL.cd; this.skillLog.flurry = (this.skillLog.flurry || 0) + 1; return 'pqFlurry'; }
     if (this.android.spin && this.spinCd <= 0 && this.nearbyEnemies(2.2) >= 2) { this.spinCd = PA.spinCd; return 'chainSpin'; }
     if (!(dx < PA.near * this.reachMul && dz < .45 && this.cool <= 0)) return null;
     const k = PA.combo[this.comboIdx];
@@ -109,6 +112,23 @@ export class PearlAndroid extends Companion {
       v.liftOff?.();
       g.sfx?.('batswing');
       this.slamming = { v, t: 0, up: false };
+    }
+  }
+  // ---------------- [pqflurry] 채찍 난타: 시작에 '오호호호호!!'(머리 위 분홍 글씨 + 여전사 웃음 목소리), 0.1초마다 '딱'(채찍 끝 불꽃·소리), 끝에 한 대 크게 넘어뜨림
+  flurryTick(dt) {
+    const a = this.attack, d = a.def, g = this.game, FL = PA.flurry, el = a.t - d.startup;
+    if (!a.laughed) { a.laughed = true; g.texts.add(this.x, this.y + 2.15 * this.scale, this.z, FL.text, 'laugh'); g.laugh?.(this); }
+    if (el < 0 || el > d.active) return;
+    a.crackT = (a.crackT ?? 0) - dt;
+    if (a.crackT <= 0) {
+      a.crackT = d.tick;
+      for (const R of [this.rope, this.rope2]) if (R?.p?.length) { const t = R.p[R.p.length - 1]; g.debris.sparks(t[0], t[1] + (Math.random() - .5) * .4, t[2], 0xfff3c0, 5, 3); }
+      if (!g.whip?.('crack')) g.sfx?.('swing');
+    }
+    if (!a.fin && el >= d.active - .06) {   // 마지막 한 대: 크게 넘어뜨림
+      a.fin = true;
+      tryHits(g, this, { def: { ...d, knockdown: true, knock: FL.finKnock, dmg: d.dmg * FL.finDmg, launch: FL.finLaunch, hitstop: .08 }, hit: new Set() });
+      g.shake?.(.15);
     }
   }
   // ---------------- [pqchoke] 목 조르기 처형 연출 (무기방 시험 — 사용자 "그 기술이 일반 채칙질하고 별로 구별이 가지 않아")

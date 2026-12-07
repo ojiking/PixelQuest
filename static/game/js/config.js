@@ -80,6 +80,7 @@ export const ATTACKS = {
   nunF:     { startup: .08, active: .26, recovery: .26, range: [0, 1.0],  depth: .9,  dmg: 1.5, knock: 6,  zone: 'high', hitstop: .08,  anim: 'wspin',  weapon: true, aoe: true, knockdown: true, finisher: true },
   // 채찍: 빠른 채찍질, 마무리는 적을 끌어당김 (knock 음수)
   lash:     { startup: .11, active: .08, recovery: .14, range: [.2, 1.0], depth: .45, dmg: 1.0, knock: .8, zone: 'arms', hitstop: .04, anim: 'swing', weapon: true },
+  pqFlurry: { startup: .3, active: 1.3, recovery: .4, range: [.2, .85], depth: .7, dmg: .45, knock: .4, zone: 'arms', hitstop: .02, hitstun: .3, anim: 'ncflurry', weapon: true, tick: .1, finisher: true },   // [pqflurry] 인간형 펄리수 '오호호호호!!' 채찍 난타(무기방 시험): 0.1초마다 판정 · 끝에 한 대 크게 넘어뜨림(pearl_mate.js) · 자세는 나이트클럽 여전사 응징 광란(ncPose 'ncflurry')
   lashPull: { startup: .12, active: .10, recovery: .28, range: [.3, 1.0], depth: .5,  dmg: 1.3, knock: -11, zone: 'head', hitstop: .08, anim: 'hslash', weapon: true, hitstun: .5, finisher: true, pull: true },
   // 강철 체인 마무리: 제자리에서 돌며 주변을 휩쓸기
   chainSpin: { startup: .16, active: .42, recovery: .35, range: [0, 1.0], depth: 1.1, dmg: 1.4, knock: 8, zone: 'mid', hitstop: .1, anim: 'wspin', weapon: true, aoe: true, knockdown: true, finisher: true, shake: .2 },
@@ -2989,6 +2990,7 @@ export const PEARL_ANDROID = {
   // [pearlskills] 2026-12-06 사용자 "펄리수 공격스킬이 그냥 쌍채칙 휘두르는 정도로 끝나는건 좀 아쉬워" — 업그레이드로 하나씩 열리는 기술
   heel: { near: .95, cd: 1.6 },      // 하이힐 킥(q_heel): 적이 이 거리(m) 안으로 붙으면 걷어참, 간격(초)
   fling: { cd: 4.5, vx: 7.5, vy: 9, dmg: 14, maxScale: 1.25, slamR: 1.5, slamDmg: 12, slamKnock: 6 },   // 채찍 내동댕이(q_fling): 휘감아 당기기에 맞은 적을 머리 위로 넘겨 뒤로 패대기 — 간격(초)·날아가는 속도·피해, 이보다 큰 덩치·보스는 못 넘김, 떨어진 자리 반지름 slamR(m) 안 적은 쓰러짐(피해·넉백)
+  flurry: { on: true, lab: true, cd: 7, near: 2.4, finDmg: 3, finKnock: 5, finLaunch: 3.5, text: '오호호호호!!' },   // [pqflurry] 채찍 난타(사용자 "나이트클럽에서 적들이 쓰던. 오호호호호!! 하고. 웃으면서 마구 채칙을 난타하는 기술을 펄리수가 썼으면 해"): 켬 · 무기방에서만 · 간격(초) · 이 거리 안 적에게 씀 · 마지막 한 대 피해 배수·넉백·띄움 · 머리 위 웃음 글씨
   neck: { hp: .35, cd: 6,
     stage: { on: true, wrap: .4, squeeze: .55, rip: .35, dist: 1.3, lift: .28, hitstop: .09 } },   // [pqchoke] 처형 연출(무기방에서만 시험 — 사용자 "그 기술이 일반 채칙질하고 별로 구별이 가지 않아" → "무기방에서 시험해 보자"): 켬 · 감기·조이기·뜯은 뒤 시간(초) · 적을 끌어다 세우는 거리(m) · 발끝이 들리는 높이 · 뜯는 순간 멈칫(초)          // 목 조르기 처형(q_neck): 체력이 이 비율 이하인 (보스 아닌) 적을 휘감아 당기면 목을 뜯어냄, 간격(초)
   nova: { n: 3, r: 2.6, cd: 9, warn: .25, dur: 1.4, dmg: 16, stun: 1.0, tick: .45 },   // 방전(q_nova): 반지름 r 안에 적이 n 이상이면 발밑 전기 바닥 — 간격(초), 예고·지속(초), 적 피해(공격 배율 곱함)

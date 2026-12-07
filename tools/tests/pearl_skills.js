@@ -28,7 +28,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       spawn(type, dx, dz = 0, o = {}) { const b = g.bot, e = g.spawnEnemy(type, dx > 0 ? 1 : -1); e.x = b.x + dx; e.z = b.z + dz; e.y = g.floorAt(e.x, e.z); e.groundY = e.y; e.facing = dx > 0 ? -1 : 1; e.entered = true; Object.assign(e, o); return e; },
       clear() { for (const a of g.actors) if (a.team === 'enemy') { a.dead = true; a.remove = true; g.releaseToken?.(a); } g.lock = null; },
       calm(...es) { for (const e of es) if (!e.dead) { if (e.state === 'attack') { e.interrupt(); e.setState('idle'); } e.cool = 9; if (e.state !== 'down') e.vx = 0; } },
-      setup(o) { const b = g.bot, p = g.player; T.clear(); if (b.state === 'attack') b.interrupt(); b.setState('idle'); p.x = b.x - 3; b.vx = b.vz = 0; b.cool = 0; b.heelCd = b.flingCd = b.neckCd = 0; b.novaCd = 99; Object.assign(b.android, { heel: false, fling: false, neck: false, nova: false, spin: false }, o); },
+      setup(o) { const b = g.bot, p = g.player; T.clear(); if (b.state === 'attack') b.interrupt(); b.setState("idle"); p.x = b.x - 3; p.z = b.z + 1.5; b.vx = b.vz = 0; b.cool = 0; b.heelCd = b.flingCd = b.neckCd = 0; b.novaCd = 99; b.flurryCd = o.flurry ? 0 : 99; const { flurry, ...oo } = o; void flurry; Object.assign(b.android, { heel: false, fling: false, neck: false, nova: false, spin: false }, oo); },
     };
     window.T = window.__T;
     g.lab.attack = false;
@@ -59,6 +59,19 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   check(r.dead && !r.head, '②-b 뜯기: 머리를 뽑음', r);
   await ev(() => window.__T.wait(1)); r = await ev(() => ({ done: !window.__game.bot.choke, st: window.__game.bot.state }));
   check(r.done, '②-b 연출이 끝나면 펄리수가 다시 움직임', r);
+  if (process.env.HQ) {   // 고품질: 연타 도중 장면
+    await ev(async () => { const g = window.__game, b = g.bot; T.setup({ flurry: true }); g.player.x = b.x - 2.5; g.player.z = b.z + 1.5; b.facing = 1; const e = T.spawn('brute', 1.6); e.hp = e.maxHp = 400; await T.wait(4, () => b.attack?.key === 'pqFlurry', () => T.calm(e)); await T.wait(.6, null, () => T.calm(e)); });
+    await page.screenshot({ path: `${SP}/pearl_flurry_mid.png` });
+  }
+  // ⑤ [pqflurry] 오호호호호!! 채찍 난타 (무기방): 웃음 글씨 · 여러 번 맞음 · 끝에 넘어뜨림
+  r = await ev(async () => { const g = window.__game, b = g.bot; T.setup({ flurry: true }); g.player.x = b.x - 2.5; g.player.z = b.z + 1.2; b.facing = 1; const e = T.spawn('brute', 1.6); e.hp = e.maxHp = 400; let hits = 0, last = e.hp, laugh = false, down = false;
+    await T.wait(4, () => b.attack?.key === 'pqFlurry', () => T.calm(e));
+    const started = b.attack?.key === 'pqFlurry';
+    await T.wait(2.4, () => !b.attack || b.attack.key !== 'pqFlurry', () => { T.calm(e); if (e.hp < last) { hits++; last = e.hp; } if (document.querySelector('.laugh')) laugh = true; if (e.state === 'down') down = true; });
+    await T.wait(.3, null, () => { if (e.state === 'down') down = true; });
+    return { started, n: b.skillLog.flurry || 0, hits, laugh, down }; });
+  check(r.started && r.hits >= 5 && r.laugh && r.down, '⑤ [pqflurry] 오호호호호!! 채찍 난타: 여러 번 맞히고 끝에 넘어뜨림', r);
+  await page.screenshot({ path: `${SP}/pearl_flurry.png` });
   // ③ 채찍 내동댕이: 멀쩡한 적을 당겨 뒤로 넘김 → 뒤에 선 적을 덮침
   r = await ev(async () => { const g = window.__game, b = g.bot; T.setup({ fling: true }); b.facing = 1; const e = T.spawn('grunt', 1.4); const backs = [T.spawn('grunt', -1.3, .2), T.spawn('grunt', -2.3, -.2), T.spawn('grunt', -3.3, .1)], back = { hp: 0, maxHp: 1 }; b.comboIdx = 2; let maxY = 0, crossed = false;
     await T.wait(4, () => b.skillLog.fling > 0 && e.state === 'down' && e.grounded && crossed, () => { T.calm(e, ...backs); b.facing = 1; maxY = Math.max(maxY, e.y - e.groundY); if (e.x < b.x) crossed = true; });
