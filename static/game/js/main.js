@@ -19,6 +19,7 @@ import { STAGE_COUNT, stageCount } from './level.js';
 import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked, needMet, mateOf, unlockScorpMate, goldAxeOpen, setGoldAxeOpen, markEndingSeen, ncFundLevel, investFund } from './meta.js';   // [ending] markEndingSeen·나이트클럽 발전 기금   // [scorpmate] mateOf·unlockScorpMate
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
+import { setupFullscreen, toggleFull, fullLabel, FS_OK } from './fullscreen.js';   // [fullscreen] 휴대폰 전체 화면
 import { Tutorial } from './tutorial.js';   // [tutorial] 첫 스테이지 튜토리얼
 import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop, whip, whipOn, whipMode, setWhipMode, whipLabel, restoreWhip, labWhip, whipTest } from './sfx.js';   // [whipsfx] 채찍 소리
 import { gunSfx, gunOn, elecSfx, gunElecTick, cycleMode as cycleGunElec, modeLabel as gunElecLabel, auditionGun, auditionElec, labGunElec, restoreGunElec } from './gunsfx.js';   // [gunsfx][elecsfx] 총소리·전기 소리
@@ -42,6 +43,9 @@ try {
 }
 const input = new Input();
 const touch = setupTouch($('stage'), input);
+setupFullscreen(IS_MOBILE);   // [fullscreen] 첫 터치에 전체 화면 (안드로이드)
+// 전체 화면이 켜지고 꺼지면 타이틀·일시정지 메뉴 글씨를 다시 그림
+addEventListener('pqfullscreen', () => { if (mode === 'title') showTitle(); else if (mode === 'pause') { mode = 'run'; togglePause(); } });
 const texts = new Texts($('texts'));
 let meta = loadMeta();
 let mode = 'title';
@@ -154,7 +158,8 @@ function showTitle() {
         ${devChapterRow()}
       </div>` : ''}
       <div class="tmusicbox"><button class="btn small tmusic" data-act="music">${musicLabel()}</button>
-      ${meta.tutorial ? '<button class="btn small tmusic ttut" data-act="tutorial">튜토리얼 다시 보기</button>' : ''}</div>
+      ${meta.tutorial ? '<button class="btn small tmusic ttut" data-act="tutorial">튜토리얼 다시 보기</button>' : ''}
+      ${IS_MOBILE && fullLabel() ? `<button class="btn small tmusic tfull" data-act="fullscreen">${fullLabel()}</button>` : ''}</div>
       <details class="tcontrols"><summary>조작법</summary>
       ${IS_MOBILE ? `<div class="controls">
         <div><b>왼쪽 아래 드래그</b> 이동 (위아래 = 라인 이동)</div>
@@ -900,7 +905,7 @@ function togglePause() {
     const row = (a, label, key, i) => `<button class="pp-row${i === pauseSel ? ' on' : ''}${a === 'giveup' ? ' danger' : ''}" data-act="${a}" data-i="${i}"><span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}</button>`;
     setScreen(`<div class="panel pausemenu"><h1>일시정지</h1>
       <p class="ptac">${game.bot.scorpMate ? '전갈 로봇' : '펄리수'} 전술 <b>${game.bot.tacticDef.name}</b> <span class="dim">— ${game.bot.tacticDef.desc}</span></p>
-      <div class="pmlist">${row('resume', '계속', 'Esc', 0)}${row('mute', `소리 전체 <em>${isMuted() ? '꺼짐' : '켜짐'}</em>`, 'M', 1)}${row('musicp', `음악 <em>${musicOn() ? '켜짐' : '꺼짐'}</em>`, 'N', 2)}${row('giveup', '포기하고 정비소로', '', 3)}</div>
+      <div class="pmlist">${row('resume', '계속', 'Esc', 0)}${row('mute', `소리 전체 <em>${isMuted() ? '꺼짐' : '켜짐'}</em>`, 'M', 1)}${row('musicp', `음악 <em>${musicOn() ? '켜짐' : '꺼짐'}</em>`, 'N', 2)}${IS_MOBILE && fullLabel() ? row('fullscreen', fullLabel(), '', 3) : ''}${row('giveup', '포기하고 정비소로', '', IS_MOBILE && fullLabel() ? 4 : 3)}</div>
       <div class="controls">${IS_MOBILE ? HELP_MOBILE : HELP_DESKTOP}</div></div>`);
     if (!IS_MOBILE) screen.querySelector('.pausemenu').addEventListener('mousemove', e => { const r = e.target.closest('.pp-row'); if (r && +r.dataset.i !== pauseSel) { pauseSel = +r.dataset.i; pauseRows().forEach((x, i) => x.classList.toggle('on', i === pauseSel)); } });
   } else if (mode === 'pause') {
@@ -967,6 +972,9 @@ function act(a) {
     case 'mute': setMuted(!isMuted()); syncMusicMute(); mode = 'run'; togglePause(); break;
     case 'musicp': setMusicOn(!musicOn()); mode = 'run'; togglePause(); break;   // 일시정지 메뉴: 음악만 끄기/켜기
     case 'music': toggleMusic(); break;   // 타이틀 ♪ 버튼
+    case 'fullscreen':   // [fullscreen] 안드로이드 = 켜기/끄기, 아이폰 = 홈 화면 추가 안내 (글씨는 pqfullscreen 알림이 오면 다시 그림)
+      if (FS_OK) toggleFull(); else showBanner('사파리 아래 공유 버튼 → 홈 화면에 추가 → 그 아이콘으로 열면 전체 화면', 4);
+      break;
     case 'giveup':
       pauseSel = 0;
       if (game.bonus && !game.bonus.done) { mode = 'run'; setScreen(''); game.bonus.skip(); break; }   // 보너스 스테이지: 건너뛰기만 (챕터 클리어는 그대로)
