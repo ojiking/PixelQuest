@@ -35,3 +35,11 @@ gen2() { name=$1; extra=$2; shift 2
   [ -n "$url" ] && curl -sfL "$url" -o $D/$name.png
   echo "$name done $?"; }
 gen2 c2_cadillac_saw "Keep the first reference image exactly (same sunset, highway, pose, grim hero, composition), but REPLACE the chainsaw on the front bumper with the weapon from the second reference (the in-game car): two large round spinning circular saw blades with jagged teeth and red-orange rims, mounted one above the other on the front of the car, spinning fast and throwing sparks on the asphalt. Repaint the car body like the second reference: a long old faded sea-green 1970s convertible with rust patches and bullet holes. No chainsaw anywhere." --image docs/art/chapters/ref_cadillac_game.png
+# 2026-12-07 사용자 "톱날이 차 양쪽에 좌우대칭으로 달려야 할거 같은데. 지금은 비대칭이네" — 앞범퍼 왼쪽 끝·오른쪽 끝에 하나씩
+gen3() { name=$1; extra=$2; shift 2
+  [ -f $D/$name.png ] && { echo "$name skip"; return; }
+  higgsfield generate create gpt_image_2_6 --prompt "$N $extra" --aspect_ratio 16:9 --resolution 2k --quality high --image $D/c2_cadillac_saw.png "$@" --wait --wait-timeout 20m --json > $D/$name.json 2> $D/$name.err
+  url=$(python3 -c "import json;print(json.load(open('$D/$name.json'))[0]['result_url'])" 2>/dev/null)
+  [ -n "$url" ] && curl -sfL "$url" -o $D/$name.png
+  echo "$name done $?"; }
+gen3 c2_cadillac_sym "Keep the reference image exactly (same sunset, highway, sea-green convertible, grim hero raising his fist, composition), but fix the saw blades so they are mounted SYMMETRICALLY: exactly two identical large round spinning circular saw blades, one at the LEFT end and one at the RIGHT end of the front bumper, each on a short steel arm sticking straight forward from the bumper corner, both vertical and parallel to the car's direction of travel, mirror images of each other like the two front wheels of the car. In this three-quarter front view the near-side blade is in front of the near headlight and the far-side blade is visible in front of the far headlight. Not stacked, not in the middle. Sparks fly from both blades."

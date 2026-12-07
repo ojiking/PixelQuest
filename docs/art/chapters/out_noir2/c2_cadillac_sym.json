@@ -1,0 +1,33 @@
+[
+  {
+    "created_at": "2026-12-07T02:06:51.992539Z",
+    "display_name": "GPT Image 2.6",
+    "id": "8cc5e878-87f4-4c29-ba19-ed1da29636cf",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_020651_8cc5e878-87f4-4c29-ba19-ed1da29636cf_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "5d114eb8-5434-4b06-ac1c-bd112ce2b44f",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/5d114eb8-5434-4b06-ac1c-bd112ce2b44f_resize.jpg"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Redraw the reference image keeping EXACTLY the same composition, camera angle, framing, characters, costumes, poses, background, location, WEATHER, time of day, sky and overall color palette as the reference. Do NOT add rain if the reference has none, do NOT turn it into night, do NOT make it monochrome or blue. Change only the direction and acting, film-noir style: higher-contrast dramatic lighting from the light sources already in the scene, deep shadows falling across half of each face, crisp rim light, a more ominous cinematic mood. Every face is completely serious, grim, stoic and deadpan like a hard-boiled crime film — absolutely no cartoon gags: remove sweat drops, anger marks, steam from ears, speed lines, sparkles and comic symbols. Keep it the same authentic early-1990s 16-bit console cutscene pixel art: native 320x180 resolution upscaled with nearest-neighbor, big crisp square pixels, hard dark outlines, flat colors with 2-3 shades, limited palette, checkerboard dithering. No text, no letters, no UI, no borders, no speech bubbles. Keep the reference image exactly (same sunset, highway, sea-green convertible, grim hero raising his fist, composition), but fix the saw blades so they are mounted SYMMETRICALLY: exactly two identical large round spinning circular saw blades, one at the LEFT end and one at the RIGHT end of the front bumper, each on a short steel arm sticking straight forward from the bumper corner, both vertical and parallel to the car's direction of travel, mirror images of each other like the two front wheels of the car. In this three-quarter front view the near-side blade is in front of the near headlight and the far-side blade is visible in front of the far headlight. Not stacked, not in the middle. Sparks fly from both blades.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_020651_8cc5e878-87f4-4c29-ba19-ed1da29636cf.png",
+    "status": "completed"
+  }
+]
