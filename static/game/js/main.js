@@ -146,8 +146,7 @@ function showTitle() {
       <img class="tlogo" src="img/title_logo.webp" alt="트리플 골든드래곤 TRIPLE GOLDEN DRAGON">
       <div class="tcenter">
         <div class="tcoin">INSERT COIN</div>
-        <div class="tstart"><button class="btn primary blink" data-act="start">아케이드 모드 (Enter)</button><button class="btn tsel" data-act="stagesel" ${stageSelAny() ? '' : 'disabled'}>스테이지 선택</button>
-          <div class="tmode dim">${stageSelAny() ? '아케이드 = 챕터 1부터 끝까지 · 스테이지 선택 = 깬 챕터 하나만' : '스테이지 선택은 아케이드 모드에서 챕터를 깨면 열림'}</div></div>
+        <div class="tstart"><button class="tplate on" data-act="start"><b>아케이드 모드</b><small>챕터 1부터 끝까지 · Enter</small></button><button class="tplate" data-act="stagesel" ${stageSelAny() ? '' : 'disabled'}><b>스테이지 선택</b><small class="tmode">${stageSelAny() ? '깬 챕터 하나만' : '🔒 아케이드에서 챕터를 깨면 열림'}</small></button></div>
       </div>
       ${DEV ? `<div class="tmenu">
         <div class="row"><button class="btn ghost small" data-act="lab">🔧 무기방 (개발자 전용)</button></div>

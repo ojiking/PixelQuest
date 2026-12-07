@@ -37,7 +37,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   // ② 스테이지 선택 모드
   const base = { scrap: 500, up: {}, runs: 5, wins: 2, bestChapter: 2, botClass: 'attack', seen: ['grunt'], stats: {}, trophies: {}, equip: [], title: null };
   const p2 = await open(base, true);
-  const t0 = await p2.evaluate(() => ({ arcade: document.querySelector('[data-act="start"]')?.textContent, sel: !document.querySelector('[data-act="stagesel"]')?.disabled }));
+  const t0 = await p2.evaluate(() => ({ arcade: document.querySelector('[data-act="start"] b')?.textContent, sel: !document.querySelector('[data-act="stagesel"]')?.disabled }));
   await p2.screenshot({ path: `${SP}/modes_title.png` });
   await p2.click('[data-act="stagesel"]'); await p2.waitForTimeout(500);
   const t = await p2.evaluate(() => ({ pick: [...document.querySelectorAll('[data-act^="pickch"]:not([disabled])')].map(b => b.dataset.act), locked: document.querySelectorAll('.sscard.locked').length }));
