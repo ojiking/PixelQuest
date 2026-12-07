@@ -592,9 +592,12 @@ function updateTutorial(dt) {
 // [tutlevel] 시스템 AI 대사 상자 (튜토리얼 레벨 시험판 — 얼굴 그림 + 글자가 하나씩 찍히는 대사 + 작은 키 안내)
 const aiBox = document.createElement('div');
 aiBox.id = 'aibox'; aiBox.className = 'hidden';
-aiBox.innerHTML = '<img class="ai-face" src="img/system_ai.png" alt=""><div class="ai-body"><div class="ai-name">시스템 AI</div><div class="ai-text"></div><div class="ai-hint"></div></div>';
+aiBox.innerHTML = '<img class="ai-face" src="img/system_ai.png" alt=""><div class="ai-body"><div class="ai-name">시스템 AI</div><div class="ai-text"></div><div class="ai-hint"></div></div><button class="ai-skip" type="button">건너뛰기</button>';   // [tutskip]
 $('stage').appendChild(aiBox);
 const aiText = aiBox.querySelector('.ai-text'), aiHint = aiBox.querySelector('.ai-hint');
+const aiSkip = aiBox.querySelector('.ai-skip');
+function tutSkip() { if (game.tut && mode === 'run') game.tut.skip(); }   // [tutskip] 버튼·Tab
+aiSkip.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tutSkip(); });
 function updateAiBox() {
   const v = game.tut && (mode === 'run' || mode === 'pause') ? game.tut.view() : null;
   aiBox.classList.toggle('hidden', !v);
@@ -604,6 +607,9 @@ function updateAiBox() {
   const h = v.hint ?? '';
   if (aiHint.textContent !== h) aiHint.textContent = h;
   aiHint.style.display = h ? '' : 'none';
+  const armed = game.tut.skipArm > 0, lbl = armed ? '한 번 더 누르면 건너뜀' : touch ? '건너뛰기' : '건너뛰기 (Tab)';   // [tutskip]
+  if (aiSkip.textContent !== lbl) aiSkip.textContent = lbl;
+  aiSkip.classList.toggle('armed', armed);
 }
 
 // [devch] 개발자 챕터 선택 (?dev=1 일 때만 — 2026-12-03 기획: '일단은 개발자모드로 진행하고, 챕터를 자유롭게 고를지 여부는 좀 있다가 정하자')
@@ -1044,6 +1050,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG' && e.shiftKey) { labOption('gunPlasma'); return; }   // [plasma]
   if (mode === 'run' && game.run?.lab && e.code === 'KeyG') labOption('trial');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Home') labOption('rpark');
+  if (e.code === 'Tab' && game.tut && mode === 'run') { e.preventDefault(); tutSkip(); return; }   // [tutskip] 튜토리얼 건너뛰기
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyH') labOption('tutlevel');   // [tutlevel] 튜토리얼 레벨 시험판
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'End') labOption(e.shiftKey ? 'cvshock' : 'cavern');   // [cavern] End = 대공동 시험장(안에서는 다음 장치) · Shift+End = 웅덩이 감전 시험   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyO') labOption('club');   // [nightclub] 지옥 나이트클럽 시험 플레이

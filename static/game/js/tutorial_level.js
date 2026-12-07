@@ -148,8 +148,16 @@ export class TutorialLevel {
   }
   get noLoot() { return this.step === 'throw'; }   // [tutthrow] game.lAction: 던지기 단계엔 L이 줍기 대신 갱 들기만
 
+  // [tutskip] 건너뛰기 (사용자 "처음 하는 사람도 그냥 넘어가기 버튼을 넣어주는게 나을거 같아" — 버그나 기술을 이해 못할 때 대비)
+  //  한 번 누르면 확인 안내, T.skip.confirm초 안에 한 번 더 누르면 끝냄 (잘못 눌러 날리지 않게)
+  skip() {
+    if (this.skipArm > 0) { this.skipped = true; this.log.push('skip'); return true; }
+    this.skipArm = T.skip.confirm; this.log.push('skipArm'); return false;
+  }
   update(dt) {
     const g = this.g, p = g.player; this.t += dt; this.stepT += dt;
+    if (this.skipArm > 0) this.skipArm -= dt;
+    if (this.skipped) { for (const e of this.alive()) { e.dead = true; e.remove = true; } return 'end'; }
     // 주인공은 다치지 않음 · 갱은 공격하지 않음 (잡혀 온 갱)
     p.hp = p.maxHp;
     for (const e of this.alive()) { e.cool = Math.max(e.cool, 1); if (e.state === 'attack' && e.attackPhase?.() === 'startup') { e.interrupt(); e.setState('idle'); } }

@@ -173,6 +173,10 @@
 #aibox .ai-text { font-size: 17px; line-height: 1.45; color: var(--pp-ink); min-height: 1.45em; word-break: keep-all; }
 #aibox.pop .ai-text { color: var(--pp-gold2); }
 #aibox .ai-hint { margin-top: 5px; font-size: 12px; color: var(--pp-dim); border-top: 1px solid var(--pp-line); padding-top: 4px; }
+#aibox .ai-skip { flex: none; align-self: flex-start; pointer-events: auto; cursor: pointer; font: inherit; font-size: 12px; color: var(--pp-dim); background: var(--pp-bg0); border: 1px solid var(--pp-line2); padding: 4px 8px; white-space: nowrap; }   /* [tutskip] 건너뛰기 */
+#aibox .ai-skip:hover { color: var(--pp-ink); border-color: var(--pp-gold); }
+#aibox .ai-skip.armed { color: var(--pp-gold2); border-color: var(--pp-gold); }
+.mobile #aibox .ai-skip { font-size: 11px; padding: 6px 7px; }
 .mobile #aibox { top: 19.5cqh; width: min(520px, 64%); gap: 7px; padding: 4px 9px 4px 4px; }
 .mobile #aibox .ai-face { width: 40px; height: 40px; }
 .mobile #aibox .ai-name { display: none; }
