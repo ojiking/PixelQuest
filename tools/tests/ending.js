@@ -27,6 +27,7 @@ const KEY = 'pixelquest_meta_v1';
   async function toEnding(page, tag) {
     const ev = f => page.evaluate(f);
     await page.click('[data-act="devch6"]'); await page.waitForTimeout(1500);
+    if (await ev(() => window.__game.bonus?.kind === 'bike')) { await ev(() => window.__game.bonus.skip()); for (let k = 0; k < 60 && !(await ev(() => !!window.__game.stage?.zones?.length && !window.__game.bonus)); k++) await page.waitForTimeout(100); }   // [bikeclimb] 챕터 6 앞 보너스는 건너뜀
     const d6 = await ev(async () => { const g = window.__game, p = g.player, zs = g.stage.zones, z = zs[zs.length - 1];
       g.cavernGo(z.trigger - 1); p.maxHp = p.hp = 99999; let d = null; const t0 = performance.now();
       while (performance.now() - t0 < 60000) { await new Promise(r => setTimeout(r, 60)); p.hp = p.maxHp; if (g.running && !g.lock && !d) { p.x = Math.min(p.x + .5, z.trigger + 1); p.y = p.groundY = g.floorAt(p.x, p.z); }
