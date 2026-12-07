@@ -1159,6 +1159,7 @@ export class Game {
 
   // ------------------------------------------------ 피해 / 사망
   onDamage(v, dmg, h, back) {
+    this.tut?.onDamage(v, h);   // [tutstrict] 튜토리얼: 갱이 무엇에 맞았는지
     // 실제로 싸우고 있으면(적이 맞거나 주인공이 맞음) '진행 막힘' 강제 해제 타이머를 되돌림
     // (예전엔 적 수가 25초간 안 바뀌면 지워서, 오래 걸리는 보스전에서 보스가 체력이 남은 채 사라졌음)
     if (this.lock && (v.team === 'enemy' || h.attacker?.team === 'enemy')) this.lock.idleT = 0;

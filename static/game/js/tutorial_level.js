@@ -61,7 +61,7 @@ export class TutorialLevel {
     this.base = null;     // 지금 할 일 대사 { text, hint }
     this.pop = null;      // 잠깐 끼어드는 대사(칭찬·핀잔) { text, t }
     this.shown = ''; this.typed = 0;   // 대사 상자에 찍힌 글자 수 (글자가 하나씩 나옴)
-    this.gangs = []; this.moved = 0; this.last = null; this.goals = 0; this.falls = 0;
+    this.gangs = []; this.normalKills = 0; this.dashHits = 0; this.moved = 0; this.last = null; this.goals = 0; this.falls = 0;
     this.log = [];        // 테스트 확인용: 지나간 단계·사건
     this.hoop = new Hoop(); game.stage.traps.push(this.hoop);
     this.go('intro');
@@ -79,6 +79,15 @@ export class TutorialLevel {
     this.log.push('say:' + key);
   }
   interject(text, dur) { this.pop = { text, t: dur }; this.typed = 0; }
+  wrong(key) { this.interject(T.wrong[key], T.wrongTime); this.log.push('wrong:' + key); }   // [tutstrict]
+  // [tutstrict] 갱이 맞을 때마다 무엇에 맞았는지 적어 둠 (game.onDamage가 부름): normal 일반 공격 · dash 대쉬 공격 · throw 던지기(던진 몸·던져진 몸) · other 그 밖
+  onDamage(v, h) {
+    if (!v.tutGang) return;
+    const p = this.g.player, a = p.attack?.def;
+    const kind = h.attacker !== p ? 'other' : h.grab ? 'throw' : !a ? 'other' : a.anim === 'dashAtk' ? 'dash' : 'normal';
+    v.tutBy = kind;
+    if (kind === 'dash' && !v.tutDashed) { v.tutDashed = true; this.dashHits++; this.log.push('dashHit'); if (this.step === 'dash') this.praise(T.lines.praiseA); }
+  }
   praise(list) { this.interject(list[(Math.random() * list.length) | 0], T.praiseTime); this.log.push('praise'); }
   go(step) {
     this.step = step; this.stepT = 0; this.log.push('step:' + step);
@@ -156,13 +165,14 @@ export class TutorialLevel {
     if (this.last) this.moved += Math.hypot(p.x - this.last[0], p.z - this.last[1]);
     this.last = [p.x, p.z];
     // 죽은 갱 → 칭찬 (무기 단계는 무기 칭찬)
+    // [tutstrict] 공격 단계는 일반 공격으로, 대쉬 단계는 대쉬 공격을 맞힌 갱만 쳐 줌 (다른 기술로 쓰러뜨리면 칭찬 대신 안내 + 갱을 새로 데려옴)
     for (const e of this.gangs) if (e.dead && !e.tutCounted) {
       e.tutCounted = true;
-      if (this.step === 'attack' || this.step === 'gangs' || this.step === 'dash') this.praise(T.lines.praiseA);
+      if (this.step === 'attack' || this.step === 'gangs') {
+        if (e.tutBy === 'normal') { this.normalKills++; this.praise(T.lines.praiseA); } else this.wrong('attack');
+      } else if (this.step === 'dash') { if (!e.tutDashed) this.wrong('dash'); }
       else if (this.step === 'play') this.praise(p.weapon ? T.lines.praiseB : T.lines.praiseA);
     }
-    // [tutdash] 대쉬 공격이 갱에게 맞음
-    if (p.attack?.def?.anim === 'dashAtk' && !p.attack.tutDash && [...p.attack.hit].some(v => v.tutGang)) { p.attack.tutDash = true; this.dashHits = (this.dashHits ?? 0) + 1; this.log.push('dashHit'); if (this.step === 'dash') this.praise(T.lines.praiseA); }
     // 던진 갱이 골대에 들어감
     const H = T.hoop, HH = T.hoopHit;
     for (const e of this.gangs) {
@@ -176,11 +186,14 @@ export class TutorialLevel {
     if (s === 'intro' && typedAll && this.stepT > T.hold.intro) this.go('move');
     else if (s === 'move' && this.moved >= T.moveDist) this.go('gangs');
     else if (s === 'gangs' && this.stepT > T.hold.gangs) this.go('attack');
-    else if (s === 'attack' && !this.alive().length) this.go('dash');
+    else if (s === 'attack' && !this.alive().length) {   // [tutstrict] 일반 공격으로 정해진 수만큼 쓰러뜨려야 다음 (모자라면 모자란 만큼 더 데려옴)
+      if (this.normalKills >= T.gangs.attack) this.go('dash');
+      else if (!this.pop) this.spawnGangs(T.gangs.attack - this.normalKills, Math.max(T.gangX, Math.min(p.x + 6, T.gates.attack - 1)));
+    }
     else if (s === 'dash' && this.dashSpawnT > 0) { if ((this.dashSpawnT -= dt) <= 0) this.spawnGangs(T.gangs.dash, p.x > T.gates.dash - 7 ? Math.max(3, p.x - 7.5) : p.x + 6); }   // 달려갈 거리를 두고 (벽 앞이면 뒤쪽에)
     else if (s === 'dash') {   // [tutdash] 대쉬 공격을 한 번 맞히고 다 쓰러뜨리면 다음 (대쉬로 못 맞히고 다 죽였으면 하나 더)
-      if (this.dashHits > 0 && !this.alive().length) this.go('jump');
-      else if (!this.alive().length) this.spawnGangs(1, p.x > T.gates.dash - 7 ? Math.max(3, p.x - 6.5) : p.x + 6);
+      if (this.dashHits >= T.gangs.dash && !this.alive().length) this.go('jump');   // [tutstrict] 갱 수만큼(서로 다른 갱) 대쉬 공격을 맞혀야
+      else if (!this.alive().length && !this.pop) this.spawnGangs(T.gangs.dash - this.dashHits, p.x > T.gates.dash - 7 ? Math.max(3, p.x - 6.5) : p.x + 6);
     }
     else if (s === 'jump' && p.x > T.pit[1] + 0.8 && p.grounded) this.go('weapon');
     else if (s === 'weapon' && p.weapon) this.go('play');

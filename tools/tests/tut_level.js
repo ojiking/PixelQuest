@@ -27,23 +27,42 @@ const MOBILE = process.argv.includes('--mobile');
   await p.keyboard.down('d'); await p.waitForTimeout(1200); await p.keyboard.up('d');
   v = await waitStep('gangs', 3000); ok(['gangs', 'attack'].includes(v?.step), `걸으면 갱 등장 (${v?.step})`);
   v = await waitStep('attack', 5000); ok(v?.step === 'attack' && v.alive === 3, `공격 단계, 갱 ${v?.alive}`);
+  // [tutstrict] 공격 단계에서 대쉬 공격으로 쓰러뜨리면 칭찬 대신 안내, 그 갱은 안 쳐 줌
+  for (let k = 0; k < 6 && !(await ev(() => window.__game.tut.log.includes('wrong:attack'))); k++) {
+    await ev(() => { const g = window.__game, pl = g.player, e = g.tut.alive()[0]; if (!e) return; e.hp = 1; pl.x = Math.max(1.5, e.x - 3.5); pl.z = e.z; pl.facing = 1; e.cool = 3; e.vx = 0; });
+    await p.keyboard.down('d'); await p.keyboard.press('Shift'); await p.waitForTimeout(120); await p.keyboard.press('j'); await p.waitForTimeout(600); await p.keyboard.up('d');
+  }
+  ok(await ev(() => window.__game.tut.log.includes('wrong:attack') && window.__game.tut.normalKills === 0 && !window.__game.tut.log.includes('praise')), '공격 단계: 대쉬로 쓰러뜨리면 칭찬 없이 안내');
   // 갱을 실제로 때려 잡음 (가장 가까운 갱 옆으로 옮겨 J 연타)
   for (let i = 0; i < 60; i++) {
     const left = await ev(() => { const g = window.__game, pl = g.player, e = g.tut.alive().sort((a, b) => Math.abs(a.x - pl.x) - Math.abs(b.x - pl.x))[0]; if (!e) return 0; if (Math.abs(e.x - pl.x) > 1.3 || Math.abs(e.z - pl.z) > .4) { pl.x = e.x - 1; pl.z = e.z; pl.facing = 1; } return g.tut.alive().length; });
-    if (!left) break; await p.keyboard.press('j'); await p.waitForTimeout(140);
+    if (!left) { if ((await st()).step !== 'attack') break; await p.waitForTimeout(300); continue; } await p.keyboard.press('j'); await p.waitForTimeout(140);
     if (i === 8) await shot('2_attack');
   }
   ok(await ev(() => window.__game.tut.log.filter(l => l === 'praise').length >= 1), '갱이 죽을 때 칭찬');
-  await waitStep('dash', 4000); await p.waitForTimeout(1500); v = await st(); ok(v?.step === 'dash' && v.alive === 2, `다 잡으면 대쉬 공격 단계 (갱 ${v?.alive})`);
+  await waitStep('dash', 9000); ok(await ev(() => window.__game.tut.normalKills >= 3), `일반 공격으로 3명 (${await ev(() => window.__game.tut.normalKills)})`); await p.waitForTimeout(1500); v = await st(); ok(v?.step === 'dash' && v.alive === 2, `다 잡으면 대쉬 공격 단계 (갱 ${v?.alive})`);
   ok(await ev(() => window.__game.tut.base?.text.includes('대쉬')), '대쉬 공격 대사');
   if (process.env.TRACE) console.log(JSON.stringify(await ev(() => { const g = window.__game; return { p: g.player.x, gs: g.tut.gangs.slice(-2).map(e => [+e.x.toFixed(2), e.z, e.dead, e.hp, e.state]) }; })));
   await p.waitForTimeout(500); await shot('2b_dash');
   // 실제 대쉬 공격: 갱 3.5 m 뒤에서 Shift 대쉬 → J
-  for (let k = 0; k < 5 && !(await ev(() => window.__game.tut.dashHits > 0)); k++) {
-    await ev(() => { const g = window.__game, pl = g.player, e = g.tut.alive()[0]; if (!e) return; pl.x = e.x - 3.5; pl.z = e.z; pl.facing = 1; e.cool = 3; e.vx = 0; });
+  // [tutstrict] 대쉬 단계에서 일반 공격으로 쓰러뜨리면 칭찬 없이 안내 + 갱을 새로 데려옴
+  {
+    const before = await ev(() => window.__game.tut.log.filter(l => l === 'praise').length);
+    for (let i = 0; i < 40; i++) {
+      const left = await ev(() => { const g = window.__game, pl = g.player, e = g.tut.alive()[0]; if (!e) return 0; if (g.tut.dashHits) return -1; pl.x = e.x - 1; pl.z = e.z; pl.facing = 1; return 1; });
+      if (left <= 0 || (await ev(() => window.__game.tut.log.includes('wrong:dash')))) break; await p.keyboard.press('j'); await p.waitForTimeout(140);
+    }
+    const w = await ev(() => ({ wrong: window.__game.tut.log.includes('wrong:dash'), praise: window.__game.tut.log.filter(l => l === 'praise').length, step: window.__game.tut.step }));
+    ok(w.wrong && w.praise === before && w.step === 'dash', `대쉬 단계에서 일반 공격 처치 = 칭찬 없이 안내, 단계 그대로 (${JSON.stringify(w)})`);
+    await ev(() => { for (const e of window.__game.tut.alive()) { e.hp = 0; e.dead = true; e.remove = true; e.tutCounted = true; } });
+    await p.waitForTimeout(2800);
+    ok(await ev(() => window.__game.tut.step === 'dash' && window.__game.tut.alive().length > 0), '다 쓰러져도 대쉬를 안 맞혔으면 갱을 다시 데려옴');
+  }
+  for (let k = 0; k < 10 && !(await ev(() => window.__game.tut.dashHits >= 2)); k++) {
+    await ev(() => { const g = window.__game, pl = g.player, e = g.tut.alive().find(q => !q.tutDashed); if (!e) return; pl.x = e.x - 3.5; pl.z = e.z; pl.facing = 1; e.cool = 3; e.vx = 0; });
     await p.keyboard.down('d'); await p.keyboard.press('Shift'); await p.waitForTimeout(120); await p.keyboard.press('j'); await p.waitForTimeout(500); await p.keyboard.up('d');
   }
-  ok(await ev(() => window.__game.tut.dashHits > 0), '대쉬 공격이 갱에게 맞음');
+  ok(await ev(() => window.__game.tut.dashHits >= 2), '대쉬 공격이 갱 둘에게 맞음');
   for (let i = 0; i < 60; i++) {
     const left = await ev(() => { const g = window.__game, pl = g.player, e = g.tut.alive().sort((a, b) => Math.abs(a.x - pl.x) - Math.abs(b.x - pl.x))[0]; if (!e) return 0; if (Math.abs(e.x - pl.x) > 1.3 || Math.abs(e.z - pl.z) > .4) { pl.x = e.x - 1; pl.z = e.z; pl.facing = 1; } return g.tut.alive().length; });
     if (!left) break; await p.keyboard.press('j'); await p.waitForTimeout(140);
