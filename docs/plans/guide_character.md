@@ -66,7 +66,8 @@
 - 사용자 결정(2026-12-07): **공중에 떠 있는 둥근 구형 몸통** — 사용자 "ai 로봇은 공중에 둥근 구형의 몸통이 떠있는 형태가 좋을거 같아. 첨부한 이미지는 폴아웃 뉴베가스에 나오는 로봇인데, 저거보다 훨씬 단순화된 형태에 눈이 달리면 될거 같아"
   - 참고는 '떠 있는 공 모양 로봇'이라는 큰 방향만. 다른 게임 로봇의 생김새(앞 철망 얼굴·사방으로 뻗은 안테나 묶음·아래 레이저 총 등)는 **따라 하지 않음** — 우리 것은 훨씬 단순한 매끈한 공 + 눈
   - 그림 생성 때 그 참고 이미지를 넣지 않음(닮아지지 않게), 글로만 설명
+- 사용자 "이건느 집개손이 달려서 더 좋네" (같은 로봇의 다른 버전 사진) → **아래에 매달린 작은 집게손 하나 추가** — 정비·업그레이드할 때 손으로 쓰는 그림이 되고, 테스트 룸에서 잡아온 갱을 집어 내려놓는 연출에도 씀. 집게도 단순하게(관절 두세 마디 + 두 갈래 집게), 사진 속 생김새를 베끼지 않음
 - 정할 것: 눈 개수(하나 / 둘) · 눈 빛 색(아트 원칙: 네온 금지 → 따뜻한 호박색이나 흐린 흰빛 추천, 빨강은 피·위험과 겹침) · 몸 색(낡은 크림색 쇠·녹 자국 등 흙빛)
 - 만드는 법: 힉스필드 GPT Image 2.6 (`docs/SOUND_AND_ART.md` 힉스필드 CLI), 16비트 오락실 컷신 그림체(인트로 `docs/art/intro/generate.sh`와 같은 결) → 같은 그림을 `tools/pixelize_intro.py`로 도트화하면 컷신 일러스트로 바로 씀
 - 프롬프트 초안(영어):
-  "A very simple original round robot assistant hovering in mid-air: a smooth spherical body of worn cream-colored metal with rust stains and scratches, a single glowing amber eye-lens, no mouth, no facial expression, no antennas or weapons, small and plain, a faint heat shimmer under it, floating in the corner of a grimy repair garage in a ruined New York, muted desaturated earthy palette, late-80s 16-bit arcade cutscene pixel art style, character concept sheet, front and side views"
+  "A very simple original round robot assistant hovering in mid-air: a smooth spherical body of worn cream-colored metal with rust stains and scratches, a single glowing amber eye-lens, no mouth, no facial expression, no antennas or weapons, one small simple jointed claw arm hanging beneath the sphere, small and plain, a faint heat shimmer under it, floating in the corner of a grimy repair garage in a ruined New York, muted desaturated earthy palette, late-80s 16-bit arcade cutscene pixel art style, character concept sheet, front and side views"
