@@ -85,7 +85,8 @@ function retry() {
   else if (!cur) playMusic(wanted);
 }
 // 손을 뗄 때(pointerup·touchend)·클릭·키 입력이 브라우저가 인정하는 '사용자 입력' — 재생될 때까지 매번 시도
-for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, retry, { passive: true });
+//  capture: 컷신(ending.js)이 키 입력을 가로채도(stopPropagation) 다시 시도는 먼저 받음 — 막혔던 컷신 곡이 다음 키에 나오게
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, retry, { passive: true, capture: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retry(); });
 
 // preload: 갑자기 시작하는 곡(결과 화면)은 미리 받아 둠 → 틀 때 내려받느라 늦지 않게 (브라우저 캐시에 넣어 둠)
