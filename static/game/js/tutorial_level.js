@@ -3,7 +3,7 @@
 //  테스트 룸: ① 인사 → 걷기 ② 잡아온 갱 때리기(칭찬 연발) ②-1 대쉬 공격(숄더 태클 — [tutdash]) ③ 낭떠러지 점프(떨어지면 핀잔 + 제자리) ④ 무기 줍기 → 갱 풀려남 → 무기로 박살(칭찬)
 //            ⑤ 갱을 들어 둥근 골대에 던져 넣기 → 끝 대사 → 무기방으로
 //  펄리수는 나오지 않음, 주인공은 다치지 않음, 갱은 공격하지 않음(잡혀 온 갱). 안내 = 시스템 AI 얼굴 그림 + 대사 상자(main.js updateAiBox)
-import { TUT_LEVEL as T } from './config.js';
+import { TUT_LEVEL as T, GRAVITY } from './config.js';
 import { Item } from './props.js';
 import { applyHit } from './combat.js';
 import { VoxGrid, meshGrid } from './voxel.js';
@@ -94,6 +94,7 @@ export class TutorialLevel {
     if (step === 'throw') {
       this.say('throw');
       if (p.weapon) { g.debris.puff(p.x, p.y + 0.9, p.z, [0xd8d0c0, 0xffffff], 8, 1.2, .1, .35, -0.3); p.weapon = null; }   // 맨손이어야 L로 들 수 있음 → 무기는 치움
+      this.sweep();   // [tutthrow] 바닥의 팔다리·몸통 조각과 떨어진 무기를 치움 — L이 갱 대신 시체를 집지 않게
       this.spawnGangs(T.gangs.throw, T.throwX, true);
     }
     if (step === 'done') { this.say('done'); this.endT = T.hold.done; }
@@ -119,7 +120,24 @@ export class TutorialLevel {
     this.interject(T.lines.fall, T.failTime);
   }
   // 든 갱을 던짐 (game.grabThrow가 부름) — 날아가는 동안 골대 판정
-  onThrow(e) { if (e.tutGang) e.tutFly = 2.2; }
+  onThrow(e) {
+    if (!e.tutGang) return;
+    e.tutFly = 2.2;
+    // [tutthrow] 골대 쪽을 보고 던지면 골대 테 위로 포물선 조준 (예전: 똑바로 날아가 테 높이를 맞추기 어려움 — 사용자 "둥근 골대에 집어 넣는것도 대단히 까다로워")
+    const A = T.aim, H = T.hoop, p = this.g.player, dx = (H.x - e.x) * p.facing, dz = H.z - e.z;
+    if (this.step !== 'throw' || dx < A.min || dx > A.max || Math.abs(dz) > A.dz) return;
+    const t = Math.min(A.t[1], Math.max(A.t[0], dx / A.speed)), ty = H.y + A.over;
+    e.vx = (H.x - e.x) / t; e.vz = dz / t; e.vy = (ty - e.y + 0.5 * GRAVITY * t * t) / t;
+    e.tutAim = true; this.log.push('aim');
+  }
+  // [tutthrow] 던지기 단계: 바닥 조각·무기를 먼지와 함께 치움
+  sweep() {
+    const g = this.g;
+    for (const o of g.gibs.list) if (o.pos) g.debris.puff(o.pos[0], o.pos[1] + .2, o.pos[2], [0xb8a888, 0x8a7a62], 4, 1, .12, .4, -0.3);
+    g.gibs.clear();
+    for (const it of g.items) if (it.kind === 'weapon') { it.remove = true; g.debris.puff(it.x, it.y + .2, it.z, [0xd8d0c0, 0xffffff], 4, 1, .1, .35, -0.3); }
+  }
+  get noLoot() { return this.step === 'throw'; }   // [tutthrow] game.lAction: 던지기 단계엔 L이 줍기 대신 갱 들기만
 
   update(dt) {
     const g = this.g, p = g.player; this.t += dt; this.stepT += dt;

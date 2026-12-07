@@ -75,15 +75,18 @@ const MOBILE = process.argv.includes('--mobile');
   v = await waitStep('throw', 6000); ok(v?.step === 'throw', `다 박살 내면 던지기 단계 (${v?.step})`);
   ok(await ev(() => !window.__game.player.weapon), '던지기 단계엔 맨손');
   await p.waitForTimeout(1500); await shot('5_throw');
-  // 골대 앞에서 갱을 들어 골대 쪽으로 던짐
-  let goal = false;
-  for (let k = 0; k < 4 && !goal; k++) {
-    await ev(() => { const g = window.__game, pl = g.player, T = g.tut, e = T.alive()[0]; const hx = 52; pl.x = hx - 3.2; pl.z = 0.4; pl.facing = 1; e.x = pl.x + .7; e.z = pl.z; e.state === 'down' || e.setState('idle'); });
-    await p.keyboard.press('l'); await p.waitForTimeout(400);
-    const held = await ev(() => !!window.__game.player.grabbing);
-    await p.keyboard.press('l'); await p.waitForTimeout(1200);
-    v = await st(); goal = v.goals > 0; console.log(`  던지기 ${k + 1}: 들었나 ${held}, 골 ${v.goals}`);
-  }
+  // [tutthrow] 단계 시작에 바닥 조각·무기가 치워졌는지
+  ok(await ev(() => window.__game.gibs.list.length === 0 && !window.__game.items.some(i => i.kind === 'weapon')), '던지기 단계 시작에 바닥 조각·무기를 치움');
+  // 어려운 조건: 발밑에 새로 떨어진 팔 조각 + 갱이 살짝 떨어져 있음 + 골대에서 6 m, 깊이 1.4 m 어긋남 — 한 번에 들어가야 함
+  await ev(() => { const g = window.__game, pl = g.player, T = g.tut, e = T.alive()[0]; const hx = 52; pl.x = hx - 6; pl.z = 1.8; pl.facing = 1; e.x = pl.x + 1.15; e.z = pl.z + .6; e.vx = e.vz = 0; e.cool = 5; e.state === 'down' || e.setState('idle');
+    const d = g.spawnEnemy('grunt', 1); d.x = pl.x + .3; d.z = pl.z; d.severPart('armF', 1, { mode: 'cut' }); d.dead = d.remove = true; const o = g.gibs.list[g.gibs.list.length - 1]; if (o) { o.pos = [pl.x + .2, 0.1, pl.z]; o.rest = true; o.vel = [0, 0, 0]; } });
+  ok(await ev(() => window.__game.gibs.list.length > 0), '발밑에 팔 조각 있음');
+  await p.keyboard.press('l'); await p.waitForTimeout(400);
+  const held = await ev(() => !!window.__game.player.grabbing && !window.__game.player.carry);
+  ok(held, 'L = 시체 조각이 아니라 갱을 듦');
+  await p.keyboard.press('l'); await p.waitForTimeout(1400);
+  v = await st(); let goal = v.goals > 0;
+  ok(await ev(() => window.__game.tut.log.includes('aim')), '골대 쪽으로 던지면 조준됨');
   ok(goal, '던진 갱이 골대에 들어감');
   await shot('6_goal');
   v = await waitStep('done', 2000); ok(v?.step === 'done', '골 뒤 끝 대사');

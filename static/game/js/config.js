@@ -283,7 +283,10 @@ export const TUT_LEVEL = {
   weaponX: 29, weapon: 'pipe',   // 무기 놓는 자리·종류
   playX: 36,             // 무기 단계 갱 무리 x
   hoop: { x: 52, z: 0.4, y: 1.35, r: 1.15 },   // 둥근 골대: 자리·테 높이·테 반지름(m)
-  hoopHit: { r: 1.6, y0: .2, y1: 2.8 },       // 던진 갱이 들어간 것으로 보는 범위 (너그럽게 — 스트레스 푸는 게임)
+  hoopHit: { r: 1.9, y0: .2, y1: 3.2 },       // 던진 갱이 들어간 것으로 보는 범위 (너그럽게 — 스트레스 푸는 게임)
+  // [tutthrow] 골대 조준 (2026-12-07 사용자 "둥근 골대에 집어 넣는것도 대단히 까다로워"): 골대 쪽을 보고 던지면 이 범위 안이면 골대 테 위로 포물선
+  aim: { min: .4, max: 11, dz: 4, speed: 10, t: [.35, .95], over: .5 },   // 앞 거리 min~max(m)·깊이 차 dz 안 · 나는 시간 = 거리/speed (t 범위) · 테 위 over m를 지남
+  grab: { dx: 1.35, dz: .75 },   // [tutthrow] 던지기 단계 갱 들기 거리 (보통 앞 .95·깊이 .45 → 넓게 — 사용자 "적을 줕잡기가 어려워")
   throwX: 46,            // 던지기 단계 갱 자리
   gates: { move: 19, attack: 19, dash: 19, jump: 30, weapon: 31, play: 43, throw: 60, done: 64 },   // 단계마다 더 못 가는 x (보이지 않는 벽)
   gangs: { attack: 3, dash: 2, play: 4, throw: 2 },

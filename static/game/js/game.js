@@ -5,7 +5,7 @@ import { BonusRoad } from './bonus.js';
 import { BikeClimb } from './bike_climb.js';   // [bikeclimb] 챕터 6 앞 보너스 스테이지 '대공동으로'
 import { assembleFactory, factoryFixedLayout } from './factory.js';
 import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
-import { LOOP } from './config.js';   // [loop] 회차
+import { LOOP, TUT_LEVEL } from './config.js';   // [loop] 회차
 import { BUTCHER } from './config.js';   // 강철 가면 도살자 시체 던지기 (boss_butcher.js)
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
@@ -1736,7 +1736,8 @@ export class Game {
   // L 키가 지금 무엇을 할지 (우선순위: 바닥 무기·음식 > 들고 있는 것 던지기 > 드럼통·오토바이 > 무기 던지기 > 적 잡기 > 신체 조각)
   lAction(p) {
     let best = null, bd = 1e9;
-    for (const it of this.items) {
+    const noLoot = this.tut?.noLoot;   // [tutthrow] 튜토리얼 던지기 단계: 줍기 대신 갱 들기만
+    for (const it of noLoot ? [] : this.items) {
       if (it.kind === 'scrap' || it.kind === 'food') continue;   // 음식은 닿으면 자동으로 먹음
       const dx = Math.abs(it.x - p.x), dz = Math.abs(it.z - p.z);
       if (dx < 0.9 && dz < 0.6 && dx + dz < bd) { best = it; bd = dx + dz; }
@@ -1752,7 +1753,7 @@ export class Game {
     if (p.weapon) return { type: 'throwWeapon' };
     const e = this.grabbable(p);
     if (e) return { type: 'grab', obj: e, x: e.x, y: e.y + 2.2 * e.scale, z: e.z, verb: '번쩍 들기', label: e.blockedGrab ? '방패에 막힘' : '' };
-    const gib = this.gibs.nearest(p.x, p.z, p.y);   // [gibcatch] 튀는 중인 것도
+    const gib = noLoot ? null : this.gibs.nearest(p.x, p.z, p.y);   // [gibcatch] 튀는 중인 것도
     if (gib) return { type: 'gib', obj: gib, x: gib.pos[0], y: gib.pos[1] + 0.6, z: gib.pos[2], verb: '줍기', label: PART_NAME[gib.part] ?? '조각' };
     return null;
   }
@@ -1835,7 +1836,8 @@ export class Game {
           e.grabbedBy || e.flipping || e.y > 0.4 + (e.floor ?? 0) || e.invuln > 0) continue;
       if (e.state === 'down' || e.state === 'getup' || e.state === 'dying') continue;
       const dx = (e.x - p.x) * p.facing, dz = Math.abs(e.z - p.z);
-      if (dx < -0.15 || dx > 0.95 * Math.max(1, e.scale * 0.85) || dz > 0.45) continue;
+      const tg = this.tut?.noLoot ? TUT_LEVEL.grab : null;   // [tutthrow] 튜토리얼 던지기 단계는 넓게
+      if (dx < -0.15 || dx > (tg?.dx ?? 0.95) * Math.max(1, e.scale * 0.85) || dz > (tg?.dz ?? 0.45)) continue;
       if (dx + dz < bd) { best = e; bd = dx + dz; }
     }
     // 방패병: 정면에서는 방패에 막힘 (뒤나 가드 브레이크 중에는 잡힘)
