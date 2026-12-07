@@ -76,3 +76,7 @@
   "A very simple original round robot assistant hovering in mid-air: a smooth spherical body of worn cream-colored metal with rust stains and scratches, two round glowing eye-lenses (bright white / dim fluorescent green variants), no mouth, no facial expression, friendly cute proportions, no antennas or weapons, one small simple jointed claw arm hanging beneath the sphere, small and plain, a faint heat shimmer under it, floating in the corner of a grimy repair garage in a ruined New York, muted desaturated earthy palette, late-80s 16-bit arcade cutscene pixel art style, character concept sheet, front and side views"
 - **시안 1차 (2026-12-07)**: `docs/art/system_ai/ai_white.webp`(밝은 흰 눈) · `ai_green.webp`(흐린 형광 초록 눈) — 만드는 법 `docs/art/system_ai/generate.sh`(참고 그림 없이 위 프롬프트, 한 장에 아지트 구석 + 앞·옆 모습). 원본은 `out/`(저장소 제외). **사용자가 고를 것: 흰 눈 / 초록 눈**, 고친 점이 있으면 다시 뽑음
 - **결정 (2026-12-07)**: 사용자 "첫번째 좋네. 아래쪽 집게팔은 조금 더 길어도 좋을거 같다." → **흰 눈 시안 채택**, 집게팔을 약 두 배로 늘린 `docs/art/system_ai/ai_white_v2.webp`(흰 눈 원본을 참고 그림으로 넣고 팔만 바꿈 — 관절 세 마디)가 현재 기준 그림
+- **2차 (2026-12-07, 사용자 "ai의 이미지는 다시한번 힉스필드를이용해서 제대로 뽑아줘. 지금 이미지는 좀 애매해")**: `ai_white_v2` 원본을 참고 그림으로 넣어 생김새를 유지하고 쓰임새별로 따로 뽑음 (`docs/art/system_ai/generate2.sh`)
+  - `ai2_sheet.webp` 설정 시트 — 앞·¾·옆·뒤 + 집게 벌림/닫힘 (모델·장식 만들 때 기준)
+  - `ai2_portrait.webp` 대화 초상 1:1 — 튜토리얼 테스트 룸 화면 구석 얼굴 그림 후보
+  - `ai2_hub.webp` 아지트 일러스트 — 집게팔로 바이스에 물린 로봇 머리를 고침 (아지트 장식 '일하는 느낌'의 기준)
