@@ -2,7 +2,7 @@
 import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
-import { Game, pickPerks } from './game.js';
+import { Game, pickPerks, nextChapter, chapterLabel } from './game.js';   // [loop] 회차
 import { PERKS, PERK_PICK, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, WHIP_SFX, BOSS_INTRO, BONUS_ROAD } from './config.js';   // [whipsfx] WHIP_SFX
 import { BUTCHER, HIT_ASSIST } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
 import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
@@ -146,12 +146,12 @@ function showTitle() {
       <img class="tlogo" src="img/title_logo.webp" alt="트리플 골든드래곤 TRIPLE GOLDEN DRAGON">
       <div class="tcenter">
         <div class="tcoin">INSERT COIN</div>
-        <div class="tstart"><button class="btn primary blink" data-act="start">PRESS START (Enter)</button></div>
+        <div class="tstart"><button class="btn primary blink" data-act="start">PRESS START (Enter)</button><div class="tmode dim">아케이드 모드 — 챕터 1부터 끝까지</div></div>
       </div>
       ${DEV ? `<div class="tmenu">
         <div class="row"><button class="btn ghost small" data-act="lab">🔧 무기방 (개발자 전용)</button></div>
-        ${devChapterRow()}
-      </div>` : pickChapters().length > 1 ? `<div class="tmenu">${pickChapterRow()}</div>` : ''}
+        ${devChapterRow()}${pickChapters().length ? pickChapterRow() : ''}
+      </div>` : pickChapters().length ? `<div class="tmenu">${pickChapterRow()}</div>` : ''}
       <div class="tmusicbox"><button class="btn small tmusic" data-act="music">${musicLabel()}</button>
       </div>
       <details class="tcontrols"><summary>조작법</summary>
@@ -261,14 +261,14 @@ function showHub(msg = '') {
   const ch = game.run?.chapter || 1;
   hubUI.innerHTML = `
     <div class="hinfo"><b><i class="gc"></i>${Math.floor(meta.scrap)}</b> <span class="dim">· 출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span>
-      ${hubCont ? `<div class="hcont">CHAPTER ${ch} 클리어! 업그레이드 후 다음 챕터로</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
+      ${hubCont ? `<div class="hcont">${chapterLabel(game.run)} 클리어! 업그레이드 후 다음 챕터로</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
     <button class="hbtn" data-open="hero" data-anchor="hero">💪 주인공 단련</button>
     <button class="hbtn" data-open="bot" data-anchor="bot">🔧 ${meta.unlocks?.scorpionMate ? '동료 선택 · ' : ''}펄리수 업그레이드</button>
     <button class="hbtn" data-open="diff" data-anchor="wanted">☠ 난이도 선택${meta.heat ? ` (${meta.heat})` : ''}</button>
     <button class="hbtn" data-open="trophy" data-anchor="trophy">🏆 전리품 진열대</button>
     
-    <button class="btn primary hgo" data-act="start">${hubCont ? `다음 스테이지로 ▶ CHAPTER ${ch + 1}` : '새 게임 시작'} (Enter)</button>
-    <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${DEV && !hubCont ? `<div class="hdevch">${devChapterRow()}</div>` : !hubCont && pickChapters().length > 1 ? `<div class="hdevch">${pickChapterRow()}</div>` : ''}`;   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
+    <button class="btn primary hgo" data-act="start">${hubCont ? `다음 스테이지로 ▶ ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}` : '아케이드 모드 시작'} (Enter)</button>
+    <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${DEV && !hubCont ? `<div class="hdevch">${devChapterRow()}${pickChapters().length ? pickChapterRow() : ''}</div>` : !hubCont && pickChapters().length ? `<div class="hdevch">${pickChapterRow()}</div>` : ''}`;   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
   if (IS_MOBILE) hubUI.innerHTML = hubUI.innerHTML.replace(/ \((Enter|Esc)\)/g, '');
   hubUI.classList.remove('hidden');
   if (panel) setScreen(panelHtml(panel, msg), 'wide hubpanel');
@@ -580,11 +580,12 @@ function updateTutorial(dt) {
 function devChapterRow() {
   return `<div class="row devch"><span class="dim">챕터 선택 (개발자)</span>${DEV_CHAPTERS.list.map(c => `<button class="btn ghost small" data-act="devch${c.ch}" title="${c.desc}">${c.ch}</button>`).join('')}</div>`;
 }
+// [stagesel] 스테이지 선택 모드 (2026-12-07 사용자 "아케이드 모드는 쭉 처음부터 끝까지 달리는게 아케이드 모드" "스테이지 선택 모드 도 따로 넣어주고" "베어너클4 의 시스템을 참고하면 될거 같아"): 고른 챕터 하나만 하고 끝(결과 → 아지트) — finishChapter의 hubCont = !r.picked
 // [chselect] 깬 챕터 고르기 (2026-12-06 사용자 "한번 깬 챕터는 재플레이시 자유롭게 고를수 있게 해줘"): 아지트 새 게임일 때 최고 챕터(meta.bestChapter)까지
 //  건너뛴 챕터 보상(특성·시작 무기·적 강화)은 개발자 챕터 선택과 같음 (game.startDevChapter). 기록은 보통 판처럼 셈
 function pickChapters() { return DEV_CHAPTERS.list.filter(c => c.ch <= Math.min(meta.bestChapter || 0, DEV_CHAPTERS.list.length)); }
 function pickChapterRow() {
-  return `<div class="row devch"><span class="dim">깬 챕터부터</span>${pickChapters().map(c => `<button class="btn ghost small" data-act="pickch${c.ch}" title="${c.desc}">${c.ch}</button>`).join('')}</div>`;
+  return `<div class="row devch"><span class="dim">스테이지 선택</span>${pickChapters().map(c => `<button class="btn ghost small" data-act="pickch${c.ch}" title="${c.desc}">${c.ch}</button>`).join('')}</div>`;
 }
 function startPickChapter(ch) {
   if (!pickChapters().some(c => c.ch === ch)) return;
@@ -598,7 +599,7 @@ function startPicked(ch) {
   game.run.dev = null; game.run.picked = ch;   // 개발자 표시는 지움 (기록은 보통 판처럼)
   setScreen('');
   hud.classList.remove('hidden');
-  if (!game.bonus) showBanner(`CHAPTER ${game.run.chapter} — ${game.stage.biome.name}`, 2.6);
+  if (!game.bonus) showBanner(`스테이지 선택 · ${chapterLabel(game.run)} — ${game.stage.biome.name}`, 2.6);
 }
 const devSkipped = r => DEV && (r?.dev?.chapter ?? 1) > 1;   // 챕터 2 이상을 골라 앞 챕터를 건너뛴 판
 function startDevChapter(ch) {
@@ -737,7 +738,7 @@ function showStageClear(final, next) {
   rows.push(['부위 파괴', s.severs, '회']);
   if (s.combo > 1) rows.push(['최대 콤보', s.combo, '콤보']);
   rows.push(['걸린 시간', 0, '', '', `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`]);
-  showTally({ title: `<h1 class="goodjob">${final ? 'BOSS DOWN!!' : 'STAGE CLEAR!!'}</h1>`, sub: `CHAPTER ${s.chapter} · STAGE ${s.stage + 1} / ${stageCount(game.run)} · ${game.stage.biome.name}`,
+  showTally({ title: `<h1 class="goodjob">${final ? 'BOSS DOWN!!' : 'STAGE CLEAR!!'}</h1>`, sub: `${chapterLabel(game.run, s.chapter)} · STAGE ${s.stage + 1} / ${stageCount(game.run)} · ${game.stage.biome.name}`,
     rows, total: s.scrap, runTotal: Math.floor(game.run.scrap) }, next);
 }
 // 보너스 스테이지: 폭주족을 들이받고 끝까지 가면 GOOD JOB!! / 중간에 끝나면(차 대파·폭주족 놓침) 큰 글씨 없이 얌전하게
@@ -771,7 +772,7 @@ function bonusLine(b) {
 let cutsCtl = null;   // 재생 중인 챕터 컷신 (테스트가 봄)
 function chapterCuts(ch, then) {
   const cuts = CHAPTER_CUTS[ch];
-  if (!CHAPTER_CUTS.enabled || !cuts?.length || (navigator.webdriver && !window.__chapterCuts)) { then(); return; }
+  if (!CHAPTER_CUTS.enabled || !cuts?.length || window.__chapterCuts === false || (navigator.webdriver && !window.__chapterCuts)) { then(); return; }
   const prev = mode; mode = 'cuts';   // 게임 갱신은 mode가 'run'일 때만 → 그동안 멈춤
   hud.classList.add('hidden');
   preloadImgs(cuts.map(c => c.img)).then(() => {
@@ -822,10 +823,10 @@ function finishChapter() {
   if (!devSkipped(r)) meta.bestChapter = Math.max(meta.bestChapter || 0, r.chapter);   // [devch]
   const got = mergeRunStats(meta, r);
   saveMeta(meta);
-  hubCont = true;
+  hubCont = !r.picked;   // [stagesel] 스테이지 선택 모드는 그 챕터 하나로 끝 (아케이드 모드만 다음 챕터로 이어 감)
   setScreen(`
     <div class="panel">
-      <h1 class="win">CHAPTER ${r.chapter} 클리어!</h1>
+      <h1 class="win">${r.picked ? '스테이지 선택 — ' : ''}${chapterLabel(r)} 클리어!</h1>
       <div class="stats">
         <div>이번 챕터 골드 <b><i class="gc"></i>${gained}</b> <span class="dim">(보스 보너스 25 포함)</span></div>
         ${bonus ? `<div>보너스 스테이지 <span class="dim">${bonusLine(bonus)}</span></div>` : ''}
@@ -833,7 +834,7 @@ function finishChapter() {
       </div>
       ${trophyLine(got)}
       ${r.endingBranch ? `<div class="endunlock">${ENDING[r.endingBranch].unlockLines.map(t => `<div>${t}</div>`).join('')}<div>황금 대도끼가 무기 뽑기에 드물게 섞임</div></div>` : ''}
-      <p class="dim">아지트에서 정비하고 다음 챕터로. 챕터가 오를수록 적이 강해집니다.</p>
+      <p class="dim">${r.picked ? '스테이지 선택 모드: 이 챕터로 끝. 골드는 아지트에 남습니다.' : '아지트에서 정비하고 다음 챕터로. 챕터가 오를수록 적이 강해집니다.'}</p>
       <button class="btn primary" data-act="hub">아지트로 (Enter)</button>
     </div>`);
 }
@@ -854,13 +855,13 @@ function finishRun(win) {
     <div class="panel">
       <h1 class="lose">슈퍼 맥스 쓰러짐…</h1>
       <div class="stats">
-        <div>도달 <b>CHAPTER ${r.chapter || 1} · STAGE ${r.stage + 1} / ${stageCount(game.run)}</b></div>
+        <div>도달 <b>${chapterLabel(r)} · STAGE ${r.stage + 1} / ${stageCount(game.run)}</b></div>
         ${runStats(r)}
         <div>획득 골드 <b><i class="gc"></i>${(r.banked || 0)}</b> <span class="dim">(이번 판 전체)</span></div>
       </div>
       ${trophyLine(got)}
       <p class="dim">죽어도 골드는 남습니다. 아지트에서 슈퍼 맥스와 펄리수를 강화하고 처음부터 다시.</p>
-      <button class="btn primary" data-act="hub">아지트로 (Enter)</button>${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked}부터 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}
+      <button class="btn primary" data-act="hub">아지트로 (Enter)</button>${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked} 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}
     </div>`);
 }
 
@@ -927,7 +928,7 @@ function act(a) {
     case 'close': panel = null; showHub(); break;
     case 'lab': if (DEV) startLab(); break;
     case 'start':
-      if (mode === 'hub' && hubCont && game.run) { leaveHub(); setScreen(''); hubCont = false; chapterCuts(game.run.chapter + 1, () => { mode = 'run'; game.continueRun(computeStats(meta)); hud.classList.remove('hidden'); }); }   // [chcuts] 다음 챕터 컷신 → 이어서
+      if (mode === 'hub' && hubCont && game.run) { leaveHub(); setScreen(''); hubCont = false; chapterCuts(nextChapter(game.run).chapter, () => { mode = 'run'; game.continueRun(computeStats(meta)); hud.classList.remove('hidden'); }); }   // [chcuts] 다음 챕터 컷신 → 이어서
       else if (mode === 'title') startFromTitle();
       else startRun();
       break;
@@ -1069,7 +1070,7 @@ function updateHud(dt) {
   setText('scrap-n', String(Math.floor(game.run.scrap)));
   const z = game.stage.zones.length;
   if (game.run.lab) setText('stage-info', `무기방 (개발자) · 적 공격 ${game.lab.attack ? '켬' : '끔'} · 적 ${game.lab.count}명`); else
-  setText('stage-info', `CHAPTER ${game.run.chapter || 1} · STAGE ${game.run.stage + 1}/${stageCount(game.run)} · ${game.stage.biome.name} · 구역 ${Math.min(game.zoneIdx + 1, z)}/${z}`);
+  setText('stage-info', `${chapterLabel(game.run)} · STAGE ${game.run.stage + 1}/${stageCount(game.run)} · ${game.stage.biome.name} · 구역 ${Math.min(game.zoneIdx + 1, z)}/${z}`);
   setText('ptitle', game.stats.title ? `「${game.stats.title}」 ` : '');
   const boss = game.enemies.find(e => e.isBoss && !e.dead) ?? game.enemies.find(e => e.def?.beast && !e.dead && e.onScreen?.(1));   // [beast] 고철 짐승도 보스 체력바
   $('boss').classList.toggle('hidden', !boss);

@@ -18,7 +18,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
     await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(rel)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
     await page.addInitScript(() => { window.__flat = true; window.__plays = []; const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__plays.push(this.src.split('/').pop()); return pl.call(this); }; });
-    if (noDev) await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); try { localStorage.removeItem('pq_dev'); } catch {} });   // 일반 사용자 브라우저처럼
+    if (noDev) await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); window.__chapterCuts = false; try { localStorage.removeItem('pq_dev'); } catch {} });   // 일반 사용자 브라우저처럼
     await page.goto('http://game.test/index.html'); await page.waitForTimeout(1500);
     return page;
   };
@@ -215,9 +215,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     if (!/CHAPTER 6 클리어/.test(h6 || '')) fails.push('[ch6main] CHAPTER 6 클리어 화면이 안 나옴: ' + h6);
     await page.keyboard.press('Enter'); await page.waitForTimeout(800);
     await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
-    const c7 = await ev(() => { const g = window.__game; return { ch: g.run.chapter, cavern: !!g.run.cavern, stCavern: !!g.stage.cavern, robotpark: !!g.run.robotpark, nightclub: !!g.run.nightclub, factory: !!g.run.factory, biome: g.run.biomes[0], boss: g.run.boss }; });
-    console.log('챕터 7:', JSON.stringify(c7));
-    if (c7.ch !== 7 || c7.cavern || c7.stCavern || c7.robotpark || c7.nightclub || c7.factory) fails.push('[ch6main] 챕터 7이 평범한 지역으로 돌아가지 않음: ' + JSON.stringify(c7));
+    const c7 = await ev(() => { const g = window.__game; return { ch: g.run.chapter, loop: g.run.loop, cavern: !!g.run.cavern, stCavern: !!g.stage.cavern, robotpark: !!g.run.robotpark, nightclub: !!g.run.nightclub, factory: !!g.run.factory, biome: g.run.biomes[0], boss: g.run.boss }; });
+    console.log('챕터 6 다음:', JSON.stringify(c7));
+    if (c7.ch !== 1 || c7.loop !== 2 || c7.boss !== 'boss' || c7.cavern || c7.stCavern || c7.robotpark || c7.nightclub || c7.factory) fails.push('[loop] 챕터 6 다음이 CHAPTER 1 (2회차)가 아님: ' + JSON.stringify(c7));
     await page.close();
   }
 

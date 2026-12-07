@@ -556,3 +556,4 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 #tutor .tt-step + .tt-tip { border-top: 1px solid rgba(255,255,255,.12); padding-top: 3px; }
 #tutor .tt-skip { font-size: .72em; color: #8a7e6a; text-align: right; }
 .mobile #tutor { font-size: 11px; top: 14cqh; padding: 4px 10px; }
+.titlescr .tstart .tmode { margin-top: 8px; font-size: 13px; letter-spacing: 1px; color: #e8d9b0; text-shadow: 2px 2px 0 #000; }   /* [stagesel] PRESS START = 아케이드 모드 */

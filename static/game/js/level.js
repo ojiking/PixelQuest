@@ -297,7 +297,7 @@ export class Stage {
         waves.push(['grunt', 'thrower', 'grunt']);
         waves.push(['boss', 'grunt']);
       } else {
-        waves.push(...this.curveWaves(game, Math.min(1, zoneT(index, zi) + ((game.run.chapter || 1) - 1)), zi === triggers.length - 1));
+        waves.push(...this.curveWaves(game, Math.min(1, zoneT(index, zi) + ((game.run.chapter || 1) - 1) + ((game.run.loop || 1) - 1)), zi === triggers.length - 1));
       }
       this.zones.push({ trigger: tx, waves, boss: isBoss });
     });

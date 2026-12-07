@@ -211,6 +211,10 @@ export const GIB_BOUNCE = {
 export const BASE_UNLOCKS = { weapons: ['pipe', 'machete', 'block', 'golf', 'bat', 'katana', 'manhole'], biomes: ['plains', 'city', 'desert', 'snow'], bosses: ['boss', 'cyborg'], factory: true };   // [nounlock] 보스도 처음부터 (챕터 1 = 철거반장, 챕터 2 = 사이보그 폭주왕 — game.js bossFor). 2026-12-04 사용자 "스테이지 해금 요소를 없애는게 나을거 같아 — 초보자가 해금을 몰라 같은 곳만 플레이": 지역 4곳·육포 공장(챕터 3)은 처음부터
 // 챕터: 스테이지 2개 + 보스. 보스를 잡으면 아지트를 거쳐 다음 챕터로 (챕터마다 강해짐)
 export const CHAPTER = { enemyHp: .25, enemyPow: .12 };
+// [loop] 회차 (2026-12-07 사용자 "챕터7 부터는 다시 챕터1으로 돌아가야지. 괜히 유저가 헷갈리니깐. 대신 챕터1 (2회차) 라고 쓰면 되겠다")
+//  챕터 6(트리플 골든 드래곤)을 깨고 이어 가면 다시 챕터 1부터 같은 길(지역·보스·공장·나이트클럽·로봇 공장·대공동·보너스·컷신), 화면엔 'CHAPTER 1 (2회차)'
+//  chapters: 한 바퀴의 챕터 수 · chBonus: 회차가 하나 오를 때마다 적 강화 배율(CHAPTER.enemyHp·enemyPow의 챕터 수)에 더하는 값 (4 = 대공동 chMul — 2회차 챕터 1이 1회차 챕터 6쯤)
+export const LOOP = { chapters: 6, chBonus: 4 };
 // 챕터별 지역(바이옴) 후보 — 이 안에서 순서만 무작위. 없는 챕터는 네 곳 중 무작위 2곳 (game.js chapterBiomes)
 //  2026-12-05 사용자: "뉴욕거리는 … 초보자에게 적합한 스테이지가 아니다. 폭발하는 차량이 잔뜩 나오기때문이다. 뉴욕보다 얼어붙은 항구나, 폐허 초원이 챕터1 용으로 적합하다"
 export const CHAPTER_BIOMES = { 1: ['plains', 'snow'], 2: ['city', 'desert'] };

@@ -7,7 +7,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const errs = [], fails = [];
   page.on('pageerror', e => errs.push(e.message));
   await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(rel)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
-  await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); });   // 일반 사용자 브라우저처럼
+  await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); window.__chapterCuts = false; });   // 일반 사용자 브라우저처럼
   const check = async (url, want, label) => {
     await page.goto(url); await page.waitForTimeout(1200);
     const r = await page.evaluate(() => ({ btn: !!document.querySelector('[data-act="lab"]'), b: /적 소환/.test(document.querySelector('.tcontrols')?.textContent || ''), dev: window.__game?.dev }));

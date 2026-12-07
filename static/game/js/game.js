@@ -5,6 +5,7 @@ import { BonusRoad } from './bonus.js';
 import { BikeClimb } from './bike_climb.js';   // [bikeclimb] 챕터 6 앞 보너스 스테이지 '대공동으로'
 import { assembleFactory, factoryFixedLayout } from './factory.js';
 import { FACTORY_TRIAL, FACTORY_FINALE, FACTORY_CAGE } from './config.js';
+import { LOOP } from './config.js';   // [loop] 회차
 import { BUTCHER } from './config.js';   // 강철 가면 도살자 시체 던지기 (boss_butcher.js)
 import { Debris, Stains } from './fx.js';
 import { buildPuddles } from './puddles.js';
@@ -69,6 +70,9 @@ function chapterBiomes(ch, U) {
   const want = (CHAPTER_BIOMES[ch] || []).filter(b => U.biomes.includes(b));
   return [...shuffle(want), ...shuffle(U.biomes.filter(b => !want.includes(b)))].slice(0, 2);
 }
+// [loop] 다음 챕터 번호·회차 (챕터 6 다음은 챕터 1, 회차 +1) · 화면에 쓰는 챕터 이름 'CHAPTER 1 (2회차)'
+export function nextChapter(r) { const c = (r?.chapter || 0) + 1; return c > LOOP.chapters ? { chapter: 1, loop: (r?.loop || 1) + 1 } : { chapter: c, loop: r?.loop || 1 }; }
+export function chapterLabel(r, ch = r?.chapter || 1, loop = r?.loop || 1) { return `CHAPTER ${ch}${loop > 1 ? ` (${loop}회차)` : ''}`; }
 function bossFor(ch, list) { return ch === 1 ? 'boss' : ch === 2 ? 'cyborg' : pick(list); }
 
 // [perks2] 특성 n장 뽑기: 한 장마다 등급을 비율(PERK_PICK.weights — 등급 전체의 비율)로 먼저 정하고 그 등급에서 하나 — 같은 특성은 한 번만, 그 등급이 다 떨어지면 남은 등급에서
@@ -360,7 +364,8 @@ export class Game {
     this.heat = stats.heat || 0;
     const r = this.run;
     const bosses = U.bosses.length > 1 ? U.bosses.filter(b => b !== r.boss) : U.bosses;
-    Object.assign(r, { chapter: r.chapter + 1, stage: 0, scrap: 0, biomes: chapterBiomes(r.chapter + 1, U), boss: bossFor(r.chapter + 1, bosses), rescueUsed: false, fallSaved: false });
+    const nx = nextChapter(r);   // [loop] 챕터 6 다음은 챕터 1 (회차 +1)
+    Object.assign(r, { chapter: nx.chapter, loop: nx.loop, stage: 0, scrap: 0, biomes: chapterBiomes(nx.chapter, U), boss: bossFor(nx.chapter, bosses), rescueUsed: false, fallSaved: false });
     r.devWeapon = force.devWeapon || null;   // [devch] 개발자 챕터 선택 시작 무기 (다음 챕터부터는 없음)
     r.factory = r.chapter === FACTORY_CHAPTER.chapter && !!(U.factory || force.factory);   // [nounlock] 처음부터 켜짐 (BASE_UNLOCKS.factory)   // 챕터 3: 육포 공장 (긴 스테이지 하나 + 강철 가면 도살자)
     if (r.factory) { r.biomes = ['factory']; r.boss = 'butcher'; }
@@ -382,14 +387,14 @@ export class Game {
     // [bikeclimb] 챕터 6(대공동) 시작: 보너스 스테이지 '대공동으로' (개발자 챕터 선택 6으로 시작해도 나옴 — 캐딜락과 같음)
     if (BIKE_CLIMB.enabled && BIKE_CLIMB.chapters.includes(r.chapter)) { this.startBonus('chapter', 'bike'); return; }
     this.loadStage(0);
-    this.banner(`CHAPTER ${r.chapter} — ${this.stage.biome.name}`, 2.6);
+    this.banner(`${chapterLabel(r)} — ${this.stage.biome.name}`, 2.6);
   }
   // 챕터 시작 보너스 스테이지가 끝남 → 그 챕터의 첫 스테이지로 (무기도 새로 쥐여 줌)
   afterBonus() {
     this.loadStage(0);
     this.giveStartWeapon();
     this.running = true;
-    this.banner(`CHAPTER ${this.run.chapter} — ${this.stage.biome.name}`, 2.6);
+    this.banner(`${chapterLabel(this.run)} — ${this.stage.biome.name}`, 2.6);
   }
 
   // 판 중에 고른 특성의 즉시 효과 (새로 만든 뱀돌이·볼트에 다시 적용)
@@ -1100,7 +1105,7 @@ export class Game {
     let spot = this.stage.safeSpot(cx + side * (this.viewHalf + 1.2), rand(LANE.zMin + 0.2, LANE.zMax - 0.2));
     // 플레이어 쪽으로 걸어올 길이 낭떠러지로 끊겨 있으면 화면 가장자리 안쪽에서 등장
     if (!this.reachable(spot.x, cx, spot.z)) spot = this.stage.safeSpot(cx + side * (this.viewHalf - 1.2), spot.z);
-    const ch = this.run.factory ? FACTORY_CHAPTER.chMul : this.run.nightclub ? NIGHTCLUB_CHAPTER.chMul : this.run.robotpark ? ROBOTPARK_CHAPTER.chMul : this.run.cavern ? CAVERN_CHAPTER.chMul : (this.run.chapter || 1) - 1;   // [robotpark]   // [devch] 나이트클럽도 정한 배율   // 육포 공장은 시험 플레이로 맞춘 난이도 근처로
+    const ch = (this.run.factory ? FACTORY_CHAPTER.chMul : this.run.nightclub ? NIGHTCLUB_CHAPTER.chMul : this.run.robotpark ? ROBOTPARK_CHAPTER.chMul : this.run.cavern ? CAVERN_CHAPTER.chMul : (this.run.chapter || 1) - 1) + LOOP.chBonus * ((this.run.loop || 1) - 1);   // [loop] 회차마다 더 셈   // [robotpark]   // [devch] 나이트클럽도 정한 배율   // 육포 공장은 시험 플레이로 맞춘 난이도 근처로
     const e = new Enemy(this, type, spot.x, spot.z, (1 + this.run.stage * 0.15) * (1 + HEAT.enemyHp * this.heat) * (1 + CHAPTER.enemyHp * ch));
     e.power *= (1 + HEAT.enemyPow * this.heat) * (1 + CHAPTER.enemyPow * ch);   // 난이도 · 챕터
     if (this.stage.elev) { const fy = this.floorAt(spot.x, spot.z); if (fy > -90) { e.y = fy; e.groundY = fy; } }   // 층(육포 공장): 그 자리 바닥 높이에서 시작 (깊은 시체 구덩이에서 '떨어져 죽지' 않게)
