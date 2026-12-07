@@ -22,14 +22,19 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const base = { scrap: 500, up: {}, runs: 5, wins: 3, bestChapter: 3, botClass: 'attack', seen: ['grunt'], stats: {}, trophies: {}, equip: [], title: null };
   // ① 깬 챕터 고르기
   const page = await open(base, true);
-  const ttl = await page.evaluate(() => ({ pick: [...document.querySelectorAll('[data-act^="pickch"]')].map(b => b.dataset.act), dev: document.querySelectorAll('[data-act^="devch"]').length }));
-  check(ttl.pick.join(',') === 'pickch1,pickch2,pickch3' && !ttl.dev, '① 타이틀에 깬 챕터 1~3만 (개발자 버튼 없음)', ttl);
+  const sel0 = await page.evaluate(() => !document.querySelector('[data-act="stagesel"]')?.disabled);
+  await page.click('[data-act="stagesel"]'); await page.waitForTimeout(400);   // [stagesel] 스테이지 선택 화면
+  const ttl = await page.evaluate(() => ({ sel0: true, pick: [...document.querySelectorAll('[data-act^="pickch"]:not([disabled])')].map(b => b.dataset.act), locked: document.querySelectorAll('.sscard.locked').length, dev: document.querySelectorAll('[data-act^="devch"]').length }));
+  ttl.sel0 = sel0;
+  check(ttl.sel0 && ttl.pick.join(',') === 'pickch1,pickch2,pickch3' && ttl.locked === 3 && !ttl.dev, '① 타이틀 스테이지 선택: 깬 챕터 1~3만 열림, 4~6 잠김 (개발자 버튼 없음)', ttl);
   await page.screenshot({ path: `${SP}/runbuild_title.png` });
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   // 아지트(새 게임)에도: 판을 시작했다가 끝냄 → 아지트
   await page.keyboard.press('Enter'); await page.waitForTimeout(1000);
   await page.evaluate(() => { const g = window.__game; g.running = false; g.hooks.onRunEnd(); }); await page.waitForTimeout(600);
   await page.click('[data-act="hub"]'); await page.waitForTimeout(1200);
-  const hub = await page.evaluate(() => ({ pick: [...document.querySelectorAll('[data-act^="pickch"]')].map(b => b.dataset.act), dev: document.querySelectorAll('[data-act^="devch"]').length, hub: !!document.querySelector('[data-act="reset"]') }));
+  await page.click('[data-act="stagesel"]'); await page.waitForTimeout(400);
+  const hub = await page.evaluate(() => ({ pick: [...document.querySelectorAll('[data-act^="pickch"]:not([disabled])')].map(b => b.dataset.act), dev: document.querySelectorAll('[data-act^="devch"]').length, hub: !!document.querySelector('.sslist') }));
   check(hub.hub && hub.pick.join(',') === 'pickch1,pickch2,pickch3' && !hub.dev, '① 아지트에도 깬 챕터 1~3', hub);
   await page.screenshot({ path: `${SP}/runbuild_hub.png` });
   await page.click('[data-act="pickch3"]'); await page.waitForTimeout(1500);

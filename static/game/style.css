@@ -557,3 +557,17 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 #tutor .tt-skip { font-size: .72em; color: #8a7e6a; text-align: right; }
 .mobile #tutor { font-size: 11px; top: 14cqh; padding: 4px 10px; }
 .titlescr .tstart .tmode { margin-top: 8px; font-size: 13px; letter-spacing: 1px; color: #e8d9b0; text-shadow: 2px 2px 0 #000; }   /* [stagesel] PRESS START = 아케이드 모드 */
+/* [stagesel] 타이틀 두 메뉴 · 스테이지 선택 화면 */
+.titlescr .tstart { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; }
+.titlescr .tstart .tmode { flex-basis: 100%; text-align: center; }
+.titlescr .tstart .tsel { font-size: 18px; padding: 8px 20px; background: #2a2018; color: #f2e6c8; box-shadow: 0 0 0 3px #000, 4px 4px 0 #000; }
+.titlescr .tstart .tsel:disabled { opacity: .45; cursor: not-allowed; }
+.panel.stagesel { max-width: 980px; }
+.stagesel .sslist { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+.stagesel .sscard { display: flex; flex-direction: column; gap: 3px; padding: 8px; background: #1c1712; color: #f2e6c8; border: 2px solid #5a4a36; cursor: pointer; text-align: left; font: inherit; }
+.stagesel .sscard:hover:not(:disabled) { border-color: #ffd21a; }
+.stagesel .sscard .ssimg { display: block; aspect-ratio: 16 / 9; background: center / cover no-repeat; image-rendering: pixelated; margin-bottom: 4px; }
+.stagesel .sscard.locked { cursor: not-allowed; opacity: .55; }
+.stagesel .sscard.locked .ssimg { filter: grayscale(1) brightness(.35); }
+@media (max-width: 700px) { .stagesel .sslist { grid-template-columns: repeat(2, 1fr); } }
+.stagesel .sscard span { word-break: keep-all; }

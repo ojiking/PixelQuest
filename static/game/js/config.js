@@ -1829,6 +1829,16 @@ export const DEV_CHAPTERS = {
   weapon: { 1: null, 2: 'bat', 3: 'machete', 4: 'katana', 5: 'katana', 6: 'katana' },   // [robotpark] 5   // 고른 챕터 시작 무기 (BASE_UNLOCKS 안에서)
 };
 
+// [stagesel] 스테이지 선택 화면의 챕터 카드 (main.js showStageSelect): 이름·보스·작은 그림(챕터 시작 컷신 그림)
+export const STAGE_SELECT = [
+  { ch: 1, name: '폐허 초원 · 얼어붙은 항구', boss: '보스: 철거반장', img: 'img/intro/1_city.png' },
+  { ch: 2, name: '캐딜락 돌진 · 뉴욕 거리 · 모래 공업지대', boss: '보스: 사이보그 폭주왕', img: 'img/chapters/c2_cadillac.png' },
+  { ch: 3, name: '육포 공장', boss: '보스: 강철 가면 도살자', img: 'img/chapters/c4_factory.png' },
+  { ch: 4, name: '지옥 나이트클럽', boss: '보스: 나이트클럽 여왕', img: 'img/chapters/c4_queen.png' },
+  { ch: 5, name: '뮤턴트 로봇 공장', boss: '보스: 뮤턴트 두목', img: 'img/chapters/c6_head.png' },
+  { ch: 6, name: '대공동', boss: '보스: 트리플 골든 드래곤', img: 'img/chapters/c6_dragon.png' },
+];
+
 // ================= [nightclub] 지옥 나이트클럽 (다음 스테이지, 무기방 O 키 = 시험 플레이) =================
 // 거대한 고딕 성당을 개조한 나이트클럽. 방(파트)마다 테마·조명이 다름 — 나르텍스(입구) → 신랑(댄스 플로어) → … → 앱스(오르간 DJ 제단 = 보스 방)
 // 아트 규칙 (docs/art/nightclub/README.md): 건축·바닥은 어둡고 은은(숯빛 돌·검은 녹슨 철), 빛줄기·빛 웅덩이·레이저·네온만 선명(분홍·보라·청록·빨강)

@@ -9,7 +9,7 @@ import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바�
 import { ENDING, NC_FUND } from './config.js';   // [ending] 엔딩·나이트클럽 발전 기금
 import { SCORP_MATE } from './config.js';   // [scorpmate] 정비소에 세울 전갈 모델
 import { PEARL_ANDROID } from './config.js';   // [pearlvanity] 펄리수 엔딩 뒤 정비소엔 거울 앞 인간형 펄리수
-import { DEV_CHAPTERS, CHAPTER_CUTS } from './config.js';   // [chcuts] 챕터 시작 컷신
+import { DEV_CHAPTERS, CHAPTER_CUTS, STAGE_SELECT } from './config.js';   // [chcuts] 챕터 시작 컷신
 import { DEV_CHAPTERS as _DC } from './config.js';   // [devch] 개발자 챕터 선택
 import { spawnRpBoss, rpbossSkipToExo } from './boss_mutant.js';   // [rpboss] 무기방 Shift+Q = 뮤턴트 두목 소환, Shift+R = 바로 2차전(외골격)
 import { Hideout } from './hideout.js';
@@ -146,12 +146,13 @@ function showTitle() {
       <img class="tlogo" src="img/title_logo.webp" alt="트리플 골든드래곤 TRIPLE GOLDEN DRAGON">
       <div class="tcenter">
         <div class="tcoin">INSERT COIN</div>
-        <div class="tstart"><button class="btn primary blink" data-act="start">PRESS START (Enter)</button><div class="tmode dim">아케이드 모드 — 챕터 1부터 끝까지</div></div>
+        <div class="tstart"><button class="btn primary blink" data-act="start">아케이드 모드 (Enter)</button><button class="btn tsel" data-act="stagesel" ${stageSelAny() ? '' : 'disabled'}>스테이지 선택</button>
+          <div class="tmode dim">${stageSelAny() ? '아케이드 = 챕터 1부터 끝까지 · 스테이지 선택 = 깬 챕터 하나만' : '스테이지 선택은 아케이드 모드에서 챕터를 깨면 열림'}</div></div>
       </div>
       ${DEV ? `<div class="tmenu">
         <div class="row"><button class="btn ghost small" data-act="lab">🔧 무기방 (개발자 전용)</button></div>
-        ${devChapterRow()}${pickChapters().length ? pickChapterRow() : ''}
-      </div>` : pickChapters().length ? `<div class="tmenu">${pickChapterRow()}</div>` : ''}
+        ${devChapterRow()}
+      </div>` : ''}
       <div class="tmusicbox"><button class="btn small tmusic" data-act="music">${musicLabel()}</button>
       </div>
       <details class="tcontrols"><summary>조작법</summary>
@@ -268,7 +269,7 @@ function showHub(msg = '') {
     <button class="hbtn" data-open="trophy" data-anchor="trophy">🏆 전리품 진열대</button>
     
     <button class="btn primary hgo" data-act="start">${hubCont ? `다음 스테이지로 ▶ ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}` : '아케이드 모드 시작'} (Enter)</button>
-    <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${DEV && !hubCont ? `<div class="hdevch">${devChapterRow()}${pickChapters().length ? pickChapterRow() : ''}</div>` : !hubCont && pickChapters().length ? `<div class="hdevch">${pickChapterRow()}</div>` : ''}`;   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
+    <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${!hubCont ? `<div class="hdevch">${DEV ? devChapterRow() : ''}<div class="row"><button class="btn ghost small" data-act="stagesel" ${stageSelAny() ? '' : 'disabled title="아케이드 모드에서 챕터를 깨면 열림"'}>스테이지 선택 ▶</button></div></div>` : ''}`;   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
   if (IS_MOBILE) hubUI.innerHTML = hubUI.innerHTML.replace(/ \((Enter|Esc)\)/g, '');
   hubUI.classList.remove('hidden');
   if (panel) setScreen(panelHtml(panel, msg), 'wide hubpanel');
@@ -584,11 +585,22 @@ function devChapterRow() {
 // [chselect] 깬 챕터 고르기 (2026-12-06 사용자 "한번 깬 챕터는 재플레이시 자유롭게 고를수 있게 해줘"): 아지트 새 게임일 때 최고 챕터(meta.bestChapter)까지
 //  건너뛴 챕터 보상(특성·시작 무기·적 강화)은 개발자 챕터 선택과 같음 (game.startDevChapter). 기록은 보통 판처럼 셈
 function pickChapters() { return DEV_CHAPTERS.list.filter(c => c.ch <= Math.min(meta.bestChapter || 0, DEV_CHAPTERS.list.length)); }
-function pickChapterRow() {
-  return `<div class="row devch"><span class="dim">스테이지 선택</span>${pickChapters().map(c => `<button class="btn ghost small" data-act="pickch${c.ch}" title="${c.desc}">${c.ch}</button>`).join('')}</div>`;
+// [stagesel] 스테이지 선택 화면 (2026-12-07 사용자 "처음부터 두가지 메뉴를 보여주는게 낫지. 아케이드모드를 시작안한 상태에서는 비활성화 하면 되고"):
+//  타이틀·아지트의 '스테이지 선택' → 챕터 1~6 목록(깬 챕터만 열림, 나머지는 자물쇠 · 개발자 모드는 모두 열림) → 고르면 그 챕터 하나만. Esc·뒤로 = 돌아감
+const stageSelOpen = ch => DEV || pickChapters().some(c => c.ch === ch);
+const stageSelAny = () => DEV || pickChapters().length > 0;
+let stageFrom = 'title';
+function showStageSelect(from) {
+  if (!stageSelAny()) return;
+  stageFrom = from; leaveHub(); mode = 'stagesel';
+  setScreen(`<div class="panel stagesel"><h1>스테이지 선택</h1><p class="dim">고른 챕터 하나만 플레이 · 깬 챕터만 열림</p>
+    <div class="sslist">${STAGE_SELECT.map(s => { const open = stageSelOpen(s.ch);
+      return `<button class="sscard${open ? '' : ' locked'}" data-act="pickch${s.ch}" ${open ? '' : 'disabled'}><span class="ssimg" style="background-image:url(${s.img})"></span><b>CHAPTER ${s.ch}</b><span>${open ? s.name : '🔒 잠김'}</span>${open ? `<small class="dim">${s.boss}</small>` : ''}</button>`; }).join('')}</div>
+    <button class="btn ghost" data-act="stageback">◀ 뒤로 (Esc)</button></div>`, 'wide');
 }
+function stageBack() { setScreen(''); if (stageFrom === 'hub') showHub(); else showTitle(); }
 function startPickChapter(ch) {
-  if (!pickChapters().some(c => c.ch === ch)) return;
+  if (!stageSelOpen(ch)) return;   // [stagesel] 깬 챕터만 (개발자 모드는 모두)
   stopMusic();
   leaveHub(); hubCont = false; panel = null;
   chapterCuts(ch, () => startPicked(ch));   // [chcuts] 고른 챕터의 시작 컷신 먼저
@@ -919,7 +931,9 @@ hubUI.addEventListener('click', e => {
 function act(a) {
   if (a !== 'reset') resetArmed = false;
   if (/^devch\d$/.test(a)) { startDevChapter(+a.slice(5)); return; }   // [devch] 개발자 챕터 선택 버튼
-  if (/^pickch\d$/.test(a)) { startPickChapter(+a.slice(6)); return; }   // [chselect] 깬 챕터 고르기
+  if (/^pickch\d$/.test(a)) { startPickChapter(+a.slice(6)); return; }
+  if (a === 'stagesel') { showStageSelect(mode === 'hub' ? 'hub' : 'title'); return; }   // [stagesel]
+  if (a === 'stageback') { stageBack(); return; }   // [chselect] 깬 챕터 고르기
   if (a === 'tutorial') { meta.tutorial = false; saveMeta(meta); showBanner('다음 판 첫 스테이지에서 튜토리얼', 1.8); showTitle(); return; }   // [tutorial]
   if (a === 'pickretry') { startPickChapter(game.run?.picked ?? 1); return; }   // [chselect] 쓰러짐 화면 '이 챕터부터 다시'
   if (a === 'devretry') { startDevChapter(game.run?.dev?.chapter ?? game.run?.chapter ?? 1); return; }   // [devch] 쓰러짐 화면 '이 챕터부터 다시'
@@ -953,6 +967,7 @@ addEventListener('keydown', e => {
     renderer.pixelScale = order[(order.indexOf(renderer.pixelScale) + 1) % order.length];
     showBanner(`픽셀 크기 x${renderer.pixelScale}`, 1);
   }
+  if (e.code === 'Escape' && mode === 'stagesel') { stageBack(); return; }   // [stagesel]
   if (e.code === 'Escape') { if (mode === 'hub' && panel) { panel = null; showHub(); } else togglePause(); }
   if (e.code === 'KeyH' && mode === 'run' && !game.run?.lab) setHelpOff(!helpOff);   // [helpbar] H = 조작법 띠 켜기/끄기 (튜토리얼은 첫 스테이지가 끝나면 저절로 사라짐)
   if (e.code === 'KeyN') toggleMusic();

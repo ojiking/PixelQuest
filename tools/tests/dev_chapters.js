@@ -238,7 +238,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     console.log('일반 쓰러짐:', JSON.stringify(d));
     if (d.retry || d.btns.join(',') !== 'hub') fails.push('일반 쓰러짐 화면이 달라짐: ' + d.btns.join(','));
     await page.keyboard.press('Enter'); await page.waitForTimeout(800);
-    const h = await ev(() => ({ hub: !document.getElementById('hubui').classList.contains('hidden'), devch: document.querySelectorAll('#hubui .devch, #hubui .hdevch').length }));
+    const h = await ev(() => ({ hub: !document.getElementById('hubui').classList.contains('hidden'), devch: document.querySelectorAll('#hubui [data-act^="devch"]').length }));   // [stagesel] 아지트 왼쪽 아래 칸엔 이제 '스테이지 선택' 버튼이 늘 있음 — 개발자 챕터 버튼만 셈
     console.log('일반 아지트:', JSON.stringify(h));
     if (!h.hub || h.devch) fails.push('일반 아지트에 챕터 선택이 보임');
     await page.close();

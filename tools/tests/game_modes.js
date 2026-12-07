@@ -37,9 +37,12 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   // ② 스테이지 선택 모드
   const base = { scrap: 500, up: {}, runs: 5, wins: 2, bestChapter: 2, botClass: 'attack', seen: ['grunt'], stats: {}, trophies: {}, equip: [], title: null };
   const p2 = await open(base, true);
-  const t = await p2.evaluate(() => ({ pick: [...document.querySelectorAll('[data-act^="pickch"]')].map(b => b.dataset.act), label: document.querySelector('.tmenu .devch .dim')?.textContent, mode: document.querySelector('.tmode')?.textContent }));
-  check(t.pick.join(',') === 'pickch1,pickch2' && t.label === '스테이지 선택' && /아케이드/.test(t.mode), '② 타이틀: 아케이드 모드 안내 + 스테이지 선택 1·2', t);
+  const t0 = await p2.evaluate(() => ({ arcade: document.querySelector('[data-act="start"]')?.textContent, sel: !document.querySelector('[data-act="stagesel"]')?.disabled }));
   await p2.screenshot({ path: `${SP}/modes_title.png` });
+  await p2.click('[data-act="stagesel"]'); await p2.waitForTimeout(500);
+  const t = await p2.evaluate(() => ({ pick: [...document.querySelectorAll('[data-act^="pickch"]:not([disabled])')].map(b => b.dataset.act), locked: document.querySelectorAll('.sscard.locked').length }));
+  check(/아케이드 모드/.test(t0.arcade) && t0.sel && t.pick.join(',') === 'pickch1,pickch2' && t.locked === 4, '② 타이틀: 아케이드 모드 + 스테이지 선택(1·2 열림, 3~6 잠김)', { t0, t });
+  await p2.screenshot({ path: `${SP}/modes_stagesel.png` });
   await p2.click('[data-act="pickch2"]'); await p2.waitForTimeout(1500);
   await p2.evaluate(() => { const g = window.__game; if (g.bonus) g.bonus.skip(); });
   for (let i = 0; i < 40 && await p2.evaluate(() => !!document.querySelector('.bonusres')) === false; i++) await p2.waitForTimeout(150);
@@ -57,6 +60,12 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   check(/스테이지 선택 — CHAPTER 2 클리어/.test(res || ''), '② 결과: 스테이지 선택 — CHAPTER 2 클리어', res);
   check(!hub.cont && /아케이드 모드 시작/.test(hub.go || ''), '② 아지트는 새 게임 상태 (다음 챕터로 안 이어짐)', hub);
   await p2.close();
+  // ③ 처음(깬 챕터 없음): 스테이지 선택 비활성
+  const p3 = await open({ scrap: 0, up: {}, runs: 0, wins: 0, bestChapter: 0 }, true);
+  const d = await p3.evaluate(() => ({ dis: !!document.querySelector('[data-act="stagesel"]')?.disabled, note: document.querySelector('.tmode')?.textContent }));
+  check(d.dis && /깨면 열림/.test(d.note), '③ 깬 챕터가 없으면 스테이지 선택 비활성', d);
+  await p3.screenshot({ path: `${SP}/modes_title_locked.png` });
+  await p3.close();
   console.log('ERRORS:', errs.length ? errs.join('\n') : 'none');
   console.log(fails.length ? 'FAIL ' + fails.length : 'PASS');
   await browser.close();
