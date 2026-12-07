@@ -1,2 +1,86 @@
 /* [uipulp] 휴대폰·태블릿 — 조이스틱·버튼·화면 채우기·휴대폰 배치 (html.mobile, 낮은 화면)
    공용 색·부품은 ui.css (--pp-*, .pp-plate, .pp-row …). style.css 뒤에 읽힘. */
+
+/* ============ 터치 조작 (js/touch.js) ============
+   #touch는 게임 화면(#stage) 밖 body에 붙은 화면 전체 층 — 넓은 휴대폰(844×390 등)의 양옆 검은 띠,
+   태블릿(4:3)의 위아래 검은 띠까지 조이스틱·버튼이 걸쳐서 게임을 덜 가림. 게임 화면 비율·카메라는 그대로.
+   크기 단위: --vh = 실제 보이는 높이의 1% (주소창 제외, dvh). */
+html.mobile, html.mobile body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#touch { position: fixed; inset: 0; z-index: 6; pointer-events: none; --vh: 1vh;
+  --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px); }
+@supports (height: 1dvh) { #touch { --vh: 1dvh; } }
+#stick-zone { display: none; }   /* 예전 조이스틱 영역 — 이제 창 전체의 pointerdown으로 받음 (다른 버튼을 가리지 않게) */
+
+/* 조이스틱: 흐린 금빛 점선 고리 + 놋쇠 손잡이. 쉴 때는 왼쪽 아래에 흐리게, 누르면 그 자리로 옮겨 진하게 */
+#stick-base { position: absolute; width: clamp(104px, calc(var(--vh) * 31), 150px); height: clamp(104px, calc(var(--vh) * 31), 150px);
+  left: calc(var(--sl) + max(14px, 3vw) + clamp(104px, calc(var(--vh) * 31), 150px) / 2);
+  top: calc(100% - var(--sb) - max(12px, calc(var(--vh) * 4)) - clamp(104px, calc(var(--vh) * 31), 150px) / 2);
+  transform: translate(-50%, -50%); border-radius: 50%; box-sizing: border-box; opacity: .5; transition: opacity .15s;
+  background: radial-gradient(circle, rgba(10, 8, 6, .1) 30%, rgba(10, 8, 6, .42) 70%);
+  border: 2px dashed rgba(233, 182, 48, .55); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(0, 0, 0, .5); }
+#stick-base::before { content: ''; position: absolute; inset: 16%; border-radius: 50%; border: 1px solid rgba(233, 182, 48, .16); }   /* 안쪽 가는 테 (가운데 무시 구간 느낌) */
+#stick-base.active { opacity: 1; transition: none; border-color: rgba(255, 215, 106, .8); }
+#stick-knob { position: absolute; left: 50%; top: 50%; width: 44%; height: 44%; transform: translate(-50%, -50%); border-radius: 50%; box-sizing: border-box;
+  background: radial-gradient(circle at 40% 35%, #6a573a, #2a2016 60%, #140f0a); border: 3px solid #8a6a2a;
+  box-shadow: 0 3px 0 #000, inset 0 1px 0 rgba(255, 215, 106, .35); }
+#stick-base.active #stick-knob { border-color: var(--pp-gold); box-shadow: 0 3px 0 #000, 0 0 10px rgba(233, 182, 48, .45), inset 0 1px 0 rgba(255, 215, 106, .4); }
+#stick-cap { position: absolute; left: 0; bottom: calc(100% + 4px); white-space: nowrap; font-size: 11px; color: var(--pp-dim);
+  text-shadow: 1px 1px 0 #000; background: rgba(12, 9, 7, .7); padding: 1px 6px; border-left: 2px solid var(--pp-gold); }
+#stick-cap:empty { display: none; }
+
+/* 버튼: 공격(가장 큼, 피 빨강) 둘레의 엄지 호 — 점프(왼쪽) · 대쉬(왼쪽 위) · 줍기(위), 바깥 줄 전술.
+   --A 공격 지름, --B 나머지 지름, --R 공격 중심에서 안쪽 줄 중심까지, --R2 바깥 줄. 각도는 왼쪽 = 0°, 위 = 90° */
+#tbtns { position: absolute; pointer-events: none; width: 0; height: 0;
+  --A: clamp(66px, calc(var(--vh) * 19), 92px); --B: clamp(56px, calc(var(--vh) * 14.5), 70px); --g: calc(var(--B) * .25);
+  --R: calc((var(--A) + var(--B)) / 2 + var(--g)); --R2: calc(var(--R) + var(--B) + var(--g));
+  right: calc(var(--sr) + max(14px, 2.4vw)); bottom: calc(var(--sb) + max(12px, calc(var(--vh) * 4))); }
+.tb { position: absolute; pointer-events: auto; touch-action: none; padding: 0; box-sizing: border-box; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent;
+  font-family: var(--pp-title); font-weight: 400; letter-spacing: .5px; color: var(--pp-ink); text-shadow: 1px 1px 0 #000, 0 0 4px #000;
+  background: radial-gradient(circle at 40% 35%, #3a2f22, #120e0a); border: 3px solid #8a6a2a;
+  box-shadow: 0 4px 0 #000, inset 0 1px 0 rgba(255, 215, 106, .18); filter: none;
+  transition: transform .06s, box-shadow .06s, border-color .06s, background .06s; }
+.tb.on { transform: translateY(3px) scale(.92); filter: none; border-color: var(--pp-gold2);
+  background: radial-gradient(circle at 40% 35%, #241c14, #080604);
+  box-shadow: 0 1px 0 #000, 0 0 0 2px rgba(233, 182, 48, .35), 0 0 14px rgba(233, 182, 48, .55); }
+/* 자리: right/bottom = 공격 중심(--A/2, --A/2)에서 R·각도만큼 옮긴 중심 − 자기 반지름 */
+#tbtns .tb { width: var(--B); height: var(--B); font-size: calc(var(--B) * .27); }
+#tbtns .tb-atk { right: 0; bottom: 0; width: var(--A); height: var(--A); font-size: calc(var(--A) * .25); color: #fff3e0;
+  background: radial-gradient(circle at 40% 35%, #8a1a14, #3a0806 70%, #230504); border-color: var(--pp-blood2);
+  box-shadow: 0 4px 0 #000, inset 0 1px 0 rgba(255, 160, 140, .25); }
+#tbtns .tb-atk.on { border-color: #ff6a50; background: radial-gradient(circle at 40% 35%, #5a0f0b, #1c0302);
+  box-shadow: 0 1px 0 #000, 0 0 0 2px rgba(226, 55, 46, .45), 0 0 18px rgba(226, 55, 46, .7); }
+#tbtns .tb-jump { right: calc(var(--A) / 2 + var(--R) * .9994 - var(--B) / 2); bottom: calc(var(--A) / 2 - var(--R) * .0349 - var(--B) / 2); }   /* -2° */
+#tbtns .tb-dash { right: calc(var(--A) / 2 + var(--R) * .6018 - var(--B) / 2); bottom: calc(var(--A) / 2 + var(--R) * .7986 - var(--B) / 2); }   /* 53° */
+#tbtns .tb-grab { right: calc(var(--A) / 2 - var(--R) * .2419 - var(--B) / 2); bottom: calc(var(--A) / 2 + var(--R) * .9703 - var(--B) / 2); }   /* 104° */
+#tbtns .tb-tac  { right: calc(var(--A) / 2 + var(--R2) * .2079 - var(--B) / 2); bottom: calc(var(--A) / 2 + var(--R2) * .9781 - var(--B) / 2);
+  font-size: calc(var(--B) * .24); color: var(--pp-dim); opacity: .9; }   /* 78°, 바깥 줄 (자주 안 씀) */
+
+/* 일시정지: 오른쪽 위 구석 작은 숯빛 판 (두 줄 막대) */
+.tb.tb-pause { top: calc(var(--st) + max(8px, calc(var(--vh) * 2.5))); right: calc(var(--sr) + max(10px, 2vw)); width: 42px; height: 42px; border-radius: 4px;
+  background: linear-gradient(#2a2118, #120e0a); border: 2px solid var(--pp-line2); gap: 5px; opacity: .9; }
+.tb.tb-pause i { display: block; width: 5px; height: 16px; background: var(--pp-ink); box-shadow: 1px 1px 0 #000; }
+.tb.tb-pause.on { border-color: var(--pp-gold); }
+
+/* 보너스 스테이지: 캐딜락(driving) = 버튼 숨김·조이스틱만 / 오토바이(riding) = 공격(샷건)·점프·도발만 */
+#touch.driving #tbtns { display: none; }
+#touch.driving #stick-base, #touch.riding #stick-base { opacity: .75; }
+#touch.riding .tb-dash, #touch.riding .tb-tac { display: none; }
+
+/* ============ 세로 화면 안내 (펄프: 숯빛 + 금 테 + 굵은 제목, 휴대폰이 가로로 눕는 그림) ============ */
+@media (orientation: portrait) {
+  .mobile #rotate { display: flex; position: fixed; inset: 0; z-index: 50; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    padding: 24px; text-align: center; color: var(--pp-ink); font-size: 14px;
+    background: radial-gradient(ellipse at 50% 42%, #2a2118 0%, #120e0a 55%, var(--pp-bg0) 100%); }
+  .mobile #rotate .rot-ico { width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;
+    border-radius: 50%; border: 2px dashed rgba(233, 182, 48, .5); font-size: 0; }
+  .mobile #rotate .rot-ico i { display: block; width: 40px; height: 68px; border: 4px solid var(--pp-gold); border-radius: 7px; box-shadow: 3px 3px 0 #000;
+    background: linear-gradient(var(--pp-bg2), var(--pp-bg0)); position: relative; animation: rotph 2.4s ease-in-out infinite; }
+  .mobile #rotate .rot-ico i::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 8px; height: 3px; transform: translateX(-50%); background: var(--pp-gold); }
+  .mobile #rotate .rot-t { margin: 0; font-family: var(--pp-title); font-size: 24px; letter-spacing: 1px; text-shadow: 3px 3px 0 #000;
+    padding: 6px 4px 8px; border-top: 2px solid var(--pp-gold); border-bottom: 1px solid var(--pp-line2); }
+  .mobile #rotate .rot-s { margin: 2px 0 0; font-size: 12px; color: var(--pp-dim); letter-spacing: 1px; }
+  .mobile #rotate div:not(.rot-ico) { font-size: inherit; }
+}
+@keyframes rotph { 0%, 20% { transform: rotate(0); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .mobile #rotate .rot-ico i { animation: none; transform: rotate(-90deg); } }
