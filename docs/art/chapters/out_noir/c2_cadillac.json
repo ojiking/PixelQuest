@@ -1,0 +1,33 @@
+[
+  {
+    "created_at": "2026-12-07T01:32:05.467257Z",
+    "display_name": "GPT Image 2.6",
+    "id": "12a1f13e-a235-4aa3-a773-4601a0a098d7",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_013205_12a1f13e-a235-4aa3-a773-4601a0a098d7_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "7736ba64-3e8c-44f7-93fe-a8e255eb40ee",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/7736ba64-3e8c-44f7-93fe-a8e255eb40ee_resize.jpg"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Redraw the reference image keeping EXACTLY the same composition, camera angle, framing, characters, costumes, poses and background layout. Change only the lighting and the facial expressions: hard-boiled film noir mood — low-key dramatic lighting from a single hard light source, deep pitch-black shadows covering half of each face, strong rim light, venetian-blind light stripes where indoors, cold rain where outdoors, smoke and haze, desaturated dark blue-grey palette where the only vivid colors are blood red and gold. Every face is completely serious, grim, stoic and deadpan like a hard-boiled crime film — absolutely no cartoon gags: remove sweat drops, anger marks, steam from ears, speed lines, sparkles and comic symbols. Keep it the same authentic early-1990s 16-bit console cutscene pixel art: native 320x180 resolution upscaled with nearest-neighbor, big crisp square pixels, hard dark outlines, flat colors with 2-3 shades, limited palette, checkerboard dithering. No text, no letters, no UI, no borders, no speech bubbles. The hero drives with a grim determined face, jaw set, eyes hidden in the shadow of his brow, no grin; night rain on the ruined highway, the chainsaw blade throwing sparks.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_013205_12a1f13e-a235-4aa3-a773-4601a0a098d7.png",
+    "status": "completed"
+  }
+]

@@ -1,0 +1,33 @@
+[
+  {
+    "created_at": "2026-12-07T01:32:53.987338Z",
+    "display_name": "GPT Image 2.6",
+    "id": "56f55c16-b8c8-4ddc-a973-bb5e53cf0e72",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_013253_56f55c16-b8c8-4ddc-a973-bb5e53cf0e72_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "0c30e28f-a38e-4ebd-ad97-36e4f94b478d",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/0c30e28f-a38e-4ebd-ad97-36e4f94b478d_resize.jpg"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Redraw the reference image keeping EXACTLY the same composition, camera angle, framing, characters, costumes, poses and background layout. Change only the lighting and the facial expressions: hard-boiled film noir mood — low-key dramatic lighting from a single hard light source, deep pitch-black shadows covering half of each face, strong rim light, venetian-blind light stripes where indoors, cold rain where outdoors, smoke and haze, desaturated dark blue-grey palette where the only vivid colors are blood red and gold. Every face is completely serious, grim, stoic and deadpan like a hard-boiled crime film — absolutely no cartoon gags: remove sweat drops, anger marks, steam from ears, speed lines, sparkles and comic symbols. Keep it the same authentic early-1990s 16-bit console cutscene pixel art: native 320x180 resolution upscaled with nearest-neighbor, big crisp square pixels, hard dark outlines, flat colors with 2-3 shades, limited palette, checkerboard dithering. No text, no letters, no UI, no borders, no speech bubbles. The hero stands in the red-lit dark factory, looking at the empty cash box with a cold, weary, expressionless face.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_013253_56f55c16-b8c8-4ddc-a973-bb5e53cf0e72.png",
+    "status": "completed"
+  }
+]
