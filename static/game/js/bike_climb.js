@@ -400,8 +400,10 @@ export class BikeClimb {
       if (d.dead) continue;
       d.x += d.vx * dt; d.spin += -d.vx / D.r * dt;
       const fy = this.C.at(d.x) + D.r;
-      if (d.y > fy + .01 || d.vy > 0) { d.vy -= 20 * dt; d.y += d.vy * dt; if (d.y <= fy) { d.y = fy; d.vy = d.hop ? rand(...D.hopper.vy) : Math.random() < D.bounce ? rand(1.5, 3.5) : 0; } }
-      else { d.y = fy; if (Math.random() < dt * D.bounce * 2) d.vy = rand(1.5, 3); }
+      if (d.y > fy + .01 || d.vy > 0) { d.vy -= 20 * dt; d.y += d.vy * dt; if (d.y <= fy) { const fast = d.vy < -5; d.y = fy; d.vy = d.hop ? rand(...D.hopper.vy) : Math.random() < D.bounce ? rand(...D.bounceVy) : 0; d.squash = fast ? .35 : .15; if (fast) g.debris.puff(d.x, fy - D.r + .05, d.z, [0x8a7a64, 0x6e604e, 0x9c8c74], D.hopper.dust, .9, .16, .5, -1); } }
+      if (d.squash) d.squash = Math.max(0, d.squash - dt * 2.2);
+      if (d.hop) d.tumble = (d.tumble || 0) + (d.y > fy + .05 ? D.hopper.tumble * dt : 0);   // 공중제비
+      else { d.y = fy; if (Math.random() < dt * D.bounce * 2) d.vy = rand(...D.bounceVy); }
       // 오토바이와 부딪힘 (점프로 높이 뜨면 밑으로 지나감)
       const rel = d.x - c.x, crossed = d.rel > 0 && rel < 0; d.rel = rel;   // 프레임이 길어도 지나쳐 버리지 않게 (앞 → 뒤로 넘어간 것도 부딪힘)
       if (!c.wreck && !this.launched && (Math.abs(rel) < B.bike.len / 2 + D.r || crossed) && Math.abs(d.z - c.z) < B.bike.wid / 2 + D.r) {
@@ -506,7 +508,9 @@ export class BikeClimb {
     for (const ch of this.g.stage.bikeChunks) if (ch.x1 > x0 && ch.x0 < x1) r.drawMesh(ch.mesh, IDENT, null, 8, 1, null, true);   // 핏자국이 묻는 바닥 (game.render의 지형과 같은 방식)
     const bm = getModel(r, 'barrel');
     for (const d of this.drums) {
-      mat4.identity(M); mat4.translate(M, d.x, d.y, d.z); mat4.rotateZ(M, d.spin); mat4.rotateX(M, Math.PI / 2); mat4.translate(M, 0, -.45, 0);
+      const q = d.squash || 0;   // [bikehop] 땅에 닿으면 납작 찌그러졌다 펴짐 + 공중제비 (보기 좋으라고)
+      mat4.identity(M); mat4.translate(M, d.x, d.y - q * B.drums.r, d.z); if (q) mat4.scale(M, 1 + q * .6, 1 - q, 1 + q * .6);
+      mat4.rotateX(M, d.tumble || 0); mat4.rotateZ(M, d.spin); mat4.rotateX(M, Math.PI / 2); mat4.translate(M, 0, -.45, 0);
       r.drawMesh(bm.mesh, M);
     }
     if (c.wreck) { mat4.identity(M); mat4.translate(M, c.x, c.y, c.z); r.drawMesh(getModel(r, 'moto').mesh, M, [.1, .08, .06, .5]); }
