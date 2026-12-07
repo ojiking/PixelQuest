@@ -444,6 +444,7 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 .endscr .iwho { display: none; margin-right: 10px; padding: 1px 8px; background: #a0141a; color: #ffd21a; font-size: .72em; letter-spacing: 1px; vertical-align: 2px; box-shadow: 2px 2px 0 #000; }
 .endscr .iwho.on { display: inline-block; }
 .endscr .icap.hidden { display: none; }
+.endscr .icap { word-break: keep-all; }   /* [chcuts] 긴 자막은 낱말 사이에서만 줄바꿈 */
 .endscr .endcard { position: absolute; left: 0; right: 0; top: 10vh; z-index: 4; text-align: center; pointer-events: none; }
 .endscr .endcard.hidden { display: none; }
 .endscr .happy { margin: 0; font-size: clamp(44px, 10vw, 132px); line-height: 1; letter-spacing: 4px; color: #ffd21a; white-space: nowrap;
