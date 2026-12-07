@@ -126,6 +126,7 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 - **그림·소리 경로**: CSS `url()`은 `style.css` 기준(`img/...`), HTML·JS는 `index.html` 기준. 타이틀·음악을 바꾸면 실제 웹 주소 구조로 여는 `title_screen.js`·`music_title.js`를 돌릴 것 (다른 테스트의 가상 주소는 경로 실수를 못 잡음). 반영 뒤 실제 웹(https://ojiking.github.io/PixelQuest/static/game/)을 직접 열어 확인하면 확실함.
 - 스테이지 클리어 뒤에는 결과 화면(STAGE CLEAR!!)이 있어 Enter 두 번이 필요 — 새 테스트에서 잊지 말 것 (`full_run.js`의 `passTally`).
 - 인수인계·현재 상태·다음 할 일은 `docs/HANDOFF.md`.
+- **[planfirst] 개선안은 기획부터**(2026-12-07 사용자 "이제부터 개선안은 기획만 시작하자. 실제로 섣불리 넣기보다 확실히 검증하고 수정하자고"): 새 기능·개선 제안은 `docs/plans/`에 기획서만 쓰고 사용자 검토 → 승인되면 무기방에서만 시험 → 사용자가 "넣자" 한 뒤에 본 게임. 버그 고치기·사용자가 바로 고쳐 달라고 한 작은 손질은 예외. 순서 `docs/plans/README.md`
 - **[helpbar] 화면 아래 조작법 띠는 판 내내 보임**(사용자 "화면 아래쪽에 조작키 안내는 유지를 해줘야해") — H = 켜기/끄기(저장 `pq_help_off`), 보너스 스테이지는 그 조작법으로 바뀜. 숨기는 쪽으로 되돌리지 말 것.
 - 무기방 버튼·B 키는 개발자 모드(주소 `?dev=1`, 저장 `pq_dev`, 자동 테스트는 늘 켜짐)에서만 보임 — 테스터에게 숨김.
 - **[loop][stagesel] 아케이드 모드·스테이지 선택 모드**(2026-12-07, 베어너클4 방식): PRESS START = 아케이드(챕터 1→6 쭉, 6 다음은 'CHAPTER 1 (2회차)' — game.js `nextChapter`·`chapterLabel`, 강화 `LOOP`). 화면의 챕터 이름은 늘 `chapterLabel`로. 스테이지 선택 = 타이틀·아지트 버튼 → 챕터 카드 화면(main.js `showStageSelect`, `config.js` `STAGE_SELECT`, 깬 챕터만 열림·개발자 모드는 모두) → 그 챕터 하나로 끝(finishChapter `hubCont = !r.picked`). 골드는 두 모드 모두 쌓임. 테스트 `game_modes.js`
