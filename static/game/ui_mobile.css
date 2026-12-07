@@ -84,3 +84,10 @@ html.mobile, html.mobile body { touch-action: none; -webkit-user-select: none; u
 }
 @keyframes rotph { 0%, 20% { transform: rotate(0); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .mobile #rotate .rot-ico i { animation: none; transform: rotate(-90deg); } }
+
+/* [uipulp] 무기방 옵션 창(개발자 전용) — 펄프 색으로 맞추고, 휴대폰에서 옵션이 많은 탭은 창 안에서 스크롤 (예전엔 '나가기'가 화면 아래로 나감) */
+#labui { background: rgba(14, 10, 8, .86); border: 1px solid var(--pp-line2); border-top: 2px solid var(--pp-gold); border-radius: 0; }
+#labui .lt, #labui .labgrp { color: var(--pp-gold); }
+#labui .labtab.on, .mobile #labui .labtab.on { background: var(--pp-gold); color: #1a1206; border-color: var(--pp-gold); }
+.mobile #labui .labtab, .mobile #labui .btn.ghost { background: #1e1813; color: var(--pp-dim); }
+.mobile #labui .labopts { max-height: calc(100dvh - 22cqh - 12px); overflow-y: auto; overscroll-behavior: contain; background: rgba(14, 10, 8, .9); border: 1px solid var(--pp-line2); border-radius: 0; }

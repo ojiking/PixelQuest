@@ -20,7 +20,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const open = await rect('#labui'), btns = await rect('#tbtns'), pad = await rect('#stick') ?? await rect('#joy');
   console.log('open panel', open, 'buttons', btns, 'overlap buttons:', overlap(open, btns), 'options:', await ev(() => document.querySelectorAll('#labui [data-lab]').length));
   await page.screenshot({ path: SP + '/lab_mobile_open.png' });
-  const outside = () => ev(() => [...document.querySelectorAll('#labui button')].filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).map(b => b.textContent.trim()));
+  // 창 안에서 스크롤해 닿는 버튼은 괜찮음 — 스크롤 창 자체가 화면 밖으로 나가거나, 스크롤로도 못 닿는 버튼만 실패
+  const outside = () => ev(() => [...document.querySelectorAll('#labui button')].filter(b => { const box = b.closest('.labopts'); const sc = box && box.scrollHeight > box.clientHeight + 1; const r = (sc ? box : b).getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).map(b => b.textContent.trim()));
   console.log('tabs', await ev(() => [...document.querySelectorAll('#labui .labtab')].map(b => b.textContent)), 'outside screen:', await outside());
   if ((await outside()).length) errs.push('lab buttons outside the screen');
   for (const t of [1, 2, 3, 4, 5]) { await page.tap(`[data-lab="tab${t}"]`); await page.waitForTimeout(250); const o = await outside(); if (o.length) errs.push('tab' + t + ' outside: ' + o.join(',')); await page.screenshot({ path: SP + `/lab_mobile_tab${t}.png` }); }
