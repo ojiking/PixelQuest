@@ -218,7 +218,7 @@ function fundHtml() {
 function panelHtml(kind, msg) {
   const bank = `<div class="bank">보유 골드 <b><i class="gc"></i>${Math.floor(meta.scrap)}</b></div>${msg ? `<div class="msg">${msg}</div>` : ''}`;
   const close = `<div class="row"><button class="btn primary" data-act="close">닫기 (Esc)</button></div>`;
-  if (kind === 'hero') return `<div class="panel hub"><h1>주인공 단련</h1>${bank}<div class="ugrid">${groupCards(['해금 · 무기고', '골든 드래곤 · 기본', '골든 드래곤 · 무기', '골든 드래곤 · 기술'])}</div>${close}</div>`;
+  if (kind === 'hero') return `<div class="panel hub"><h1>주인공 단련</h1>${bank}<div class="ugrid">${groupCards(['해금 · 무기고', '슈퍼 맥스 · 기본', '슈퍼 맥스 · 무기', '슈퍼 맥스 · 기술'])}</div>${close}</div>`;
   if (kind === 'bot') {
     const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
     const pick = `<div class="clspick">${Object.entries(BOT.classes).map(([k, c]) => `<button class="cls ${k === cls ? 'on' : ''}" data-cls="${k}"><b>${c.name}</b><span>${c.desc}</span></button>`).join('')}</div>`;
@@ -326,7 +326,7 @@ function renderLabUI() {
       B('tgd', '챕터 6 · 트리플 골든 드래곤 — 하늘부터 (Delete)'), B('tgdGround', '　└ 용 땅 싸움부터 / 있으면 격노 (Shift+Delete)'), B('beast', '챕터 6 · 고철 짐승 — 보스급 중립 (Insert)'),
       B('boss', `보스 차례로 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)'), B('bike', '보너스 스테이지: 대공동으로 (Shift+=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
-      B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `골든 드래곤 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
+      B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `슈퍼 맥스 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
     ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('laugh', `여전사 웃음: <b>${laughLabel()}</b> (Shift+;)`), B('laughRate', `웃음 속도: <b>${getLaughRate()}배</b>`),   // [ncfoes] B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
       B('rechits', `타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)`), B('punchy', `타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)`),
       B('whip', `채찍 소리: <b>${whipLabel()}</b> (Shift+/)`), B('whipTest', `채찍 소리 들어 보기 (Shift+')`),   // [whipsfx]
@@ -826,14 +826,14 @@ function finishRun(win) {
   hubCont = false;
   setScreen(`
     <div class="panel">
-      <h1 class="lose">골든 드래곤 쓰러짐…</h1>
+      <h1 class="lose">슈퍼 맥스 쓰러짐…</h1>
       <div class="stats">
         <div>도달 <b>CHAPTER ${r.chapter || 1} · STAGE ${r.stage + 1} / ${stageCount(game.run)}</b></div>
         ${runStats(r)}
         <div>획득 골드 <b><i class="gc"></i>${(r.banked || 0)}</b> <span class="dim">(이번 판 전체)</span></div>
       </div>
       ${trophyLine(got)}
-      <p class="dim">죽어도 골드는 남습니다. 아지트에서 골든 드래곤과 펄리수를 강화하고 처음부터 다시.</p>
+      <p class="dim">죽어도 골드는 남습니다. 아지트에서 슈퍼 맥스와 펄리수를 강화하고 처음부터 다시.</p>
       <button class="btn primary" data-act="hub">아지트로 (Enter)</button>${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked}부터 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}
     </div>`);
 }
