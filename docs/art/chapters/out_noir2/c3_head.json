@@ -1,0 +1,33 @@
+[
+  {
+    "created_at": "2026-12-07T01:46:40.802533Z",
+    "display_name": "GPT Image 2.6",
+    "id": "8552961f-cb33-405b-9864-d4f720b70dfd",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_014640_8552961f-cb33-405b-9864-d4f720b70dfd_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "7460b73b-1435-4cad-96b1-579f6634a7aa",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/7460b73b-1435-4cad-96b1-579f6634a7aa_resize.jpg"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Redraw the reference image keeping EXACTLY the same composition, camera angle, framing, characters, costumes, poses, background, location, WEATHER, time of day, sky and overall color palette as the reference. Do NOT add rain if the reference has none, do NOT turn it into night, do NOT make it monochrome or blue. Change only the direction and acting, film-noir style: higher-contrast dramatic lighting from the light sources already in the scene, deep shadows falling across half of each face, crisp rim light, a more ominous cinematic mood. Every face is completely serious, grim, stoic and deadpan like a hard-boiled crime film — absolutely no cartoon gags: remove sweat drops, anger marks, steam from ears, speed lines, sparkles and comic symbols. Keep it the same authentic early-1990s 16-bit console cutscene pixel art: native 320x180 resolution upscaled with nearest-neighbor, big crisp square pixels, hard dark outlines, flat colors with 2-3 shades, limited palette, checkerboard dithering. No text, no letters, no UI, no borders, no speech bubbles. The hero holds up the severed cyborg head and interrogates it with a quiet cold menacing glare, not yelling; the head answers with a calm sinister half-smile, red eye glowing in the dark bar.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_014640_8552961f-cb33-405b-9864-d4f720b70dfd.png",
+    "status": "completed"
+  }
+]

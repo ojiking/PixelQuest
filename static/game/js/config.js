@@ -2844,7 +2844,7 @@ export const ENDING = {
 
 // ================= [chcuts] 챕터 시작 컷신 (2026-12-07 사용자 줄거리 "일단 위와같이 스토리 정리했다") — ending.js playCuts =================
 // 보스를 잡고 아지트에서 다음 챕터로 갈 때(깬 챕터 고르기도) 그 챕터 첫 장면 전에 재생. 자막은 사용자 글이 바탕(2026-12-07 사용자 "오타랑 어법이 이상한건 고쳐" — 오타·어법만 다듬음). 줄거리는 사용자가 씀 — 지어내지 말 것
-//  그림 img/chapters/ (docs/art/chapters/generate.sh → generate_noir.sh 느와르 조명·진지한 표정, 사용자 "블랙코메디는 진지한 얼굴로" → tools/pixelize_intro.py). 컷 형식·조작은 엔딩과 같음 (아무 키 = 다음, Esc = 건너뛰기)
+//  그림 img/chapters/ (docs/art/chapters/generate.sh → generate_noir.sh — 날씨·색은 첫 그림 그대로, 느와르 조명 대비·진지한 표정만 (사용자 "블랙코메디는 진지한 얼굴로" "날씨는 원래 스테이지랑 같게") → tools/pixelize_intro.py). 컷 형식·조작은 엔딩과 같음 (아무 키 = 다음, Esc = 건너뛰기)
 //  타이밍(fade·typeMs·textDelay·lineGap)은 ENDING 값을 씀. 무기방 Shift+C = 챕터 컷신 차례로 보기
 export const CHAPTER_CUTS = {
   enabled: true,

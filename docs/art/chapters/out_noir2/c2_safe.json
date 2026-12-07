@@ -1,0 +1,33 @@
+[
+  {
+    "created_at": "2026-12-07T01:45:52.483176Z",
+    "display_name": "GPT Image 2.6",
+    "id": "1a6ee34e-a201-42e5-9a54-d481c4147dd9",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_014552_1a6ee34e-a201-42e5-9a54-d481c4147dd9_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "b5bdbfd4-4603-4f7f-b7dc-911d80644064",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/b5bdbfd4-4603-4f7f-b7dc-911d80644064_resize.jpg"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Redraw the reference image keeping EXACTLY the same composition, camera angle, framing, characters, costumes, poses, background, location, WEATHER, time of day, sky and overall color palette as the reference. Do NOT add rain if the reference has none, do NOT turn it into night, do NOT make it monochrome or blue. Change only the direction and acting, film-noir style: higher-contrast dramatic lighting from the light sources already in the scene, deep shadows falling across half of each face, crisp rim light, a more ominous cinematic mood. Every face is completely serious, grim, stoic and deadpan like a hard-boiled crime film — absolutely no cartoon gags: remove sweat drops, anger marks, steam from ears, speed lines, sparkles and comic symbols. Keep it the same authentic early-1990s 16-bit console cutscene pixel art: native 320x180 resolution upscaled with nearest-neighbor, big crisp square pixels, hard dark outlines, flat colors with 2-3 shades, limited palette, checkerboard dithering. No text, no letters, no UI, no borders, no speech bubbles. The hero stares into the empty safe with a cold, tired, expressionless face; a single dusty coin catches the light.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_014552_1a6ee34e-a201-42e5-9a54-d481c4147dd9.png",
+    "status": "completed"
+  }
+]
