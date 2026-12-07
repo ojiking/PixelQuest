@@ -27,3 +27,11 @@ gen c6_head "The severed mutant boss head speaks with a cold, grave, arrogant ex
 gen c6_dragon "The severed mutant head in the foreground has a solemn, reverent, grave face, eyes half-closed; behind it the colossal golden dragon devours gold bars, lit dramatically from above, imposing and menacing." &
 gen c6_bike "The hero rides with a grim, stoic, hard-boiled face, shotgun on his shoulder, under the same stormy rainy sky with lightning as the reference; the golden glow of the sinkhole on the horizon." &
 wait
+# 2026-12-07 사용자 "이건 회전톱날로 바꿔야 할거 같아. 게임 화면을 참조해" — 캐딜락 앞 전기톱 → 게임 속 캐딜락처럼 앞범퍼 위아래 두 개의 원형 톱날 (ref_cadillac_game.png = 보너스 스테이지 화면)
+gen2() { name=$1; extra=$2; shift 2
+  [ -f $D/$name.png ] && { echo "$name skip"; return; }
+  higgsfield generate create gpt_image_2_6 --prompt "$N $extra" --aspect_ratio 16:9 --resolution 2k --quality high --image $D/c2_cadillac.png "$@" --wait --wait-timeout 20m --json > $D/$name.json 2> $D/$name.err
+  url=$(python3 -c "import json;print(json.load(open('$D/$name.json'))[0]['result_url'])" 2>/dev/null)
+  [ -n "$url" ] && curl -sfL "$url" -o $D/$name.png
+  echo "$name done $?"; }
+gen2 c2_cadillac_saw "Keep the first reference image exactly (same sunset, highway, pose, grim hero, composition), but REPLACE the chainsaw on the front bumper with the weapon from the second reference (the in-game car): two large round spinning circular saw blades with jagged teeth and red-orange rims, mounted one above the other on the front of the car, spinning fast and throwing sparks on the asphalt. Repaint the car body like the second reference: a long old faded sea-green 1970s convertible with rust patches and bullet holes. No chainsaw anywhere." --image docs/art/chapters/ref_cadillac_game.png

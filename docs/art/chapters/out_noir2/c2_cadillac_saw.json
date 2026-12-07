@@ -1,0 +1,41 @@
+[
+  {
+    "created_at": "2026-12-07T02:04:44.157942Z",
+    "display_name": "GPT Image 2.6",
+    "id": "8476d976-8fa7-4373-8bc2-0902fc9f3c4b",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_020444_8476d976-8fa7-4373-8bc2-0902fc9f3c4b_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "02389eaa-d70e-427d-83a7-54c7825bdea7",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/02389eaa-d70e-427d-83a7-54c7825bdea7_resize.jpg"
+          },
+          "role": "image"
+        },
+        {
+          "data": {
+            "id": "935c7e2a-0853-4c57-bc57-516d7d37e90f",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/935c7e2a-0853-4c57-bc57-516d7d37e90f.png"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Redraw the reference image keeping EXACTLY the same composition, camera angle, framing, characters, costumes, poses, background, location, WEATHER, time of day, sky and overall color palette as the reference. Do NOT add rain if the reference has none, do NOT turn it into night, do NOT make it monochrome or blue. Change only the direction and acting, film-noir style: higher-contrast dramatic lighting from the light sources already in the scene, deep shadows falling across half of each face, crisp rim light, a more ominous cinematic mood. Every face is completely serious, grim, stoic and deadpan like a hard-boiled crime film — absolutely no cartoon gags: remove sweat drops, anger marks, steam from ears, speed lines, sparkles and comic symbols. Keep it the same authentic early-1990s 16-bit console cutscene pixel art: native 320x180 resolution upscaled with nearest-neighbor, big crisp square pixels, hard dark outlines, flat colors with 2-3 shades, limited palette, checkerboard dithering. No text, no letters, no UI, no borders, no speech bubbles. Keep the first reference image exactly (same sunset, highway, pose, grim hero, composition), but REPLACE the chainsaw on the front bumper with the weapon from the second reference (the in-game car): two large round spinning circular saw blades with jagged teeth and red-orange rims, mounted one above the other on the front of the car, spinning fast and throwing sparks on the asphalt. Repaint the car body like the second reference: a long old faded sea-green 1970s convertible with rust patches and bullet holes. No chainsaw anywhere.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261207_020444_8476d976-8fa7-4373-8bc2-0902fc9f3c4b.png",
+    "status": "completed"
+  }
+]
