@@ -2033,12 +2033,12 @@ export class Game {
 
   breakProp(p, dir) {
     p.broken = true;
+    this.sfx?.('woodBreak');   // [propsfx] 상자·건조대 부서지는 '와지끈'
     mat4.identity(M); mat4.translate(M, p.x, p.y, p.z);
     this.debris.burst(getModel(this.r, p.model).voxels, M, { frac: 0.5, size: p.kind === 'jerkyRack' ? 0.09 : 0.14, impulse: [dir * 2, 1, 0] });
     if (p.kind === 'jerkyRack') {   // 육포 건조대: 인간 육포(회복, 닿으면 자동 섭취)만 떨어짐
       const [a, b] = FACTORY_PROPS.jerkyDrops;
       for (let i = 0, n = randi(a, b); i < n; i++) this.items.push(new Item('food', null, p.x + rand(-.3, .3), p.z + rand(-.2, .2), { y: p.y + .6, vy: rand(3.5, 5), vx: rand(-1.5, 1.5), model: 'jerky', heal: FACTORY_PROPS.jerkyHeal }));
-      this.sfx?.('thud');
       return;
     }
     for (let n = this.run?.perks.has('looter') ? 2 : 1, k = 0; k < n; k++) this.crateLoot(p);   // [perks2] 상자 털이: 하나 더

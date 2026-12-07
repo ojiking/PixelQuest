@@ -1,5 +1,5 @@
 // 합성 효과음 (WebAudio로 생성) + 녹음·생성 효과음 파일(audio/sfx/, config.js SFX_SAMPLES — 무기방에서 켜고 끔)
-import { SFX_SAMPLES, SFX3, FILE_SFX, KIAI, WHIP_SFX } from './config.js';   // [whipsfx] WHIP_SFX
+import { SFX_SAMPLES, SFX3, FILE_SFX, KIAI, WHIP_SFX, PROP_SFX } from './config.js';   // [whipsfx] WHIP_SFX
 let ctx = null, master = null, noiseBuf = null, sawNodes = null, engNodes = null, hitBus = null, bus3 = null, out3 = null;
 let muted = false;
 try { muted = localStorage.getItem('pixelquest_mute') === '1'; } catch { /* 저장 불가 */ }
@@ -462,6 +462,7 @@ function hit3(name, t, k, opt) {
   if (!(typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext)) setTimeout(() => { try { g.disconnect(); } catch { /* 이미 떨어짐 */ } }, (end - t + .5) * 1000);
 }
 
+const PV = () => PROP_SFX.vol;   // [propsfx] 상자·드럼통 소리 음량 배수
 const SOUNDS = {
   hit: t => { noise(t, .06, { f0: 1800, q: .8, peak: .35 }); tone(t, .08, { f0: 160, f1: 60, peak: .45 }); },
   heavy: t => { noise(t, .16, { type: 'lowpass', f0: 1200, f1: 200, peak: .6 }); tone(t, .2, { f0: 110, f1: 40, peak: .7 }); },
@@ -487,6 +488,24 @@ const SOUNDS = {
   flame: t => noise(t, .14, { f0: 700, f1: 400, q: .6, peak: .2, attack: .01 }),
   engine: t => { tone(t, .7, { wave: 'sawtooth', f0: 70, f1: 210, peak: .22, attack: .03 }); tone(t, .7, { wave: 'square', f0: 35, f1: 105, peak: .1, attack: .03 }); noise(t, .6, { type: 'lowpass', f0: 400, f1: 1200, peak: .2 }); },
   alarm: t => { for (let i = 0; i < 4; i++) tone(t + i * .22, .2, { wave: 'square', f0: i % 2 ? 620 : 860, peak: .06 }); },
+  // [propsfx] 상자·드럼통 (2026-12-07 사용자 "박스나 드럼통을 타격할때와 박스가 부서질때의 효과음이 없어")
+  woodHit: t => { const r = jit();   // 나무 상자 두드림 '똑딱': 짧은 나무 공명 두 음 + 마른 잡음
+    tone(t, .07, { wave: 'triangle', f0: 230 * r, f1: 150 * r, peak: .38 * PV(), attack: .001 });
+    tone(t, .045, { wave: 'triangle', f0: 560 * r, f1: 400 * r, peak: .16 * PV(), attack: .001 });
+    noise(t, .05, { f0: 1500 * r, q: 2, peak: .45 * PV(), attack: .0008 });
+    noise(t, .09, { type: 'lowpass', f0: 700, f1: 120, peak: .3 * PV(), attack: .002 }); },
+  woodBreak: t => { const r = jit();   // 나무 상자 부서짐 '와지끈': 두드림 + 판자 쪼개지는 '빠직' 여러 번 + 쏟아지는 '와르르' + 낮은 '쿵'
+    SOUNDS.woodHit(t);
+    for (let i = 0; i < 6; i++) noise(t + .01 + i * (.018 + Math.random() * .025), .025, { f0: 1400 + Math.random() * 2400, q: 3, peak: .42 * PV(), attack: .0008 });
+    noise(t + .02, .32, { type: 'lowpass', f0: 1600 * r, f1: 150, peak: .5 * PV(), attack: .004 });
+    tone(t, .2, { f0: 100 * r, f1: 42, peak: .5 * PV() });
+    for (let i = 0; i < 4; i++) noise(t + .14 + i * .05 + Math.random() * .03, .03, { f0: 700 + Math.random() * 900, q: 4, peak: .18 * PV(), attack: .001 }); },   // 떨어지는 판자 달그락
+  drumHit: t => { const r = jit();   // 빈 쇠 드럼통 '텅': 어울리지 않는 음 여럿(쇳소리) + 맞는 순간 '깡'
+    tone(t, .38, { f0: 175 * r, f1: 160 * r, peak: .4 * PV(), attack: .001 });
+    tone(t, .26, { f0: 420 * r, f1: 395 * r, peak: .16 * PV(), attack: .001 });
+    tone(t, .18, { wave: 'triangle', f0: 760 * r, f1: 720 * r, peak: .09 * PV(), attack: .001 });
+    noise(t, .03, { type: 'highpass', f0: 2600, peak: .32 * PV(), attack: .0005 });
+    noise(t, .2, { f0: 900 * r, q: 4, peak: .14 * PV(), attack: .001 }); },
   hurt: t => { tone(t, .12, { wave: 'square', f0: 300, f1: 120, peak: .12 }); noise(t, .06, { f0: 1200, peak: .25 }); },
 };
 

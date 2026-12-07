@@ -1180,6 +1180,10 @@ export const TAUNT = {
 
 // 파일 효과음 (사용자가 직접 골라 준 녹음 — 합성음 대신 늘 씀, M 키 음소거 따름). js/sfx.js fileSfx(이름)
 // punchIn = 녹음 앞의 커지는 부분(7~46ms)을 건너뛰고 '퍽' 터지는 곳부터 틀기 (타이밍이 밀리지 않게) / click = 맞는 순간 겹치는 아주 짧은 '탁' 세기
+// [propsfx] 상자·드럼통·건조대를 때리고 부술 때 합성음(sfx.js SOUNDS woodHit·woodBreak·drumHit, 오토바이는 clang) 음량 배수.
+// 주먹 타격음(강화2 최대 약 0.4)과 비슷하게 들리도록 — 2026-12-07 사용자 "박스나 드럼통을 타격할때와 박스가 부서질때의 효과음이 없어"
+export const PROP_SFX = { vol: 2.2 };
+
 export const FILE_SFX = {
   // 폭발(드럼통·자동차·오토바이·폭죽 꼬마·영웅 폭발): 사용자 제공 Kling 파일의 폭발 두 개를 소리 시작에 맞춰 자르고 1.2배 빠르게(짧고 단단하게), 끝은 서서히 줄임 (2.6·2.45초)
   explode: { files: ['blast/barrel_1.wav', 'blast/barrel_2.wav'], vol: .95, pitch: .06, thump: .6, gap: .08 },

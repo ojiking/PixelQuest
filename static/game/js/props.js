@@ -21,6 +21,10 @@ export class Prop {
   hit(game, dmg, dir) {
     if (this.broken) return;
     this.hp -= dmg; this.flash = 0.1;
+    // [propsfx] 맞는 소리 — 나무(상자·육포 건조대)는 부서지면 부서지는 소리만(game.breakProp), 쇠(드럼통·오토바이)는 '텅'·'깡'
+    if (this.kind === 'barrel') game.sfx?.('drumHit');
+    else if (this.kind === 'moto') game.sfx?.('clang');
+    else if (this.hp > 0) game.sfx?.('woodHit');
     if (this.kind === 'barrel') { if (this.fuse < 0) this.fuse = TRAPS.barrel.fuse; }
     else if (this.kind === 'moto') { game.debris.sparks(this.x, .5, this.z, 0xfff3a0, 5, 2); if (this.hp <= 0 && this.fuse < 0) this.fuse = TRAPS.moto.fuse; }
     else if (this.hp <= 0) game.breakProp(this, dir);

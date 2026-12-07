@@ -62,7 +62,7 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
 | `gibs.js` | 떨어진 부위 조각(통통 튀기, 들기, 던지기, 골프 샷) |
 | `hideout.js` | 아지트(정비소) 3D 장면. [pearlvanity] 펄리수 엔딩 뒤(동료 펄리수)면 충전대에 손거울 보며 립스틱 바르는 인간형 펄리수(`drawVanity`, 수치 `VANITY`, 테스트 `hideout_pearl.js`) · [goldtrophy] 황금 대도끼 진열 `drawGoldAxeTrophy` |
 | `meta.js` | 영구 진행 저장(localStorage `pixelquest_meta_v1`), 업그레이드, 해금, 전리품. **[goldaxe][ending] 엔딩 훅 `markEndingSeen(meta, 'pearl'|'scorpion')`** — main.js가 용 처치 뒤 부름(황금 대도끼 `meta.unlocks.goldAxe` + `meta.endings[갈래]`). [goldtrophy] 엔딩을 보면 전리품 `goldaxe`(클리어 특전 — 장착하면 스테이지마다 빈손일 때 황금 대도끼, `WEAPONS.goldaxe.noWear` 내구도 없음, 진열대 맨 위 hideout.js `drawGoldAxeTrophy`, 테스트 `gold_trophy.js`). 업그레이드 `need.ending`(그 엔딩을 봐야 보임), 나이트클럽 발전 기금 `meta.ncFund`·`investFund`·`ncFundLevel` |
-| `props.js` | 상자·드럼통·오토바이, 가시 함정, 바닥 아이템 |
+| `props.js` | 상자·드럼통·오토바이, 가시 함정, 바닥 아이템. [propsfx] 맞는 소리(상자 `woodHit`·드럼통 `drumHit`·오토바이 `clang`, 부서짐 `woodBreak`는 game.js `breakProp`, 음량 `PROP_SFX`, 테스트 `prop_sfx.js`) |
 | `city.js` | (예전) 한국식 도심 건물·간판·전봇대. `makeSign`(캔버스 글씨 → 복셀 간판)은 계속 사용 |
 | `biomes.js` / `env.js` | 초원·공업지대·항구 배경 (`docs/art/ref/biome_*.webp`) / 환경 메시 공용 도구(덩어리 합치기·화면 밖 제외) |
 | `obstacles.js` | 지형 장애물(벽·바리케이드·잔해 더미·낭떠러지 단면)을 바이옴별 개연성 있는 물건으로 그림 (충돌 칸은 그대로) |
