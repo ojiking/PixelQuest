@@ -520,7 +520,7 @@ export class Game {
 
     if (!this.bonus) this.handleDevKeys();
     if (this.stage.factory) { this.updateCollapse(dt); this.updateCages(dt); }   // 육포 공장: 무너지는 바닥(캐릭터를 싣고 움직임 — 물리 전에) · 탈출 우리
-    for (const a of this.actors) if (!(this.bonus && a.team === 'hero')) a.update(dt);   // 보너스: 골든 드래곤·펄리수는 차에 앉아 있음 (bonus.js가 자리에 앉힘)
+    for (const a of this.actors) if (!(this.bonus && a.team === 'hero') && !(a === this.bot && a.hidden)) a.update(dt);   // [labghost] 쉬는(숨긴) 동료는 움직이지 않음 — 무기방에서 인간형 펄리수 나노 수리가 쓰러짐을 풀어 안 보이는 채로 싸우던 버그   // 보너스: 골든 드래곤·펄리수는 차에 앉아 있음 (bonus.js가 자리에 앉힘)
     if (this.bonus) this.bonus.update(dt);
     const P = this.player;
     // 새 지형 구간에 들어서면 짧게 안내
