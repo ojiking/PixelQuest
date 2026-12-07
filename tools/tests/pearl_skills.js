@@ -11,6 +11,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const errs = [], fails = [];
   page.on('pageerror', e => errs.push(e.message + ' @ ' + (e.stack || '').split('\n')[1]));
   await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(rel)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
+  if (process.env.HQ) await page.addInitScript(() => { window.__forceHQ = true; });
   await page.addInitScript(() => { if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', 1); try { localStorage.clear(); } catch {} } });
   await page.goto('http://game.test/index.html'); await page.waitForTimeout(1500);
   const ev = (f, a) => page.evaluate(f, a);
@@ -42,6 +43,22 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   r = await ev(async () => { const g = window.__game, b = g.bot; T.setup({ neck: true }); const e = T.spawn('grunt', 1.4); e.hp = e.maxHp * .3; const s0 = g.run?.scrap ?? 0; b.comboIdx = 2; await T.wait(4, () => e.dead, () => { T.calm(e); if (!e.dead) e.hp = Math.min(e.hp, e.maxHp * .3); }); return { neck: b.skillLog.neck, dead: e.dead, head: e.parts.head.alive, gold: (g.run?.scrap ?? 0) - s0 }; });
   check(r.neck > 0 && r.dead && !r.head, '② 목 조르기 처형: 머리를 뜯어냄', r);
   await ev(() => window.__T.wait(.4)); await page.screenshot({ path: `${SP}/pearl_skills_neck.png` });
+  await page.keyboard.press('Backquote');   // 무기방 옵션 창 접기 (스크린샷이 가리지 않게)
+  // ②-b [pqchoke] 무기방 처형 연출: 감기(발끝 들림·팽팽한 채찍) → 조이기 → 뜯기 — 단계마다 스크린샷 out/pearl_choke_1~3.png
+  r = await ev(async () => { const g = window.__game, b = g.bot; T.setup({ neck: true }); g.player.x = b.x - 4; g.player.x = b.x - 2.5; g.player.z = b.z + 1.2; const e = T.spawn('grunt', 1.6); e.hp = e.maxHp * .3; b.comboIdx = 2; b.facing = 1;
+    await T.wait(4, () => !!b.choke, () => { T.calm(e); if (!e.dead) e.hp = Math.min(e.hp, e.maxHp * .3); });
+    window.__ck = { e, b }; return { staged: !!b.choke, log: b.stageLog || 0 }; });
+  check(r.staged, '②-b [pqchoke] 무기방에선 처형 연출로 들어감', r);
+  for (const [t, n] of [[.3, 1], [.75, 2], [1.08, 3]]) {
+    await ev(t => window.__T.wait(9, () => !window.__ck.b.choke || window.__ck.b.choke.t >= t), t);
+    if (n < 3) r = await ev(() => { const { e, b } = window.__ck, R = b.rope.p, L = R[R.length - 6]; const hm = e.partMatrix('head', e.rootMatrix(new Float32Array(16)), new Float32Array(16)); return { t: +(b.choke?.t ?? -1).toFixed(2), lift: +(e.y - window.__game.floorAt(e.x, e.z)).toFixed(2), gap: +Math.hypot(L[0] - hm[12], L[1] - hm[13], L[2] - hm[14]).toFixed(2), head: e.parts.head.alive, dist: +(e.x - b.x).toFixed(2) }; });
+    await page.screenshot({ path: `${SP}/pearl_choke_${n}.png` });
+    if (n === 1) check(r.lift > .1 && r.gap < .25 && r.head, '②-b 감기: 적 발끝이 들리고 채찍이 목까지 팽팽', r);
+  }
+  r = await ev(() => { const { e, b } = window.__ck; return { dead: e.dead, head: e.parts.head.alive, done: !b.choke, neck: b.skillLog.neck }; });
+  check(r.dead && !r.head, '②-b 뜯기: 머리를 뽑음', r);
+  await ev(() => window.__T.wait(1)); r = await ev(() => ({ done: !window.__game.bot.choke, st: window.__game.bot.state }));
+  check(r.done, '②-b 연출이 끝나면 펄리수가 다시 움직임', r);
   // ③ 채찍 내동댕이: 멀쩡한 적을 당겨 뒤로 넘김 → 뒤에 선 적을 덮침
   r = await ev(async () => { const g = window.__game, b = g.bot; T.setup({ fling: true }); b.facing = 1; const e = T.spawn('grunt', 1.4); const backs = [T.spawn('grunt', -1.3, .2), T.spawn('grunt', -2.3, -.2), T.spawn('grunt', -3.3, .1)], back = { hp: 0, maxHp: 1 }; b.comboIdx = 2; let maxY = 0, crossed = false;
     await T.wait(4, () => b.skillLog.fling > 0 && e.state === 'down' && e.grounded && crossed, () => { T.calm(e, ...backs); b.facing = 1; maxY = Math.max(maxY, e.y - e.groundY); if (e.x < b.x) crossed = true; });

@@ -128,7 +128,8 @@ export class Enemy extends Actor {
   update(dt) {
     const g = this.game;
     // 번쩍 들림: 잡은 쪽 머리 위에 가로로 누운 채 버둥거림 (들어 올리는 동안은 앞에서 위로 올라감)
-    if (this.rpHeld && rpHeldTick(this, dt)) return;   // [rpboss] 뮤턴트 두목이 머리 위로 들고 있음 (졸개 던지기)
+    if (this.rpHeld && rpHeldTick(this, dt)) return;
+    if (this.pqChoke && this.pqChoke.tick(this, dt)) return;   // [pqchoke] 인간형 펄리수 채찍에 목이 감김 (pearl_mate.js)   // [rpboss] 뮤턴트 두목이 머리 위로 들고 있음 (졸개 던지기)
     if (!this.grabbedBy) this.heldU = 0;
     if (this.grabbedBy) {
       const p = this.grabbedBy;

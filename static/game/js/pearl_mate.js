@@ -9,6 +9,8 @@ import { Companion } from './companion.js';
 import { PEARL_ANDROID as PA, BOT, HEAD_KILL } from './config.js';
 import { spawnElectricZone } from './nightclub_lights.js';
 import { applyHit } from './combat.js';   // [pearlskills] 방전 — 전기 바닥 공용
+import { mat4 } from './math.js';
+const CM = mat4.create(), CP = mat4.create(), CQ = [0, 0, 0];   // [pqchoke] 손·목 위치 계산용
 
 export class PearlAndroid extends Companion {
   constructor(game, stats) {
@@ -41,6 +43,7 @@ export class PearlAndroid extends Companion {
     // 감전 표시 시간 줄이기 (전기 채찍 — 나이트클럽 밖에선 아무도 안 줄여 줌)
     if (this.shocked?.length) this.shocked = this.shocked.filter(e => { if (e.shockT > 0) e.shockT -= dt; return e.shockT > 0 && !e.dead; });
     this.heelCd -= dt; this.flingCd -= dt; this.neckCd -= dt; this.novaCd -= dt;   // [pearlskills]
+    if (this.choke) { this.chokeTick(dt); return; }   // [pqchoke] 목 조르기 처형 연출 중: AI·이동 멈춤
     if (this.slamming) this.slamTick(dt);
     if (this.android.nova && this.novaCd <= 0 && !this.dead && this.state !== 'ko' && this.nearbyEnemies(PA.nova.r) >= PA.nova.n) this.discharge();
     const wasKo = this.state === 'ko';
@@ -90,6 +93,7 @@ export class PearlAndroid extends Companion {
     const g = this.game, A = this.android;
     if (A.neck && this.neckCd <= 0 && v.parts?.head?.alive && v.hp <= v.maxHp * PA.neck.hp) {
       this.neckCd = PA.neck.cd; this.skillLog.neck++;
+      if (PA.neck.stage.on && g.lab && !v.grabbedBy && !v.mounted && !v.pqChoke) { this.startChoke(v); return; }   // [pqchoke] 무기방 시험: 감기 → 조이기 → 뜯기 연출
       v.hp = Math.min(v.hp, v.maxHp * HEAD_KILL.hpFrac);   // 머리 즉사 조건을 채움
       g.severPart(v, 'head', -this.facing, { mode: 'cut', attacker: this, dir: -this.facing });   // 머리는 펄리수 쪽으로 날아옴
       g.goreBonus?.(v, 'pqNeck');
@@ -106,6 +110,74 @@ export class PearlAndroid extends Companion {
       g.sfx?.('batswing');
       this.slamming = { v, t: 0, up: false };
     }
+  }
+  // ---------------- [pqchoke] 목 조르기 처형 연출 (무기방 시험 — 사용자 "그 기술이 일반 채칙질하고 별로 구별이 가지 않아")
+  //  ① 감기: 채찍이 목에 감겨 팽팽히 이어짐, 적은 발끝이 들려 목을 움켜쥐고 버둥 · 펄리수는 몸을 젖혀 두 손으로 당김
+  //  ② 조이기: 적이 경련하며 피가 떨어짐, 채찍이 더 팽팽 · ③ 뜯기: 확 잡아채 머리를 뽑음(짧은 멈칫) → 머리 없는 몸은 원래 규칙대로 선 채 피를 뿜다 쓰러짐
+  startChoke(v) {
+    const S = PA.neck.stage;
+    v.interrupt?.(); v.setState('hurt'); v.hitstun = 99; v.vx = v.vy = v.vz = 0; v.flung = null;
+    v.pqChoke = { by: this, tick: chokeVictim };
+    this.choke = { v, t: 0, rip: false, x0: v.x, y0: v.y };
+    this.stageLog = (this.stageLog || 0) + 1;   // 확인용 (테스트)
+    this.game.sfx?.('batswing');
+    void S;
+  }
+  chokeTick(dt) {
+    const C = this.choke, v = C.v, S = PA.neck.stage, g = this.game, P = this.parts;
+    const T1 = S.wrap, T2 = T1 + S.squeeze, T3 = T2 + S.rip;
+    C.t += dt;
+    if (this.attack) this.interrupt?.();
+    if (!C.rip && (v.remove || v.dead || !v.parts?.head?.alive)) { this.endChoke(); return; }
+    this.invuln = Math.max(this.invuln ?? 0, .25); this.vx = this.vz = 0; this.hitstun = 0;
+    if (this.flash > 0) this.flash = Math.max(0, this.flash - dt);   // 평소 갱신을 건너뛰므로 번쩍임은 여기서 줄임
+    if (this.state !== 'idle') this.setState('idle');
+    if (!C.rip) this.facing = Math.sign(v.x - this.x) || this.facing;
+    this.pose(dt);
+    // 펄리수 자세: 두 손으로 당기며 몸을 젖힘 → 뜯을 때 크게 뒤로 휘두름
+    const u = C.t < T1 ? C.t / T1 * .5 : C.t < T2 ? .5 + (C.t - T1) / S.squeeze * .5 : 1;
+    const tr = C.t > T1 && C.t < T2 ? Math.sin(C.t * 70) * .05 : 0;   // 힘주어 부들부들
+    const yank = C.rip ? Math.min(1, (C.t - T2) / .12) : 0;
+    P.armF.rz = 1.5 - .7 * u - 1.6 * yank + tr; P.handF.rz = .35; P.armF.rx = 0;
+    P.armB.rz = 1.3 - .6 * u - 1.4 * yank - tr; P.handB.rz = .4;
+    P.torso.rz = -.28 * u - .2 * yank; P.head.rz = .12 * u;
+    P.legF.rz = .4 * u; P.shinF.rz = -.2 * u; P.legB.rz = -.35 * u; P.shinB.rz = -.15 * u;
+    this.grip = -1.2;
+    if (!C.rip) this.tautRope(v, u);
+    if (!C.rip && C.t >= T2) this.ripHead(v);
+    if (C.t >= T3) this.endChoke();
+  }
+  // 채찍을 손잡이 끝 → 적의 목까지 팽팽히 펴고, 남는 마디는 목에 감음 (actor.js simRope 다음에 덮어씀)
+  tautRope(v, u) {
+    const R = this.rope; if (!R?.p?.length) return;
+    this.partMatrix('handF', this.rootMatrix(CM), CP);
+    mat4.translate(CP, 0, -this.model.handLen, 0); mat4.rotateZ(CP, this.grip);
+    const a = mat4.point([0, 0, 0], CP, .12 / this.scale, 0, 0);
+    v.partMatrix('head', v.rootMatrix(CM), CP);
+    const n = mat4.point(CQ, CP, 0, .02, 0);
+    const pts = R.p, N = pts.length - 1, coil = Math.min(5, N - 2), line = N - coil;
+    const sag = (1 - u) * .25;   // 감기 초반엔 살짝 처졌다가 조일수록 곧게
+    for (let i = 0; i <= N; i++) {
+      let x, y, z;
+      if (i <= line) { const k = i / line; x = a[0] + (n[0] - a[0]) * k; y = a[1] + (n[1] - a[1]) * k - Math.sin(k * Math.PI) * sag; z = a[2] + (n[2] - a[2]) * k; }
+      else { const q = (i - line) / coil * Math.PI * 2, rr = .13 * (v.scale ?? 1); x = n[0] + Math.cos(q) * rr * .6; y = n[1] + Math.sin(q * 2) * .03; z = n[2] + Math.sin(q) * rr; }
+      const p = pts[i]; p[0] = p[3] = x; p[1] = p[4] = y; p[2] = p[5] = z;
+    }
+  }
+  ripHead(v) {
+    const g = this.game, C = this.choke;
+    C.rip = true; v.pqChoke = null;
+    v.hp = Math.min(v.hp, v.maxHp * HEAD_KILL.hpFrac);   // 머리 즉사 조건을 채움
+    v.partMatrix('head', v.rootMatrix(CM), CP); const n = mat4.point([0, 0, 0], CP, 0, 0, 0);
+    g.severPart(v, 'head', -this.facing, { mode: 'cut', attacker: this, dir: -this.facing });   // 머리는 펄리수 쪽으로 뽑혀 날아옴
+    for (let i = 0; i < 26; i++) g.debris.spawn(n[0], n[1], n[2], -this.facing * Math.random() * 3 + (Math.random() - .5) * 2, 2 + Math.random() * 4, (Math.random() - .5) * 2, .55, .03, .03, .06 + Math.random() * .05, .8, 1, 1);
+    g.hitstop?.(PA.neck.stage.hitstop); g.shake?.(.35);
+    g.goreBonus?.(v, 'pqNeck');
+  }
+  endChoke() {
+    const C = this.choke; if (!C) return;
+    if (C.v.pqChoke) { C.v.pqChoke = null; if (!C.v.dead) { C.v.hitstun = .3; C.v.setState('hurt'); } }
+    this.choke = null;
   }
   // 패대기친 몸이 바닥에 떨어지면: 그 자리 둘레 적이 쓰러짐 (떨어지는 몸 자신도 한 번 더 다침)
   slamTick(dt) {
@@ -124,4 +196,29 @@ export class PearlAndroid extends Companion {
       applyHit(g, o, { attacker: this, dmg: F.slamDmg * this.power, knock: F.slamKnock, dir: Math.sign(o.x - v.x) || dir, zone: 'mid', knockdown: true, sever: .6, hitstop: .06, shake: .12 });
     }
   }
+}
+
+// [pqchoke] 목이 감긴 적 (enemy.js update 맨 앞에서 부름 — true면 그 프레임 다른 처리 없음): 펄리수 앞으로 끌려와 발끝이 들린 채 목을 움켜쥐고 버둥
+function chokeVictim(e, dt) {
+  const by = e.pqChoke.by, C = by.choke;
+  if (!C || C.v !== e || by.dead) { e.pqChoke = null; return false; }
+  const S = PA.neck.stage, g = e.game, P = e.parts, T1 = S.wrap;
+  const u = Math.min(1, C.t / T1), sm = u * u * (3 - 2 * u);
+  const tx = by.x + by.facing * S.dist * (by.scale ?? 1);
+  e.x += (tx - e.x) * Math.min(1, dt * 14); e.z += (by.z - e.z) * Math.min(1, dt * 10);
+  const fl = g.stage.floorBase ? g.stage.floorBase(e.x) : (e.groundY ?? 0);
+  e.y = Math.max(fl, C.y0 ?? fl) * (1 - sm) + (fl + S.lift) * sm; e.vx = e.vy = e.vz = 0; e.grounded = false;
+  e.facing = -by.facing; e.hitstun = 99; if (e.flash > 0) e.flash = Math.max(0, e.flash - dt); if (e.state !== 'hurt') e.setState('hurt');
+  e.pose(dt);
+  const t = g.time, sq = C.t > T1;
+  P.armF.rz = 2.55 + Math.sin(t * 23) * .12; P.handF.rz = 1.5; P.armB.rz = 2.45 - Math.sin(t * 19) * .12; P.handB.rz = 1.6;   // 두 손으로 목을 움켜쥠
+  P.head.rz = -.35 + (sq ? Math.sin(t * 55) * .08 : 0); P.torso.rz = -.15 + (sq ? Math.sin(t * 61) * .06 : 0);
+  const k = sq ? 22 : 14;   // 버둥 (조일 땐 경련처럼 빠르게)
+  P.legF.rz = .15 + Math.max(0, Math.sin(t * k)) * .6; P.legB.rz = .15 + Math.max(0, -Math.sin(t * k)) * .6;
+  P.shinF.rz = -Math.max(0, Math.sin(t * k)) * .8; P.shinB.rz = -Math.max(0, -Math.sin(t * k)) * .8;
+  if (sq && Math.random() < dt * 14) {   // 조이는 동안 목에서 피가 떨어짐
+    e.partMatrix('head', e.rootMatrix(CM), CP); const n = mat4.point([0, 0, 0], CP, 0, 0, 0);
+    g.debris.spawn(n[0], n[1], n[2], (Math.random() - .5) * .8, Math.random() * .6, (Math.random() - .5) * .8, .5, .03, .03, .05, .7, 1, 1);
+  }
+  return true;
 }
