@@ -462,7 +462,7 @@ function hit3(name, t, k, opt) {
   if (!(typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext)) setTimeout(() => { try { g.disconnect(); } catch { /* 이미 떨어짐 */ } }, (end - t + .5) * 1000);
 }
 
-const PV = () => PROP_SFX.vol, PB = () => PROP_SFX.vol * PROP_SFX.breakVol;   // [propsfx] 상자·드럼통 소리 음량 배수
+const PV = () => PROP_SFX.vol, PH = () => PROP_SFX.vol * PROP_SFX.hitVol, PB = () => PROP_SFX.vol * PROP_SFX.breakVol;   // [propsfx] 상자·드럼통 소리 음량 배수
 const SOUNDS = {
   hit: t => { noise(t, .06, { f0: 1800, q: .8, peak: .35 }); tone(t, .08, { f0: 160, f1: 60, peak: .45 }); },
   heavy: t => { noise(t, .16, { type: 'lowpass', f0: 1200, f1: 200, peak: .6 }); tone(t, .2, { f0: 110, f1: 40, peak: .7 }); },
@@ -490,10 +490,11 @@ const SOUNDS = {
   alarm: t => { for (let i = 0; i < 4; i++) tone(t + i * .22, .2, { wave: 'square', f0: i % 2 ? 620 : 860, peak: .06 }); },
   // [propsfx] 상자·드럼통 (2026-12-07 사용자 "박스나 드럼통을 타격할때와 박스가 부서질때의 효과음이 없어")
   woodHit: t => { const r = jit();   // 나무 상자 두드림 '똑딱': 짧은 나무 공명 두 음 + 마른 잡음
-    tone(t, .07, { wave: 'triangle', f0: 230 * r, f1: 150 * r, peak: .38 * PV(), attack: .001 });
-    tone(t, .045, { wave: 'triangle', f0: 560 * r, f1: 400 * r, peak: .16 * PV(), attack: .001 });
-    noise(t, .05, { f0: 1500 * r, q: 2, peak: .45 * PV(), attack: .0008 });
-    noise(t, .09, { type: 'lowpass', f0: 700, f1: 120, peak: .3 * PV(), attack: .002 }); },
+    tone(t, .07, { wave: 'triangle', f0: 230 * r, f1: 150 * r, peak: .38 * PH(), attack: .001 });
+    tone(t, .045, { wave: 'triangle', f0: 560 * r, f1: 400 * r, peak: .16 * PH(), attack: .001 });
+    noise(t, .05, { f0: 1500 * r, q: 2, peak: .45 * PH(), attack: .0008 });
+    tone(t, .14, { f0: 110 * r, f1: 55, peak: .32 * PH() });   // 묵직한 '퍽' (상자 몸통)
+    noise(t, .09, { type: 'lowpass', f0: 700, f1: 120, peak: .3 * PH(), attack: .002 }); },
   woodBreak: t => { const r = jit();   // 나무 상자 부서짐 '와지끈': 두드림 + 판자 쪼개지는 '빠직' 여러 번 + 쏟아지는 '와르르' + 낮은 '쿵'
     SOUNDS.woodHit(t);
     tone(t, .32, { f0: 75 * r, f1: 32, peak: .35 * PB() });   // 묵직한 '쿵' 하나 더 (부서지는 무게)
