@@ -462,7 +462,7 @@ function hit3(name, t, k, opt) {
   if (!(typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext)) setTimeout(() => { try { g.disconnect(); } catch { /* 이미 떨어짐 */ } }, (end - t + .5) * 1000);
 }
 
-const PV = () => PROP_SFX.vol;   // [propsfx] 상자·드럼통 소리 음량 배수
+const PV = () => PROP_SFX.vol, PB = () => PROP_SFX.vol * PROP_SFX.breakVol;   // [propsfx] 상자·드럼통 소리 음량 배수
 const SOUNDS = {
   hit: t => { noise(t, .06, { f0: 1800, q: .8, peak: .35 }); tone(t, .08, { f0: 160, f1: 60, peak: .45 }); },
   heavy: t => { noise(t, .16, { type: 'lowpass', f0: 1200, f1: 200, peak: .6 }); tone(t, .2, { f0: 110, f1: 40, peak: .7 }); },
@@ -496,10 +496,11 @@ const SOUNDS = {
     noise(t, .09, { type: 'lowpass', f0: 700, f1: 120, peak: .3 * PV(), attack: .002 }); },
   woodBreak: t => { const r = jit();   // 나무 상자 부서짐 '와지끈': 두드림 + 판자 쪼개지는 '빠직' 여러 번 + 쏟아지는 '와르르' + 낮은 '쿵'
     SOUNDS.woodHit(t);
-    for (let i = 0; i < 6; i++) noise(t + .01 + i * (.018 + Math.random() * .025), .025, { f0: 1400 + Math.random() * 2400, q: 3, peak: .42 * PV(), attack: .0008 });
-    noise(t + .02, .32, { type: 'lowpass', f0: 1600 * r, f1: 150, peak: .5 * PV(), attack: .004 });
-    tone(t, .2, { f0: 100 * r, f1: 42, peak: .5 * PV() });
-    for (let i = 0; i < 4; i++) noise(t + .14 + i * .05 + Math.random() * .03, .03, { f0: 700 + Math.random() * 900, q: 4, peak: .18 * PV(), attack: .001 }); },   // 떨어지는 판자 달그락
+    tone(t, .32, { f0: 75 * r, f1: 32, peak: .35 * PB() });   // 묵직한 '쿵' 하나 더 (부서지는 무게)
+    for (let i = 0; i < 6; i++) noise(t + .01 + i * (.018 + Math.random() * .025), .025, { f0: 1400 + Math.random() * 2400, q: 3, peak: .42 * PB(), attack: .0008 });
+    noise(t + .02, .32, { type: 'lowpass', f0: 1600 * r, f1: 150, peak: .5 * PB(), attack: .004 });
+    tone(t, .2, { f0: 100 * r, f1: 42, peak: .5 * PB() });
+    for (let i = 0; i < 4; i++) noise(t + .14 + i * .05 + Math.random() * .03, .03, { f0: 700 + Math.random() * 900, q: 4, peak: .18 * PB(), attack: .001 }); },   // 떨어지는 판자 달그락
   drumHit: t => { const r = jit();   // 빈 쇠 드럼통 '텅': 어울리지 않는 음 여럿(쇳소리) + 맞는 순간 '깡'
     tone(t, .38, { f0: 175 * r, f1: 160 * r, peak: .4 * PV(), attack: .001 });
     tone(t, .26, { f0: 420 * r, f1: 395 * r, peak: .16 * PV(), attack: .001 });
