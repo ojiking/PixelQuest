@@ -624,7 +624,7 @@ export class Game {
       for (const p of this.props) {
         if (p.broken || (this.bonus && a.team === 'hero')) continue;
         const dx = a.x - p.x, dz = (a.z - p.z) * 1.4, d = Math.hypot(dx, dz), min = a.radius + p.radius;
-        if (d < min && d > 0.0001 && a.y - p.y < 0.8) {
+        if (d < min && d > 0.0001 && a.y - p.y < 0.8 && p.y - a.y < 1.5) {   // [ghostmoto] 머리 위 높이 있는 소품(다른 층)엔 막히지 않음
           a.x += dx / d * (min - d); a.z += dz / d * (min - d) / 1.4;
           // 정면으로 밀고 들어가면 옆으로 미끄러져 돌아감 (상자·드럼통에 꽉 막히지 않게)
           if (Math.abs(a.vx) > 0.5 && Math.sign(a.vx) === -Math.sign(dx) && Math.abs(dz) < min * 0.8) {
@@ -2005,7 +2005,7 @@ export class Game {
     if (!v.mounted) return;
     v.mounted = false; v.revving = false; v.bikePhase = null;
     const s = this.stage.safeSpot(v.x - dir * 0.6, v.z);
-    const m = new Prop('moto', s.x, s.z);
+    const m = new Prop('moto', s.x, s.z, this.stage.floorBase(s.x));   // [ghostmoto] 그 자리 바닥 높이 (예전: 늘 0 — 대공동 경사로 아래(−6 m)에서 6 m 위 허공에 안 보이게 떠서 보이지 않는 벽이 됨)
     m.tilt = dir > 0 ? Math.PI : 0;
     this.props.push(m);
     this.debris.sparks(v.x, v.y + 0.4, v.z + 0.2, 0xfff3a0, 14, 4);
@@ -2024,7 +2024,7 @@ export class Game {
     if (c.kind === 'bt_corpse') { this.corpseSplat(a.x + a.facing * .6 * a.scale, a.y + 1, a.z, a.facing); return; }   // 도살자가 들던 시체: 떨어져 터짐
     if (c.kind === 'barrel' || c.kind === 'moto') {
       const s = this.stage.safeSpot(a.x + a.facing * 0.5, a.z);
-      const b = new Prop(c.kind, s.x, s.z);
+      const b = new Prop(c.kind, s.x, s.z, this.stage.floorBase(s.x));   // [ghostmoto] 그 자리 바닥 높이
       this.props.push(b);
       return;
     }
