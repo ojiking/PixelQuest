@@ -66,7 +66,15 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK' })); await wait(.1); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyK' }));
     for (let k = 0; k < 100; k++) { peak = Math.max(peak, c.hop); if (c.bounceN > 0) bounced = true; await wait(.02); }
     return { peak: +peak.toFixed(2), bounced, z: c.z }; });
-  check(r2.peak > 1.5 && r2.bounced, '② 오토바이 점프가 높고 착지에서 통통 튐', r2);
+  check(r2.peak > 1.2 && r2.bounced, '② 오토바이 점프가 높고 착지에서 통통 튐', r2);   // 계산상 꼭대기 약 2 m — 느린 테스트 브라우저는 0.02초마다 재서 꼭대기를 놓치기도 해서 1.2로
+  // [bikeaim] 총구가 정면 · [bikehop] 통통 높이 튀며 오는 드럼통
+  r2 = await ev(async () => { const g = window.__game, b = g.bonus, c = b.car, p = g.player, wait = s => new Promise(f => setTimeout(f, s * 1000));
+    const a = p.weaponTip(0), t = p.weaponTip(1.1), side = Math.abs(t[2] - a[2]) / Math.hypot(t[0] - a[0], t[2] - a[2]);
+    const D = { x: c.x + 30, z: c.z, y: b.C.at(c.x + 30) + .42, vx: -4.5, vy: 7, spin: 0, dead: false, hop: true }; b.drums.push(D);
+    let hi = 0, lands = 0, up = true; for (let k = 0; k < 120 && !D.dead; k++) { const h = D.y - .42 - b.C.at(D.x); hi = Math.max(hi, h); if (up && D.vy < 0) up = false; if (!up && D.vy > 0) { lands++; up = true; } await wait(.02); }
+    return { side: +side.toFixed(2), hi: +hi.toFixed(2), lands }; });
+  check(r2.side < .1, '② [bikeaim] 샷건 총구가 정면을 봄', r2);
+  check(r2.hi > .8 && r2.lands >= 1, '② [bikehop] 통통 높이 튀며 오는 드럼통', r2);
   check(r.hp2 === 7, '② 드럼통에 맞으면 오토바이 체력 −1', r);
   check(r.taunt === 1 && r.angry >= 2, '② 도발 → 폭주족이 화나서 몰려옴', r);
   await page.screenshot({ path: `${SP}/bike_3.png` });

@@ -302,6 +302,7 @@ export class BikeClimb {
       P.armF.rz = 1.2 + 1.9 * u; P.handF.rz = .2; p.grip = -1.2; P.head.rz = .25 * u; P.torso.rz = .1 * u;
     } else {   // 앞으로 겨눔 (한 손 사격, 다른 손은 핸들) — 쏘면 총구가 튐
       P.armF.rz = 1.62 + .45 * k; P.handF.rz = .05; p.grip = -1.75 + .25 * k;
+      P.armF.rx = 0; P.handF.rx = 0;   // [bikeaim] 총구가 정면(길 앞)을 보게 — 몸 바깥으로 벌린 팔(rx)을 펴서 오른쪽 위로 비껴 보이지 않게 (사용자 "총구의 위치를 정면을 가르치도록")
     }
   }
 
@@ -389,7 +390,8 @@ export class BikeClimb {
     const li = randi(0, 2), two = Math.random() < D.pair;
     for (const k of two ? [li, (li + randi(1, 2)) % 3] : [li]) {
       const z = clamp(lanes[k] + rand(-.5, .5), B.bike.z[0], B.bike.z[1]);
-      this.drums.push({ x: x + rand(-2, 2), z, y: this.C.at(x) + D.r, vx: -rand(...D.speed), vy: 0, spin: rand(0, 6), dead: false });
+      const hop = Math.random() < D.hopper.p;   // [bikehop] 통통 높이 튀며 오는 드럼통
+      this.drums.push({ x: x + rand(-2, 2), z, y: this.C.at(x) + D.r, vx: -rand(...(hop ? D.hopper.speed : D.speed)), vy: hop ? rand(...D.hopper.vy) : 0, spin: rand(0, 6), dead: false, hop });
     }
   }
   updateDrums(dt) {
@@ -398,7 +400,7 @@ export class BikeClimb {
       if (d.dead) continue;
       d.x += d.vx * dt; d.spin += -d.vx / D.r * dt;
       const fy = this.C.at(d.x) + D.r;
-      if (d.y > fy + .01 || d.vy > 0) { d.vy -= 20 * dt; d.y += d.vy * dt; if (d.y <= fy) { d.y = fy; d.vy = Math.random() < D.bounce ? rand(1.5, 3.5) : 0; } }
+      if (d.y > fy + .01 || d.vy > 0) { d.vy -= 20 * dt; d.y += d.vy * dt; if (d.y <= fy) { d.y = fy; d.vy = d.hop ? rand(...D.hopper.vy) : Math.random() < D.bounce ? rand(1.5, 3.5) : 0; } }
       else { d.y = fy; if (Math.random() < dt * D.bounce * 2) d.vy = rand(1.5, 3); }
       // 오토바이와 부딪힘 (점프로 높이 뜨면 밑으로 지나감)
       const rel = d.x - c.x, crossed = d.rel > 0 && rel < 0; d.rel = rel;   // 프레임이 길어도 지나쳐 버리지 않게 (앞 → 뒤로 넘어간 것도 부딪힘)
