@@ -591,6 +591,15 @@ export class Game {
     for (const t of this.traps) t.update(dt, this);
     this.updateCars(dt);
     updateBombers(this, dt);   // [bomberfuse] 불붙은 폭죽 꼬마·남은 폭탄
+    // [rescuefix] 구조 프로토콜 안전장치: 펄리수가 막히거나 다른 상태에 묶여 BOT.rescueWarp초 안에 못 오면 부스터로 곁에 와서 수리 시작
+    this.rescueT = this.rescuePending ? (this.rescueT ?? 0) + dt : 0;
+    if (this.rescuePending && this.rescueT > BOT.rescueWarp && this.bot && this.bot.state !== 'repair' && this.bot.state !== 'ko') {
+      const b = this.bot, p = this.player, s = this.stage.safeSpot?.(p.x - .75, p.z) ?? { x: p.x - .75, z: p.z };
+      b.interrupt?.(); b.flung = null; b.hitstun = 0;
+      b.x = s.x; b.z = s.z; b.y = this.floorAt(s.x, s.z); b.vx = b.vy = b.vz = 0; b.grounded = true; b.facing = p.x > b.x ? 1 : -1;
+      this.debris.puff(b.x, b.y + .5, b.z, [0xff8a1f, 0xffe14a, 0x888888], 12, 2, .15, .4, -0.5);
+      b.setState('repair'); this.say(b, '구조 프로토콜 가동!');
+    }
     this.debris.update(dt, (x, z) => this.floorAt(x, z), this.bloodHooks);
     for (const a of this.actors) { a.updateBlood(dt); a.updateSettle(dt); }
     this.updateLHint();

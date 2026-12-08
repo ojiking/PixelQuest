@@ -1,1 +1,19 @@
 [expert ch1#0] 0.0분 c1 s0 z0/3 x19/100 hp100/100 쓰러짐0
+[expert ch1#0] 0.6분 c1 s0 z2/3 x82/100 hp100/100 쓰러짐1
+[expert ch1#0] 특성: 마무리 강화(r)
+[expert ch1#0] 1.1분 c1 s1 z0/4 x9/106 hp68/100 쓰러짐1
+[expert ch1#0] 1.6분 c1 s1 z0/4 x19/106 hp26/100 쓰러짐1
+[expert ch1#0] 2.1분 c1 s1 z1/4 x54/106 hp13/100 쓰러짐1
+[expert ch1#0] 2.6분 c1 s1 z2/4 x71/106 hp52/100 쓰러짐2
+[expert ch1#0] 3.1분 c1 s1 z3/4 x101/106 hp60/100 쓰러짐2
+== [expert] ch1#0 clear | 3.3분 게임 356초 | 진행 c1 s1 z4/4 x101.2/106 | 쓰러짐 2 | 음식 4(+92) | 처치 93 | 골드 0+381 | trap:SpikeTrap:85 grunt/eWeapon:76 charger/eCharge:48 shield/eBash:28 boss/eSlam:27 grunt/ePunch:18
+[expert ch1#1] 0.1분 c1 s0 z0/3 x19/100 hp100/100 쓰러짐0
+[expert ch1#1] 0.6분 c1 s0 z2/3 x69/100 hp85/100 쓰러짐0
+[expert ch1#1] 특성: 마무리 강화(r)
+[expert ch1#1] 1.1분 c1 s1 z0/4 x29/106 hp100/100 쓰러짐0
+[expert ch1#1] 1.6분 c1 s1 z1/4 x40/106 hp62/100 쓰러짐0
+[expert ch1#1] 2.1분 c1 s1 z1/4 x50/106 hp100/100 쓰러짐1
+[expert ch1#1] 2.6분 c1 s1 z2/4 x78/106 hp80/100 쓰러짐1
+[expert ch1#1] 3.1분 c1 s1 z2/4 x62/106 hp64/100 쓰러짐1
+[expert ch1#1] 3.6분 c1 s1 z3/4 x92/106 hp100/100 쓰러짐1
+== [expert] ch1#1 clear | 3.7분 게임 327초 | 진행 c1 s1 z4/4 x101.1/106 | 쓰러짐 1 | 음식 6(+154) | 처치 91 | 골드 0+368 | charger/eCharge:63 brute/eSlam:54 grunt/eWeapon:46 grunt/ePunch:40 biker:24 trap:SpikeTrap:15

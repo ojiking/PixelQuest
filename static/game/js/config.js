@@ -29,6 +29,7 @@ export const BOT = {
   koReviveRatio: 0.35,
   spinCooldown: 7,
   rescueHpRatio: 0.4,
+  rescueWarp: 3,   // [rescuefix] 구조 프로토콜: 이 초 안에 쓰러진 슈퍼 맥스에게 못 가면 부스터로 곁에 날아옴 (예전: 막히면 판이 영영 안 끝남)
   bashCooldown: 6,
   // 볼트 클래스: 정비소에서 선택
   classes: {
