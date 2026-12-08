@@ -418,6 +418,7 @@ export class Hideout {
       wanted: [BOARD.x1 + .05, BOARD.y1 + .38, ROOM.back + .1],
       trophy: [SHELF_X + 1.05, 3.45, SHELF_Z],
       door: [(DOOR.x0 + DOOR.x1) / 2, DOOR.open + .15, ROOM.back + .1],   // 셔터 문(바깥 풍경) 위
+      ai: [AI_HUB.at[0], AI_HUB.at[1] + .45, AI_HUB.at[2]],   // [aichat] 시스템 AI 머리 위 (말풍선 꼬리 끝)
     };
   }
 

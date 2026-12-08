@@ -3,7 +3,7 @@ import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
 import { Game, pickPerks, nextChapter, chapterLabel } from './game.js';   // [loop] 회차
-import { PERKS, PERK_PICK, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, WHIP_SFX, BOSS_INTRO, BONUS_ROAD } from './config.js';   // [whipsfx] WHIP_SFX
+import { PERKS, PERK_PICK, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, WHIP_SFX, BOSS_INTRO, BONUS_ROAD, AI_CHAT } from './config.js';   // [whipsfx] WHIP_SFX
 import { BUTCHER, HIT_ASSIST } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
 import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
 import { TUT_LEVEL } from './config.js';   // [tutmain] 튜토리얼 이름
@@ -86,6 +86,7 @@ function continueSaved() {
   const s = loadSave(); if (!s) return false;
   stopMusic(); setScreen(''); panel = null;
   game.restoreRun(computeStats(meta), s);
+  aiCtx = { kind: 'cont' };   // [aichat]
   hubCont = true;
   showHub();
   return true;
@@ -291,6 +292,7 @@ function panelHtml(kind, msg) {
 }
 
 function showHub(msg = '') {
+  if (mode !== 'hub') aiChatEnter();   // [aichat] 아지트에 들어올 때마다 한마디
   mode = 'hub';
   playMusic('hideout');   // 아지트 곡 (같은 곡이 이미 나오면 그대로 이어짐)
   hud.classList.add('hidden');
@@ -917,6 +919,7 @@ function finishChapter() {
   if (!devSkipped(r)) meta.bestChapter = Math.max(meta.bestChapter || 0, r.chapter);   // [devch]
   const got = mergeRunStats(meta, r);
   saveMeta(meta);
+  aiCtx = { kind: 'clear', ch: chapterLabel(r) };   // [aichat] 다음 아지트 한마디
   if (isArcade(r)) writeSave(r);   // [continue] 다음 챕터 시작 직전을 저장 (아지트에서 창을 닫아도, 다음 챕터에서 쓰러져도 거기부터)
   hubCont = !r.picked;   // [stagesel] 스테이지 선택 모드는 그 챕터 하나로 끝 (아케이드 모드만 다음 챕터로 이어 감)
   setScreen(`
@@ -946,6 +949,7 @@ function finishRun(win) {
   const got = mergeRunStats(meta, r);
   saveMeta(meta);
   hubCont = false;
+  aiCtx = { kind: 'died' };   // [aichat]
   const cont = isArcade(r) ? loadSave() : null;   // [continue] 아케이드 판이면 저장된 챕터부터 이어서
   setScreen(`
     <div class="panel runend">
@@ -1218,12 +1222,55 @@ function updateHud(dt) {
 }
 
 // 아지트 버튼을 3D 장면 속 위치에 붙임
+// [aichat] 아지트 시스템 AI 말풍선 (config.js AI_CHAT — 대사는 Claude 초안)
+const aiChat = document.createElement('div');
+aiChat.id = 'aichat'; aiChat.className = 'hidden';
+aiChat.innerHTML = '<div class="ac-name">시스템 AI</div><div class="ac-text"></div>';
+$('stage').appendChild(aiChat);
+const aiChatText = aiChat.querySelector('.ac-text');
+let aiLine = '', aiT = 0, aiWait = 0, aiCtx = null;   // 지금 대사 · 뜬 뒤 지난 시간 · 뜨기까지 남은 시간 · 다음 아지트 방문의 상황(died/clear/cont)
+const aiPick = v => (Array.isArray(v) ? v[IS_MOBILE ? 1 : 0] : v);
+function aiRecent() { try { return JSON.parse(localStorage.getItem('pq_ai_recent') || '[]'); } catch { return []; } }
+function aiChoose(ctxOk) {
+  const C = AI_CHAT, rec = aiRecent(), ctx = [];
+  if (ctxOk && aiCtx) ctx.push(...(C.ctx[aiCtx.kind] || []).map(t => t.replace('{ch}', aiCtx.ch || '')));
+  if (ctxOk && !meta.runs && !meta.wins) ctx.push(...C.ctx.first);
+  if (meta.scrap >= C.rich) ctx.push(...C.ctx.rich);
+  const pool = ctx.length && Math.random() < C.ctxP ? ctx : Math.random() < C.jokeP ? C.jokes : C.tips;
+  const all = pool.map(aiPick), fresh = all.filter(t => !rec.includes(t));
+  const pick = (fresh.length ? fresh : all)[Math.floor(Math.random() * (fresh.length || all.length))];
+  try { localStorage.setItem('pq_ai_recent', JSON.stringify([pick, ...rec.filter(t => t !== pick)].slice(0, C.recent))); } catch {}
+  return pick;
+}
+function aiSay(ctxOk = false) { aiLine = aiChoose(ctxOk); aiT = 0; aiChatText.textContent = ''; aiChat.classList.remove('pop'); void aiChat.offsetWidth; aiChat.classList.add('pop'); }
+function aiChatEnter() { aiWait = AI_CHAT.delay; aiLine = ''; }
+aiChat.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); playSfx('ui'); aiSay(false); aiWait = 0; });   // 누르면 다음 한마디
+let aiClock = 0;
+function updateAiChat() {
+  const now = performance.now(), dt = Math.min(.5, aiClock ? (now - aiClock) / 1000 : 0); aiClock = now;   // 실제 시간 (느린 화면에서도 정해진 초만큼)
+  const on = mode === 'hub' && !panel;
+  if (on && aiWait > 0 && (aiWait -= dt) <= 0) { aiSay(true); aiCtx = null; }
+  if (on && aiLine) aiT += dt;
+  const show = on && aiLine && aiT < AI_CHAT.dur;
+  aiChat.classList.toggle('hidden', !show);
+  if (!show) return;
+  const n = Math.min(aiLine.length, Math.floor(aiT * AI_CHAT.typeCps));
+  if (aiChatText.textContent.length !== n) aiChatText.textContent = aiLine.slice(0, n);
+  aiChat.classList.toggle('fade', aiT > AI_CHAT.dur - .6);
+}
+
 function placeHubButtons() {
   const st = $('stage'), W = st.clientWidth, H = st.clientHeight, A = hideout.anchors();
   for (const b of hubUI.querySelectorAll('[data-anchor]')) {
     let [x, y] = hideout.project(A[b.dataset.anchor], W, H);
     const hw = b.offsetWidth / 2 + 4; if (W > hw * 2) x = Math.min(Math.max(x, hw), W - hw);   // [uipulp] 좁은 화면에서 이름표가 화면 밖으로 나가지 않게
     b.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;   // [uipulp] 이름표 아래 금색 지시선 끝(점)이 물건 자리에 닿게
+  }
+  if (!aiChat.classList.contains('hidden')) {   // [aichat] 말풍선: 꼬리 끝이 AI 머리 위, 화면 밖으로 안 나가게
+    const [x, y] = hideout.project(A.ai, W, H), w = aiChat.offsetWidth, h = aiChat.offsetHeight;
+    const left = Math.min(Math.max(x - w * .82, 6), W - w - 6), top = Math.max(y - h, 6);
+    aiChat.style.transform = `translate(${left}px, ${top}px)`;
+    aiChat.style.setProperty('--tail', `${Math.min(Math.max(x - left, 14), w - 14)}px`);
   }
 }
 
@@ -1277,8 +1324,10 @@ function frameBody(now) {
   if (mode === 'hub') {
     hideout.update(dt);
     hideout.render(renderer.resize());
+    updateAiChat();   // [aichat]
     placeHubButtons();
   } else if (game.stage) {
+    if (!aiChat.classList.contains('hidden')) aiChat.classList.add('hidden');   // [aichat]
     game.render();
     texts.update(mode === 'run' ? dt : 0, game.vp);
     placeLabTags();
