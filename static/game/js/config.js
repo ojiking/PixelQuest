@@ -249,10 +249,10 @@ export const TROPHIES = [
 export const HERO_BLAST = .55;
 // [bal2] 밸런스 시험 스위치 '폭발 정리' (docs/plans/balance_fun.md — 기본 꺼짐, 개발자 모드: 무기방 버튼·일시정지 메뉴·F10, 저장 pq_bal2)
 //  2026-12-08 사용자: "내 생각에 제일 문제가 되는 몹은 폭탄 꼬마야 사실상 대처가 힘들어" "폭탄 꼬마 + 드럼통 + 차량 이면 환장의 콜라보인데"
-//  (폭죽 꼬마는 2026-12-08 본 게임 규칙으로 옮김 — 아래 BOMBER) · fuse: 드럼통 도화선 시간(초, 본 게임 TRAPS.barrel .45)
+//  (폭죽 꼬마는 2026-12-08 본 게임 규칙으로 옮김 — 아래 BOMBER) · fuse: 스위치를 켤 때만 쓰는 도화선 시간(초, 비어 있으면 본 게임 TRAPS)
 //  cleanHit: 적을 맞힌 주인공 공격·적의 공격은 드럼통·오토바이·차를 다치게 하지 않음 (일부러 친 것만 터짐 — 적 던지기·보스 들이받기·폭발 연쇄는 그대로)
 export const BAL2 = {
-  fuse: { barrel: .9 },   // 오토바이·차는 2026-12-08 본 게임에서 늘림 [fuselong] (TRAPS.moto·car)
+  fuse: {},   // 드럼통·오토바이·차 모두 2026-12-08 본 게임에서 늘림 [fuselong] (TRAPS.barrel·moto·car) — 여기 값을 넣으면 스위치를 켤 때만 그 값
   cleanHit: true,
 };
 // [bomberfuse] 폭죽 꼬마 (본 게임, bomber.js) — 2026-12-08 사용자 "정확히는 불이 붙기전에 때리면 불을 못 붙이는걸로 하고. 일단 불이 붙으면 제자리에서 폭탄꼬마가 주황색으로 깜빡이고. 꼬마 주변에 깜빡이는 원형 ui로 경고를 주는게 좋을거 같다."
@@ -1609,7 +1609,7 @@ export const TRAPS = {
   // hitY = 이 높이보다 낮게 떠 있으면 찔림 / shred = 가시에 걸린 시체·조각이 붉게 부서지는 정도 (frac 가루 비율, blood 피색 비율)
   spike: { cycle: 3.2, warnAt: 2.0, upAt: 2.5, dmg: 15, height: 1.0, peek: .14, riseTime: .07, hitY: .8,
            shred: { frac: .35, blood: .85, size: .13, up: 6 } },
-  barrel: { radius: 2.3, dmg: 30, fuse: .45 },
+  barrel: { radius: 2.3, dmg: 30, fuse: 1.0 },   // [fuselong] 도화선 .45 → 1.0초 (2026-12-08 사용자 "드럼통도 짧다")
   car:    { hp: 70, radius: 3.2, dmg: 42, fuse: 1.8 },   // 주차된 차 폭발 — [fuselong] 도화선 .7 → 1.8초 (2026-12-08 사용자 "오토바이와 자동차는 상대적으로 폭파 경고 시간을 넉넉하게 주는게 좋을거 같다 현재도 짧아 보인다")
   moto:   { hp: 28, radius: 2.6, dmg: 34, fuse: 1.2,   // [fuselong] 도화선 .35 → 1.2초 (사용자 "오토바이족도 오토바이 점화후 폭파까지 시간이 짧은거 같다")
             throwRadius: 3.0, throwDmg: 45 }, // 오토바이

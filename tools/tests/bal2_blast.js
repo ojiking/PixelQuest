@@ -1,6 +1,6 @@
 // [bal2] 밸런스 시험 스위치 '폭발 정리' 확인 (config.js BAL2, bal2.js)
-// 켬: 드럼통 도화선 .9초 · 적을 맞힌 주먹은 옆 드럼통을 안 건드림 · 바닥 고리 (폭죽 꼬마는 본 게임 규칙 — bomber_fuse.js)
-// 끔: 예전 그대로 (드럼통 도화선 .45초, 적을 맞힌 주먹이 옆 드럼통도 침)
+// 켬: 적을 맞힌 주먹은 옆 드럼통을 안 건드림 (도화선·예고 고리는 본 게임 [fusewarn][fuselong]) (폭죽 꼬마는 본 게임 규칙 — bomber_fuse.js)
+// 끔: 적을 맞힌 주먹이 옆 드럼통도 침
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -35,7 +35,7 @@ const OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true });
       const p = g.player; const pr = new Prop('barrel', p.x - 3, p.z + 1, g.floorAt(p.x - 3, p.z + 1)); pr.fuse = -1; g.props.push(pr);
       pr.hit(g, 5, 1); return pr.fuse;
     });
-    ok(Math.abs(fuse - (on ? .9 : .45)) < .02, `드럼통 도화선 ${fuse.toFixed(2)}초 (${on ? '켬 .9' : '끔 .45'})`);
+    ok(Math.abs(fuse - 1.0) < .02, `드럼통 도화선 ${fuse.toFixed(2)}초 (본 게임 1.0 — [fuselong])`);
     if (on) { await step(.3); await page.screenshot({ path: path.join(OUT, 'bal2_barrel_ring.png') }); }
     await step(1.2);
     // ④ 적을 때린 주먹이 옆 드럼통을 건드리는지 (드럼통은 적 바로 뒤)
