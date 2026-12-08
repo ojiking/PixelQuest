@@ -40,6 +40,12 @@
 .titlescr .tmenu .devch .btn:hover { border-color: var(--pp-gold); color: var(--pp-gold2); }
 /* 잠긴 '스테이지 선택' 판의 자물쇠 */
 .titlescr .tplate .pp-lock { font-size: 10px; }
+/* [continue] 저장이 있으면 판 셋을 한 줄로 (이어서 하기 · 처음부터 하기 · 스테이지 선택) — 높이는 예전 그대로라 인물 얼굴을 안 가림 */
+.titlescr .tstart.three { grid-template-columns: 1fr 1fr 1fr; }
+.titlescr .tstart.three .tplate { width: clamp(168px, 20vw, 240px); }
+/* 판이 셋이면 왼쪽 아래 개발자 줄과 겹침 → 개발자 줄은 왼쪽 위로 */
+.titlescr:has(.tstart.three) .tmenu { bottom: auto; top: 3vh; }
+.runend .rbtns { flex-wrap: wrap; justify-content: center; }
 html.mobile .titlescr .tmusic, html.mobile .titlescr .tcontrols summary { min-height: 44px; display: flex; align-items: center; justify-content: center; }
 html.mobile .titlescr .tmenu .btn { min-height: 44px; min-width: 44px; }
 

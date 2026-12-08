@@ -66,6 +66,31 @@ const DEV = (() => {
   } catch { return !!navigator.webdriver; }
 })();
 let hubCont = false;      // 보스를 잡고 아지트에 온 경우: 다음 챕터로 이어서
+// [continue] 아케이드 이어서 하기 (2026-12-08 사용자 "아케이드 모드일때 게임을 멈추고 나중애 다시 플레이할때 "게임 이어서 하기"를 넣어줘" "5번째 판애서 게임오버가 되면 5판째부터 재도전할수 있게" "선택지로 "처음부터하기"도 지원해야 해")
+//  아케이드 판이 챕터를 깨면 '다음 챕터 시작 직전' 상태를 저장 → 창을 닫았거나 쓰러져도 그 챕터부터 다시 (아지트를 거쳐 출발 — 업그레이드 가능)
+//  스테이지 선택·개발자 챕터 선택·무기방·튜토리얼 판은 저장을 건드리지 않음. '처음부터 하기'·기록 초기화 = 저장 지움
+const SAVE_KEY = 'pq_arcade_save_v1';
+const isArcade = r => !!r && !r.picked && !r.dev && !r.lab && !r.tutorial;
+function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && s.chapter >= 1 ? s : null; } catch { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
+function writeSave(r) {
+  const nx = nextChapter(r), p = game.player;
+  const s = { v: 1, chapter: nx.chapter, loop: nx.loop, perks: [...(r.perks || [])], hp: p ? +(p.hp / p.maxHp).toFixed(3) : 1, boss: r.boss,
+    kills: r.kills || 0, severs: r.severs || 0, maxCombo: r.maxCombo || 0, time: Math.round(r.time || 0), banked: r.banked || 0,
+    introduced: [...(r.introduced || [])], seen: [...(r.seen || [])], at: Date.now() };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {}
+}
+const saveLabel = s => chapterLabel(null, s.chapter, s.loop);
+// 저장된 판을 되살려 아지트 '다음 스테이지로' 상태로 (거기서 Enter = 그 챕터 출발)
+function continueSaved() {
+  const s = loadSave(); if (!s) return false;
+  stopMusic(); setScreen(''); panel = null;
+  game.restoreRun(computeStats(meta), s);
+  hubCont = true;
+  showHub();
+  return true;
+}
+function startFresh() { clearSave(); hubCont = false; if (mode === 'title') { startFromTitle(true); } else startRun(); }
 let panel = null;         // 아지트에서 열린 창: hero / bot / diff / trophy
 const hideout = new Hideout(renderer);
 window.__hideoutObj = hideout;   // 디버그용 (테스트 hideout_pearl.js)
@@ -146,6 +171,7 @@ function showTitle() {
   mode = 'title';
   playMusic('title');   // 타이틀 곡 (audio/bgm/title.mp3)
   hud.classList.add('hidden');
+  const sv = loadSave();   // [continue]
   // 타이틀(세 겹): 폐허 뉴욕 도트 배경(img/title_bg.png) → 큰 픽셀 로고 → 맨 앞 도트 인물(img/title_hero.png: 피 묻은 주먹의 골든 드래곤 + 뒤에 몸이 가려진 빨간 재킷 여성 = 살아 있던 시절의 펄리수) + 픽셀 로고(img/, 힉스필드 시안 C) + 80년대 브라운관 효과
   setScreen(`
     <div class="tbg"></div>
@@ -154,7 +180,7 @@ function showTitle() {
       <img class="tlogo" src="img/title_logo.webp" alt="트리플 골든드래곤 TRIPLE GOLDEN DRAGON">
       <div class="tcenter">
         <div class="tcoin">INSERT COIN</div>
-        <div class="tstart"><button class="tplate on" data-act="start"><b>아케이드 모드</b><small>챕터 1부터 끝까지 · Enter</small></button><button class="tplate" data-act="stagesel" ${stageSelAny() ? '' : 'disabled'}><b>스테이지 선택</b><small class="tmode">${stageSelAny() ? '깬 챕터 하나만' : '<i class="pp-lock"></i>아케이드에서 챕터를 깨면 열림'}</small></button></div>
+        <div class="tstart${sv ? ' three' : ''}">${sv ? `<button class="tplate on tcont" data-act="cont"><b>이어서 하기</b><small>${saveLabel(sv)}부터 · Enter</small></button><button class="tplate" data-act="fresh"><b>처음부터 하기</b><small>챕터 1부터 (저장 지움)</small></button>` : `<button class="tplate on" data-act="start"><b>아케이드 모드</b><small>챕터 1부터 끝까지 · Enter</small></button>`}<button class="tplate" data-act="stagesel" ${stageSelAny() ? '' : 'disabled'}><b>스테이지 선택</b><small class="tmode">${stageSelAny() ? '깬 챕터 하나만' : '<i class="pp-lock"></i>아케이드에서 챕터를 깨면 열림'}</small></button></div>
       </div>
       ${DEV ? `<div class="tmenu">
         <div class="row"><button class="btn ghost small" data-act="lab">무기방 <small>(개발자 전용)</small></button></div>
@@ -270,17 +296,17 @@ function showHub(msg = '') {
   hud.classList.add('hidden');
   $('banner').classList.add('hidden'); bannerT = 0;
   hideout.setState(meta, mateOf(meta) === 'scorpion' ? SCORP_MATE.model : meta.endings?.pearl ? PEARL_ANDROID.model : BOT.classes[meta.botClass === 'tank' ? 'tank' : 'attack'].model, unlocked(meta).bosses);   // [scorpmate] 전갈을 고르면 정비소에 전갈 · [pearlvanity] 펄리수 엔딩을 봤으면 인간형 펄리수
-  const ch = game.run?.chapter || 1;
+  const ch = game.run?.chapter || 1, sv = hubCont ? null : loadSave();   // [continue]
   hubUI.innerHTML = `
     <div class="hinfo"><div class="hbank pp-plate"><span class="hcap">정비소</span><b><i class="gc"></i>${Math.floor(meta.scrap)}</b><span class="hst">출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span></div>
-      ${hubCont ? `<div class="hcont">${chapterLabel(game.run)} 클리어! 업그레이드 후 다음 챕터로</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
+      ${hubCont ? `<div class="hcont">${game.run?.resumed ? `이어서 하기 — ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}부터. 업그레이드 후 출발` : `${chapterLabel(game.run)} 클리어! 업그레이드 후 다음 챕터로`}</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
     <button class="hbtn" data-open="hero" data-anchor="hero"><span class="hl pp-plate"><i class="hg"></i>주인공 단련</span></button>
     <button class="hbtn" data-open="bot" data-anchor="bot"><span class="hl pp-plate"><i class="hg"></i>${meta.unlocks?.scorpionMate ? '동료 선택 · 업그레이드' : '펄리수 업그레이드'}</span></button>
     <button class="hbtn" data-open="diff" data-anchor="wanted"><span class="hl pp-plate"><i class="hg"></i>난이도 선택${meta.heat ? ` <span class="hheat">${meta.heat}</span>` : ''}</span></button>
     <button class="hbtn" data-open="trophy" data-anchor="trophy"><span class="hl pp-plate"><i class="hg"></i>전리품 진열대</span></button>
 
-    <button class="btn primary hgo" data-act="start">${hubCont ? `다음 스테이지로 ▶ ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}` : '아케이드 모드 시작'} (Enter)</button>
-    <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${!hubCont ? `<div class="hdevch">${DEV ? devChapterRow() : ''}<div class="row"><button class="btn ghost small" data-act="stagesel" ${stageSelAny() ? '' : 'disabled title="아케이드 모드에서 챕터를 깨면 열림"'}>스테이지 선택 ▶</button><button class="btn ghost small" data-act="tutagain">튜토리얼 다시 하기</button></div></div>` : ''}`;   // [tutmain] 아지트에서만 다시 하기   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
+    <button class="btn primary hgo" data-act="${!hubCont && sv ? 'cont' : 'start'}">${hubCont ? `다음 스테이지로 ▶ ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}` : sv ? `이어서 하기 ▶ ${saveLabel(sv)}` : '아케이드 모드 시작'} (Enter)</button>
+    <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${!hubCont ? `<div class="hdevch">${DEV ? devChapterRow() : ''}<div class="row">${sv ? '<button class="btn ghost small" data-act="fresh">처음부터 하기</button>' : ''}<button class="btn ghost small" data-act="stagesel" ${stageSelAny() ? '' : 'disabled title="아케이드 모드에서 챕터를 깨면 열림"'}>스테이지 선택 ▶</button><button class="btn ghost small" data-act="tutagain">튜토리얼 다시 하기</button></div></div>` : ''}`;   // [tutmain] 아지트에서만 다시 하기   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
   if (IS_MOBILE) hubUI.innerHTML = hubUI.innerHTML.replace(/ \((Enter|Esc)\)/g, '');
   hubUI.classList.remove('hidden');
   hubUI.classList.toggle('paneled', !!panel);   // [uipulp] 창이 열리면 뒤의 정비소 버튼은 숨김 (창 버튼과 겹쳐 눌리지 않게)
@@ -519,8 +545,9 @@ function placeLabTags() {
 
 // 타이틀에서 시작: 페이지를 연 뒤 첫 판이면 인트로 컷신 → 게임. 자동 테스트(navigator.webdriver)는 인트로를 건너뜀 (window.__intro = true면 보여 줌)
 let introSeen = false;
-function startFromTitle() {
+function startFromTitle(fresh = false) {
   if (mode !== 'title') return;
+  if (!fresh && loadSave()) { continueSaved(); return; }   // [continue] 저장이 있으면 Enter = 이어서 하기
   if (introSeen || (navigator.webdriver && !window.__intro)) { startRun(); return; }
   introSeen = true; mode = 'intro';
   // 컷 그림이 하나라도 없으면(아직 준비 전 등) 인트로 없이 바로 시작
@@ -890,6 +917,7 @@ function finishChapter() {
   if (!devSkipped(r)) meta.bestChapter = Math.max(meta.bestChapter || 0, r.chapter);   // [devch]
   const got = mergeRunStats(meta, r);
   saveMeta(meta);
+  if (isArcade(r)) writeSave(r);   // [continue] 다음 챕터 시작 직전을 저장 (아지트에서 창을 닫아도, 다음 챕터에서 쓰러져도 거기부터)
   hubCont = !r.picked;   // [stagesel] 스테이지 선택 모드는 그 챕터 하나로 끝 (아케이드 모드만 다음 챕터로 이어 감)
   setScreen(`
     <div class="panel runend">
@@ -918,6 +946,7 @@ function finishRun(win) {
   const got = mergeRunStats(meta, r);
   saveMeta(meta);
   hubCont = false;
+  const cont = isArcade(r) ? loadSave() : null;   // [continue] 아케이드 판이면 저장된 챕터부터 이어서
   setScreen(`
     <div class="panel runend">
       <h1 class="lose">슈퍼 맥스 쓰러짐…</h1>
@@ -927,8 +956,8 @@ function finishRun(win) {
         <div>획득 골드 <b><i class="gc"></i>${(r.banked || 0)}</b> <span class="dim">(이번 판 전체)</span></div>
       </div>
       ${trophyLine(got)}
-      <p class="dim">죽어도 골드는 남습니다. 아지트에서 슈퍼 맥스와 펄리수를 강화하고 처음부터 다시.</p>
-      <div class="row rbtns"><button class="btn primary" data-act="hub">아지트로 (Enter)</button>${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked} 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}</div>
+      <p class="dim">죽어도 골드는 남습니다. ${cont ? `아지트에서 강화하고 ${saveLabel(cont)}부터 이어서, 또는 처음부터.` : '아지트에서 슈퍼 맥스와 펄리수를 강화하고 처음부터 다시.'}</p>
+      <div class="row rbtns">${cont ? `<button class="btn primary" data-act="cont">${saveLabel(cont)}부터 이어서 (Enter)</button> <button class="btn ghost" data-act="fresh">처음부터 하기</button> <button class="btn ghost" data-act="hub">아지트로</button>` : '<button class="btn primary" data-act="hub">아지트로 (Enter)</button>'}${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked} 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}</div>
     </div>`);
 }
 
@@ -998,7 +1027,9 @@ function act(a) {
   if (/^devch\d$/.test(a)) { startDevChapter(+a.slice(5)); return; }   // [devch] 개발자 챕터 선택 버튼
   if (/^pickch\d$/.test(a)) { startPickChapter(+a.slice(6)); return; }
   if (a === 'stagesel') { showStageSelect(mode === 'hub' ? 'hub' : 'title'); return; }   // [stagesel]
-  if (a === 'stageback') { stageBack(); return; }   // [chselect] 깬 챕터 고르기
+  if (a === 'stageback') { stageBack(); return; }
+  if (a === 'cont') { if (!continueSaved()) showHub(); return; }   // [continue] 이어서 하기
+  if (a === 'fresh') { startFresh(); return; }   // [continue] 처음부터 하기 (저장 지움)   // [chselect] 깬 챕터 고르기
   if (a === 'tutagain') { startTutorialRun('hub'); return; }   // [tutmain] 아지트 '튜토리얼 다시 하기'
   if (a === 'pickretry') { startPickChapter(game.run?.picked ?? 1); return; }   // [chselect] 쓰러짐 화면 '이 챕터부터 다시'
   if (a === 'devretry') { startDevChapter(game.run?.dev?.chapter ?? game.run?.chapter ?? 1); return; }   // [devch] 쓰러짐 화면 '이 챕터부터 다시'
@@ -1023,7 +1054,7 @@ function act(a) {
       if (game.bonus && !game.bonus.done) { mode = 'run'; setScreen(''); game.bonus.skip(); break; }   // 보너스 스테이지: 건너뛰기만 (챕터 클리어는 그대로)
       if (game.run?.lab) { leaveLab(); showTitle(); break; } game.running = false; finishRun(false); break;
     case 'reset':
-      if (resetArmed) { resetArmed = false; meta = resetMeta(); hubCont = false; showHub('기록을 초기화했습니다.'); }
+      if (resetArmed) { resetArmed = false; meta = resetMeta(); clearSave(); hubCont = false; showHub('기록을 초기화했습니다.'); }
       else { resetArmed = true; showHub('한 번 더 누르면 골드와 업그레이드 기록이 모두 지워집니다.'); }
       break;
   }
@@ -1045,9 +1076,9 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter') {
     if (mode === 'pause') { e.preventDefault(); pauseRows()[pauseSel]?.click(); return; }
     if (mode === 'title') startFromTitle();
-    else if (mode === 'result') { panel = null; showHub(); }
+    else if (mode === 'result') { const pb = screen.querySelector('.runend [data-act="cont"]'); if (pb) { pb.click(); return; } panel = null; showHub(); }   // [continue] 쓰러짐 화면 Enter = 이어서
     else if (mode === 'tally') tallyNext();
-    else if (mode === 'hub' && !panel) act('start');
+    else if (mode === 'hub' && !panel) act(!hubCont && loadSave() ? 'cont' : 'start');   // [continue]
   }
   if (mode === 'perk' && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) choosePerk(+e.code.slice(5) - 1);
   if (mode === 'run' && game.run?.lab && e.code === 'Minus') labOption('hitstop');

@@ -140,6 +140,27 @@ export class Game {
     this.loadStage(0);
   }
 
+  // [continue] 저장된 아케이드 진행 되살리기 (main.js loadSave): 챕터 s.chapter를 시작하기 직전 상태만 만듦 — 스테이지는 안 읽음.
+  //  아지트 '다음 스테이지로' → continueRun이 이어 받음 (특성·체력 비율·판 기록 유지, 골드는 이미 아지트에 있음)
+  restoreRun(stats, s) {
+    this.stats = stats;
+    const U = stats.unlocked ?? { biomes: Object.keys(BIOMES), bosses: ['boss', 'cyborg'], weapons: null };
+    WEAPON_POOL = U.weapons;
+    this.heat = stats.heat || 0;
+    WEAPON_MUL = stats.player.fx?.has('golfLuck') ? { golf: 3 } : {};
+    this.run = {
+      chapter: Math.max(0, (s.chapter | 0) - 1), loop: Math.max(1, s.loop | 0), stat: {}, stage: 0, scrap: 0,
+      kills: s.kills || 0, severs: s.severs || 0, maxCombo: s.maxCombo || 0, time: s.time || 0, banked: s.banked || 0,
+      perks: new Set(s.perks || []), biomes: [], boss: s.boss || 'boss', introduced: new Set(s.introduced || []), seen: new Set(s.seen || []), rescueUsed: false, resumed: true,
+    };
+    this.player = new Player(this, stats.player);
+    this.player.hp = Math.max(1, Math.round(this.player.maxHp * Math.min(1, Math.max(.2, s.hp ?? 1))));
+    this.bot = makeBot(this, stats.bot);
+    this.rescuePending = false;
+    this.endTimer = -1;
+    return this.run;
+  }
+
   // 전리품 효과: 시작 무기
   giveStartWeapon() {
     const fx = this.stats.player.fx;
@@ -384,7 +405,7 @@ export class Game {
     const r = this.run;
     const bosses = U.bosses.length > 1 ? U.bosses.filter(b => b !== r.boss) : U.bosses;
     const nx = nextChapter(r);   // [loop] 챕터 6 다음은 챕터 1 (회차 +1)
-    Object.assign(r, { chapter: nx.chapter, loop: nx.loop, stage: 0, scrap: 0, biomes: chapterBiomes(nx.chapter, U), boss: bossFor(nx.chapter, bosses), rescueUsed: false, fallSaved: false });
+    Object.assign(r, { chapter: nx.chapter, loop: nx.loop, stage: 0, scrap: 0, biomes: chapterBiomes(nx.chapter, U), boss: bossFor(nx.chapter, bosses), rescueUsed: false, fallSaved: false, resumed: false });   // [continue] 되살린 판 표시는 출발하면 끔
     r.devWeapon = force.devWeapon || null;   // [devch] 개발자 챕터 선택 시작 무기 (다음 챕터부터는 없음)
     r.factory = r.chapter === FACTORY_CHAPTER.chapter && !!(U.factory || force.factory);   // [nounlock] 처음부터 켜짐 (BASE_UNLOCKS.factory)   // 챕터 3: 육포 공장 (긴 스테이지 하나 + 강철 가면 도살자)
     if (r.factory) { r.biomes = ['factory']; r.boss = 'butcher'; }
