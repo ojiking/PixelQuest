@@ -232,8 +232,10 @@ export class BikeClimb {
       this.diveK = Math.min(1, (this.diveK || 0) + (dt || .016) * B.hole.diveRate);
       this.fade = clamp((this.launchT - B.hole.diveFadeDelay) / B.hole.fade, 0, 1);
       const k = this.diveK, V = B.hole.cam, e = k * k * (3 - 2 * k);   // 오토바이 뒤·위에 붙어 따라 떨어지며 점점 발밑(대공동 바닥)을 내려다봄
-      return { eye: [c.x - K.back + (K.back - V.back) * e, c.y + K.up + (V.up - K.up) * e, this.cz], look: [c.x + K.ahead + (V.ahead - K.ahead) * e, c.y + K.lookUp - V.down * e, this.cz] };
+      this.dofOn = true;   // [dofwide] 뛰어드는 동안 대공동 원경 흐림 (초점 = 오토바이)
+      return { focus: [c.x, c.y, c.z], eye: [c.x - K.back + (K.back - V.back) * e, c.y + K.up + (V.up - K.up) * e, this.cz], look: [c.x + K.ahead + (V.ahead - K.ahead) * e, c.y + K.lookUp - V.down * e, this.cz] };
     }
+    this.dofOn = false;
     if (this.launched) {   // 꼭대기 고개에서 하늘로 튀어 오름: 구멍 안은 보여 주지 않고 하늘을 올려다보며 암전 (사용자 "박스안이 보여지기전에 끝내는게 나을거 같아")
       this.launchT = (this.launchT || 0) + (dt || .016);
       this.fade = clamp((this.launchT - B.hole.fadeDelay) / B.hole.fade, 0, 1);
@@ -242,7 +244,8 @@ export class BikeClimb {
     }
     const ax = c.x + K.ahead, ay = this.C.at(Math.min(ax, this.C.holeX - 1));
     const TL = B.pit.tilt, tk = this.pit ? clamp(1 - (this.C.holeX - c.x) / TL.from, 0, 1) : 0;   // [bikedive] 구멍 앞에서 내려다봄
-    return { eye: [c.x - K.back, this.cy + K.up + TL.up * tk, this.cz], look: [ax, (ay + this.cy) / 2 + K.lookUp - TL.down * tk, this.cz * .9 + .75 * .1] };
+    this.dofOn = tk > B.pit.dofTilt;   // [dofwide] 구멍 앞에서 내려다볼 때부터 대공동 원경 흐림
+    return { focus: [c.x, c.y, c.z], eye: [c.x - K.back, this.cy + K.up + TL.up * tk, this.cz], look: [ax, (ay + this.cy) / 2 + K.lookUp - TL.down * tk, this.cz * .9 + .75 * .1] };
   }
 
   update(dt) {

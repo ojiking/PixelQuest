@@ -906,13 +906,19 @@ export const RENDER = {
     // 원경 흐림 (사용자 2026-12-08 "대신 원경의 물체는 블러처리를 해줘"): 걷는 길·캐릭터는 늘 또렷, 그보다 훨씬 뒤만
     //  start 카메라 → 바라보는 점(걷는 길 가운데) 거리에 더해 이만큼(m) 뒤부터 흐려지기 시작 (걷는 길 뒤 끝은 약 +3 m — 넉넉히 뒤에서) · full 이만큼 뒤에서 가장 흐림
     //  pow 곡선 지수(클수록 가까운 쪽은 덜 흐리고 먼 쪽에 몰림) · k 섞는 양(0~1) · px 가장 흐린 곳의 반경(720p 화면 픽셀)
-    dof: { start: 8, full: 60, pow: 1.3, k: .8, px: 5 },
-    // 장면별 덮어쓰기 (env.look: 바이옴 이름 city·plains·desert·snow / factory / nightclub / robotpark / cavern / hideout / tutorial / bike)
+    //  [dofwide] 2026-12-08 사용자 "생각보다 블러 효과가 별로 안들어 가있네" · "마지막판의 아주 일부에만 쓴 느낌" → 길 바로 뒤 배경부터 흐려지게 당기고 더 세게
+    //  2026-12-08 사용자 "이 정도는 너무 과도한거 같다" · "뭐가 뭔지 형체도 알아보기 힘들어"(반경 7~9 px) → 형체는 남는 반경으로
+    dof: { start: 4, full: 22, pow: .9, k: .9, px: 3.5 },
+    // 장면별 덮어쓰기 (env.look: 바이옴 이름 city·plains·desert·snow / factory / nightclub · nightclubView(바깥 풍경 계단) / robotpark / cavern / hideout / tutorial / bike)
     looks: {
       // 대공동(마지막 스테이지 — 사용자 "마지막 스테이지의 원경 같은건 블러가 들어가는게 어울려"): 원경 흐림을 가장 세게, 멀수록 더 (매달린 빌딩·황금 강·폭포 층층이) · 비 오는 젖은 바닥
-      cavern: { wet: { k: .85 }, dof: { start: 9, full: 75, pow: 1.1, k: 1, px: 9 } },
-      factory: { dof: { start: 8, full: 45, px: 4 } },
+      cavern: { wet: { k: .85 }, dof: { start: 3.5, full: 18, pow: .8, k: .95, px: 5 } },
+      factory: { dof: { start: 5, full: 24, px: 3.5 } },
       nightclub: { dof: { on: 0 } },   // 실내 — 자기 조명·색 안개가 깊이를 맡음
+      // [dofwide] 바깥 풍경 계단(사용자 "나이트크럽 계단의 원경에도 블러 효과를 넣어주는게 좋을거 같은데"): 계단 뒤 돌벽(길 가운데에서 약 5 m 뒤)은 또렷, 창 너머 달밤 뉴욕만
+      nightclubView: { dof: { start: 7, full: 26, pow: 1, k: .9, px: 3.5 } },
+      // [dofwide] '대공동으로' 끝 싱크홀(사용자 "대공동에 뛰어내릴때도 원경에 블러 효과를 주기 좋은 곳이야"): 구멍 앞에서 내려다볼 때·뛰어드는 동안만, 초점 = 오토바이
+      bikeDive: { dof: { start: 8, full: 45, pow: 1, k: .9, px: 4.5 } },
       hideout: { dof: { on: 0 } },
       tutorial: { dof: { on: 0 } },
       bike: { dof: { on: 0 } },        // 뒤 시점 카메라 (바라보는 점 기준이 맞지 않음)
@@ -1666,6 +1672,7 @@ export const BIKE_CLIMB = {
     // [bikedrop] 뛰어들 때 같이 떨어지는 잔해 (사용자 "떨어지는 동안 상판 조각과 돌이 같이 떨어지는 연출") — n 처음 개수(그중 slabs개는 상판 조각) · 시작 자리: 오토바이 앞 ahead m·위 up m·좌우 side m(가까운/먼 — 카메라와 오토바이 사이는 비움)
     //  vy 처음 위아래 속도 · g 중력 배수(오토바이 대비, 1보다 작으면 천천히 떨어져 화면에 오래 머묾) · spin 도는 빠르기 · slab 상판 크기 [폭, 두께, 깊이] · rock 돌 크기(작은/큰) · trickle 이어서 위에서 떨어지는 돌(초당)·시간 · tone 밝기
     drop: { n: 18, slabs: 6, ahead: [3, 16], up: [-7, 1], side: [3, 10], vy: [2, 7], g: [.85, 1.05], spin: 5, slab: [1.8, .45, 1.2], rock: [.35, .8], trickle: 7, trickleT: 2.2, tone: .95 },
+    dofTilt: .3,   // [dofwide] 내려다보는 정도(0~1)가 이보다 크면 원경 흐림 켬 (그래픽 V2)
     tilt: { from: 45, down: 9, up: 2.5 },   // 구멍 몇 m 앞부터 카메라가 내려다봄 · 바라보는 점 낮춤 · 눈 높임 (끊어진 도로 끝 너머 허공이 보이게)
     fog: { from: 120, pre: .5, col: [.42, .35, .27], near: 40, far: 230 },   // 구멍 몇 m 앞부터 · 뛰어들기 전 비율 · 금빛 안개 색 · 안개 시작/끝(m)
     col: { asphalt: [0x3c3a38, 0x42403d, 0x383634], crack: 0x262422, dirt: 0x5a4a3a, clay: 0x6a523c, rubble: 0x5e564c, conc: 0x7a746c, rock: [0x4a4038, 0x3e362e, 0x2e2822], rust: 0x6a4630,

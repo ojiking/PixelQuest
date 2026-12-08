@@ -27,7 +27,7 @@ import { applyHit } from './combat.js';
 import { updateFoeShots, fillFoeShots, drawFoeShots, labSpawnFoes, pigTrickle, pigSpawnGap } from './factory_foes.js';   // [foes] 육포 공장 적: 갈고리·사슬·식칼·인간돼지 떼
 import { updateNcFoes, drawNcFoes, fillNcFoes, labSpawnNcFoes, LAB_NC_SETS } from './nightclub_foes.js';   // [ncfoes] 나이트클럽 적: 전류 폭탄·감아 당기기·던진 관객·이름표
 import { labSpawnTrap } from './factory_traps.js';   // [traps] 무기방 U 키
-import { assembleNightclub } from './nightclub.js';   // [nightclub] 지옥 나이트클럽 시험 플레이 (무기방 O 키)
+import { assembleNightclub, partAt as ncPartAt } from './nightclub.js';   // [nightclub] 지옥 나이트클럽 시험 플레이 (무기방 O 키)
 import { spawnElectricZone, MOB as NC_MOB } from './nightclub_lights.js';   // [nightclub] 전기 바닥 (무기방 시험)
 import { NIGHTCLUB_TRIAL } from './config.js';   // [nightclub]
 import { ROBOTPARK_CHAPTER, ROBOTPARK } from './config.js';   // [robotpark] 뮤턴트 로봇 공장 (챕터 5)
@@ -2483,7 +2483,8 @@ export class Game {
   // [ps5vis-r] 그래픽 V2 장면 이름 (config.js RENDER.v2.looks — 원경 흐림·젖은 바닥을 장면마다)
   lookKey() {
     const st = this.stage;
-    return st.nightclub ? 'nightclub' : st.cavern ? 'cavern' : st.rpark ? 'robotpark' : st.factory ? 'factory' : st.tutRoom ? 'tutorial' : st.bike ? 'bike' : st.biomeKey;
+    if (st.nightclub) return ncPartAt(st.nightclub.lay, this.camX)?.view ? 'nightclubView' : 'nightclub';   // [dofwide] 바깥 풍경 계단(깨진 큰 창 너머 달밤 뉴욕)만 원경 흐림
+    return st.cavern ? 'cavern' : st.rpark ? 'robotpark' : st.factory ? 'factory' : st.tutRoom ? 'tutorial' : st.bike ? (this.bonus?.dofOn ? 'bikeDive' : 'bike') : st.biomeKey;
   }
   render() {
     const r = this.r;
@@ -2499,7 +2500,7 @@ export class Game {
     mat4.lookAt(this.view, eye, look, [0, 1, 0]);
     mat4.multiply(this.vp, this.proj, this.view);
     const b = this.stage.biome;
-    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: (b.fogNear ?? 34) / (this.zoomK ?? 1), fogFar: (b.fogFar ?? 80) / (this.zoomK ?? 1),   /* [tgdzoom] 카메라가 뒤로 빠지면 안개도 그만큼 멀리 */ hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: b.far ?? 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: this.stage.deepY ? this.stage.deepY(cy, this.camX) : Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post, look: this.lookKey(), wet: this.stage.cavern ? rainAt(this.camX) : 0, blobs: this.blobList() });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리
+    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: (b.fogNear ?? 34) / (this.zoomK ?? 1), fogFar: (b.fogFar ?? 80) / (this.zoomK ?? 1),   /* [tgdzoom] 카메라가 뒤로 빠지면 안개도 그만큼 멀리 */ hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: b.far ?? 140, focus: bv?.focus ?? [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: this.stage.deepY ? this.stage.deepY(cy, this.camX) : Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post, look: this.lookKey(), wet: this.stage.cavern ? rainAt(this.camX) : 0, blobs: this.blobList() });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리
     this.stains.flush();
     for (const off of this.periodOffsets()) r.drawMesh(this.stage.terrain, off ? this.offM(off) : IDENT, null, 8, 1, null, true);
     for (const b of this.stage.beltMeshes ?? []) {   // 육포 공장: 컨베이어 줄무늬가 벨트 속도로 흐름 (1m 간격이라 1m마다 제자리)

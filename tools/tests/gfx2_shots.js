@@ -1,6 +1,6 @@
 // [ps5vis-r] 그래픽 V2 '재질·가독성' 비교 그림: 싸움을 멈춘 같은 프레임을 V1(name_v1) · V2(name_v2)로 찍음 (고품질 화면, 난수 고정)
 //  MODES=v1,v2,v2-dof (쉼표 — 'v2-묶음'은 그 묶음만 끈 V2, 예: v2-dof = 원경 흐림만 끔) · GAMEROOT=다른 게임 폴더(예전 빌드와 같은 장면) · OUT=폴더
-//  장면(쉼표): city(도심 싸움) · gore(도심 — 잘린 단면·시체·핏자국·쇠 날) · factory · club · robot · cvtop(대공동 위층 고속도로) · cvshaft(화물 승강로) · cvesc(에스컬레이터·지층 절벽)
+//  장면(쉼표): city(도심 싸움) · gore(도심 — 잘린 단면·시체·핏자국·쇠 날) · factory · club · clubview(바깥 풍경 계단) · bikepit(싱크홀 앞) · robot · cvtop(대공동 위층 고속도로) · cvshaft(화물 승강로) · cvesc(에스컬레이터·지층 절벽)
 //   · cvpool(폭포 웅덩이) · wet(비 오는 대공동 젖은 바닥) · nest(둥지 — 황금 리자드맨·로봇·동전·황금 대도끼) · dragon(용 보스)
 //  실행: NODE_PATH=$(npm root -g) node gfx2_shots.js city,gore,nest
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
@@ -72,6 +72,15 @@ const S = {
     await stage(p, { x: cx - 2, foes: [['nc_mohawk', 1.8, .2], ['nc_bob', 3.4, 1.2], ['nc_pig', 2.6, -.9]] });
     await p.evaluate(() => { const n = window.__game.stage.nightclub; n.setMood('party'); });
     await gwait(p, 1.2); await shots(p, 'club'); await p.close(); },
+  async clubview(b) { const p = await newPage(b); await lab(p);   // [dofwide] 바깥 풍경 계단 (창 너머 달밤 뉴욕 — 원경 흐림)
+    await p.evaluate(() => window.__game.labClub(2)); await p.waitForTimeout(800);
+    const cx = await p.evaluate(() => { const c = window.__game.stage.club, q = c.parts.filter(q => q.view).pop(); return q ? (q.a + q.b) / 2 : c.parts[0].a + 10; });
+    await stage(p, { x: cx, z: 1.5, foes: [['nc_mohawk', 1.6, 1.5]] });
+    await gwait(p, 1.2); await shots(p, 'clubview'); await p.close(); },
+  async bikepit(b) { const p = await newPage(b); await lab(p);   // [dofwide] '대공동으로' 끝 싱크홀 앞에서 내려다봄 + 뛰어드는 중
+    await p.keyboard.down('Shift'); await p.keyboard.press('Equal'); await p.keyboard.up('Shift'); await p.waitForTimeout(2500);
+    await p.evaluate(() => { const b = window.__game.bonus; b.car.x = b.C.holeX - 14; b.car.hp = 99; b.drumT = b.bikerT = 1e9; });
+    await gwait(p, 1.5); await shots(p, 'bikepit'); await p.close(); },
   async robot(b) { const p = await newPage(b); await lab(p);
     await p.evaluate(() => window.__game.labRobotPark(1)); await p.waitForTimeout(800);
     await stage(p, { x: 54, foes: [['rp_brawler', 1.8, .2], ['rb_skull', 3.0, 1.2], ['rb_drill', 4.4, -.5], ['rb_scorpion', 6.0, .8]] });
