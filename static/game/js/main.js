@@ -354,7 +354,7 @@ function renderLabUI() {
       B('fire', '불 번짐 시험: 적 무리에 불붙이기 (\\)'), B('taunt', "갱스터 도발 시험 (')"),
       B('goldaxe', `황금 대도끼 해금(엔딩 뒤 보상): <b>${goldAxeOpen(meta) ? '해금됨' : '잠김'}</b> (PgUp)`)]],   // [goldaxe] 본 게임 해금만 켬/끔 — 진열대에는 늘 있음
     ['조정', [B('hitstop', `히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)`),
-      B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('hitassist', `공격 판정: <b>${HIT_ASSIST.on ? '너그럽게' : '예전'}</b> (Shift+])`), B('mortal', `주인공 무적: <b>${game.lab?.mortal ? '끔 — 실제처럼 다침' : '켬'}</b> (Shift+\\)`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`), B('gfx2', `그래픽 V2: <b>${gfx2Label()}</b> (F9)`)]],   // [ps5vis]
+      B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('hitassist', `공격 판정: <b>${HIT_ASSIST.on ? '너그럽게' : '예전'}</b> (Shift+])`), B('mortal', `주인공 무적: <b>${game.lab?.mortal ? '끔 — 실제처럼 다침' : '켬'}</b> (Shift+\\)`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`), B('gfx2', `그래픽 V2 (재질·가독성): <b>${gfx2Label()}</b> (F9)`)]],   // [ps5vis-r]
     ['육포 공장', [B('trial', '육포 공장 시험 플레이 — 무작위 배치 (G)'), B('floors', `층 시험장: <b>${L.floors ? '켬' : '끔'}</b> (F)`),
       B('foes', `공장 적 소환: <b>${['인간돼지 무리', '도살꾼', '해체꾼', '조련사+돼지', '섞인 무리'][((L.foeSet ?? -1) + 1) % 5]}</b> (V)`),
       B('traps', `공장 함정 세우기: <b>${['분쇄기 해치', '고기 압착기', '바닥 원형 톱'][((L.trapI ?? -1) + 1) % 3]}</b> (U)`),
@@ -976,16 +976,16 @@ function pauseMove(d) {
   rows.forEach((r, i) => r.classList.toggle('on', i === pauseSel));
   playSfx('ui');
 }
-// [ps5vis] 그래픽 V2 (config.js RENDER.v2): 켜고 끄면 바로 바뀜(다시 읽기 없음). 저장 pq_gfx2 — 테스터도 비교할 수 있게 개발자 모드가 아니어도 됨
+// [ps5vis-r] 그래픽 V2 '재질·가독성' (config.js RENDER.v2): 켜고 끄면 바로 바뀜(다시 읽기 없음). 저장 pq_gfx2 — 테스터도 비교할 수 있게 개발자 모드가 아니어도 됨
 function gfx2Label() { return !renderer.v2 ? '꺼짐' : renderer.software ? '켜짐 (가벼운 화면에선 차이 없음)' : renderer.v2Fail ? '켜짐 (이 기기에서 실패 — 예전 그래픽)' : '켜짐'; }
-function toggleGfx2() { renderer.v2 = !renderer.v2; showBanner(`그래픽 V2: ${gfx2Label()}`, 1.6); if (game.run?.lab) renderLabUI(); }
+function toggleGfx2() { renderer.v2 = !renderer.v2; showBanner(`그래픽 V2 (재질·가독성): ${gfx2Label()}`, 1.6); if (game.run?.lab) renderLabUI(); }
 function togglePause() {
   if (mode === 'run') {
     mode = 'pause';
     const row = (a, label, key, i) => `<button class="pp-row${i === pauseSel ? ' on' : ''}${a === 'giveup' ? ' danger' : ''}" data-act="${a}" data-i="${i}"><span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}</button>`;
     setScreen(`<div class="panel pausemenu"><h1>일시정지</h1>
       <p class="ptac">${game.bot.scorpMate ? '전갈 로봇' : '펄리수'} 전술 <b>${game.bot.tacticDef.name}</b> <span class="dim">— ${game.bot.tacticDef.desc}</span></p>
-      <div class="pmlist">${row('resume', '계속', 'Esc', 0)}${row('mute', `소리 전체 <em>${isMuted() ? '꺼짐' : '켜짐'}</em>`, 'M', 1)}${row('musicp', `음악 <em>${musicOn() ? '켜짐' : '꺼짐'}</em>`, 'N', 2)}${IS_MOBILE && fullLabel() ? row('fullscreen', fullLabel(), '', 3) : ''}${row('gfx2', `그래픽 V2 <em>${gfx2Label()}</em>`, 'F9', IS_MOBILE && fullLabel() ? 4 : 3)}${row('giveup', '포기하고 정비소로', '', IS_MOBILE && fullLabel() ? 5 : 4)}</div>
+      <div class="pmlist">${row('resume', '계속', 'Esc', 0)}${row('mute', `소리 전체 <em>${isMuted() ? '꺼짐' : '켜짐'}</em>`, 'M', 1)}${row('musicp', `음악 <em>${musicOn() ? '켜짐' : '꺼짐'}</em>`, 'N', 2)}${IS_MOBILE && fullLabel() ? row('fullscreen', fullLabel(), '', 3) : ''}${row('gfx2', `그래픽 V2 (재질·가독성) <em>${gfx2Label()}</em>`, 'F9', IS_MOBILE && fullLabel() ? 4 : 3)}${row('giveup', '포기하고 정비소로', '', IS_MOBILE && fullLabel() ? 5 : 4)}</div>
       <div class="controls">${IS_MOBILE ? HELP_MOBILE : HELP_DESKTOP}</div></div>`);
     if (!IS_MOBILE) screen.querySelector('.pausemenu').addEventListener('mousemove', e => { const r = e.target.closest('.pp-row'); if (r && +r.dataset.i !== pauseSel) { pauseSel = +r.dataset.i; pauseRows().forEach((x, i) => x.classList.toggle('on', i === pauseSel)); } });
   } else if (mode === 'pause') {
@@ -1052,8 +1052,8 @@ function act(a) {
       break;
     case 'resume': togglePause(); break;
     case 'mute': setMuted(!isMuted()); syncMusicMute(); mode = 'run'; togglePause(); break;
-    case 'musicp': setMusicOn(!musicOn()); mode = 'run'; togglePause(); break;
-    case 'gfx2': toggleGfx2(); mode = 'run'; togglePause(); break;   // [ps5vis] 일시정지 메뉴: 그래픽 V2 켬/끔   // 일시정지 메뉴: 음악만 끄기/켜기
+    case 'musicp': setMusicOn(!musicOn()); mode = 'run'; togglePause(); break;   // 일시정지 메뉴: 음악만 끄기/켜기
+    case 'gfx2': toggleGfx2(); mode = 'run'; togglePause(); break;   // [ps5vis-r] 일시정지 메뉴: 그래픽 V2 켬/끔
     case 'music': toggleMusic(); break;   // 타이틀 ♪ 버튼
     case 'fullscreen':   // [fullscreen] 안드로이드 = 켜기/끄기, 아이폰 = 홈 화면 추가 안내 (글씨는 pqfullscreen 알림이 오면 다시 그림)
       if (FS_OK) toggleFull(); else showBanner('사파리 아래 공유 버튼 → 홈 화면에 추가 → 그 아이콘으로 열면 전체 화면', 4);

@@ -1076,7 +1076,7 @@ export class Actor {
         // 몸에 남은 붉은 단면 (부모가 살아 있을 때만)
         if (!mp.parent || this.parts[mp.parent].alive) {
           this.partMatrix(k, root, PM);
-          mp.stump.gore = true;   // [ps5vis-3]
+          mp.stump.gore = true;   // [ps5vis-r]
           r.drawMesh(mp.stump, PM, tint, 0, 1, this.splatFor(mp.parent ?? 'torso'));
         }
         continue;
@@ -1088,7 +1088,7 @@ export class Actor {
         mat4.translate(WM, 0, -this.model.handLen, 0);
         mat4.rotateZ(WM, this.grip);
         const fx = FLEX[this.weapon.type], m0 = r.mat;
-        r.mat = m0 | (this.weapon.type === 'goldaxe' ? 3 : 2);   // [ps5vis-3] 무기: 맨 쇠 날 · 황금 대도끼는 황금도 반사 (그래픽 V2에서만, 나무 자루는 그대로)
+        r.mat = m0 | (this.weapon.type === 'goldaxe' ? 3 : 2) | 16;   // [ps5vis-r] 무기: 맨 쇠 날 · 황금 대도끼는 황금도 반사 (그래픽 V2에서만, 나무 자루는 그대로)
         r.drawMesh(getModel(r, fx ? fx.handleModel : WEAPON_MODEL[this.weapon.type]).mesh, WM, tint);
         r.mat = m0;
       }
@@ -1165,7 +1165,7 @@ export class Actor {
   member(k, root, variant) {
     const mp = this.model.parts[k];
     const v = mp[variant] ?? mp.cut;
-    v.mesh.gore = true;   // [ps5vis-3] 잘린 단면이 있는 메시 (그래픽 V2: 붉은 살 칸을 피처럼 선명하게 — 그림만)
+    v.mesh.gore = true;   // [ps5vis-r] 잘린 단면이 있는 메시 (그래픽 V2: 붉은 살 칸을 피처럼 선명하게 — 그림만)
     const Mk = this.partMatrix(k, root, mat4.create());
     return { mesh: v.mesh, voxels: v.voxels, M: Mk };
   }

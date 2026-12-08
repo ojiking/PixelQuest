@@ -1,18 +1,16 @@
-// [ps5vis] 그래픽 V2 스위치 확인: 같은 프레임 상태에서 V1 → V2 → V1로 그려 픽셀 비교
-//  고품질(HQ=1): V1 두 번이 똑같아야 함(켰다 꺼도 예전 그대로) + V2는 달라야 함 · 가벼운 화면(기본): V1과 V2가 똑같아야 함(가벼운 화면은 바뀌지 않음)
-//  + 무기방 옵션 버튼·F9 키·일시정지 메뉴 줄로 켜고 끄기
-//  [ps5vis-2] 고품질: 2단계 '빛과 공기'를 끈 V2(r.v2Phase1)와 켠 V2가 달라야 함 + 그 스위치가 V1엔 영향 없음
-//  [ps5vis-3] 고품질: 3단계만 끈 V2(r.v2Phase1 = { p3: 1 })와 켠 V2가 달라야 함 + V1엔 영향 없음, 프레임 시간 3단계 ÷ 2단계
-//  BASE=예전 게임 폴더(예: 1단계 커밋을 풀어 둔 static/game)를 주면 V1 셰이더 소스(메시·입자·합성·SSAO·빛 번짐·그림자)가 글자까지 같은지도 확인
-// 실행: NODE_PATH=$(npm root -g) node gfx2_switch.js   (HQ=1 고품질, BASE=폴더)
+// [ps5vis-r] 그래픽 V2 '재질·가독성' 스위치 확인: 같은 프레임 상태에서 V1 → V2 → V1로 그려 픽셀 비교
+//  고품질(HQ=1): V1 두 번이 똑같아야 함(켰다 꺼도 예전 그대로) + V2는 달라야 함 + 묶음을 모두 끈 V2(r.v2Off)는 V1과 (거의) 같아야 함 · 가벼운 화면(기본): V1과 V2가 똑같아야 함(가벼운 화면은 바뀌지 않음)
+//  + 무기방 옵션 버튼·F9 키·일시정지 메뉴 줄로 켜고 끄기, 고품질이면 프레임 시간 V2 ÷ V1 · 원경 흐림만 뺀 V2 (흐림 값)
+//  BASE=예전 게임 폴더(예: static/game_v1 — [ps5vis] 시작 전 그대로 얼린 빌드)를 주면 V1 셰이더 소스(메시·입자·합성·SSAO·빛 번짐·그림자)가 (전처리 뒤) 글자까지 같은지도 확인
+// 실행: NODE_PATH=$(npm root -g) node gfx2_switch.js   (HQ=1 고품질, BASE=../../static/game_v1, CAVE=22 대공동 위층에서)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.json': 'application/json', '.ogg': 'audio/ogg', '.webmanifest': 'application/manifest+json' };
 const META = { scrap: 3000, up: {}, runs: 5, wins: 2, botClass: 'attack', seen: ['grunt'], stats: {}, trophies: {}, equip: [], title: null, tutorial: true, bestChapter: 6 };
 const HQ = !!process.env.HQ;
-// [ps5vis-2] V1 셰이더 소스 모으기 (예전 빌드와 글자 비교용)
+// V1 셰이더 소스 모으기 (예전 빌드와 글자 비교용 — 예전 빌드엔 v1P가 없음)
 const v1Src = () => { const r = window.__game.r, gl = r.gl, out = {};
-  for (const [k, pr] of Object.entries({ mesh: r.v1P.mesh, inst: r.v1P.inst, comp: r.v1P.comp, ao: r.pAO, bright: r.pBright, blur: r.pBlur, smesh: r.smesh, sinst: r.sinst })) out[k] = gl.getAttachedShaders(pr.p).map(sh => gl.getShaderSource(sh)).join('\n----\n');
+  for (const [k, pr] of Object.entries({ mesh: r.v1P?.mesh ?? r.mesh, inst: r.v1P?.inst ?? r.inst, comp: r.v1P?.comp ?? r.pComp, ao: r.pAO, bright: r.pBright, blur: r.pBlur, smesh: r.smesh, sinst: r.sinst })) out[k] = gl.getAttachedShaders(pr.p).map(sh => gl.getShaderSource(sh)).join('\n----\n');
   return out; };
 (async () => {
   const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
@@ -23,6 +21,7 @@ const v1Src = () => { const r = window.__game.r, gl = r.gl, out = {};
   if (HQ) await page.addInitScript(() => { window.__forceHQ = true; });
   await page.goto('http://game.test/index.html?dev=1'); await page.waitForTimeout(2500);
   await page.evaluate(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(3000);
+  if (process.env.CAVE) { await page.evaluate(x => { const g = window.__game; g.labCavern(); g.cavernGo(x); }, +process.env.CAVE); await page.waitForTimeout(3000); }   // CAVE=x: 대공동 그 자리에서 (원경 흐림이 가장 센 장면의 프레임 시간)
   // 같은 상태에서 세 번 그리기 (한 번의 evaluate 안 — 사이에 프레임이 끼지 않음)
   const res = await page.evaluate(() => {
     const g = window.__game, r = g.r, gl = r.gl, W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
@@ -32,21 +31,20 @@ const v1Src = () => { const r = window.__game.r, gl = r.gl, out = {};
     const shot = () => { seed = 1; r.recording = true; r.end(); const px = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     const diff = (a, b) => { let n = 0, m = 0; for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (d) n++; if (d > m) m = d; } return { n, max: m }; };
     const mean = a => { let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i] + a[i + 1] + a[i + 2]; return +(s / (a.length / 4) / 3).toFixed(1); };
+    const ALL = Object.fromEntries(r.cfg.v2.groups.map(k => [k, 1]));
     r.v2 = false; shot(); const a = shot(); const a0 = shot(); r.v2 = true; shot(); const c = shot(); r.v2 = false; shot(); const a2 = shot();
-    r.v2Phase1 = true; shot(); const a3 = shot(); r.v2 = true; shot(); const c1 = shot(); r.v2Phase1 = false; r.v2 = false;   // [ps5vis-2]
-    r.v2Phase1 = { p3: 1 }; shot(); const a4 = shot(); r.v2 = true; shot(); const c2 = shot(); r.v2Phase1 = false; r.v2 = false;   // [ps5vis-3] 3단계만 끈 V2 (= 2단계)
+    r.v2Off = ALL; shot(); const a3 = shot(); r.v2 = true; shot(); const c0 = shot(); r.v2Off = null; r.v2 = false;   // 묶음을 모두 끈 V2 (= V1이어야 함) · 그 설정이 V1엔 영향 없음
     performance.now = pn; Math.random = mr;
-    return { software: r.software, v2Active: (r.v2 = true, r.v2Active), fail: r.v2Fail, v1v1: diff(a, a2), v1base: diff(a, a0), v1v2: diff(a, c), v1p1: diff(a, a3), v2p1v2: diff(c1, c), v1p2: diff(a, a4), v2p2v2: diff(c2, c), meanV1: mean(a), meanV2: mean(c), meanV2p1: mean(c1) };
+    return { software: r.software, v2Active: (r.v2 = true, r.v2Active), fail: r.v2Fail, v1v1: diff(a, a2), v1base: diff(a, a0), v1v2: diff(a, c), v1off: diff(a, a3), v1allOffV2: diff(a, c0), meanV1: mean(a), meanV2: mean(c) };
   });
   console.log(JSON.stringify(res));
   if (HQ) {   // 프레임 시간 비교 (소프트웨어 렌더러라 상대값만 의미 있음): 같은 상태를 번갈아 N번씩 그림
     const perf = await page.evaluate(() => {
-      const g = window.__game, r = g.r, gl = r.gl, px = new Uint8Array(4), N = +(window.__perfN || 6), t = { v1: 0, v2: 0 };
+      const g = window.__game, r = g.r, gl = r.gl, px = new Uint8Array(4), N = +(window.__perfN || 6), t = { v1: 0, v2: 0, nd: 0 };
       const one = () => { const t0 = performance.now(); g.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t0; };
-      t.p1 = 0; t.p2 = 0;
-      for (let i = 0; i < N; i++) { r.v2 = false; t.v1 += one(); r.v2 = true; r.v2Phase1 = true; t.p1 += one(); r.v2Phase1 = { p3: 1 }; t.p2 += one(); r.v2Phase1 = false; t.v2 += one(); }   // [ps5vis-2] p1 = 2단계를 끈 V2(1단계) · [ps5vis-3] p2 = 3단계만 끈 V2(2단계)
+      for (let i = 0; i < N; i++) { r.v2 = false; t.v1 += one(); r.v2 = true; t.v2 += one(); r.v2Off = { dof: 1 }; t.nd += one(); r.v2Off = null; }   // nd = 원경 흐림만 끈 V2
       r.v2 = false;
-      return { v1ms: +(t.v1 / N).toFixed(1), v2p1ms: +(t.p1 / N).toFixed(1), v2p2ms: +(t.p2 / N).toFixed(1), v2ms: +(t.v2 / N).toFixed(1), ratio: +(t.v2 / t.v1).toFixed(3), ratioP2vsP1: +(t.p2 / t.p1).toFixed(3), ratioP3vsP2: +(t.v2 / t.p2).toFixed(3) };
+      return { v1ms: +(t.v1 / N).toFixed(1), v2ms: +(t.v2 / N).toFixed(1), v2noDofMs: +(t.nd / N).toFixed(1), ratio: +(t.v2 / t.v1).toFixed(3), ratioNoDof: +(t.nd / t.v1).toFixed(3), dofShare: +((t.v2 - t.nd) / t.v1).toFixed(3) };
     });
     console.log('perf', JSON.stringify(perf));
   }
@@ -63,7 +61,7 @@ const v1Src = () => { const r = window.__game.r, gl = r.gl, out = {};
   const afterPause = await page.evaluate(() => [window.__game.r.v2, document.querySelector('.pausemenu [data-act="gfx2"]')?.textContent]);
   console.log('lab button', lab0, 'after lab', afterLab, 'after F9', afterF9, 'pause row', row, 'after pause', afterPause);
   let srcOK = true;
-  if (process.env.BASE) {   // [ps5vis-2] 예전 빌드의 V1 셰이더 소스와 비교
+  if (process.env.BASE) {   // 예전 빌드의 V1 셰이더 소스와 비교
     const cur = await page.evaluate(v1Src), BR = path.resolve(process.env.BASE);
     const p2 = await b.newPage({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
     await p2.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(BR, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(f)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
@@ -81,7 +79,7 @@ const v1Src = () => { const r = window.__game.r, gl = r.gl, out = {};
     const bad = Object.keys(old).filter(k => pp(old[k]) !== pp(cur[k]));
     srcOK = bad.length === 0; console.log('V1 셰이더 소스 (예전 빌드와)', srcOK ? '같음' : '다름: ' + bad.join(','));
   }
-  const ok = srcOK && (HQ ? res.v1v1.n === 0 && res.v1base.n === 0 && res.v1v2.n > 0 && !res.fail && res.v1p1.n === 0 && res.v2p1v2.n > 0 && res.v1p2.n === 0 && res.v2p2v2.n > 0 : res.v1v1.n === 0 && res.v1v2.n === 0 && res.v1p1.n === 0 && res.v1p2.n === 0);
+  const ok = srcOK && (HQ ? res.v1v1.n === 0 && res.v1base.n === 0 && res.v1v2.n > 0 && !res.fail && res.v1off.n === 0 && res.v1allOffV2.max <= 2 : res.v1v1.n === 0 && res.v1v2.n === 0 && res.v1off.n === 0 && res.v1allOffV2.n === 0);
   const okUI = lab0 && afterLab[0] === true && afterLab[1] === '1' && afterF9 === false && row && afterPause[0] === true;
   console.log(ok && okUI ? 'PASS' : 'FAIL', 'ERRORS:', errs.length ? errs.slice(0, 5) : 'none');
   await b.close();

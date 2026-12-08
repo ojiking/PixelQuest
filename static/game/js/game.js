@@ -32,8 +32,8 @@ import { spawnElectricZone, MOB as NC_MOB } from './nightclub_lights.js';   // [
 import { NIGHTCLUB_TRIAL } from './config.js';   // [nightclub]
 import { ROBOTPARK_CHAPTER, ROBOTPARK } from './config.js';   // [robotpark] 뮤턴트 로봇 공장 (챕터 5)
 import { assembleRobotPark } from './robotpark.js';   // [robotpark]
-import { cavernLayout, CAVERN_SPOTS } from './cavern.js';
-import { rainAt } from './cavern_weather.js';   // [ps5vis-3] 젖은 바닥 세기 (그래픽 V2)   // [cavern] 챕터 6 대공동 길 연출 시험장
+import { cavernLayout, CAVERN_SPOTS } from './cavern.js';   // [cavern] 챕터 6 대공동 길 연출 시험장
+import { rainAt } from './cavern_weather.js';   // [ps5vis-r] 젖은 바닥 세기 (그래픽 V2)
 import { CAVERN, CAVERN_CHAPTER } from './config.js';   // [cavern]
 import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
@@ -2351,7 +2351,7 @@ export class Game {
         else if (s.alarmT > 0 && Math.floor(this.time * 6) % 2) tint = CAR_ALARM;
         if (s.fuse >= 0) mat4.translate(M, (Math.random() - .5) * .08, 0, 0);
       }
-      const m0 = r.mat; r.mat = s.car ? (s.wreck ? 2 | 8 : 2 | 4) : m0;   // [ps5vis-3] 차: 칠한 몸체 광택 + 크롬 · 부서진 차는 쇠만
+      const m0 = r.mat; r.mat = s.car ? (s.wreck ? 2 | 8 : 2 | 4) : m0;   // [ps5vis-r] 차: 칠한 몸체 광택 + 크롬 · 부서진 차는 쇠만
       r.drawMesh(getModel(r, s.model).mesh, M, tint, 0, 1, null, true);
       r.mat = m0;
     }
@@ -2472,7 +2472,15 @@ export class Game {
     this.vigUV = this.vigUV ? [this.vigUV[0] + (u - this.vigUV[0]) * k, this.vigUV[1] + (w - this.vigUV[1]) * k] : [u, w];
     return this.vigUV;
   }
-  // [ps5vis] 그래픽 V2 장면 이름 (config.js RENDER.v2.looks — 노출·색 보정표를 장면마다)
+  // [ps5vis-r] 그래픽 V2 발밑 그림자 자리: 살아 있는 캐릭터(관객 빼고) 중 카메라 가운데에 가까운 12명 — [x, 바닥 y, z, 몸 크기, 공중 높이]
+  blobList() {
+    if (!this.r.v2Active) return null;
+    const out = [];
+    for (const a of this.actors) { if (a.dead || a.neutral || a.remove) continue; const gy = a.groundY ?? a.y; out.push([a.x, gy, a.z, a.scale ?? 1, Math.max(0, a.y - gy)]); }
+    out.sort((p, q) => Math.abs(p[0] - this.camX) - Math.abs(q[0] - this.camX));
+    return out.slice(0, 12);
+  }
+  // [ps5vis-r] 그래픽 V2 장면 이름 (config.js RENDER.v2.looks — 원경 흐림·젖은 바닥을 장면마다)
   lookKey() {
     const st = this.stage;
     return st.nightclub ? 'nightclub' : st.cavern ? 'cavern' : st.rpark ? 'robotpark' : st.factory ? 'factory' : st.tutRoom ? 'tutorial' : st.bike ? 'bike' : st.biomeKey;
@@ -2491,7 +2499,7 @@ export class Game {
     mat4.lookAt(this.view, eye, look, [0, 1, 0]);
     mat4.multiply(this.vp, this.proj, this.view);
     const b = this.stage.biome;
-    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: (b.fogNear ?? 34) / (this.zoomK ?? 1), fogFar: (b.fogFar ?? 80) / (this.zoomK ?? 1),   /* [tgdzoom] 카메라가 뒤로 빠지면 안개도 그만큼 멀리 */ hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: b.far ?? 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: this.stage.deepY ? this.stage.deepY(cy, this.camX) : Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post, look: this.lookKey(), wet: this.stage.cavern ? rainAt(this.camX) : 0 });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리
+    r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: (b.fogNear ?? 34) / (this.zoomK ?? 1), fogFar: (b.fogFar ?? 80) / (this.zoomK ?? 1),   /* [tgdzoom] 카메라가 뒤로 빠지면 안개도 그만큼 멀리 */ hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: b.far ?? 140, focus: [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: this.stage.deepY ? this.stage.deepY(cy, this.camX) : Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post, look: this.lookKey(), wet: this.stage.cavern ? rainAt(this.camX) : 0, blobs: this.blobList() });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리
     this.stains.flush();
     for (const off of this.periodOffsets()) r.drawMesh(this.stage.terrain, off ? this.offM(off) : IDENT, null, 8, 1, null, true);
     for (const b of this.stage.beltMeshes ?? []) {   // 육포 공장: 컨베이어 줄무늬가 벨트 속도로 흐름 (1m 간격이라 1m마다 제자리)
@@ -2504,18 +2512,18 @@ export class Game {
     drawFactoryFloor(r, this);   // [floor]
     this.drawSlab(r);
     drawFactoryVista(r, this);   // [vista]
-    const sm = this.stage.cavern ? 1 | 8 : 8;   // [ps5vis-3] 재질 (그래픽 V2에서만 쓰임): 배경은 어두운 회색 옆면 = 쇠(셔터·철골·배관) · 대공동은 황금 자동도(보물 더미·금맥 — 표면 색으로 골라냄)
+    const sm = this.stage.cavern ? 1 | 8 : 8;   // [ps5vis-r] 재질 (그래픽 V2에서만 쓰임): 배경은 어두운 회색 옆면 = 쇠(셔터·철골·배관) · 대공동은 황금 자동도(보물 더미·금맥 — 표면 색으로 골라냄)
     r.mat = sm;
     this.drawBiome(r);
     r.mat = 0;
     if (this.stage.hazardN) r.drawInstances(this.stage.hazard, this.stage.hazardN);
     this.drawFogCards(r);
-    r.mat = this.stage.factory ? 2 | 8 : this.stage.rpark ? 2 | 4 : sm;   // [ps5vis-3] 육포 공장 함정(분쇄기·압착기·톱)은 맨 쇠 자동 · 로봇 공장 놀이기구는 칠 광택 + 쇠
+    r.mat = this.stage.factory ? 2 | 8 : this.stage.rpark ? 2 | 4 : sm;   // [ps5vis-r] 육포 공장 함정(분쇄기·압착기·톱)은 맨 쇠 자동 · 로봇 공장 놀이기구는 칠 광택 + 쇠
     for (const t of this.traps) t.draw(r, this);
     r.mat = 0;
-    for (const p of this.props) { r.mat = p.kind === 'barrel' ? 4 : p.kind === 'moto' ? 2 | 4 : 0; p.draw(r, this); }   // [ps5vis-3] 드럼통 = 칠 광택 · 오토바이 = 칠 + 크롬 · 상자·건조대 = 무광
+    for (const p of this.props) { r.mat = p.kind === 'barrel' ? 4 : p.kind === 'moto' ? 2 | 4 : 0; p.draw(r, this); }   // [ps5vis-r] 드럼통 = 칠 광택 · 오토바이 = 칠 + 크롬 · 상자·건조대 = 무광
     r.mat = 0;
-    for (const it of this.items) { r.mat = it.kind === 'scrap' ? 1 : it.kind === 'weapon' ? (it.type === 'goldaxe' ? 3 : 2) : 0; it.draw(r, this); }   // [ps5vis-3] 동전 = 황금 · 무기 = 맨 쇠
+    for (const it of this.items) { r.mat = it.kind === 'scrap' ? 1 | 16 : it.kind === 'weapon' ? (it.type === 'goldaxe' ? 3 : 2) | 16 : 0; it.draw(r, this); }   // [ps5vis-r] 동전 = 황금 · 무기 = 맨 쇠
     r.mat = 0;
     if (this.bonus) this.bonus.draw(r);                   // 캐딜락 (+ 날아가는 오토바이)
     r.rim = LIGHT.rim;                                    // 캐릭터만 윤곽 빛
@@ -2524,7 +2532,7 @@ export class Game {
       const ncl = this.stage.nightclub;                   // [ncread] 나이트클럽: 캐릭터마다 조명(주인공 편·적·시체·관객)
       for (const a of this.actors) {
         if (ncl) r.act = ncl.actorLight(a, r); r.noShadowDraw = !!(a.neutral && NC_MOB(r));   // [clubopt] 휴대폰: 관객은 그림자 맵에 안 그림
-        r.dead = !!a.dead; r.live = !a.dead && !a.neutral; r.mat = a.def?.lz || a.def?.tgd ? 1 | 4 : a.def?.robot || a.scorpMate ? 2 | 4 : 0;   // [ps5vis-3] 그래픽 V2: 시체 어둡게 · 살아 있는 캐릭터 윤곽선 · 황금(리자드맨·용)·맨 쇠(로봇) 재질 (그림만)
+        r.dead = !!a.dead; r.live = !a.dead && !a.neutral; r.mat = a.def?.lz || a.def?.tgd ? 1 | 4 : a.def?.robot || a.scorpMate || (a === this.bot && !a.android) ? 2 | 4 : 0;   // [ps5vis-r] 그래픽 V2: 시체 어둡게 · 살아 있는 캐릭터 윤곽선 · 황금(리자드맨·용)·맨 쇠(로봇·로봇 펄리수) 재질 (그림만)
         a.draw(r);
       }
       r.dead = r.live = false; r.mat = 0;
@@ -2535,7 +2543,7 @@ export class Game {
       for (const pr of this.projectiles) {
         mat4.identity(M); mat4.translate(M, pr.x, pr.y, pr.z); mat4.rotateZ(M, -pr.spin * sign(pr.vx));
         const key = pr.kind === 'weapon' ? WEAPON_MODEL[pr.weaponType] : pr.kind === 'barrel' || pr.kind === 'moto' || pr.kind === 'bt_corpse' ? pr.kind : pr.kind === 'shuriken' ? 'shuriken' : 'brick';
-        r.mat = pr.kind === 'weapon' ? (pr.weaponType === 'goldaxe' ? 3 : 2) : pr.kind === 'shuriken' ? 2 : 0;   // [ps5vis-3] 날아가는 무기 = 맨 쇠
+        r.mat = pr.kind === 'weapon' ? (pr.weaponType === 'goldaxe' ? 3 : 2) | 16 : pr.kind === 'shuriken' ? 2 | 16 : 0;   // [ps5vis-r] 날아가는 무기 = 맨 쇠
         r.drawMesh(getModel(r, key).mesh, M);
       }
       r.mat = 0;
@@ -2545,8 +2553,8 @@ export class Game {
       drawButcherFx(r, this);   // [bossfix] 회전 베기 예고 고리·궤적
       drawQueenFx(r, this);   // [queen] 여왕 철구·사슬 + 바닥 예고
       drawRpBossFx(r, this);   // [rpboss]
-      r.mat = 1 | 4; r.live = true; drawTgdFx(r, this); r.mat = 0; r.live = false;   // [tgdragon] 날개 ([ps5vis-3] 황금·윤곽선은 몸과 같이)
-      r.dead = true; this.gibs.draw(r); r.dead = false;   // [ps5vis-3] 떨어진 부위 = 시체처럼 한 톤 어둡게
+      r.mat = 1 | 4; r.live = true; drawTgdFx(r, this); r.mat = 0; r.live = false;   // [tgdragon] 날개 ([ps5vis-r] 황금·윤곽선은 몸과 같이)
+      r.dead = true; this.gibs.draw(r); r.dead = false;   // [ps5vis-r] 떨어진 부위 = 시체처럼 한 톤 어둡게
       this.drawDust(r);
       let rn = 0;
       for (const a of this.actors) rn = a.fillRope(this.ropeBuf, rn, 1200);

@@ -13,19 +13,12 @@ async function newPage(browser) {
   await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(f)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
   await page.addInitScript(m => { localStorage.setItem('pixelquest_meta_v1', JSON.stringify(m)); }, META);
   if (HQ) await page.addInitScript(() => { window.__forceHQ = true; });
-  if (process.env.GFX2) await page.addInitScript(v => { localStorage.setItem('pq_gfx2', v); }, process.env.GFX2 === '0' ? '0' : '1');   // [ps5vis] GFX2=1 → 그래픽 V2로 찍기
+  if (process.env.GFX2) await page.addInitScript(v => { localStorage.setItem('pq_gfx2', v); }, process.env.GFX2 === '0' ? '0' : '1');   // [ps5vis-r] GFX2=1 → 그래픽 V2(재질·가독성)로 찍기 (V1 대 V2 같은 프레임 비교는 gfx2_shots.js)
   await page.goto('http://game.test/index.html'); await page.waitForTimeout(2500);
   return page;
 }
 const gwait = (page, sec) => page.evaluate(async sec => { const g = window.__game, t0 = g.time; const T0 = Date.now(); while (g.time - t0 < sec && Date.now() - T0 < 240000) await new Promise(r => setTimeout(r, 30)); }, sec);
 const snap = async (page, name) => {
-  if (process.env.PAIR) {   // [ps5vis-2] PAIR=1: 게임을 멈추고 같은 프레임을 1단계(name_p1) · 2단계(name)로 찍음 ([ps5vis-3] PAIR=3: 2단계(name_p2) · 3단계(name))
-    await page.evaluate(() => { const g = window.__game || window.__hub; if (window.__game) { window.__game.update = () => {}; } window.__game && (window.__game.shakeMag = 0); });
-    const P3 = process.env.PAIR === '3';   // [ps5vis-3] PAIR=3: 왼쪽 = 2단계(3단계만 끔, name_p2) · 오른쪽 = 3단계
-    await page.evaluate(v => { for (const r of [window.__game?.r, window.__hubR]) if (r) r.v2Phase1 = v; }, P3 ? { p3: 1 } : true); await page.waitForTimeout(700);
-    await page.screenshot({ path: `${SP}/${name}${P3 ? '_p2' : '_p1'}.png` });
-    await page.evaluate(() => { for (const r of [window.__game?.r, window.__hubR]) if (r) r.v2Phase1 = false; }); await page.waitForTimeout(700);
-  }
   await page.screenshot({ path: `${SP}/${name}.png` }); console.log('shot', name, 'errs', page.errs.slice(0, 3)); };
 // 공통: 주인공 무적, 적 몇 명 세우고 싸우게
 const setupFight = (page, o) => page.evaluate(async o => {
