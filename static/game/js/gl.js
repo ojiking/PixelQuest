@@ -83,6 +83,24 @@ uniform vec3 uShadow;                  // x = 켜짐, y = 그림자 진하기(0~
 uniform float uShadowK;                // [voxshade] 그림자 가장자리 퍼짐 (칸, config.js RENDER.shadowSoft)
 // [clublight] 나이트클럽 전용 조명 (uClub.x = 1일 때만 — 고품질 경로·나이트클럽 스테이지. 다른 스테이지·가벼운 화면은 예전 그대로)
 uniform vec3 uRimC;                    // 윤곽 빛 색 (기본 따뜻한 흰색, 나이트클럽은 근처 조명 색)
+// [ps5vis] 그래픽 V2(#define LINEAR, 고품질 화면만): 정점색·재질색(감마)을 선형으로 바꿔 빛 계산 → 선형 HDR로 내보냄 (톤 매핑·색 보정표는 합성 COMP_FS)
+//  색 uniform(하늘·땅·해·불빛·안개·윤곽 빛·나이트클럽 조명)은 JS가 미리 선형으로 바꿔 올림 (gl.js _linC)
+uniform vec4 uEmis;                    // [ps5vis] 빛나는 정점색(tint.a = -1·평면 입자): x 밝은 것을 1 넘게 올리는 배율, y 이 밝기(감마)부터 올리기 시작 · z 피의 초록·파랑 배율(피 보호) · w 1/노출 (빛 안 받는 색이 노출에 밝아지지 않게)
+vec3 toLin(vec3 c) {
+#ifdef LINEAR
+  return pow(max(c, 0.0), vec3(2.2));
+#else
+  return c;
+#endif
+}
+vec3 emis(vec3 c) {                    // [ps5vis] 빛나는 색: 선형으로 + 밝은 것(눈·불·네온)만 1 넘게 → 빛 번짐이 제대로 생김 (어두운 무조명 배경은 그대로)
+#ifdef LINEAR
+  float m = max(c.r, max(c.g, c.b));
+  return toLin(min(c, vec3(4.0))) * uEmis.w * mix(1.0, uEmis.x, smoothstep(uEmis.y, 1.0, m));
+#else
+  return c;
+#endif
+}
 float gGloss = 0.0;                    // [clublight] 이번 픽셀 표면 윤기 0~1 (나이트클럽 바닥 셰이더가 정함 — 그 밖엔 0)
 vec3 gSpec = vec3(0.0);                // [clublight] 정반사 빛 합 (표면 색과 곱하지 않고 더함)
 // [clublight-lite] 가벼운 화면(후처리 없음)용 나이트클럽 색 보정 — uClub.x = 2일 때만 픽셀 셰이더 끝에서 (대비·채도·그늘 색·주인공 중심 비네트)
@@ -187,7 +205,9 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
       col += uRim * r * r * r * uRimC;
     }
     if (uAct.z > 0.0 && uClub.x > 0.5) { float r = 1.0 - max(dot(n, vv), 0.0); col += uAct.z * r * r * r * mix(uRimC, uActRim, uKey2.w); }   // [ncread] 적만: 윤곽 ([keylight] 근처 조명 색에 붉은 자홍을 조금 섞음 — 스티커처럼 보이지 않게)
-    if (uClub.x > 0.5 && uClub.x < 1.5) col = 1.0 - exp(-col * 1.3);   // ([clublight-lite] 가벼운 화면은 톤 매핑 대신 liteGrade)                       // [clublight] 밝은 곳을 부드럽게 눌러 (하얗게 뭉개지지 않게) 조명 색이 살아남게
+#ifndef LINEAR
+    if (uClub.x > 0.5 && uClub.x < 1.5) col = 1.0 - exp(-col * 1.3);
+#endif   // ([clublight-lite] 가벼운 화면은 톤 매핑 대신 liteGrade)                       // [clublight] 밝은 곳을 부드럽게 눌러 (하얗게 뭉개지지 않게) 조명 색이 살아남게
   }
   float dist = length(world - uCam);
   float f = clamp((dist - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
@@ -200,7 +220,14 @@ vec3 shade(vec3 col, vec3 n, vec3 world) {
   col *= mix(0.04, 1.0, deep);
   f *= deep;
   if (uClub.x > 0.5) col = mix(col, uFogColor, gFog.a) + gFog.rgb;   // [ncread] 자욱한 색 안개 (clubFog)
+#ifdef LINEAR
+  // [ps5vis] 안개는 예전처럼 감마(눈에 보이는 밝기)에서 섞음 — 선형으로 섞으면 먼 배경이 우윳빛으로 뜸 (uEmis.w = 1/노출)
+  if (f <= 0.0) return col;
+  vec3 ga = pow(max(col / uEmis.w, 0.0), vec3(1.0 / 2.2)), gb = pow(max(uFogColor / uEmis.w, 0.0), vec3(1.0 / 2.2));
+  return pow(mix(ga, gb, f), vec3(2.2)) * uEmis.w;
+#else
   return mix(col, uFogColor, f);
+#endif
 }`;
 
 const VS = `#version 300 es
@@ -419,7 +446,7 @@ vec3 clubCarpet(vec2 p, float kind) {
 void main() {
   if (uBeam.x > 0.5) {
     // [clublight] 빛 도형 (더하기 혼합): 정점색 xy = 판 안 좌표 (빛줄기·레이저·연기: x 옆 -1~1, y 시작에서 끝까지 0~1 / 빛망울: 가운데 기준 -1~1)
-    vec3 c = uTint.rgb; float a = uAlpha, m = uBeam.x;
+    vec3 c = toLin(uTint.rgb); float a = uAlpha, m = uBeam.x;   // [ps5vis] toLin: V2에서만 선형으로
     if (m < 1.5) {                        // 빛줄기: 가운데가 진하고 옆으로 부드럽게, 렌즈 쪽이 가장 밝고 끝으로 옅게, 안개 결, 바닥 닿는 곳은 녹아 사라짐
       float u = vColor.x, t = vColor.y;
       float bw = max(uBeamW.x, 1.0);
@@ -523,6 +550,10 @@ void main() {
     if (h * 0.55 + big * 0.45 < uSplat.x) { vec3 b = vec3(0.62 + 0.25 * h2, 0.04, 0.08) * uBlood.x; col = mix(col, b, 0.92); bloodAmt = 0.92; bloodCol = b; }
   }
   if (bloodAmt > 0.0 && cFloor) gGloss = max(gGloss, 0.8 * bloodAmt);   // [clublight] 핏자국도 젖어 반짝임
+#ifdef LINEAR
+  col = toLin(col); bloodCol = toLin(bloodCol);      // [ps5vis] 표면 색(감마로 정한 무늬·핏자국 그대로)을 선형으로 → 빛 계산
+  if (bloodAmt > 0.0) { vec3 bk = vec3(1.0, uEmis.z, uEmis.z); bloodCol *= bk; col = mix(col, col * bk, bloodAmt); }   // [ps5vis] 피 보호: 톤 매핑이 빼는 채도만큼 피만 미리 더 진한 빨강으로 (배경 빨강·벽돌은 그대로)
+#endif
   vec3 lit = shade(col, n, vWorld);
   if (cFloor && !cCarpet && uRSN > 0) {   // [clublight-lite] 반사 목록이 비면(가벼운 화면) 통째로 건너뜀 · [carpet] 카페트엔 비치지 않음
     // [clublight] 젖은 바닥에 비친 빛: 밝은 것(렌즈·네온·창·촛불)의 거울 위치에서 카메라 쪽으로 세로로 번진 줄무늬 (젖을수록 또렷, 결 노이즈로 끊김)
@@ -569,9 +600,18 @@ void main() {
     lit += sp * uSun * 1.6 * wamt;
   }
   col = lit;
-  if (uTint.a < -0.5) col = mix(vColor * uTint.rgb, col, bloodAmt);   // [nightclub] 빛나는 정점색(네온·유리창·병, tint.a = -1): 빛을 받지 않고 정점색 × 세기(tint.rgb), 핏자국은 그대로
-  else col = mix(col, uTint.rgb, uTint.a);
+  if (uTint.a < -0.5) col = mix(emis(vColor * uTint.rgb), col, bloodAmt);   // [nightclub] 빛나는 정점색(네온·유리창·병, tint.a = -1): 빛을 받지 않고 정점색 × 세기(tint.rgb), 핏자국은 그대로
+#ifdef LINEAR
+  else col = mix(col, toLin(uTint.rgb) * uEmis.w, uTint.a);   // [ps5vis] 번쩍임 같은 덮는 색은 빛을 안 받으니 노출로 나눔 (예전 색 그대로)
+#else
+  else col = mix(col, toLin(uTint.rgb), uTint.a);
+#endif
+#ifdef LINEAR
+  // [ps5vis] 피 표시: 불투명하게 그리는 것은 알파 = 1 - 피 양 × 0.5 → 합성에서 피만 색상을 지키는 톤 매핑 (AgX는 진한 빨강을 분홍으로 뺌)
+  outColor = vec4(col, uAlpha < 1.0 || uTint.a < -0.5 ? uAlpha : 1.0 - bloodAmt * 0.5);
+#else
   outColor = vec4(liteGrade(col), uAlpha);   // [clublight-lite]
+#endif
 }`;
 
 const IVS = `#version 300 es
@@ -597,8 +637,17 @@ ${SHARED}
 ${LIGHTING}
 void main() {
   gFog = uClub.x > 0.5 ? clubFog(vWorld) : vec4(0.0);   // [ncread]
-  vec3 col = uFlat > 0.5 ? vColor : shade(vColor, normalize(vNormal), vWorld);
+  vec3 ic = toLin(vColor);
+  float bl = 0.0;
+#ifdef LINEAR
+  if (ic.r > 0.04 && ic.r > ic.g * 4.0 && ic.r > ic.b * 4.0) { ic.gb *= uEmis.z; bl = 1.0; }   // [ps5vis] 피 입자도 피 보호 (진한 빨강만)
+#endif
+  vec3 col = uFlat > 0.5 ? emis(vColor) : shade(ic, normalize(vNormal), vWorld);   // [ps5vis] V2: 선형 (그 밖엔 그대로)
+#ifdef LINEAR
+  outColor = vec4(col, uAlpha < 1.0 || uFlat > 0.5 ? uAlpha : 1.0 - bl * 0.5);
+#else
   outColor = vec4(liteGrade(col), uAlpha);   // [clublight-lite]
+#endif
 }`;
 
 // ---------------- 그림자 맵 (깊이만)
@@ -668,6 +717,31 @@ void main() {
   }
   o = vec4(vec3(1.0 - uAO.x * occ / (4.0 * float(uAORings))), 1.0);
 }`;
+// [ps5vis] 그래픽 V2 빛 번짐: 밉 체인 (Jimenez, CoD:AW 2014) — 문턱값 없이 1/2 → 1/64로 13점 내려받기(첫 단은 Karis 평균 — 반짝이는 점 하나가 깜빡이지 않게) → 텐트 거르기로 올라오며 더함
+const DOWN_FS = `#version 300 es
+precision highp float;
+in vec2 vUV; uniform sampler2D uTex; uniform vec2 uPx; uniform float uKaris;
+out vec4 o;
+vec3 t(vec2 d) { vec3 c = texture(uTex, vUV + d * uPx).rgb; return any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : clamp(c, 0.0, 256.0); }   // NaN·무한대 한 점이 번짐 전체를 검게 물들이지 않게
+float kw(vec3 c) { return 1.0 / (1.0 + dot(c, vec3(0.2126, 0.7152, 0.0722))); }
+void main() {
+  vec3 a = t(vec2(-2, 2)), b = t(vec2(0, 2)), c = t(vec2(2, 2)), d = t(vec2(-2, 0)), e = t(vec2(0, 0)), f = t(vec2(2, 0)),
+       g = t(vec2(-2, -2)), h = t(vec2(0, -2)), i = t(vec2(2, -2)), j = t(vec2(-1, 1)), k = t(vec2(1, 1)), l = t(vec2(-1, -1)), m = t(vec2(1, -1));
+  if (uKaris > 0.5) {
+    vec3 g0 = (j + k + l + m) * 0.25, g1 = (a + b + d + e) * 0.25, g2 = (b + c + e + f) * 0.25, g3 = (d + e + g + h) * 0.25, g4 = (e + f + h + i) * 0.25;
+    float w0 = kw(g0) * 0.5, w1 = kw(g1) * 0.125, w2 = kw(g2) * 0.125, w3 = kw(g3) * 0.125, w4 = kw(g4) * 0.125;
+    o = vec4((g0 * w0 + g1 * w1 + g2 * w2 + g3 * w3 + g4 * w4) / (w0 + w1 + w2 + w3 + w4), 1.0);
+  } else o = vec4(e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125, 1.0);
+}`;
+const UP_FS = `#version 300 es
+precision highp float;
+in vec2 vUV; uniform sampler2D uTex; uniform vec2 uPx; uniform float uR;
+out vec4 o;
+vec3 t(vec2 d) { return texture(uTex, vUV + d * uPx * uR).rgb; }
+void main() {
+  o = vec4((t(vec2(0, 0)) * 4.0 + (t(vec2(-1, 0)) + t(vec2(1, 0)) + t(vec2(0, -1)) + t(vec2(0, 1))) * 2.0
+          + t(vec2(-1, -1)) + t(vec2(1, -1)) + t(vec2(-1, 1)) + t(vec2(1, 1))) / 16.0, 1.0);
+}`;
 const COMP_FS = `#version 300 es
 precision highp float;
 in vec2 vUV;
@@ -684,6 +758,34 @@ uniform float uOn;
 uniform vec4 uCRT;         // 레트로 브라운관: x 켜짐, y 주사선 세기, z 화면 휨, w 색 번짐
 uniform vec3 uCRT2;        // x 주사선 수(화면 높이당), y RGB 격자 세기, z 깜빡임 세기
 uniform float uTime;
+#ifdef V2
+// [ps5vis] 그래픽 V2: 선형 HDR 장면 → 노출 → AgX 톤 매핑(+ 약한 'punchy') → sRGB → 3D 색 보정표(바이옴마다, 피 보호) → 파란 노이즈 디더 + 필름 그레인
+precision highp sampler3D;
+uniform sampler3D uLUT;    // 32³ 색 보정표 (입력·출력 모두 sRGB, gl.js _lut)
+uniform sampler2D uBN;     // 64×64 파란 노이즈 (gl.js _blueNoise)
+uniform vec4 uV2;          // x 노출, y AgX look(0 = 기본, 1 = punchy), z 빛 번짐 섞는 양, w 필름 그레인 세기
+uniform vec4 uV2b;         // x 틈새 그늘 지수, y 윤곽선 지수, z 비네트 지수, w 빛 번짐 단 수(나눔)
+uniform vec4 uV2c;         // xy 노이즈 프레임 어긋남(픽셀), z 디더 세기(1/255 단위), w 색 보정표 섞는 양
+vec3 agxContrast(vec3 x) { vec3 x2 = x * x, x4 = x2 * x2; return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232; }
+vec3 agx(vec3 c, float look) {   // three.js AgXToneMapping과 같은 다항식 근사 (Rec.2020 작업 공간)
+  const mat3 S2R = mat3(vec3(0.6274, 0.0691, 0.0164), vec3(0.3293, 0.9195, 0.0880), vec3(0.0433, 0.0113, 0.8956));
+  const mat3 R2S = mat3(vec3(1.6605, -0.1246, -0.0182), vec3(-0.5876, 1.1329, -0.1006), vec3(-0.0728, -0.0083, 1.1187));
+  const mat3 INS = mat3(vec3(0.856627153315983, 0.137318972929847, 0.11189821299995), vec3(0.0951212405381588, 0.761241990602591, 0.0767994186031903), vec3(0.0482516061458583, 0.101439036467562, 0.811302368396859));
+  const mat3 OUTS = mat3(vec3(1.1271005818144368, -0.1413297634984383, -0.14132976349843826), vec3(-0.11060664309660323, 1.157823702216272, -0.11060664309660294), vec3(-0.016493938717834573, -0.016493938717834257, 1.2519364065950405));
+  c = INS * (S2R * c);
+  c = clamp((log2(max(c, 1e-10)) + 12.47393) / 16.5, 0.0, 1.0);
+  c = agxContrast(c);
+  if (look > 0.0) {                                   // punchy: 대비(power)·채도를 조금
+    c = pow(max(c, 0.0), vec3(mix(1.0, 1.35, look)));
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = l + mix(1.0, 1.4, look) * (c - l);
+  }
+  c = OUTS * c;
+  c = R2S * pow(max(c, 0.0), vec3(2.2));
+  return clamp(c, 0.0, 1.0);
+}
+vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+#endif
 out vec4 o;
 float lin(float d) { float z = d * 2.0 - 1.0; return 2.0 * uNF.x * uNF.y / (uNF.y + uNF.x - z * (uNF.y - uNF.x)); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -709,6 +811,19 @@ void main() {
       float gap = d0 - dn;
       if (gap > max(0.25, d0 * uOutline.z)) edge = max(edge, clamp(1.0 - dn / uOutline.w, 0.0, 1.0));
     }
+#ifdef V2
+    // [ps5vis] 선형 공간: 틈새 그늘·윤곽선·비네트는 감마 화면에서와 같은 느낌이 되게 지수를 줌 (RENDER.v2 aoPow·outlinePow·vigPow)
+    if (uAOOn > 0.5) c *= pow(texture(uAOTex, uv).r, uV2b.x);
+    c *= pow(max(1.0 - uOutline.x * edge, 0.0), uV2b.y);
+    c = mix(c, texture(uBloom, uv).rgb / uV2b.w, uV2.z);              // 밉 체인 빛 번짐 (문턱 없이 낮은 비율로 섞음)
+    vec2 dq2 = (uv - uVig.xy) * vec2(uPx.y / uPx.x, 1.0);
+    c *= pow(max(1.0 - uGrade.z * smoothstep(uVig.z, uVig.w, length(dq2)), 0.0), uV2b.z);
+    float bm = clamp((1.0 - texture(uScene, uv).a) * 2.0, 0.0, 1.0);   // 피 표시 (장면 알파)
+    vec3 ce = c * uV2.x;
+    c = srgb(agx(ce, uV2.y));
+    if (bm > 0.0) { vec3 bc = srgb(clamp(ce / max(1.0, max(ce.r, max(ce.g, ce.b))), 0.0, 1.0)); c = mix(c, bc, bm); }   // 피: 색상을 지키는 자르기 (예전처럼 진한 빨강)
+    c = mix(c, texture(uLUT, c * (31.0 / 32.0) + 0.5 / 32.0).rgb, uV2c.w);   // 바이옴 색 보정표 (흙빛 + 피만 선명)
+#else
     if (uAOOn > 0.5) c *= texture(uAOTex, uv).r;                    // [voxshade] 틈새 그늘
     c *= 1.0 - uOutline.x * edge;
     c += texture(uBloom, uv).rgb * uGrade.w;
@@ -720,6 +835,7 @@ void main() {
     // 비네트: 주인공 중심에서 멀수록 어둡게 (시선이 주인공에게 모이게). 화면 높이 기준 거리
     vec2 dq = (uv - uVig.xy) * vec2(uPx.y / uPx.x, 1.0);
     c *= 1.0 - uGrade.z * smoothstep(uVig.z, uVig.w, length(dq));
+#endif
   }
   if (uCRT.x > 0.5) {
     float sl = 0.5 + 0.5 * cos(uv.y * uCRT2.x * 6.2831853);              // 주사선 (가로줄)
@@ -730,7 +846,15 @@ void main() {
     c *= e.x * e.y;
     c *= 1.0 - uCRT2.z * (0.5 + 0.5 * sin(uTime * 55.0));                 // 미세한 깜빡임
   }
+#ifdef V2
+  {                                                                    // [ps5vis] 파란 노이즈 디더(띠 무늬 방지) + 아주 약한 필름 그레인(중간 밝기에서 가장 셈)
+    float n1 = texture(uBN, (gl_FragCoord.xy + uV2c.xy) / 64.0).r, n2 = texture(uBN, (gl_FragCoord.xy * 0.5 + uV2c.yx * 1.7 + 19.0) / 64.0).r;
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c += (n1 - 0.5) * uV2c.z / 255.0 + (n2 - 0.5) * uV2.w * 4.0 * l * (1.0 - l);
+  }
+#else
   c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;                         // 띠 무늬 방지
+#endif
   o = vec4(clamp(c, 0.0, 1.0), 1.0);
 }`;
 
@@ -810,6 +934,11 @@ export class Renderer {
     this.pBlur = link(gl, PVS, BLUR_FS);
     this.pComp = link(gl, PVS, COMP_FS);
     this.pAO = link(gl, PVS, AO_FS);   // [voxshade]
+    // [ps5vis] 그래픽 V2: 예전 셰이더(v1P)는 그대로 두고, 켜면 선형·HDR 셰이더(v2P)를 처음 한 번 만들어 프레임마다 골라 씀 (끄면 예전과 픽셀까지 같음)
+    this.v1P = { mesh: this.mesh, inst: this.inst, comp: this.pComp };
+    this._def = def; this.v2P = null; this.v2Fail = false; this.lutCache = {}; this.frameN = 0;
+    try { this._v2 = localStorage.getItem('pq_gfx2') === '1'; } catch { this._v2 = false; }
+    this.halfOK = !!gl.getExtension('EXT_color_buffer_float');   // HDR(RGBA16F) 화면 버퍼를 그릴 수 있는지 (없으면 8비트로)
     this.emptyVao = gl.createVertexArray();
     this.lightMode = 1;    // 1 = 새 조명(환경광·불빛·윤곽 빛·그림자), 0 = 예전 조명
     this.hq ??= 1;
@@ -834,8 +963,103 @@ export class Renderer {
     this._initShadow();
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);   // [ps5vis] 알파 채널은 덮어쓰지 않음 (그래픽 V2가 장면 알파에 피 표시를 둠 — 화면 알파는 쓰지 않아 예전 화면은 그대로)
     gl.vertexAttrib4f(7, 0, 0, 0, 0);   // [voxshade] 모서리 정보 없는 메시
+  }
+
+  // ---------------------------------------------------------------- [ps5vis] 그래픽 V2 스위치 (저장 pq_gfx2, F9 키 · 무기방 · 일시정지 메뉴)
+  get v2() { return this._v2; }
+  set v2(on) { this._v2 = !!on; try { localStorage.setItem('pq_gfx2', on ? '1' : '0'); } catch {} }
+  // 실제로 V2로 그리는지: 가벼운 화면(소프트웨어)·고품질 끔·예전 조명이면 예전 그대로
+  get v2Active() { return !!(this._v2 && !this.software && this.hq && this.lightMode && !this.v2Fail); }
+  _meshProgs() { return this.v2P ? [this.v1P.mesh, this.v2P.mesh] : [this.v1P.mesh]; }
+  _v2Progs() {
+    if (this.v2P || this.v2Fail) return this.v2P;
+    const gl = this.gl, lin = src => this._def(src).replace('#version 300 es', '#version 300 es\n#define LINEAR 1');
+    try {
+      const P = { mesh: link(gl, lin(VS), lin(FS)), inst: link(gl, lin(IVS), lin(IFS)),
+        comp: link(gl, PVS, COMP_FS.replace('#version 300 es', '#version 300 es\n#define V2 1')), down: link(gl, PVS, DOWN_FS), up: link(gl, PVS, UP_FS) };
+      for (const pr of [P.mesh, P.inst]) { gl.useProgram(pr.p); gl.uniform1i(pr.u.uShadowMap, 2); }
+      gl.useProgram(P.mesh.p); gl.uniform1i(P.mesh.u.uStain, 1);
+      if (this.stainU) { gl.uniform3fv(P.mesh.u.uStainO, this.stainU[0]); gl.uniform3fv(P.mesh.u.uStainS, this.stainU[1]); }
+      this.current = null;
+      this.v2P = P;
+    } catch (e) { console.error('[ps5vis] 그래픽 V2 셰이더를 만들지 못해 예전 그래픽으로', e); this.v2Fail = true; }
+    return this.v2P;
+  }
+  // [ps5vis] 지금 장면의 V2 설정: RENDER.v2 기본값 + 장면별(env.look — 바이옴 이름·'nightclub'·'hideout' 등) 덮어쓰기
+  _look(env) {
+    const V = this.cfg.v2, k = env.look && V.looks[env.look] ? env.look : 'default', o = V.looks[k] ?? {};
+    return { key: k, ...V, ...o, lut: { ...V.lut, ...(o.lut ?? {}) } };
+  }
+  // [ps5vis] 감마 색 → 선형 (1 넘는 '세기 포함' 색은 색만 2.2제곱, 세기는 lightPow제곱 — 2.2면 그냥 2.2제곱과 같음)
+  _linC(c, p = this.cfg.v2.lightPow) {
+    const m = Math.max(c[0], c[1], c[2]);
+    if (m <= 1) return [Math.pow(Math.max(0, c[0]), 2.2), Math.pow(Math.max(0, c[1]), 2.2), Math.pow(Math.max(0, c[2]), 2.2)];
+    const s = Math.pow(m, p);
+    return [Math.pow(Math.max(0, c[0] / m), 2.2) * s, Math.pow(Math.max(0, c[1] / m), 2.2) * s, Math.pow(Math.max(0, c[2] / m), 2.2) * s];
+  }
+  // [ps5vis] 색 보정표(3D LUT 32³, sRGB → sRGB): 대비 → lift/gamma/gain → 채도(피 색 보호: 피에 가까운 빨강은 bloodSat) → 그늘·밝은 곳 색 나눔
+  _lut(L) {
+    const key = L.key + JSON.stringify(L.lut);
+    if (this.lutCache[key]) return this.lutCache[key];
+    const gl = this.gl, N = 32, d = new Uint8Array(N * N * N * 4), P = L.lut;
+    const ch = (v, i) => Array.isArray(v) ? v[i] : v, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let bi = 0; bi < N; bi++) for (let gi = 0; gi < N; gi++) for (let ri = 0; ri < N; ri++) {
+      const c = [ri / (N - 1), gi / (N - 1), bi / (N - 1)];
+      // 피 보호 정도: 원래 색의 색상이 피(약 356°)에 가깝고 채도가 높을수록 1
+      const mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]), sat0 = mx > 0 ? (mx - mn) / mx : 0;
+      let hue = 0;
+      if (mx > mn) { const dd = mx - mn; hue = mx === c[0] ? ((c[1] - c[2]) / dd) % 6 : mx === c[1] ? (c[2] - c[0]) / dd + 2 : (c[0] - c[1]) / dd + 4; hue = (hue * 60 + 360) % 360; }
+      const hd = Math.min(Math.abs(hue - P.bloodHue), 360 - Math.abs(hue - P.bloodHue));
+      const bw = P.bloodK ? (1 - sm(P.bloodHueW * .5, P.bloodHueW, hd)) * sm(P.bloodSatMin, P.bloodSatMin + .25, sat0) * sm(.04, .14, mx) * P.bloodK : 0;   // (피는 합성의 피 표시로 지키므로 기본 0 — 화면 색만으로는 벽돌과 피를 못 가름)
+      for (let i = 0; i < 3; i++) {
+        let v = P.pivot + (c[i] - P.pivot) * P.contrast;
+        v = ch(P.gain, i) * (v + ch(P.lift, i) * (1 - v));
+        c[i] = Math.pow(Math.max(0, v), 1 / ch(P.gamma, i));
+      }
+      const l = .2126 * c[0] + .7152 * c[1] + .0722 * c[2], sat = P.sat + (P.bloodSat - P.sat) * bw;
+      for (let i = 0; i < 3; i++) {
+        let v = l + (c[i] - l) * sat;
+        v += P.shadow[i] * (1 - l) * (1 - l) * (1 - bw) + P.high[i] * l * l * (1 - bw);
+        d[((bi * N + gi) * N + ri) * 4 + i] = Math.round(Math.min(1, Math.max(0, v)) * 255);
+      }
+      d[((bi * N + gi) * N + ri) * 4 + 3] = 255;
+    }
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_3D, t);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, N, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_3D, k, v);
+    gl.activeTexture(gl.TEXTURE0);
+    return (this.lutCache[key] = t);
+  }
+  // [ps5vis] 64×64 파란 노이즈 (void-and-cluster 근사, 처음 한 번 계산): 디더·필름 그레인이 뭉치지 않고 고르게
+  _blueNoise() {
+    if (this.bnTex) return this.bnTex;
+    const N = 64, M = N * N, R = 5, sig2 = 2 * 1.9 * 1.9, K = [];
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) K.push(dx, dy, Math.exp(-(dx * dx + dy * dy) / sig2));
+    const add = (E, i, s) => { const x = i % N, y = (i / N) | 0; for (let k = 0; k < K.length; k += 3) E[((y + K[k + 1] + N) % N) * N + (x + K[k] + N) % N] += s * K[k + 2]; };
+    const arg = (E, on, want, big) => { let b = -1, bv = big ? -Infinity : Infinity; for (let i = 0; i < M; i++) if (on[i] === want && (big ? E[i] > bv : E[i] < bv)) { bv = E[i]; b = i; } return b; };
+    let seed = 12345; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const E = new Float32Array(M), on = new Uint8Array(M), ones = M / 10 | 0;
+    for (let n = 0; n < ones;) { const i = (rnd() * M) | 0; if (!on[i]) { on[i] = 1; add(E, i, 1); n++; } }
+    for (let it = 0; it < M; it++) {   // 가장 뭉친 점을 가장 빈 곳으로 옮기기를 더 안 바뀔 때까지
+      const c = arg(E, on, 1, true); on[c] = 0; add(E, c, -1);
+      const v = arg(E, on, 0, false); on[v] = 1; add(E, v, 1);
+      if (v === c) break;
+    }
+    const rank = new Uint16Array(M), E2 = E.slice(), on2 = on.slice();
+    for (let r = ones; r > 0;) { const c = arg(E2, on2, 1, true); on2[c] = 0; add(E2, c, -1); rank[c] = --r; }
+    for (let r = ones; r < M; r++) { const v = arg(E, on, 0, false); on[v] = 1; add(E, v, 1); rank[v] = r; }
+    const d = new Uint8Array(M); for (let i = 0; i < M; i++) d[i] = Math.floor(rank[i] * 256 / M);
+    const gl = this.gl, t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, N, N, 0, gl.RED, gl.UNSIGNED_BYTE, d);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.activeTexture(gl.TEXTURE0);
+    return (this.bnTex = t);
   }
 
   _isSoftware(gl) {   // [voxshade] (아래 this.software와 같은 판정 — 셰이더 갈래를 먼저 고르려고)
@@ -925,16 +1149,17 @@ export class Renderer {
   _freeTargets() {
     const gl = this.gl, T = this.tg;
     if (!T) return;
-    for (const t of [T.color, T.depth, T.b1, T.b2, T.ao]) if (t) gl.deleteTexture(t);   // [voxshade] ao
-    for (const f of [T.fb, T.fbB1, T.fbB2, T.msFB, T.fbAO]) if (f) gl.deleteFramebuffer(f);
+    for (const t of [T.color, T.depth, T.b1, T.b2, T.ao, ...(T.mips ?? []).map(m => m.tex)]) if (t) gl.deleteTexture(t);   // [voxshade] ao · [ps5vis] 빛 번짐 밉
+    for (const f of [T.fb, T.fbB1, T.fbB2, T.msFB, T.fbAO, ...(T.mips ?? []).map(m => m.fb)]) if (f) gl.deleteFramebuffer(f);
     for (const r of [T.msC, T.msD]) if (r) gl.deleteRenderbuffer(r);
     this.tg = null;
   }
-  _targets(w, h) {
-    if (this.tg && this.tg.w === w && this.tg.h === h) return this.tg;
+  _targets(w, h, v2 = false) {
+    const hdr = !!(v2 && this.halfOK);   // [ps5vis] 그래픽 V2: 장면·다중 표본 버퍼를 RGBA16F(HDR)로 (못 쓰면 8비트)
+    if (this.tg && this.tg.w === w && this.tg.h === h && this.tg.v2 === v2 && this.tg.hdr === hdr) return this.tg;
     this._freeTargets();
-    const gl = this.gl, T = { w, h };
-    T.color = this._tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
+    const gl = this.gl, T = { w, h, v2, hdr }, CF = hdr ? gl.RGBA16F : gl.RGBA8;
+    T.color = hdr ? this._tex(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.LINEAR) : this._tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
     T.depth = this._tex(w, h, gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL, gl.UNSIGNED_INT_24_8, gl.NEAREST);   // 깊이 + 스텐실(물웅덩이 반사 영역)
     T.fb = this._fb(T.color, T.depth);
     T.ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
@@ -942,17 +1167,27 @@ export class Renderer {
       T.msFB = gl.createFramebuffer();
       gl.bindFramebuffer(gl.FRAMEBUFFER, T.msFB);
       T.msC = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, T.msC);
-      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.samples, gl.RGBA8, w, h);
+      gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.samples, CF, w, h);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, T.msC);
       T.msD = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, T.msD);
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, this.samples, gl.DEPTH24_STENCIL8, w, h);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, T.msD);
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.deleteFramebuffer(T.msFB); T.msFB = null; }
     }
+    if (hdr && !T.ok) { this.halfOK = false; gl.bindFramebuffer(gl.FRAMEBUFFER, null); this.tg = T; this._freeTargets(); return this._targets(w, h, v2); }   // [ps5vis] HDR 버퍼가 안 되면 8비트로 다시
     const bw = Math.max(1, w >> 2), bh = Math.max(1, h >> 2);   // 빛 번짐은 1/4 해상도
     T.bw = bw; T.bh = bh;
-    T.b1 = this._tex(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbB1 = this._fb(T.b1, null);
-    T.b2 = this._tex(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbB2 = this._fb(T.b2, null);
+    if (v2) {   // [ps5vis] 밉 체인 빛 번짐: 1/2 … 1/64 (RENDER.v2.bloomLevels 단)
+      T.mips = [];
+      for (let i = 0, mw = w, mh = h; i < this.cfg.v2.bloomLevels; i++) {
+        mw = Math.max(1, mw >> 1); mh = Math.max(1, mh >> 1);
+        const tex = hdr ? this._tex(mw, mh, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, gl.LINEAR) : this._tex(mw, mh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
+        T.mips.push({ tex, fb: this._fb(tex, null), w: mw, h: mh });
+      }
+    } else {
+      T.b1 = this._tex(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbB1 = this._fb(T.b1, null);
+      T.b2 = this._tex(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbB2 = this._fb(T.b2, null);
+    }
     T.aw = Math.max(1, w >> 1); T.ah = Math.max(1, h >> 1);   // [voxshade] 틈새 그늘은 절반 해상도
     T.ao = this._tex(T.aw, T.ah, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbAO = this._fb(T.ao, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1048,18 +1283,21 @@ export class Renderer {
     m[12] += (Math.round(ox) - ox) * 2 / S; m[13] += (Math.round(oy) - oy) * 2 / S;
   }
 
-  _frameUniforms(prog, shadowOn) {
+  _frameUniforms(prog, shadowOn, lin = false) {
     const gl = this.gl, env = this.env, u = prog.u;
+    const C = lin ? (c => this._linC(c)) : (c => c);   // [ps5vis] 그래픽 V2: 색 uniform을 선형으로
+    const E = lin ? this.look.exposure * (env.exposure ?? 1) : 1, CF = lin ? (c => this._linC(c).map(v => v / E)) : C;   // [ps5vis] 안개·하늘처럼 빛을 안 받는 색은 노출로 나눠 둠 (톤 매핑 뒤 예전 밝기)
     gl.useProgram(prog.p);
+    if (lin && u.uEmis) gl.uniform4f(u.uEmis, this.look.emissive, this.look.emisFrom, this.look.bloodGB, 1 / E);
     gl.uniformMatrix4fv(u.uVP, false, this.vp);
     gl.uniform3fv(u.uLight, this.sunDir);
-    gl.uniform3fv(u.uFogColor, env.fog);
+    gl.uniform3fv(u.uFogColor, CF(env.fog));
     gl.uniform2f(u.uFog, env.fogNear, env.fogFar);
     gl.uniform3fv(u.uCam, this.cam);
     gl.uniform1f(u.uLightMode, this.lightMode);
-    if (env.light) { gl.uniform3fv(u.uSky, env.light.sky); gl.uniform3fv(u.uGround, env.light.ground); gl.uniform3fv(u.uSun, env.light.sun); }
+    if (env.light) { gl.uniform3fv(u.uSky, C(env.light.sky)); gl.uniform3fv(u.uGround, C(env.light.ground)); gl.uniform3fv(u.uSun, C(env.light.sun)); }
     const ls = this.lightMode ? (env.lights || []) : [], n = Math.min(8, ls.length);
-    for (let i = 0; i < n; i++) { const l = ls[i]; this.plBuf.set([l.x, l.y, l.z, l.r], i * 4); this.plcBuf.set([l.c[0] * l.k, l.c[1] * l.k, l.c[2] * l.k, 0], i * 4); }
+    for (let i = 0; i < n; i++) { const l = ls[i]; this.plBuf.set([l.x, l.y, l.z, l.r], i * 4); this.plcBuf.set(lin ? [...C([l.c[0] * l.k, l.c[1] * l.k, l.c[2] * l.k]), 0] : [l.c[0] * l.k, l.c[1] * l.k, l.c[2] * l.k, 0], i * 4); }
     gl.uniform1i(u.uPLN, n);
     if (n) { gl.uniform4fv(u['uPL[0]'], this.plBuf); gl.uniform4fv(u['uPLC[0]'], this.plcBuf); }
     gl.uniform1f(u.uRim, 0);
@@ -1081,13 +1319,13 @@ export class Renderer {
       gl.uniform4f(u.uLVig, vc[0] * W, vc[1] * H, G.vigInner * H, G.vigOuter * H);
       gl.uniform3fv(u.uLLift, G.lift);
     }
-    gl.uniform3fv(u.uRimC, cl?.rimC ?? [1, .94, .84]);
+    gl.uniform3fv(u.uRimC, C(cl?.rimC ?? [1, .94, .84]));
     if (u.uBeamW) gl.uniform2f(u.uBeamW, cl?.beamW?.[0] ?? 1, cl?.beamW?.[1] ?? 0);   // [ncread]
     if (u.uCarpet) gl.uniform2f(u.uCarpet, cl?.carpet?.[0] ?? 0, cl?.carpet?.[1] ?? 0);   // [carpet]
     if (u.uCF) {   // [ncread] 캐릭터 조명 색 · 배경 채움 빛 · 색 안개 (없으면 0 → 꺼짐)
       const A = cl?.act;
-      gl.uniform3fv(u.uActAmb, A?.amb ?? [0, 0, 0]); gl.uniform3fv(u.uActKey, A?.key ?? [0, 0, 0]); gl.uniform3fv(u.uActRim, A?.rim ?? [0, 0, 0]);
-      gl.uniform3fv(u.uCAmb, cl?.fill ?? [0, 0, 0]);
+      gl.uniform3fv(u.uActAmb, C(A?.amb ?? [0, 0, 0])); gl.uniform3fv(u.uActKey, C(A?.key ?? [0, 0, 0])); gl.uniform3fv(u.uActRim, C(A?.rim ?? [0, 0, 0]));
+      gl.uniform3fv(u.uCAmb, C(cl?.fill ?? [0, 0, 0]));
       const F = cl?.haze;
       gl.uniform4f(u.uCF, F ? F.density : 0, F?.ground ?? 0, F?.scatter ?? 0, F?.drift ?? 0);
       gl.uniform4f(u.uCF2, F?.near ?? 0, F?.groundH ?? 1, F?.max ?? 0, F?.onActor ?? 1);
@@ -1095,16 +1333,16 @@ export class Renderer {
     }
     if (u.uKeyC) {   // [keylight] 방 가운데 주 조명 (없으면 세기 0 → 꺼짐)
       const Q = cl?.key;
-      if (Q) { gl.uniform4f(u.uKey, Q.x, Q.y, Q.z, Q.rx); gl.uniform4f(u.uKeyC, Q.c[0], Q.c[1], Q.c[2], Q.rz); gl.uniform4f(u.uKey2, Q.pz, Q.wrap, Q.actor, Q.hostile); }
+      if (Q) { const qc = C(Q.c); gl.uniform4f(u.uKey, Q.x, Q.y, Q.z, Q.rx); gl.uniform4f(u.uKeyC, qc[0], qc[1], qc[2], Q.rz); gl.uniform4f(u.uKey2, Q.pz, Q.wrap, Q.actor, Q.hostile); }
       else { gl.uniform4f(u.uKeyC, 0, 0, 0, 1); gl.uniform4f(u.uKey2, 0, 0, 0, 1); }
     }
     const sp = cl?.spots ?? [], sn = Math.min(8, sp.length), [P, D, Cc] = this.spBuf;
-    for (let i = 0; i < sn; i++) { const q = sp[i]; P.set([q.p[0], q.p[1], q.p[2], q.range], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.cosO], i * 4); Cc.set([q.c[0], q.c[1], q.c[2], q.cosI], i * 4); }
+    for (let i = 0; i < sn; i++) { const q = sp[i], qc = C(q.c); P.set([q.p[0], q.p[1], q.p[2], q.range], i * 4); D.set([q.d[0], q.d[1], q.d[2], q.cosO], i * 4); Cc.set([qc[0], qc[1], qc[2], q.cosI], i * 4); }
     gl.uniform1i(u.uSpN, sn);
     if (sn) { gl.uniform4fv(u['uSpP[0]'], P); gl.uniform4fv(u['uSpD[0]'], D); gl.uniform4fv(u['uSpC[0]'], Cc); }
     if (u.uRSN) {
       const rs = cl?.refl ?? [], rn = Math.min(16, rs.length), [RP, RC] = this.rsBuf;
-      for (let i = 0; i < rn; i++) { const q = rs[i]; RP.set([q.x, q.y, q.z, q.w ?? 0], i * 4); RC.set([q.c[0], q.c[1], q.c[2], 0], i * 4); }
+      for (let i = 0; i < rn; i++) { const q = rs[i], qc = C(q.c); RP.set([q.x, q.y, q.z, q.w ?? 0], i * 4); RC.set([qc[0], qc[1], qc[2], 0], i * 4); }
       gl.uniform1i(u.uRSN, rn);
       if (rn) { gl.uniform4fv(u['uRS[0]'], RP); gl.uniform4fv(u['uRSC[0]'], RC); }
     }
@@ -1118,8 +1356,12 @@ export class Renderer {
     const L = [-0.42, 0.85, 0.55], ll = Math.hypot(...L);
     this.sunDir = [L[0] / ll, L[1] / ll, L[2] / ll];
     const hq = this.hq && this.lightMode;
+    // [ps5vis] 그래픽 V2: 켜져 있고 고품질이면 선형·HDR 셰이더 세트로 (아니면 예전 세트 — 픽셀까지 같음)
+    const v2 = this.v2Active && !!this._v2Progs(), PS = v2 ? this.v2P : this.v1P;
+    if (this.mesh !== PS.mesh) { this.mesh = PS.mesh; this.inst = PS.inst; this.current = null; }
+    this.look = v2 ? this._look(env) : null; this.frameN++;
     const wantPost = hq || this.crt;                 // 브라운관 효과는 그림자·후처리를 꺼도 따로 동작
-    const T = wantPost ? this._targets(W, H) : null;
+    const T = wantPost ? this._targets(W, H, v2) : null;
     const post = wantPost && T.ok;
     const shadowOn = hq && this.shadowOK && cfg.shadowSize > 0;
 
@@ -1153,11 +1395,12 @@ export class Renderer {
     // 2) 장면
     gl.bindFramebuffer(gl.FRAMEBUFFER, post ? (T.msFB || T.fb) : null);
     gl.viewport(0, 0, W, H);
-    gl.clearColor(env.sky[0], env.sky[1], env.sky[2], 1);
+    const sky = v2 ? this._linC(env.sky).map(v => v / (this.look.exposure * (env.exposure ?? 1))) : env.sky;   // [ps5vis] 노출로 나눠 둠 (안개와 같게)
+    gl.clearColor(sky[0], sky[1], sky[2], 1);
     gl.clearStencil(0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | (post ? gl.STENCIL_BUFFER_BIT : 0));
-    this._frameUniforms(this.mesh, shadowOn);
-    this._frameUniforms(this.inst, shadowOn);
+    this._frameUniforms(this.mesh, shadowOn, v2);
+    this._frameUniforms(this.inst, shadowOn, v2);
     this.current = null;
     for (const c of this.cmds) {
       if (c.k === 0) this._drawMesh(c); else this._drawInst(c);
@@ -1174,15 +1417,35 @@ export class Renderer {
       gl.disable(gl.DEPTH_TEST);
       gl.bindVertexArray(this.emptyVao);
       const full = (prog, fb, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h); gl.useProgram(prog.p); return prog.u; };
-      // 빛 번짐: 밝은 곳 추출(1/4) → 가로·세로 흐리기 2번
-      let u = full(this.pBright, T.fbB1, T.bw, T.bh);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.color);
       const PO = env.post ?? {};   // [clublight] 스테이지별 후처리 덮어쓰기 (나이트클럽: 빛 번짐 문턱·세기, 색 보정)
+      let u;
+      if (v2) {
+        // [ps5vis] 밉 체인 빛 번짐: 내려받기(첫 단 Karis 평균) → 텐트 거르기로 올라오며 더함 (결과 = 1/2 해상도 mips[0])
+        const M = T.mips; let src = T.color, sw = W, sh = H;
+        gl.activeTexture(gl.TEXTURE0);
+        for (let i = 0; i < M.length; i++) {
+          u = full(this.v2P.down, M[i].fb, M[i].w, M[i].h); gl.bindTexture(gl.TEXTURE_2D, src);
+          gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uPx, 1 / sw, 1 / sh); gl.uniform1f(u.uKaris, i === 0 ? 1 : 0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          src = M[i].tex; sw = M[i].w; sh = M[i].h;
+        }
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+        for (let i = M.length - 1; i > 0; i--) {
+          u = full(this.v2P.up, M[i - 1].fb, M[i - 1].w, M[i - 1].h); gl.bindTexture(gl.TEXTURE_2D, M[i].tex);
+          gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uPx, 1 / M[i].w, 1 / M[i].h); gl.uniform1f(u.uR, this.look.bloomRadius);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        }
+        gl.disable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+      } else {
+      // 빛 번짐: 밝은 곳 추출(1/4) → 가로·세로 흐리기 2번
+      u = full(this.pBright, T.fbB1, T.bw, T.bh);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.color);
       gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uPx, 1 / W, 1 / H); gl.uniform1f(u.uThr, PO.bloomThreshold ?? cfg.bloomThreshold);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       for (let i = 0; i < 2; i++) {
         u = full(this.pBlur, T.fbB2, T.bw, T.bh); gl.bindTexture(gl.TEXTURE_2D, T.b1); gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uDir, (1 + i) / T.bw, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
         u = full(this.pBlur, T.fbB1, T.bw, T.bh); gl.bindTexture(gl.TEXTURE_2D, T.b2); gl.uniform1i(u.uTex, 0); gl.uniform2f(u.uDir, 0, (1 + i) / T.bh); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
       }
       // [voxshade] 틈새 그늘 (절반 해상도, 깊이만 읽음)
       const AO = cfg.ssao, aoOn = !!(hq && AO && AO.k > 0 && (PO.ssao ?? 1) > 0);
@@ -1194,18 +1457,27 @@ export class Renderer {
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
       // 합성: 윤곽선 + 빛 번짐 + 색 보정 + 비네트
-      u = full(this.pComp, null, W, H);
+      u = full(v2 ? this.v2P.comp : this.pComp, null, W, H);
       gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, T.ao); gl.uniform1i(u.uAOTex, 5); gl.uniform1f(u.uAOOn, aoOn ? 1 : 0);   // [voxshade]
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.color); gl.uniform1i(u.uScene, 0);
-      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, T.b1); gl.uniform1i(u.uBloom, 3);
+      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, v2 ? T.mips[0].tex : T.b1); gl.uniform1i(u.uBloom, 3);
+      if (v2) {   // [ps5vis] 톤 매핑·색 보정표·파란 노이즈
+        const V = this.look;
+        gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_3D, this._lut(V)); gl.uniform1i(u.uLUT, 6);
+        gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this._blueNoise()); gl.uniform1i(u.uBN, 7);
+        gl.uniform4f(u.uV2, V.exposure * (env.exposure ?? 1), V.punch, V.bloom, V.grain);
+        gl.uniform4f(u.uV2b, V.aoPow, V.outlinePow, V.vigPow, T.mips.length);
+        const fn = this.frameN;
+        gl.uniform4f(u.uV2c, (fn * 37) % 64, (fn * 23) % 64, V.dither, V.lutMix);
+      }
       gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.depth); gl.uniform1i(u.uDepth, 4);
       gl.activeTexture(gl.TEXTURE0);
       const dpr = W / Math.max(1, this.canvas.clientWidth || W);
       gl.uniform2f(u.uPx, 1 / W, 1 / H);
       gl.uniform2f(u.uNF, env.near ?? 0.3, env.far ?? 140);
       const o = cfg.outline, g = { ...cfg.grade, ...(PO.grade ?? {}) };   // [clublight]
-      gl.uniform4f(u.uOutline, o.k, Math.max(1, o.px * dpr), o.rel, o.fade);
-      gl.uniform4f(u.uGrade, g.contrast, g.saturation, g.vignette, PO.bloom ?? cfg.bloom);
+      gl.uniform4f(u.uOutline, v2 ? this.look.outline : o.k, Math.max(1, o.px * dpr), o.rel, o.fade);
+      gl.uniform4f(u.uGrade, g.contrast, g.saturation, v2 ? this.look.vignette : g.vignette, PO.bloom ?? cfg.bloom);
       const vc = env.vigCenter ?? [0.5, 0.5];
       gl.uniform4f(u.uVig, vc[0], vc[1], g.vigInner, g.vigOuter);
       gl.uniform3fv(u.uLift, g.lift);
@@ -1217,6 +1489,7 @@ export class Renderer {
       gl.uniform1f(u.uTime, performance.now() / 1000);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindTexture(gl.TEXTURE_2D, null);
+      if (v2) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_3D, null); gl.activeTexture(gl.TEXTURE0); }
       gl.enable(gl.DEPTH_TEST);
     }
     gl.bindVertexArray(null);
@@ -1229,7 +1502,7 @@ export class Renderer {
     if (this.current !== pr) { gl.useProgram(pr.p); this.current = pr; }
     gl.uniformMatrix4fv(pr.u.uModel, false, c.model);
     gl.uniform4fv(pr.u.uTint, c.tint);
-    if (pr.u.uRim) gl.uniform1f(pr.u.uRim, this.lightMode ? c.rim : 0);
+    if (pr.u.uRim) gl.uniform1f(pr.u.uRim, this.lightMode ? (this.look && c.rim > 0 ? Math.pow(c.rim, this.look.rimPow) : c.rim) : 0);   // [ps5vis] V2: 윤곽 빛은 더하는 빛이라 선형에서는 지수만큼 약하게 (어두운 피·옷이 분홍으로 뜨지 않게)
     if (pr.u.uAct) gl.uniform4fv(pr.u.uAct, c.act ?? NO_TINT);   // [ncread] 캐릭터 조명 (나이트클럽에서만 값이 있음)
     gl.uniform1f(pr.u.uTex, c.tex);
     gl.uniform1f(pr.u.uAlpha, c.alpha);
@@ -1256,9 +1529,9 @@ export class Renderer {
       return;
     }
     if (c.blend === 'add') {            // [clublight] 더하기 혼합 (빛줄기·레이저·빛망울): 뒤를 밝히기만 함, 깊이는 안 씀
-      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false);
+      gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ZERO, gl.ONE); gl.depthMask(false);
       gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.BLEND); gl.depthMask(true);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.disable(gl.BLEND); gl.depthMask(true);
       return;
     }
     if (c.alpha < 1) { gl.enable(gl.BLEND); gl.depthMask(false); }   // 반투명(알파 포그 등): 뒤가 비치게, 깊이는 안 씀
@@ -1275,11 +1548,11 @@ export class Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.arena, c.off, c.count * 7);
     const add = c.blend === 'add';     // [clublight] 빛 입자 (먼지·불꽃): 더하기 혼합
-    if (add) gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    if (add) gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ZERO, gl.ONE);
     if (c.alpha < 1 || add) { gl.enable(gl.BLEND); gl.depthMask(false); }
     gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0, c.count);
     if (c.alpha < 1 || add) { gl.disable(gl.BLEND); gl.depthMask(true); }
-    if (add) gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    if (add) gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
   }
 
   // 배경 핏자국 3D 맵 (R8, 한 칸 = 1/res m). origin/size는 월드 좌표
@@ -1296,16 +1569,19 @@ export class Renderer {
     gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, W, H, D, 0, gl.RED, gl.UNSIGNED_BYTE, data);
     gl.activeTexture(gl.TEXTURE0);
     this.stainDims = [W, H, D];
-    gl.useProgram(this.mesh.p); this.current = this.mesh;
-    gl.uniform1i(this.mesh.u.uStain, 1);
-    gl.uniform3f(this.mesh.u.uStainO, origin[0], origin[1], origin[2]);
-    gl.uniform3f(this.mesh.u.uStainS, res / W, res / H, res / D);
+    this.stainU = [[origin[0], origin[1], origin[2]], [res / W, res / H, res / D]];   // [ps5vis] 나중에 만드는 V2 셰이더에도 넣으려고 기억
+    for (const pr of this._meshProgs()) {
+      gl.useProgram(pr.p); this.current = pr;
+      gl.uniform1i(pr.u.uStain, 1);
+      gl.uniform3f(pr.u.uStainO, origin[0], origin[1], origin[2]);
+      gl.uniform3f(pr.u.uStainS, res / W, res / H, res / D);
+    }
   }
   // 핏자국 맵의 월드 원점만 바꿈 (창 모드: 차를 따라 앞으로 밀 때)
   setStainOrigin(origin) {
     const gl = this.gl;
-    gl.useProgram(this.mesh.p); this.current = this.mesh;
-    gl.uniform3f(this.mesh.u.uStainO, origin[0], origin[1], origin[2]);
+    if (this.stainU) this.stainU[0] = [origin[0], origin[1], origin[2]];   // [ps5vis]
+    for (const pr of this._meshProgs()) { gl.useProgram(pr.p); this.current = pr; gl.uniform3f(pr.u.uStainO, origin[0], origin[1], origin[2]); }
   }
   // 바뀐 상자 영역만 올림 (x0..x1, y0..y1, z0..z1 칸, 끝 포함)
   updateStainVolume(data, b) {
