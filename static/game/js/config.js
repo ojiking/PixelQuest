@@ -2862,7 +2862,7 @@ Object.assign(ATTACKS, RPBOSS_ATTACKS);
 // breaks: 외골격 부위가 떨어져 나가는 2차전 체력 비율 [부위, 비율] (별 간판 head → 집게 팔 armF → 회전포 팔 armB)
 // pilot: 조종석에서 튕겨 나온 두목 체력·속도 · ring: 바닥 예고 표시 색(0~1) — warn 청록, dark 바깥 검은 테, fire 불꽃, bullet 예광탄
 export const RPBOSS = {
-  hp1: 350, hp2: 820,   // [rpease] 1차전 700 → 350 (2026-12-08 사용자 "1차전 보스 체력을 절반으로 줄이고")
+  hp1: 350, hp2: 615,   // [rpease] 1차전 700 → 350 (2026-12-08 사용자 "1차전 보스 체력을 절반으로 줄이고") · 2차전(외골격) 820 → 615 (사용자 "뮤턴트 두목 2차 체력 25% 줄이고" — QA 2차: 보통 보스전 213초 그대로)
   exo: { scale: 1.6, speed: 1.7, poise: 40, name: '뮤턴트 두목 · 외골격' },
   robot: { x: 0, z: .35 },
   keep: 2.4, turn: .35, chainGap: .15,
