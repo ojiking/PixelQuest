@@ -863,6 +863,42 @@ export const RENDER = {
   blood: { k: 1, floor: .5, wet: .05 },
   // 레트로 브라운관 효과 (무기방 9번으로 켜고 끔, 선택은 브라우저에 저장): 주사선 수(화면 높이당)·세기, 화면 휨, 색 번짐, RGB 격자, 깜빡임
   crt: { lines: 260, scan: .42, curve: .055, aberr: .35, mask: .07, flicker: .012 },
+  // [ps5vis] 그래픽 V2 (1단계 '화면의 바탕', 기본 꺼짐 — F9 키·무기방·일시정지 메뉴, 저장 pq_gfx2). 고품질 화면에서만, 가벼운 화면은 예전 그대로
+  //  선형 색 공간 빛 계산 → RGBA16F(HDR) 장면 → 밉 체인 빛 번짐 → 노출 → AgX 톤 매핑 → sRGB → 바이옴 색 보정표(3D LUT) → 파란 노이즈 디더 + 필름 그레인
+  v2: {
+    exposure: 2.3,         // 노출 (톤 매핑 전에 곱함 — 예전 화면과 평균 밝기를 맞춘 값)
+    punch: .45,             // AgX 'punchy' 정도 (0 = 기본 AgX(밋밋함), 1 = Blender punchy — 대비·채도를 조금)
+    bloom: .045,            // 밉 체인 빛 번짐 섞는 양 (문턱 없음 — 화면 전체가 아주 살짝 부드러워지고, 1 넘는 불·눈빛만 크게 번짐)
+    bloomLevels: 6,         // 빛 번짐 단 수 (1/2 … 1/64)
+    bloomRadius: 1,         // 올라올 때 텐트 거르기 반경(칸)
+    emissive: 3.2,          // 빛나는 정점색(tint.a = -1·평면 입자) 중 밝은 것(눈·불·네온)을 이만큼까지 1 넘게 올림 → 제대로 번짐
+    emisFrom: .85,          //   이 밝기(감마, 가장 밝은 채널)부터 올리기 시작 (어두운 무조명 배경·연기는 그대로)
+    rimPow: 1.7,            // 캐릭터 윤곽 빛(더하는 빛) 지수 — 선형에서 그대로 더하면 어두운 색(피·옷)이 분홍·회색으로 뜸
+    bloodGB: .7,            // 피 보호: 피 색의 초록·파랑을 이만큼 곱함 (선형 — AgX가 빨강을 분홍·주황으로 빼는 만큼 미리 진하게, 피만)
+    lightPow: 1.5,          // 1 넘는 '세기 포함' 빛 색(불빛·폭발·나이트클럽 조명)의 세기 지수 (2.2 = 감마 그대로 선형으로)
+    aoPow: 1.7,             // 틈새 그늘 지수 (선형 공간이라 감마 화면과 같은 느낌이 되게 — 2.2면 예전과 같음, 낮을수록 옅게)
+    outline: .4,            // 윤곽선 세기 (예전 RENDER.outline.k 대신)
+    outlinePow: 2.2,        //   지수
+    vignette: .5,           // 주인공 중심 비네트 세기
+    vigPow: 2.2,            //   지수
+    grain: .010,            // 필름 그레인 세기 (중간 밝기에서 가장 셈, 아주 약하게)
+    dither: 1.2,            // 파란 노이즈 디더 세기 (1/255 단위 — 그라데이션 계단 제거)
+    lutMix: 1,              // 색 보정표 섞는 양 (0 = 톤 매핑만)
+    // 색 보정표 (3D LUT 32³, sRGB → sRGB, gl.js _lut): '채도 낮은 흙빛 + 선명한 색은 피뿐'을 여기 한 곳에서
+    //  pivot·contrast 대비 / lift·gamma·gain (숫자 하나 또는 [r, g, b]) / sat 전체 채도 / bloodK(기본 0 — 피는 장면 알파의 피 표시로 톤 매핑을 건너뛰어 지킴) 켜면 bloodSat 피 색 채도 (bloodHue 색상(도) ± bloodHueW, 채도 bloodSatMin 이상일 때)
+    //  shadow·high: 그늘·밝은 곳에 더하는 색 (따뜻함·차가움 나누기, 피에는 안 섞음)
+    lut: { pivot: .4, contrast: 1.12, lift: [.008, .004, 0], gamma: 1, gain: 1, sat: .84, bloodK: 0, bloodSat: 1.12, bloodHue: 358, bloodHueW: 14, bloodSatMin: .8,
+      shadow: [.006, .002, .010], high: [.012, .006, -.008] },
+    // 장면별 덮어쓰기 (env.look: 바이옴 이름 city·plains·harbor… / factory / nightclub / robotpark / cavern / hideout / tutorial / bike)
+    looks: {
+      default: {},
+      factory: { exposure: 2.2, lut: { sat: .9, high: [.02, .008, -.012] } },
+      nightclub: { exposure: 1.7, punch: .55, bloom: .06, emissive: 2.6, vignette: .55, lut: { sat: 1.08, bloodSat: 1.1, contrast: 1.1, lift: [0, 0, .004], shadow: [.002, 0, .012], high: [.01, .004, .006] } },   // 가장 잘 나온 장면 — 네온 색은 살리고 검정은 깊게
+      robotpark: { exposure: 2.5 },
+      cavern: { exposure: 1.95, lut: { high: [.03, .016, -.014] } },   // 황금빛
+      hideout: { exposure: 1.05, lut: { sat: .62, high: [.02, .01, -.01] } },
+    },
+  },
   mobile: { dprMax: 1.5, shadowSize: 1536, shadowSoft: 1, msaa: 4, ssao: { k: .55, r: 10, range: 1.4, min: .025, rings: 1 } },   // [voxshade] 휴대폰: 틈새 그늘은 고리 하나(깊이 8번), 그림자 맵 2048 → 1536 (그림자 그리기 44% 값쌈)   // [mobsharp] 해상도 상한 1.5 — 모든 스테이지 같음 (해상도로 속도를 맞추지 않음, 느리면 최적화로)   // 휴대폰·태블릿 설정 (사양 좋은 폰 기준)
 };
 

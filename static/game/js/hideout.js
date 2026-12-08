@@ -539,7 +539,7 @@ export class Hideout {
     mat4.perspective(this.proj, 38 * Math.PI / 180, aspect, 0.5, 80);
     mat4.lookAt(this.view, this.eye, this.look, [0, 1, 0]);
     mat4.multiply(this.vp, this.proj, this.view);
-    r.begin(this.vp, this.eye, { sky: [0.03, 0.025, 0.025], fog: HAZE.color, fogNear: HAZE.near, fogFar: HAZE.far, light: HIDEOUT_LIGHT, lights: this.lights, near: 0.5, far: 80, focus: [0, 0, -1], shadowK: 0.55 });
+    r.begin(this.vp, this.eye, { sky: [0.03, 0.025, 0.025], fog: HAZE.color, fogNear: HAZE.near, fogFar: HAZE.far, light: HIDEOUT_LIGHT, lights: this.lights, near: 0.5, far: 80, focus: [0, 0, -1], shadowK: 0.55, look: 'hideout' });   // [ps5vis] look: 그래픽 V2 장면 이름
     mat4.identity(M); r.drawMesh(m.static, M);
     // 바깥: 녹슨 폐차·바리케이드
     this.put(getModel(r, 'car2').mesh, this.outsideCar[0], this.outsideCar[2], this.outsideCar[1], 0.35, .75, [.86, .78, .64, .16]);

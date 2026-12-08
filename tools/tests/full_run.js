@@ -19,6 +19,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   });
   await page.addInitScript(() => { window.__flat = true; window.__chapterCuts = true;   // [chcuts] 챕터 시작 컷신도 실제 흐름대로
     window.__plays = []; const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__plays.push(this.src.split('/').pop()); return pl.call(this); }; });   // 어떤 곡이 나왔는지 기록
+  if (process.env.GFX2) await page.addInitScript(() => { localStorage.setItem('pq_gfx2', '1'); });   // [ps5vis] GFX2=1 → 그래픽 V2를 켠 채로 (가벼운 화면에선 그림은 같고 스위치만 켜짐 — HQ=1이면 고품질로)
+  if (process.env.HQ) await page.addInitScript(() => { window.__forceHQ = true; });
   await page.goto('http://game.test/index.html');
   await page.waitForFunction(() => window.__game);
   await page.evaluate(() => { const g = window.__game; const orig = g.loadStage.bind(g); g.loadStage = i => { orig(i); g.stage.hmap.clear(); }; });

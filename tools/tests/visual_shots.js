@@ -1,4 +1,4 @@
-// [ps5vis] 비주얼 비교용 고품질 스크린샷 (장면 이름을 쉼표로): NODE_PATH=$(npm root -g) node visual_shots.js title,hub,city,... (OUT=폴더, LQ=1 가벼운 화면) — 아트 감사에서 만든 것
+// [ps5vis] 비주얼 비교용 고품질 스크린샷 (장면 이름을 쉼표로): NODE_PATH=$(npm root -g) node visual_shots.js title,hub,city,... (OUT=폴더, LQ=1 가벼운 화면, GFX2=1 그래픽 V2) — 아트 감사에서 만든 것
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game'), SP = process.env.OUT || path.join(__dirname, 'out', 'visual'); fs.mkdirSync(SP, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.json': 'application/json', '.ogg': 'audio/ogg', '.webmanifest': 'application/manifest+json' };
@@ -9,9 +9,11 @@ async function newPage(browser) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(900000);
   page.errs = []; page.on('pageerror', e => page.errs.push(e.message + ' @ ' + (e.stack || '').split('\n')[1]));
+  page.on('console', m => { if (m.type() === 'error') page.errs.push('console: ' + m.text().slice(0, 300)); });
   await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(f)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
   await page.addInitScript(m => { localStorage.setItem('pixelquest_meta_v1', JSON.stringify(m)); }, META);
   if (HQ) await page.addInitScript(() => { window.__forceHQ = true; });
+  if (process.env.GFX2) await page.addInitScript(v => { localStorage.setItem('pq_gfx2', v); }, process.env.GFX2 === '0' ? '0' : '1');   // [ps5vis] GFX2=1 → 그래픽 V2로 찍기
   await page.goto('http://game.test/index.html'); await page.waitForTimeout(2500);
   return page;
 }
