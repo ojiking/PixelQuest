@@ -5,6 +5,9 @@
 export const V = 0.09;            // 캐릭터 복셀 1칸 크기(미터). 블록 1칸 = 1m
 export const GRAVITY = 24;
 export const LANE = { zMin: -3.2, zMax: 4.7 }; // 걸어다닐 수 있는 깊이(앞뒤) 범위 — 화면 아래쪽까지
+// [wallbody] 서 있는 몸이 벽(컨테이너·건물 앞면) 속으로 파묻히지 않게: 가는 쪽으로 몸 반지름 × k 앞을 미리 살핌
+//   (예전엔 몸 가운데 한 점만 살펴 몸 반쪽이 벽 속으로 들어감). 쓰러져 날아가는 몸은 예전대로(벽에 튕김)
+export const WALL_BODY = { k: 1 };
 
 // ---------------- 플레이어 ----------------
 export const PLAYER = {

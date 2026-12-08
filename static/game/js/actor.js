@@ -1,7 +1,7 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE } from './config.js';
+import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE, WALL_BODY } from './config.js';
 const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -302,7 +302,9 @@ export class Actor {
     const wade = this.grounded ? (g.stage.wadeAt?.(this.x, this.z) ?? 1) : 1;   // [cavern] 물웅덩이 속은 느림
     let nx = this.x + this.vx * dt * wade;
     if (g.screenWall) nx = g.screenWall(this, nx);   // [onscreen] 화면 끝 보이지 않는 벽 (날아가던 살아 있는 몸은 튕겨 돌아옴)
-    if (g.wallAt(nx, this.z, this.y)) {
+    // [wallbody] 서 있는 몸은 몸 두께만큼 앞을 살핌 (벽 속에 반쯤 파묻히지 않게)
+    const live = this.state !== 'down' && this.state !== 'dying', br = live ? (this.radius ?? .3) * WALL_BODY.k : 0;
+    if (g.wallAt(nx, this.z, this.y) || (br && nx !== this.x && g.wallAt(nx + Math.sign(nx - this.x) * br, this.z, this.y) && !g.wallAt(this.x, this.z, this.y))) {
       if (this.state === 'down' || this.state === 'dying') {
         if (this.flung && Math.abs(this.vx) > 5) g.wallSlam(this);
         this.vx *= -0.3;
@@ -312,7 +314,7 @@ export class Actor {
     const nz = zr ? clamp(this.z + this.vz * dt * wade, Math.max(LANE.zMin, zr[0]), Math.min(LANE.zMax, zr[1])) : clamp(this.z + this.vz * dt * wade, LANE.zMin, LANE.zMax);
     // [onscreen] 걷는 길 앞뒤 끝도 벽: 날아가던 살아 있는 몸은 깊이 방향으로도 튕김
     if (nz !== this.z + this.vz * dt * wade && !this.dead && (this.state === 'down' || this.state === 'hurt') && Math.abs(this.vz) > ONSCREEN.bounceMin) this.vz = -this.vz * ONSCREEN.bounce;
-    if (g.wallAt(this.x, nz, this.y)) this.vz = 0; else this.z = nz;
+    if (g.wallAt(this.x, nz, this.y) || (br && nz !== this.z && g.wallAt(this.x, nz + Math.sign(nz - this.z) * br, this.y) && !g.wallAt(this.x, this.z, this.y))) this.vz = 0; else this.z = nz;
     // 바닥 (낭떠러지면 끝없이 떨어짐)
     const fl = g.floorAt(this.x, this.z);
     this.floor = fl;
