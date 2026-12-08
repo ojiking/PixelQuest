@@ -134,6 +134,7 @@ export const ATTACKS = {
   eHurl:   { startup: .95, active: .05, recovery: .7, anim: 'hurl', projectile: 'barrel', telegraph: true, needArms: true, carry: 'barrel', blast: { radius: 2.5, dmg: 18 } },   // blast: 터질 때 반경(m)·피해
   eThrow:  { startup: .50, active: .05, recovery: .60, anim: 'throw', projectile: 'brick', dmg: 6, needArms: true },
   eFuse:   { startup: .80, active: .05, recovery: 0, anim: 'fuse', telegraph: true, explode: { radius: 1.9, dmg: 24 } },
+  eFuse2:  { startup: 1.0, active: .05, recovery: 0, anim: 'fuse', telegraph: true, explode: { radius: 1.9, dmg: 24 } },   // [bal2] 폭죽 꼬마 팔 들기 1.0초 (BAL2.bomber.fuse)
   // ======== 육포 공장 적 개성 공격 (2026-12-01 사용자: '적들의 공격 패턴에 개성이 없다') — 동작은 js/factory_foes.js, 수치 FACTORY_FOES
   //  foe: factory_foes.js가 특수 처리하는 공격 종류. 무기를 들고 있어도 eWeapon으로 바뀌지 않음(doAttack). dmg는 무기 배율이 아니라 그대로의 피해
   // 인간돼지 '매달리기': 덮쳐 물기와 같은 도약 → 주인공에게 닿으면 몸에 달라붙어 계속 물어뜯음 (털어내기는 FACTORY_FOES.pig.latch)
@@ -246,6 +247,20 @@ export const TROPHIES = [
 // 난이도(클리어할 때마다 한 단계씩 열림, 최대 5): 단계당 효과
 // 주변 폭발(드럼통·차·오토바이·폭죽 꼬마)이 뱀돌이·볼트에게 주는 피해 배율 (자기가 터뜨린 폭발에 너무 쉽게 죽지 않게)
 export const HERO_BLAST = .55;
+// [bal2] 밸런스 시험 스위치 '폭발 정리' (docs/plans/balance_fun.md — 기본 꺼짐, 개발자 모드: 무기방 버튼·일시정지 메뉴·F10, 저장 pq_bal2)
+//  2026-12-08 사용자: "내 생각에 제일 문제가 되는 몹은 폭탄 꼬마야 사실상 대처가 힘들어" "폭탄 꼬마 + 드럼통 + 차량 이면 환장의 콜라보인데"
+//  bomber.fuse: 폭죽 꼬마 팔 들기(도화선) 시간(초, 예전 ATTACKS.eFuse.startup .8) · dud: 불붙기 전에 죽으면 안 터지고 꺼짐
+//  bomber.delay: 불붙은 뒤 죽으면 이 초 뒤에 터짐(예전 즉시) · fuse: 드럼통·오토바이·차 도화선 시간(초, 예전 TRAPS .45·.35·.7)
+//  cleanHit: 적을 맞힌 주인공 공격·적의 공격은 드럼통·오토바이·차를 다치게 하지 않음 (일부러 친 것만 터짐 — 적 던지기·보스 들이받기·폭발 연쇄는 그대로)
+//  ring: 도화선이 붙은 동안 바닥에 폭발 반경 고리 (밝기)
+export const BAL2 = {
+  bomber: { fuse: 1.0, dud: true, delay: .5 },
+  fuse: { barrel: .9, moto: .8, car: 1.5 },
+  cleanHit: true,
+  ring: 1.25,
+};
+ATTACKS.eFuse2.startup = BAL2.bomber.fuse;
+
 // 회복: 스테이지 클리어 시 최대 체력의 20% 자동 회복 (+ 응급 처치 업그레이드). 구역 정리 회복은 없음(0)
 export const STAGE_HEAL = .2;
 // 고어 보너스: 뱀돌이가 직접 잔혹한 짓을 하면 부품(돈)을 줌 (작은 글씨 + 반짝이는 동전)

@@ -1,6 +1,7 @@
 // 판정 / 데미지 / 부위 파괴 규칙
 import { WEAPONS, FIST_SEVER, BLOOD, BERSERK, KIAI, SHIELD_GUARD, DASH_HIT, HIT_ASSIST, PERK_PICK, BURN } from './config.js';
 import { sign } from './math.js';
+import { hitsExplosive } from './bal2.js';   // [bal2] 적을 맞힌 공격·적의 공격은 폭발물을 안 다치게
 
 // 공격 zone별로 맞는 부위 확률 (torso = 부위 피해 없음)
 const ZONES = {
@@ -108,7 +109,7 @@ export function tryHits(game, att, a) {
     }
   }
   if (att.team === 'hero' && d.anim === 'golf') game.gibs.golfShot(att, a, r0, reach, d.depth);
-  if (att.team === 'hero') {
+  if (att.team === 'hero' && hitsExplosive(att, a)) {
     for (const p of game.props) {
       if (p.broken || a.hit.has(p)) continue;
       if (!inBox(att, p, d, r0, reach, true)) continue;
@@ -116,7 +117,7 @@ export function tryHits(game, att, a) {
       p.hit(game, buildHit(att, d, p).dmg, att.facing);
     }
     // 주차된 차: 차체에서 공격자에 가장 가까운 지점을 기준으로 판정
-    if (game.stage.biome.city && att.y < 1.6) {
+    if (game.stage.biome.city && att.y < 1.6 && hitsExplosive(att, a)) {
       for (const c of game.cars()) {
         if (a.hit.has(c)) continue;
         const t = { x: Math.max(c.x, Math.min(att.x, c.x + c.len)), z: Math.max(c.z, Math.min(att.z, c.z + c.dep)), radius: 0.1 };

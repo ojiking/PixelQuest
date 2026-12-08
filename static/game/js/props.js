@@ -3,6 +3,7 @@ import { mat4, sign } from './math.js';
 import { TRAPS, WEAPONS, FACTORY_PROPS } from './config.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { applyHit } from './combat.js';
+import { fuseOf } from './bal2.js';   // [bal2] 도화선 시간
 
 const M = mat4.create();
 const FLASH = [1, 1, 1, .7];
@@ -25,8 +26,8 @@ export class Prop {
     if (this.kind === 'barrel') game.sfx?.('drumHit');
     else if (this.kind === 'moto') game.sfx?.('clang');
     else if (this.hp > 0) game.sfx?.('woodHit');
-    if (this.kind === 'barrel') { if (this.fuse < 0) this.fuse = TRAPS.barrel.fuse; }
-    else if (this.kind === 'moto') { game.debris.sparks(this.x, .5, this.z, 0xfff3a0, 5, 2); if (this.hp <= 0 && this.fuse < 0) this.fuse = TRAPS.moto.fuse; }
+    if (this.kind === 'barrel') { if (this.fuse < 0) this.fuse = fuseOf('barrel'); }
+    else if (this.kind === 'moto') { game.debris.sparks(this.x, .5, this.z, 0xfff3a0, 5, 2); if (this.hp <= 0 && this.fuse < 0) this.fuse = fuseOf('moto'); }
     else if (this.hp <= 0) game.breakProp(this, dir);
   }
   update(dt, game) {
