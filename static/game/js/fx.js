@@ -160,12 +160,15 @@ export class Stains {
   init(L, win = 0, h = 3.5, y0 = -0.5) {
     this.res = 10;
     // [carpet] 3D 텍스처 한 변은 기기 최대(보통 2048칸 = 204 m)까지 — 그보다 긴 스테이지(나이트클럽 탑은 230 m 안팎)는 텍스처가 만들어지지 않아 핏자국이 통째로 안 보였음 → 창 모드로 카메라를 따라 밂
-    const mx = this.r.max3D ?? 2048;
-    if (!win && Math.ceil((L + 2) * this.res) > mx) win = Math.floor(mx / this.res) - 2;
+    this.H = Math.ceil(h * this.res); this.D = Math.ceil(14 * this.res);
+    // [cvred] 한 변 최대에 더해 전체 크기도 BLOOD.stainMaxCells 아래로 — 대공동(높이 6 m 창 × 길이 290 m)은 16 MB를 넘어, 층이 바뀔 때(setFloor → clear) 맵 전체를 다시 올리면
+    //  소프트웨어 그래픽에서 텍스처가 63으로 채워져 바닥·소품이 온통 빨갛게 칠해졌음 → 넘으면 창 너비를 줄여 창 모드(follow)로
+    const mx = Math.min(this.r.max3D ?? 2048, Math.floor((BLOOD.stainMaxCells ?? 16e6) / (this.H * this.D)));
+    if (Math.ceil((win || L + 2) * this.res) > mx) win = Math.floor(mx / this.res) - 2;
     this.win = win;
     this.o = [-1, y0, -6];                         // 월드 원점
     this.floorY = undefined; this.base = null;
-    this.W = Math.ceil((win || L + 2) * this.res); this.H = Math.ceil(h * this.res); this.D = Math.ceil(14 * this.res);
+    this.W = Math.ceil((win || L + 2) * this.res);
     this.data = new Uint8Array(this.W * this.H * this.D);
     this.dirty = null; this.n = 0;
     this.r.setStainVolume(this.data, this.W, this.H, this.D, this.o, this.res);

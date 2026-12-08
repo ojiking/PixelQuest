@@ -787,6 +787,7 @@ export const HEAT = { max: 5, enemyHp: .2, enemyPow: .12, scrap: .25 };
 // 실제 튀는 양보다 훨씬 크게 묻음. 숫자를 키울수록 더 피범벅
 export const BLOOD = {
   floorSize: 2.4,       // 바닥 얼룩 크기 배율 (입자 크기 대비)
+  stainMaxCells: 16e6,  // [cvred] 핏자국 3D 맵 전체 칸 수(=바이트) 상한. 16 MB(약 1678만)를 넘는 맵은 소프트웨어 그래픽(SwiftShader)에서 층 전체를 다시 올리면 텍스처가 통째로 63(≈0.25)으로 채워져 바닥이 온통 피 빨강이 됨(대공동 2020×60×140) → 넘으면 창 너비를 줄여 창 모드로 (fx.js Stains.init)
   satellites: [2, 5],   // 바닥 얼룩 주변에 흩뿌려지는 작은 방울 수
   satRadius: .32,       // 방울이 퍼지는 반경
   streak: 4,            // 빠르게 떨어진 피가 번지는 최대 길이(칸)
