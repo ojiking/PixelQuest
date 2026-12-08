@@ -1,0 +1,81 @@
+[normal charc#0] 0.0분 c1 s0 z0/3 x17/100 hp100/100 쓰러짐0
+[normal charc#0] 0.6분 c1 s0 z2/3 x67/100 hp55/100 쓰러짐0
+[normal charc#0] 특성: 튼튼한 손잡이(c)
+[normal charc#0] 1.1분 c1 s1 z0/4 x27/106 hp38/100 쓰러짐0
+[normal arc#0] 쓰러짐 c1 (시도 1)
+[normal arc#0] 구매: p_hp,p_hp,p_hp,p_pow,p_wpow
+[normal charc#0] 1.7분 c1 s0 z0/3 x22/100 hp145/145 쓰러짐1
+[normal charc#0] 2.2분 c1 s0 z2/3 x67/100 hp130/145 쓰러짐1
+[normal charc#0] 특성: 투척의 달인(r)
+[normal charc#0] 2.7분 c1 s1 z0/4 x25/106 hp130/145 쓰러짐1
+[normal charc#0] 3.2분 c1 s1 z1/4 x46/106 hp106/145 쓰러짐1
+[normal charc#0] 3.7분 c1 s1 z2/4 x65/106 hp86/145 쓰러짐1
+[normal arc#0] 쓰러짐 c1 (시도 2)
+[normal arc#0] 구매: p_hp,p_hp,p_wpow
+[normal charc#0] 4.2분 c1 s0 z1/3 x42/100 hp169/175 쓰러짐2
+[normal charc#0] 4.7분 c1 s0 z2/3 x76/100 hp155/175 쓰러짐2
+[normal charc#0] 특성: 불꽃 주먹(l)
+[normal charc#0] 5.2분 c1 s1 z0/4 x24/106 hp107/175 쓰러짐2
+[normal charc#0] 5.7분 c1 s1 z1/4 x52/106 hp92/175 쓰러짐2
+[normal charc#0] 6.2분 c1 s1 z2/4 x68/106 hp62/175 쓰러짐2
+[normal arc#0] 쓰러짐 c1 (시도 3)
+[normal arc#0] 구매: p_hp,p_pow,p_pow,p_wpow
+[normal charc#0] 6.9분 c1 s0 z0/3 x19/100 hp190/190 쓰러짐3
+[normal charc#0] 7.4분 c1 s0 z2/3 x85/100 hp112/190 쓰러짐3
+[normal charc#0] 특성: 고물상(c)
+[normal charc#0] 7.9분 c1 s1 z0/4 x23/106 hp60/190 쓰러짐3
+[normal charc#0] 8.4분 c1 s1 z1/4 x49/106 hp21/190 쓰러짐3
+[normal arc#0] 쓰러짐 c1 (시도 4)
+[normal arc#0] 구매: p_pow,p_pow,p_wpow
+[normal charc#0] 9.0분 c1 s0 z0/3 x20/100 hp190/190 쓰러짐4
+[normal charc#0] 9.5분 c1 s0 z2/3 x84/100 hp160/190 쓰러짐4
+[normal charc#0] 특성: 전투 식량(c)
+[normal charc#0] 10.0분 c1 s1 z0/4 x26/106 hp190/190 쓰러짐4
+[normal charc#0] 10.5분 c1 s1 z1/4 x38/106 hp136/190 쓰러짐4
+[normal charc#0] 11.0분 c1 s1 z2/4 x68/106 hp145/190 쓰러짐4
+[normal charc#0] 11.5분 c1 s1 z3/4 x97/106 hp114/190 쓰러짐4
+[normal arc#0] 쓰러짐 c1 (시도 5)
+[normal arc#0] 구매: p_pow,p_wpow,p_regen,p_regen
+[normal charc#0] 12.0분 c1 s0 z0/3 x25/100 hp190/190 쓰러짐5
+[normal charc#0] 12.5분 c1 s0 z2/3 x82/100 hp139/190 쓰러짐5
+[normal charc#0] 특성: 전투 식량(c)
+[normal charc#0] 13.0분 c1 s1 z0/4 x29/106 hp190/190 쓰러짐5
+[normal charc#0] 13.5분 c1 s1 z1/4 x39/106 hp181/190 쓰러짐5
+[normal charc#0] 14.0분 c1 s1 z2/4 x68/106 hp121/190 쓰러짐5
+[normal charc#0] 14.5분 c1 s1 z3/4 x88/106 hp151/190 쓰러짐5
+[normal arc#0] 클리어 c1 (시도 6)
+[normal arc#0] 구매: p_regen,p_dash,p_dash,p_dash,p_otg,p_combo,p_wspd,p_back
+[normal charc#0] 15.0분 c2 s0 z0/0 x135/500 hp190/190 쓰러짐5 보너스
+[normal charc#0] 15.5분 c2 s0 z0/3 x31/100 hp186/190 쓰러짐5
+[normal charc#0] 16.0분 c2 s0 z1/3 x33/100 hp137/190 쓰러짐5
+  [막힘] {"lock":false,"P":{"x":32.5,"y":0,"z":-3.2,"st":"walk","w":"manhole"},"keys":["KeyD","KeyW"],"foes":[],"traps":0}
+[normal charc#0] 16.6분 c2 s0 z1/3 x53/100 hp166/190 쓰러짐5
+[normal charc#0] 17.1분 c2 s0 z2/3 x70/100 hp172/190 쓰러짐5
+[normal charc#0] 특성: 투척의 달인(r)
+[normal charc#0] 17.6분 c2 s1 z0/4 x23/106 hp162/190 쓰러짐5
+[normal charc#0] 18.1분 c2 s1 z0/4 x21/106 hp129/190 쓰러짐5
+[normal charc#0] 18.6분 c2 s1 z1/4 x42/106 hp46/190 쓰러짐5
+[normal arc#0] 쓰러짐 c2 (시도 7)
+[normal arc#0] 구매: p_wspd,p_wspd,p_wspd,p_back,p_back,p_back,p_speed
+[normal charc#0] 19.1분 c1 s0 z1/4 x3/106 hp163/190 쓰러짐6
+[normal charc#0] 19.6분 c1 s0 z1/4 x3/106 hp163/190 쓰러짐6
+  [막힘] {"lock":true,"q":0,"P":{"x":3,"y":0,"z":0,"st":"idle"},"keys":[],"foes":["thrower@37.6,0.0,1.7 walk hp19 enemy","shield@39.1,0.0,2.5 walk hp45 enemy","grunt@43.1,1.4,2.6 jump hp55 enemy","shield@47.1,0.0,0.0 walk hp101 enemy","thrower@37.8,0.0,2.6 idle hp19 enemy"],"traps":0}
+[normal charc#0] 20.1분 c1 s0 z1/4 x3/106 hp163/190 쓰러짐6
+[normal charc#0] 20.6분 c1 s0 z1/4 x3/106 hp163/190 쓰러짐6
+[normal charc#0] 21.1분 c1 s0 z1/4 x3/106 hp163/190 쓰러짐6
+[normal charc#0] 21.6분 c1 s0 z1/4 x3/106 hp163/190 쓰러짐6
+[normal charc#0] 22.1분 c1 s0 z1/4 x3/106 hp163/190 쓰러짐6
+[normal charc#0] 22.6분 c1 s0 z1/4 x3/106 hp163/190 쓰러짐6
+[normal charc#0] 23.1분 c1 s0 z1/4 x3/106 hp163/190 쓰러짐6
+[normal charc#0] 23.6분 c1 s0 z1/4 x3/106 hp163/190 쓰러짐6
+[normal charc#0] 24.1분 c1 s0 z1/4 x3/106 hp163/190 쓰러짐6
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.waitForTimeout: Target page, context or browser has been closed
+    at /home/user/pixelquest/.claude/worktrees/agent-aba485c017615b3a2/tools/qa/qa_bot.js:501:18 {
+  log: []
+}
+
+Node.js v22.23.5

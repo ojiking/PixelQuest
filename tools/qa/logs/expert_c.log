@@ -1,0 +1,47 @@
+[expert ch1#0] 0.1분 c1 s0 z0/3 x15/100 hp100/100 쓰러짐0
+[expert ch1#0] 0.6분 c1 s0 z2/3 x73/100 hp69/100 쓰러짐0
+[expert ch1#0] 1.1분 c1 s0 z3/3 x95/100 hp81/100 쓰러짐0
+[expert ch1#0] 특성: 단단한 그립(c)
+[expert ch1#0] 1.6분 c1 s1 z0/4 x30/106 hp100/100 쓰러짐0
+[expert ch1#0] 2.1분 c1 s1 z1/4 x39/106 hp68/100 쓰러짐0
+[expert ch1#0] 2.6분 c1 s1 z2/4 x77/106 hp28/100 쓰러짐0
+[expert ch1#0] 3.1분 c1 s1 z2/4 x69/106 hp86/100 쓰러짐1
+[expert ch1#0] 3.6분 c1 s1 z3/4 x88/106 hp75/100 쓰러짐1
+== [expert] ch1#0 clear | 3.7분 게임 353초 | 진행 c1 s1 z4/4 x101.1/106 | 쓰러짐 1 | 음식 7(+183) | 처치 90 | 골드 0+365 | trap:SpikeTrap:45 boss/eSlam:45 explosion:Game.onShatter:44 thrower/eThrow:39 biker:24 explosion:Prop.update:21
+[expert ch1#1] 0.1분 c1 s0 z0/3 x15/100 hp100/100 쓰러짐0
+[expert ch1#1] 0.6분 c1 s0 z2/3 x67/100 hp62/100 쓰러짐0
+[expert ch1#1] 특성: 피 묻은 돈(c)
+[expert ch1#1] 1.1분 c1 s1 z0/4 x15/106 hp50/100 쓰러짐0
+[expert ch1#1] 1.6분 c1 s1 z0/4 x25/106 hp35/100 쓰러짐0
+[expert ch1#1] 2.1분 c1 s1 z1/4 x37/106 hp76/100 쓰러짐1
+[expert ch1#1] 2.6분 c1 s1 z2/4 x74/106 hp100/100 쓰러짐2
+[expert ch1#1] 3.1분 c1 s1 z3/4 x74/106 hp83/100 쓰러짐2
+== [expert] ch1#1 clear | 3.5분 게임 365초 | 진행 c1 s1 z4/4 x101.8/106 | 쓰러짐 2 | 음식 3(+77) | 처치 91 | 골드 0+445 | trap:SpikeTrap:69 grunt/eWeapon:60 explosion:Prop.update:52 thrower:36 explosion:Game.onShatter:34 shield/eBash:32
+[expert ch2#0] 0.1분 c2 s0 z0/0 x31/500 hp100/100 쓰러짐0 보너스
+[expert ch2#0] 0.6분 c2 s0 z0/3 x31/100 hp32/100 쓰러짐0
+[expert ch2#0] 1.1분 c2 s0 z1/3 x57/100 hp43/100 쓰러짐1
+[expert ch2#0] 1.6분 c2 s0 z1/3 x45/100 hp100/100 쓰러짐2
+[expert ch2#0] 2.1분 c2 s0 z2/3 x71/100 hp15/100 쓰러짐2
+[expert ch2#0] 2.6분 c2 s0 z2/3 x76/100 hp52/100 쓰러짐3
+[expert ch2#0] 특성: 무기 숙련자(r)
+[expert ch2#0] 3.1분 c2 s1 z0/4 x16/106 hp39/100 쓰러짐3
+[expert ch2#0] 3.6분 c2 s1 z1/4 x49/106 hp100/100 쓰러짐4
+[expert ch2#0] 4.1분 c2 s1 z1/4 x54/106 hp88/100 쓰러짐5
+[expert ch2#0] 4.6분 c2 s1 z2/4 x66/106 hp13/100 쓰러짐5
+[expert ch2#0] 5.1분 c2 s1 z2/4 x62/106 hp21/100 쓰러짐5
+[expert ch2#0] 5.6분 c2 s1 z3/4 x101/106 hp46/100 쓰러짐6
+== [expert] ch2#0 clear | 6.1분 게임 525초 | 진행 c2 s1 z4/4 x101.3/106 | 쓰러짐 7 | 음식 5(+125) | 처치 138 | 골드 0+562 | brute/eSlam:162 explosion:Prop.update:149 cyborg/eSawSweep:90 charger/eCharge:88 biker:79 brute/eWeapon:43
+[expert ch2#1] 0.1분 c2 s0 z0/0 x46/500 hp100/100 쓰러짐0 보너스
+[expert ch2#1] 0.6분 c2 s0 z0/3 x14/100 hp46/100 쓰러짐0
+[expert ch2#1] 1.1분 c2 s0 z0/3 x20/100 hp36/100 쓰러짐0
+[expert ch2#1] 1.6분 c2 s0 z1/3 x50/100 hp55/100 쓰러짐1
+[expert ch2#1] 2.1분 c2 s0 z2/3 x80/100 hp76/100 쓰러짐2
+[expert ch2#1] 2.6분 c2 s0 z3/3 x84/100 hp100/100 쓰러짐3
+[expert ch2#1] 특성: 펄리수 오버클럭(r)
+[expert ch2#1] 3.1분 c2 s1 z0/4 x30/106 hp66/100 쓰러짐3
+[expert ch2#1] 3.6분 c2 s1 z1/4 x50/106 hp20/100 쓰러짐3
+[expert ch2#1] 4.1분 c2 s1 z1/4 x47/106 hp85/100 쓰러짐4
+[expert ch2#1] 4.6분 c2 s1 z2/4 x61/106 hp85/100 쓰러짐5
+[expert ch2#1] 5.1분 c2 s1 z2/4 x70/106 hp73/100 쓰러짐5
+[expert ch2#1] 5.6분 c2 s1 z3/4 x101/106 hp2/100 쓰러짐5
+== [expert] ch2#1 clear | 6.1분 게임 590초 | 진행 c2 s1 z4/4 x101/106 | 쓰러짐 7 | 음식 5(+143) | 처치 145 | 골드 0+546 | explosion:Prop.update:153 brute/eSlam:120 cyborg/eSawRush:90 cyborg/eSawSweep:77 biker:76 shield/eBash:52

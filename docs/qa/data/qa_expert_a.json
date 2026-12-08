@@ -1,0 +1,2459 @@
+[
+ {
+  "opt": {
+   "revive": true,
+   "speed": 3,
+   "profile": "expert"
+  },
+  "profile": "expert",
+  "zones": {
+   "c1s0z0": {
+    "chapter": 1,
+    "stage": 0,
+    "zone": 0,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 11,
+    "hpLockStart": 100,
+    "hpLockEnd": 89,
+    "max": 100,
+    "minHp": 89,
+    "tLock": 6.049799999999993,
+    "fightSec": 15.3,
+    "travelSec": 4.549799999999997,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 1,
+    "weapons": [
+     "pipe"
+    ],
+    "kills": 6,
+    "deaths": [],
+    "src": {
+     "grunt/ePunch": 11
+    },
+    "foes": {
+     "grunt": 1
+    },
+    "spawned": 6,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     4.1,
+     5.7
+    ],
+    "lastAct": 19.1,
+    "lastAny": 19.1,
+    "idle": [
+     4.9
+    ]
+   },
+   "c1s0z1": {
+    "chapter": 1,
+    "stage": 0,
+    "zone": 1,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 10,
+    "hpLockStart": 100,
+    "hpLockEnd": 90,
+    "max": 100,
+    "minHp": 89,
+    "tLock": 28.926320000000263,
+    "fightSec": 20.9,
+    "travelSec": 7.59910000000001,
+    "food": 1,
+    "foodHeal": 11,
+    "otherHeal": 0,
+    "crates": 3,
+    "weapons": [
+     "machete"
+    ],
+    "kills": 8,
+    "deaths": [],
+    "src": {
+     "explosion": 10
+    },
+    "foes": {
+     "charger": 1,
+     "grunt": 1
+    },
+    "spawned": 8,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     4.5
+    ],
+    "lastAct": 47.6,
+    "lastAny": 47.6
+   },
+   "c1s0z2": {
+    "chapter": 1,
+    "stage": 0,
+    "zone": 2,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 58,
+    "hpLockStart": 90,
+    "hpLockEnd": 32,
+    "max": 100,
+    "minHp": 32,
+    "tLock": 52.924936899999246,
+    "fightSec": 46,
+    "travelSec": 3.1485999999999676,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 1,
+    "weapons": [
+     "machete",
+     "golf"
+    ],
+    "kills": 13,
+    "deaths": [],
+    "src": {
+     "grunt/eWeapon": 15,
+     "grunt/eWeaponH": 12,
+     "grunt/ePunch": 22,
+     "explosion": 9
+    },
+    "foes": {
+     "bomber": 1,
+     "grunt": 1,
+     "thrower": 1,
+     "charger": 1
+    },
+    "spawned": 14,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     5,
+     7.5,
+     5.7,
+     4.2
+    ],
+    "lastAct": 93.8,
+    "lastAny": 93.9,
+    "idle": [
+     7.2,
+     4.4
+    ]
+   },
+   "c1s0z3": {
+    "chapter": 1,
+    "stage": 0,
+    "zone": 3,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 0,
+    "hpLockStart": null,
+    "hpLockEnd": null,
+    "max": 100,
+    "minHp": 32,
+    "tLock": null,
+    "fightSec": null,
+    "travelSec": 1.999700000000005,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [],
+    "kills": 0,
+    "deaths": [],
+    "src": {},
+    "foes": {},
+    "spawned": 0,
+    "waves": 0,
+    "idleSec": 0,
+    "gaps": []
+   },
+   "c1s1z0": {
+    "chapter": 1,
+    "stage": 1,
+    "zone": 0,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 35,
+    "hpLockStart": 52,
+    "hpLockEnd": 17,
+    "max": 100,
+    "minHp": 17,
+    "tLock": 104.28817699999689,
+    "fightSec": 64.2,
+    "travelSec": 2.8497999999999934,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 2,
+    "weapons": [
+     "manhole"
+    ],
+    "kills": 16,
+    "deaths": [],
+    "src": {
+     "brute/eWeapon": 11,
+     "shield/eBash": 13,
+     "explosion": 11
+    },
+    "foes": {
+     "shield": 1,
+     "brute": 1,
+     "grunt": 1,
+     "bomber": 1
+    },
+    "spawned": 17,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     4.4,
+     9.2,
+     6.9,
+     5.1,
+     5.5,
+     5,
+     4.2,
+     4.2
+    ],
+    "lastAct": 166.3,
+    "lastAny": 166.3,
+    "idle": [
+     4.8
+    ]
+   },
+   "c1s1z1": {
+    "chapter": 1,
+    "stage": 1,
+    "zone": 1,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 90,
+    "hpLockStart": 17,
+    "hpLockEnd": 27,
+    "max": 100,
+    "minHp": 1,
+    "tLock": 173.75581710000574,
+    "fightSec": 69.6,
+    "travelSec": 5.299299999999949,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 4,
+    "weapons": [
+     "manhole",
+     "katana"
+    ],
+    "kills": 19,
+    "deaths": [
+     "thrower/eThrow"
+    ],
+    "src": {
+     "ninja/eSlash": 16,
+     "thrower/eThrow": 1,
+     "charger/eCharge": 27,
+     "explosion": 22,
+     "thrower/eKick": 8,
+     "grunt/eWeapon": 16
+    },
+    "foes": {
+     "ninja": 1,
+     "thrower": 1,
+     "grunt": 1,
+     "brute": 1,
+     "charger": 1,
+     "shield": 1,
+     "bomber": 1
+    },
+    "spawned": 19,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     4.1,
+     5.2,
+     5,
+     9.7,
+     7,
+     5.4
+    ],
+    "lastAct": 241.2,
+    "lastAny": 241.2,
+    "idle": [
+     5.9
+    ]
+   },
+   "c1s1z2": {
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 70,
+    "hpLockStart": 100,
+    "hpLockEnd": 30,
+    "max": 100,
+    "minHp": 27,
+    "tLock": 293.66331710002976,
+    "fightSec": 84,
+    "travelSec": 50.2900999999991,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 1,
+    "weapons": [
+     "katana",
+     "pipe",
+     "golf"
+    ],
+    "kills": 21,
+    "deaths": [
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL",
+     "FALL"
+    ],
+    "src": {
+     "explosion": 24,
+     "brute/eKick": 12,
+     "brute/ePunch": 7,
+     "brute/eSlam": 27
+    },
+    "foes": {
+     "biker": 1,
+     "grunt": 1,
+     "shield": 1,
+     "brute": 1,
+     "bomber": 1,
+     "charger": 1,
+     "ninja": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     4.4,
+     4.7,
+     4.6,
+     8.2,
+     4.4,
+     12.7,
+     8.8,
+     4.8
+    ],
+    "lastAct": 372.8,
+    "lastAny": 372.8
+   },
+   "c1s1z3": {
+    "chapter": 1,
+    "stage": 1,
+    "zone": 3,
+    "boss": true,
+    "travelDmg": 0,
+    "fightDmg": 57,
+    "hpLockStart": 60,
+    "hpLockEnd": 59,
+    "max": 100,
+    "minHp": 30,
+    "tLock": 379.8373171000488,
+    "fightSec": 39.1,
+    "travelSec": 2.21679999999996,
+    "food": 2,
+    "foodHeal": 56,
+    "otherHeal": 30,
+    "crates": 0,
+    "weapons": [
+     "pipe"
+    ],
+    "kills": 7,
+    "deaths": [],
+    "src": {
+     "grunt/eWeapon": 16,
+     "boss/eSlam": 27,
+     "boss/eCharge": 14
+    },
+    "foes": {
+     "grunt": 1,
+     "thrower": 1,
+     "boss": 1,
+     "bomber": 1
+    },
+    "spawned": 8,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     11.6,
+     6.9
+    ],
+    "lastAct": 416.7,
+    "lastAny": 416.7
+   },
+   "c1s1z4": {
+    "chapter": 1,
+    "stage": 1,
+    "zone": 4,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 0,
+    "hpLockStart": null,
+    "hpLockEnd": null,
+    "max": 100,
+    "minHp": 59,
+    "tLock": null,
+    "fightSec": null,
+    "travelSec": 1.6500000000000008,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [],
+    "kills": 0,
+    "deaths": [],
+    "src": {},
+    "foes": {},
+    "spawned": 0,
+    "waves": 0,
+    "idleSec": 0,
+    "gaps": []
+   }
+  },
+  "deaths": [
+   {
+    "t": 181.3,
+    "by": "thrower/eThrow",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 53.5
+   },
+   {
+    "t": 244.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 65.8
+   },
+   {
+    "t": 245.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 246,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 246.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 247.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 247.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 248.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 249,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 249.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 250.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 250.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 251.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 252,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 252.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 253.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 253.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 254.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 255,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 255.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 256.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 256.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 257.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 258,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 258.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 259.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 259.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 260.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 261,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 261.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 262.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 262.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 263.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 264,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 264.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 265.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 265.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 266.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 267,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 267.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 268.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 268.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 269.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 270,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 270.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 271.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 271.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 272.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 273,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 273.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 274.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 274.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 275.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 276,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 276.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 277.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 277.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 278.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 279,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 279.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 280.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 280.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 281.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 282,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 282.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 283.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 283.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 284.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 285,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 285.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 286.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 286.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 287.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 288,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 288.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 289.2,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.3
+   },
+   {
+    "t": 289.8,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.7
+   },
+   {
+    "t": 290.4,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 291,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 291.6,
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   }
+  ],
+  "dmgBy": {
+   "grunt/ePunch": 33,
+   "explosion": 76,
+   "grunt/eWeapon": 47,
+   "grunt/eWeaponH": 12,
+   "brute/eWeapon": 11,
+   "shield/eBash": 13,
+   "ninja/eSlash": 16,
+   "thrower/eThrow": 1,
+   "charger/eCharge": 27,
+   "thrower/eKick": 8,
+   "brute/eKick": 12,
+   "brute/ePunch": 7,
+   "brute/eSlam": 27,
+   "boss/eSlam": 27,
+   "boss/eCharge": 14
+  },
+  "dmgByBoss": {
+   "boss:base": {
+    "boss/eSlam": 27,
+    "boss/eCharge": 14
+   }
+  },
+  "events": [
+   {
+    "t": 4.6,
+    "type": "lock",
+    "z": "c1s0z0",
+    "hp": 100
+   },
+   {
+    "t": 19.9,
+    "type": "clear",
+    "z": "c1s0z0",
+    "hp": 89
+   },
+   {
+    "t": 26.6,
+    "type": "eat",
+    "heal": 11
+   },
+   {
+    "t": 27.5,
+    "type": "lock",
+    "z": "c1s0z1",
+    "hp": 100
+   },
+   {
+    "t": 48.3,
+    "type": "clear",
+    "z": "c1s0z1",
+    "hp": 90
+   },
+   {
+    "t": 51.5,
+    "type": "lock",
+    "z": "c1s0z2",
+    "hp": 90
+   },
+   {
+    "t": 97.4,
+    "type": "clear",
+    "z": "c1s0z2",
+    "hp": 32
+   },
+   {
+    "t": 102.8,
+    "type": "lock",
+    "z": "c1s1z0",
+    "hp": 52
+   },
+   {
+    "t": 167,
+    "type": "clear",
+    "z": "c1s1z0",
+    "hp": 17
+   },
+   {
+    "t": 172.3,
+    "type": "lock",
+    "z": "c1s1z1",
+    "hp": 17
+   },
+   {
+    "t": 181.3,
+    "type": "death",
+    "by": "thrower/eThrow",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 53.5
+   },
+   {
+    "t": 241.9,
+    "type": "clear",
+    "z": "c1s1z1",
+    "hp": 27
+   },
+   {
+    "t": 244.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 65.8
+   },
+   {
+    "t": 245.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 246,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 246.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 247.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 247.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 248.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 249,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 249.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 250.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 250.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 251.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 252,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 252.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 253.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 253.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 254.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 255,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 255.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 256.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 256.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 257.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 258,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 258.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 259.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 259.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 260.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 261,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 261.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 262.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 262.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 263.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 264,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 264.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 265.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 265.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 266.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 267,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 267.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 268.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 268.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 269.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 270,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 270.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 271.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 271.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 272.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 273,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 273.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 274.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 274.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 275.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 276,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 276.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 277.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 277.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 278.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 279,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 279.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 280.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 280.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 281.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 282,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 282.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 283.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 283.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 284.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 285,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 285.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 286.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 286.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 287.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 288,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 288.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 289.2,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.3
+   },
+   {
+    "t": 289.8,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.7
+   },
+   {
+    "t": 290.4,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 291,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 291.6,
+    "type": "fall",
+    "by": "FALL",
+    "chapter": 1,
+    "stage": 1,
+    "zone": 2,
+    "lock": false,
+    "x": 63.5
+   },
+   {
+    "t": 291.6,
+    "type": "nudge",
+    "x": 63
+   },
+   {
+    "t": 292.2,
+    "type": "lock",
+    "z": "c1s1z2",
+    "hp": 100
+   },
+   {
+    "t": 376.2,
+    "type": "clear",
+    "z": "c1s1z2",
+    "hp": 30
+   },
+   {
+    "t": 378.4,
+    "type": "lock",
+    "z": "c1s1z3",
+    "hp": 60
+   },
+   {
+    "t": 402.6,
+    "type": "bossFood",
+    "n": 2
+   },
+   {
+    "t": 403.7,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 403.7,
+    "type": "eat",
+    "heal": 26
+   },
+   {
+    "t": 416,
+    "type": "boss"
+   },
+   {
+    "t": 417.5,
+    "type": "clear",
+    "z": "c1s1z3",
+    "hp": 59
+   }
+  ],
+  "perks": [
+   "불꽃 주먹(l)"
+  ],
+  "weapons": {
+   "pipe": 4,
+   "machete": 2,
+   "golf": 2,
+   "manhole": 3,
+   "katana": 2
+  },
+  "food": {
+   "n": 3,
+   "heal": 67,
+   "supply": 2,
+   "supplyEaten": 2,
+   "other": 1
+  },
+  "crates": 12,
+  "otherHeal": 30,
+  "healBy": {
+   "kill(식량)": 108,
+   "bossRoom": 30
+  },
+  "perkFx": {
+   "corpsebomb": 0,
+   "corpsebombKills": 0,
+   "executioner": 0,
+   "secondwind": 0
+  },
+  "offers": [
+   {
+    "ch": 1,
+    "zone": 3,
+    "offer": [
+     {
+      "name": "불꽃 주먹",
+      "tier": "l",
+      "id": "0"
+     },
+     {
+      "name": "맨주먹 대장",
+      "tier": "r",
+      "id": "1"
+     },
+     {
+      "name": "고물상",
+      "tier": "c",
+      "id": "2"
+     }
+    ],
+    "pick": "불꽃 주먹(l)"
+   }
+  ],
+  "ttk": {
+   "grunt": {
+    "n": 13,
+    "spawn": [
+     2.9,
+     5.4,
+     3.4,
+     6.1,
+     8.4,
+     1.6,
+     10.7,
+     13.5,
+     13.9,
+     3.2,
+     7.4,
+     7.2,
+     3.6
+    ],
+    "hit": [
+     2.1,
+     4.1,
+     0.9,
+     2.2,
+     2.6,
+     1.1,
+     4.4,
+     5,
+     6.2,
+     2.2,
+     0.8,
+     5.2,
+     2.5
+    ],
+    "hp": 38
+   },
+   "charger": {
+    "n": 6,
+    "spawn": [
+     9.2,
+     9.2,
+     17.6,
+     25.8,
+     14.9,
+     4.7
+    ],
+    "hit": [
+     8.3,
+     1.9,
+     4.7,
+     2.5,
+     13,
+     4.7
+    ],
+    "hp": 60
+   },
+   "thrower": {
+    "n": 6,
+    "spawn": [
+     8.5,
+     10.3,
+     10.5,
+     5.4,
+     14.7,
+     10.1
+    ],
+    "hit": [
+     2.4,
+     1.9,
+     9.5,
+     2.5,
+     5.4,
+     5
+    ],
+    "hp": 32
+   },
+   "bomber": {
+    "n": 3,
+    "spawn": [
+     1.9,
+     5,
+     7.1
+    ],
+    "hit": [
+     0.2,
+     0,
+     3.2
+    ],
+    "hp": 16
+   },
+   "shield": {
+    "n": 6,
+    "spawn": [
+     13,
+     12,
+     19.3,
+     15.4,
+     21.2,
+     4.9
+    ],
+    "hit": [
+     11.9,
+     4.1,
+     9.9,
+     10.7,
+     7,
+     4.5
+    ],
+    "hp": 81
+   },
+   "brute": {
+    "n": 4,
+    "spawn": [
+     20.7,
+     20.8,
+     21.8,
+     32.8
+    ],
+    "hit": [
+     19.7,
+     19.5,
+     19.2,
+     14
+    ],
+    "hp": 150
+   },
+   "ninja": {
+    "n": 3,
+    "spawn": [
+     4.4,
+     8.7,
+     7.3
+    ],
+    "hit": [
+     3,
+     1,
+     6.1
+    ],
+    "hp": 30
+   }
+  },
+  "gold": {
+   "gore": 142,
+   "pickup": 183
+  },
+  "goreBy": {
+   "hand": 37,
+   "leg": 4,
+   "shin": 6,
+   "arm": 19,
+   "head": 21,
+   "homerun": 28,
+   "burn": 21,
+   "blast": 2,
+   "shatter": 4
+  },
+  "hpIn": 100,
+  "maxHpIn": 100,
+  "bossDead": true,
+  "stuck": 0,
+  "nudges": 1,
+  "minHpRatio": 0.01,
+  "t0": 1.4500000000000006,
+  "dodges": 46,
+  "throws": 1,
+  "grabs": 13,
+  "dashAtks": 60,
+  "hazardDodges": 0,
+  "punishes": 0,
+  "bossFight": null,
+  "chapterLog": [
+   {
+    "chapter": 1,
+    "loop": 1,
+    "t": 0,
+    "hp": 100,
+    "max": 100,
+    "perks": [],
+    "scrap0": 0
+   }
+  ],
+  "chapter": 1,
+  "startPerks": [],
+  "startWeapon": null,
+  "curCh": 1,
+  "lastHit": 418.1188520500567,
+  "bossFights": [
+   {
+    "type": "boss",
+    "chapter": 1,
+    "t0": 391.2,
+    "hp0": 44,
+    "phases": [
+     {
+      "ph": "base",
+      "t": 391.2,
+      "bossHp": 1
+     }
+    ],
+    "downs0": 80,
+    "dmg": 41,
+    "last": {
+     "ph": "base",
+     "bossHp": 0.01,
+     "t": 416
+    },
+    "t1": 416,
+    "sec": 24.8,
+    "downs": 0,
+    "dead": true,
+    "loop": 1
+   }
+  ],
+  "nKills": 90,
+  "endChapter": 1,
+  "endLoop": 1,
+  "endStage": 1,
+  "endZone": 4,
+  "nZones": 4,
+  "endX": 101,
+  "L": 106,
+  "hpOut": 59,
+  "maxHpOut": 100,
+  "gameSec": 420,
+  "kills": 90,
+  "scrap": 0,
+  "banked": 350,
+  "perksEnd": [
+   "pyrofist"
+  ],
+  "tgLog": null,
+  "bossNow": null,
+  "meta": {
+   "scrap": 350,
+   "up": {},
+   "bestChapter": 1,
+   "runs": 0,
+   "wins": 1
+  },
+  "end": "clear",
+  "wallMin": 4.2,
+  "tallies": [
+   "STAGE CLEAR!!",
+   "BOSS DOWN!!"
+  ],
+  "errs": [],
+  "ch": 1,
+  "run": 0,
+  "mode": "chapter",
+  "attempts": [],
+  "shop": []
+ }
+]

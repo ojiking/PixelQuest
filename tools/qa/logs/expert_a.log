@@ -1,0 +1,54 @@
+[expert ch1#0] 0.1분 c1 s0 z0/3 x14/100 hp100/100 쓰러짐0
+[expert ch1#0] 0.6분 c1 s0 z2/3 x78/100 hp72/100 쓰러짐0
+[expert ch1#0] 특성: 불꽃 주먹(l)
+[expert ch1#0] 1.1분 c1 s1 z0/4 x19/106 hp52/100 쓰러짐0
+[expert ch1#0] 1.6분 c1 s1 z0/4 x18/106 hp17/100 쓰러짐0
+[expert ch1#0] 2.1분 c1 s1 z1/4 x41/106 hp35/100 쓰러짐1
+[expert ch1#0] 2.6분 c1 s1 z2/4 x62/106 hp100/100 쓰러짐48
+[expert ch1#0] 3.1분 c1 s1 z2/4 x75/106 hp76/100 쓰러짐80
+[expert ch1#0] 3.6분 c1 s1 z2/4 x72/106 hp57/100 쓰러짐80
+[expert ch1#0] 4.1분 c1 s1 z3/4 x86/106 hp59/100 쓰러짐80
+== [expert] ch1#0 clear | 4.2분 게임 420초 | 진행 c1 s1 z4/4 x101/106 | 쓰러짐 80 | 음식 3(+67) | 처치 90 | 골드 0+350 | explosion:76 grunt/eWeapon:47 grunt/ePunch:33 charger/eCharge:27 brute/eSlam:27 boss/eSlam:27
+[expert ch2#0] 0.1분 c2 s0 z0/0 x31/500 hp125/125 쓰러짐0 보너스
+[expert ch2#0] 0.6분 c2 s0 z0/3 x30/100 hp1/125 쓰러짐0
+[expert ch2#0] 1.1분 c2 s0 z1/3 x41/100 hp86/125 쓰러짐1
+[expert ch2#0] 1.6분 c2 s0 z1/3 x46/100 hp125/125 쓰러짐2
+[expert ch2#0] 2.1분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 2.6분 c2 s0 z1/3 x56/100 hp125/125 쓰러짐2
+[expert ch2#0] 3.1분 c2 s0 z1/3 x56/100 hp125/125 쓰러짐2
+[expert ch2#0] 3.6분 c2 s0 z1/3 x54/100 hp125/125 쓰러짐2
+[expert ch2#0] 4.1분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 4.6분 c2 s0 z1/3 x56/100 hp125/125 쓰러짐2
+[expert ch2#0] 5.1분 c2 s0 z1/3 x56/100 hp125/125 쓰러짐2
+[expert ch2#0] 5.6분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 6.1분 c2 s0 z1/3 x56/100 hp125/125 쓰러짐2
+[expert ch2#0] 6.6분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 7.1분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 7.6분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 8.1분 c2 s0 z1/3 x56/100 hp125/125 쓰러짐2
+[expert ch2#0] 8.6분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 9.2분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 9.7분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 10.2분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 10.7분 c2 s0 z1/3 x54/100 hp125/125 쓰러짐2
+[expert ch2#0] 11.2분 c2 s0 z1/3 x56/100 hp125/125 쓰러짐2
+[expert ch2#0] 11.7분 c2 s0 z1/3 x54/100 hp125/125 쓰러짐2
+[expert ch2#0] 12.2분 c2 s0 z1/3 x56/100 hp125/125 쓰러짐2
+[expert ch2#0] 12.7분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 13.2분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 13.7분 c2 s0 z1/3 x54/100 hp125/125 쓰러짐2
+[expert ch2#0] 14.2분 c2 s0 z1/3 x54/100 hp125/125 쓰러짐2
+[expert ch2#0] 14.7분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+[expert ch2#0] 15.2분 c2 s0 z1/3 x56/100 hp125/125 쓰러짐2
+[expert ch2#0] 15.7분 c2 s0 z1/3 x55/100 hp125/125 쓰러짐2
+== [expert] ch2#0 timeout | 16분 게임 1717초 | 진행 c2 s0 z1/3 x54.5/100 | 쓰러짐 2 | 음식 0(+0) | 처치 36 | 골드 127+0 | brute/eSlam:65 explosion:54 ninja/eSlash:24 charger/eCharge:24 thrower/eThrow:24 brute/eWeapon:18
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.waitForTimeout: Target page, context or browser has been closed
+    at /home/user/pixelquest/.claude/worktrees/agent-aba485c017615b3a2/tools/qa/qa_bot.js:482:16 {
+  log: []
+}
+
+Node.js v22.23.5

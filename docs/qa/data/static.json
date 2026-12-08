@@ -1,0 +1,821 @@
+{
+ "upgrades": [
+  {
+   "id": "u_flex",
+   "name": "사슬 무기",
+   "group": "해금 · 무기고",
+   "max": 1,
+   "first": 40,
+   "total": 40,
+   "need": null
+  },
+  {
+   "id": "u_heavy",
+   "name": "중장비",
+   "group": "해금 · 무기고",
+   "max": 1,
+   "first": 60,
+   "total": 60,
+   "need": null
+  },
+  {
+   "id": "u_guns",
+   "name": "화기",
+   "group": "해금 · 무기고",
+   "max": 1,
+   "first": 90,
+   "total": 90,
+   "need": null
+  },
+  {
+   "id": "p_hp",
+   "name": "체력 단련",
+   "group": "슈퍼 맥스 · 기본",
+   "max": 6,
+   "first": 15,
+   "total": 415,
+   "need": null
+  },
+  {
+   "id": "p_pow",
+   "name": "근력 단련",
+   "group": "슈퍼 맥스 · 기본",
+   "max": 6,
+   "first": 20,
+   "total": 445,
+   "need": null
+  },
+  {
+   "id": "p_speed",
+   "name": "민첩성",
+   "group": "슈퍼 맥스 · 기본",
+   "max": 6,
+   "first": 20,
+   "total": 450,
+   "need": null
+  },
+  {
+   "id": "p_regen",
+   "name": "응급 처치",
+   "group": "슈퍼 맥스 · 기본",
+   "max": 3,
+   "first": 25,
+   "total": 165,
+   "need": null
+  },
+  {
+   "id": "p_scrap",
+   "name": "고물 수집가",
+   "group": "슈퍼 맥스 · 기본",
+   "max": 5,
+   "first": 30,
+   "total": 450,
+   "need": null
+  },
+  {
+   "id": "p_wpow",
+   "name": "무기 숙련",
+   "group": "슈퍼 맥스 · 무기",
+   "max": 5,
+   "first": 15,
+   "total": 225,
+   "need": null
+  },
+  {
+   "id": "p_wspd",
+   "name": "빠른 손놀림",
+   "group": "슈퍼 맥스 · 무기",
+   "max": 4,
+   "first": 20,
+   "total": 190,
+   "need": null
+  },
+  {
+   "id": "p_dur",
+   "name": "무기 관리",
+   "group": "슈퍼 맥스 · 무기",
+   "max": 5,
+   "first": 15,
+   "total": 275,
+   "need": null
+  },
+  {
+   "id": "p_throw",
+   "name": "투척 강화",
+   "group": "슈퍼 맥스 · 무기",
+   "max": 5,
+   "first": 15,
+   "total": 275,
+   "need": null
+  },
+  {
+   "id": "p_flykick",
+   "name": "날아차기",
+   "group": "슈퍼 맥스 · 기술",
+   "max": 1,
+   "first": 15,
+   "total": 15,
+   "need": null
+  },
+  {
+   "id": "p_djump",
+   "name": "더블 점프",
+   "group": "슈퍼 맥스 · 기술",
+   "max": 1,
+   "first": 40,
+   "total": 40,
+   "need": null
+  },
+  {
+   "id": "p_stomp",
+   "name": "내려찍기",
+   "group": "슈퍼 맥스 · 기술",
+   "max": 1,
+   "first": 30,
+   "total": 30,
+   "need": null
+  },
+  {
+   "id": "p_otg",
+   "name": "쓰러진 적 공격",
+   "group": "슈퍼 맥스 · 기술",
+   "max": 1,
+   "first": 35,
+   "total": 35,
+   "need": null
+  },
+  {
+   "id": "p_combo",
+   "name": "4연타 콤보",
+   "group": "슈퍼 맥스 · 기술",
+   "max": 1,
+   "first": 25,
+   "total": 25,
+   "need": null
+  },
+  {
+   "id": "p_dash",
+   "name": "대쉬 숙련",
+   "group": "슈퍼 맥스 · 기술",
+   "max": 3,
+   "first": 25,
+   "total": 160,
+   "need": null
+  },
+  {
+   "id": "p_back",
+   "name": "급소 공격",
+   "group": "슈퍼 맥스 · 기술",
+   "max": 4,
+   "first": 20,
+   "total": 220,
+   "need": null
+  },
+  {
+   "id": "b_ai",
+   "name": "전술 칩",
+   "group": "펄리수",
+   "max": 2,
+   "first": 25,
+   "total": 85,
+   "need": null
+  },
+  {
+   "id": "b_rescue",
+   "name": "구조 프로토콜",
+   "group": "펄리수",
+   "max": 1,
+   "first": 80,
+   "total": 80,
+   "need": null
+  },
+  {
+   "id": "t_hp",
+   "name": "강화 장갑",
+   "group": "펄리수/tank",
+   "max": 5,
+   "first": 12,
+   "total": 222,
+   "need": null
+  },
+  {
+   "id": "t_taunt",
+   "name": "도발 모듈",
+   "group": "펄리수/tank",
+   "max": 1,
+   "first": 35,
+   "total": 35,
+   "need": null
+  },
+  {
+   "id": "t_bash",
+   "name": "방패 돌진",
+   "group": "펄리수/tank",
+   "max": 1,
+   "first": 50,
+   "total": 50,
+   "need": null
+  },
+  {
+   "id": "t_guard",
+   "name": "방어 매트릭스",
+   "group": "펄리수/tank",
+   "max": 3,
+   "first": 20,
+   "total": 125,
+   "need": null
+  },
+  {
+   "id": "a_pow",
+   "name": "전투 프로세서",
+   "group": "펄리수/attack",
+   "max": 5,
+   "first": 15,
+   "total": 245,
+   "need": null
+  },
+  {
+   "id": "a_speed",
+   "name": "고속 구동기",
+   "group": "펄리수/attack",
+   "max": 3,
+   "first": 20,
+   "total": 125,
+   "need": null
+  },
+  {
+   "id": "a_spin",
+   "name": "회전 차기 모듈",
+   "group": "펄리수/attack",
+   "max": 1,
+   "first": 45,
+   "total": 45,
+   "need": null
+  },
+  {
+   "id": "a_blade",
+   "name": "절단 블레이드",
+   "group": "펄리수/attack",
+   "max": 1,
+   "first": 55,
+   "total": 55,
+   "need": null
+  },
+  {
+   "id": "q_hp",
+   "name": "인공 근육",
+   "group": "인간형 펄리수",
+   "max": 6,
+   "first": 60,
+   "total": 1160,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_pow",
+   "name": "채찍 숙련",
+   "group": "인간형 펄리수",
+   "max": 6,
+   "first": 70,
+   "total": 1300,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_speed",
+   "name": "고속 관절",
+   "group": "인간형 펄리수",
+   "max": 4,
+   "first": 80,
+   "total": 730,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_reach",
+   "name": "긴 채찍",
+   "group": "인간형 펄리수",
+   "max": 3,
+   "first": 90,
+   "total": 500,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_guard",
+   "name": "강화 피부",
+   "group": "인간형 펄리수",
+   "max": 3,
+   "first": 80,
+   "total": 470,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_spin",
+   "name": "회전 채찍",
+   "group": "인간형 펄리수",
+   "max": 1,
+   "first": 180,
+   "total": 180,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_shock",
+   "name": "전기 채찍",
+   "group": "인간형 펄리수",
+   "max": 1,
+   "first": 220,
+   "total": 220,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_blade",
+   "name": "면도날 채찍",
+   "group": "인간형 펄리수",
+   "max": 1,
+   "first": 200,
+   "total": 200,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_twin",
+   "name": "쌍채찍",
+   "group": "인간형 펄리수",
+   "max": 1,
+   "first": 320,
+   "total": 320,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_regen",
+   "name": "나노 수리",
+   "group": "인간형 펄리수",
+   "max": 2,
+   "first": 120,
+   "total": 340,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_heel",
+   "name": "하이힐 킥",
+   "group": "인간형 펄리수",
+   "max": 1,
+   "first": 260,
+   "total": 260,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_fling",
+   "name": "채찍 내동댕이",
+   "group": "인간형 펄리수",
+   "max": 1,
+   "first": 380,
+   "total": 380,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_neck",
+   "name": "목 조르기 처형",
+   "group": "인간형 펄리수",
+   "max": 1,
+   "first": 450,
+   "total": 450,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "q_nova",
+   "name": "방전",
+   "group": "인간형 펄리수",
+   "max": 1,
+   "first": 520,
+   "total": 520,
+   "need": {
+    "ending": "pearl"
+   }
+  },
+  {
+   "id": "z_hp",
+   "name": "중장갑",
+   "group": "전갈 로봇 BFG",
+   "max": 6,
+   "first": 60,
+   "total": 1160,
+   "need": {
+    "ending": "scorpion"
+   }
+  },
+  {
+   "id": "z_pow",
+   "name": "플라즈마 출력",
+   "group": "전갈 로봇 BFG",
+   "max": 6,
+   "first": 70,
+   "total": 1300,
+   "need": {
+    "ending": "scorpion"
+   }
+  },
+  {
+   "id": "z_rate",
+   "name": "연사 회로",
+   "group": "전갈 로봇 BFG",
+   "max": 4,
+   "first": 90,
+   "total": 860,
+   "need": {
+    "ending": "scorpion"
+   }
+  },
+  {
+   "id": "z_range",
+   "name": "조준 레이더",
+   "group": "전갈 로봇 BFG",
+   "max": 3,
+   "first": 80,
+   "total": 470,
+   "need": {
+    "ending": "scorpion"
+   }
+  },
+  {
+   "id": "z_tail",
+   "name": "꼬리 연장",
+   "group": "전갈 로봇 BFG",
+   "max": 3,
+   "first": 70,
+   "total": 410,
+   "need": {
+    "ending": "scorpion"
+   }
+  },
+  {
+   "id": "z_pierce",
+   "name": "관통탄",
+   "group": "전갈 로봇 BFG",
+   "max": 1,
+   "first": 200,
+   "total": 200,
+   "need": {
+    "ending": "scorpion"
+   }
+  },
+  {
+   "id": "z_blast",
+   "name": "폭발탄",
+   "group": "전갈 로봇 BFG",
+   "max": 1,
+   "first": 240,
+   "total": 240,
+   "need": {
+    "ending": "scorpion"
+   }
+  },
+  {
+   "id": "z_charge",
+   "name": "BFG 차지 포",
+   "group": "전갈 로봇 BFG",
+   "max": 1,
+   "first": 380,
+   "total": 380,
+   "need": {
+    "ending": "scorpion"
+   }
+  },
+  {
+   "id": "z_armor",
+   "name": "반응 장갑",
+   "group": "전갈 로봇 BFG",
+   "max": 3,
+   "first": 80,
+   "total": 470,
+   "need": {
+    "ending": "scorpion"
+   }
+  }
+ ],
+ "groups": {
+  "해금 · 무기고": 190,
+  "슈퍼 맥스 · 기본": 1925,
+  "슈퍼 맥스 · 무기": 965,
+  "슈퍼 맥스 · 기술": 525,
+  "펄리수": 165,
+  "펄리수/tank": 432,
+  "펄리수/attack": 470,
+  "인간형 펄리수": 7030,
+  "전갈 로봇 BFG": 5490
+ },
+ "chapters": [
+  {
+   "loop": 1,
+   "ch": 1,
+   "chMul": 0,
+   "hp": 1,
+   "pow": 1,
+   "stage2hp": 1.15
+  },
+  {
+   "loop": 1,
+   "ch": 2,
+   "chMul": 1,
+   "hp": 1.25,
+   "pow": 1.12,
+   "stage2hp": 1.44
+  },
+  {
+   "loop": 1,
+   "ch": 3,
+   "chMul": 1,
+   "hp": 1.25,
+   "pow": 1.12,
+   "stage2hp": null
+  },
+  {
+   "loop": 1,
+   "ch": 4,
+   "chMul": 2,
+   "hp": 1.5,
+   "pow": 1.24,
+   "stage2hp": null
+  },
+  {
+   "loop": 1,
+   "ch": 5,
+   "chMul": 3,
+   "hp": 1.75,
+   "pow": 1.36,
+   "stage2hp": null
+  },
+  {
+   "loop": 1,
+   "ch": 6,
+   "chMul": 4,
+   "hp": 2,
+   "pow": 1.48,
+   "stage2hp": null
+  },
+  {
+   "loop": 2,
+   "ch": 1,
+   "chMul": 4,
+   "hp": 2,
+   "pow": 1.48,
+   "stage2hp": 2.3
+  },
+  {
+   "loop": 2,
+   "ch": 2,
+   "chMul": 5,
+   "hp": 2.25,
+   "pow": 1.6,
+   "stage2hp": 2.59
+  },
+  {
+   "loop": 2,
+   "ch": 3,
+   "chMul": 5,
+   "hp": 2.25,
+   "pow": 1.6,
+   "stage2hp": null
+  },
+  {
+   "loop": 2,
+   "ch": 4,
+   "chMul": 6,
+   "hp": 2.5,
+   "pow": 1.72,
+   "stage2hp": null
+  },
+  {
+   "loop": 2,
+   "ch": 5,
+   "chMul": 7,
+   "hp": 2.75,
+   "pow": 1.84,
+   "stage2hp": null
+  },
+  {
+   "loop": 2,
+   "ch": 6,
+   "chMul": 8,
+   "hp": 3,
+   "pow": 1.96,
+   "stage2hp": null
+  },
+  {
+   "loop": 3,
+   "ch": 1,
+   "chMul": 8,
+   "hp": 3,
+   "pow": 1.96,
+   "stage2hp": 3.45
+  },
+  {
+   "loop": 3,
+   "ch": 2,
+   "chMul": 9,
+   "hp": 3.25,
+   "pow": 2.08,
+   "stage2hp": 3.74
+  },
+  {
+   "loop": 3,
+   "ch": 3,
+   "chMul": 9,
+   "hp": 3.25,
+   "pow": 2.08,
+   "stage2hp": null
+  },
+  {
+   "loop": 3,
+   "ch": 4,
+   "chMul": 10,
+   "hp": 3.5,
+   "pow": 2.2,
+   "stage2hp": null
+  },
+  {
+   "loop": 3,
+   "ch": 5,
+   "chMul": 11,
+   "hp": 3.75,
+   "pow": 2.32,
+   "stage2hp": null
+  },
+  {
+   "loop": 3,
+   "ch": 6,
+   "chMul": 12,
+   "hp": 4,
+   "pow": 2.44,
+   "stage2hp": null
+  }
+ ],
+ "bosses": {
+  "cyborg": {
+   "name": "사이보그 폭주왕 쇠톱",
+   "hp": 700,
+   "scrap": [
+    45,
+    45
+   ]
+  },
+  "boss": {
+   "name": "철거반장 굴삭",
+   "hp": 520,
+   "scrap": [
+    30,
+    30
+   ]
+  },
+  "butcher": {
+   "name": "강철 가면 도살자",
+   "hp": 800,
+   "scrap": [
+    45,
+    45
+   ]
+  },
+  "queen": {
+   "name": "지옥 나이트클럽 여왕",
+   "hp": 950,
+   "scrap": [
+    50,
+    50
+   ]
+  },
+  "rp_boss": {
+   "name": "뮤턴트 두목",
+   "hp": 700,
+   "scrap": [
+    55,
+    55
+   ]
+  },
+  "tg_dragon": {
+   "name": "트리플 골든 드래곤",
+   "hp": 1100,
+   "scrap": [
+    60,
+    80
+   ]
+  }
+ },
+ "heat": {
+  "max": 5,
+  "enemyHp": 0.2,
+  "enemyPow": 0.12,
+  "scrap": 0.25
+ },
+ "loop": {
+  "chapters": 6,
+  "chBonus": 4
+ },
+ "supply": {
+  "zoneFood": {
+   "factory": 1,
+   "nightclub": 2,
+   "robotpark": 1,
+   "cavern": 2
+  },
+  "extraChance": 0.4,
+  "weaponChance": 0.3,
+  "ahead": 1.8,
+  "dropH": 4,
+  "crateFood": 0.4,
+  "bossRoomHp": 0.6,
+  "bossHalfFood": 2,
+  "rationCap": 30
+ },
+ "perkPick": {
+  "every": 3,
+  "delay": 1.4,
+  "weights": {
+   "c": 60,
+   "r": 30,
+   "l": 10
+  },
+  "skipped": {
+   "3": 2,
+   "4": 1,
+   "5": 2,
+   "6": 3
+  },
+  "snack": 1.5,
+  "jacket": 0.88,
+  "bloodgold": 1.5,
+  "swift": 1.1,
+  "vampire": 2,
+  "brawler": 1.3,
+  "armsman": 1.2,
+  "secondwind": 0.3,
+  "corpsebomb": {
+   "chance": 0.2,
+   "r": 1.7,
+   "dmg": 22
+  },
+  "executioner": 0.7,
+  "pyrofist": 0.6
+ },
+ "perks": [
+  "finisher(r) 마무리 강화: 콤보 마지막 타 피해 +40%",
+  "durable(c) 튼튼한 손잡이: 무기 내구도 +60%",
+  "ration(c) 전투 식량: 적 처치 시 체력 +3",
+  "sever(r) 해체 전문가: 부위 파괴 피해 +60%",
+  "overclock(r) 펄리수 오버클럭: 펄리수 이동·공격 속도 +25%",
+  "botpower(r) 펄리수 강화 펀치: 펄리수 공격력 +35%",
+  "blast(c) 방폭 조끼: 폭발 피해 -60%",
+  "thrower(r) 투척의 달인: 던지기 피해 +80%",
+  "scrapper(c) 고물상: 골드 획득량 +50%",
+  "tough(c) 강인함: 최대 체력 +25 (즉시 회복)",
+  "snack(c) 영양 보충: 음식 회복량 +50%",
+  "jacket(c) 두꺼운 가죽 재킷: 받는 피해 -12%",
+  "bloodgold(c) 피 묻은 돈: 고어 보너스 골드 +50%",
+  "swift(c) 가벼운 발: 이동 속도 +10%",
+  "grip(c) 단단한 그립: 넘어져도 무기를 놓치지 않음",
+  "vampire(r) 피의 맛: 내가 적의 부위를 자를 때마다 체력 +2",
+  "brawler(r) 맨주먹 대장: 맨손·발 공격 피해 +30%",
+  "armsman(r) 무기 숙련자: 무기 공격 피해 +20%",
+  "looter(r) 상자 털이: 상자를 부수면 하나 더 나옴",
+  "secondwind(r) 오뚝이: 이번 판에 한 번, 쓰러질 피해를 받으면 체력 30%로 버팀",
+  "pyrofist(l) 불꽃 주먹: 콤보 마지막 타가 적에게 불을 붙임",
+  "corpsebomb(l) 시체 폭탄: 내가 처치한 적이 20% 확률로 터짐 (나는 안 다침)",
+  "executioner(l) 처형자: 체력 70% 이하인 적도 머리를 날리면 즉사 (보통 40%)"
+ ],
+ "trophies": [
+  "rookie 신참 해결사: 첫 출동을 마침",
+  "butcher 정육점 주인: 누적 부위 절단 150회 → 피가 두 배로 튄다 (괴상)",
+  "homerun 황금 골프공: 골프 헤드샷 5회 → 골프채가 세 배 자주 나온다",
+  "kneeking 내동댕이 장인: 번쩍 든 적을 바닥에 내동댕이 30회 → 내동댕이 피해 +40%",
+  "pyro 그을린 라이터: 폭발로 적 30명 처치 → 모든 폭발 범위 +25% (내 쪽도 위험)",
+  "biker 훔친 오토바이 열쇠: 오토바이 5대 던지기 → 폭주족이 두 배로 몰려온다 (괴상)",
+  "manhole 맨홀 뚜껑: 맨홀 뚜껑 3번 획득 → 맨홀 뚜껑을 들고 시작",
+  "demo 철거반장의 안전모: 철거반장 처치 → 최대 체력 +15",
+  "saw 쇠톱의 전기톱 팔: 사이보그 폭주왕 처치 → 전기톱을 들고 시작 (내구도 절반)",
+  "clutch 구사일생: 체력 10 이하로 보스 처치 → 체력 25% 이하일 때 공격력 +35%",
+  "bath 피범벅: 온몸이 피로 물듦 → 피에 젖을수록 빨라짐 (최대 +15%)",
+  "goldaxe 황금 대도끼: 게임 클리어 (엔딩을 봄) → 스테이지마다 황금 대도끼를 들고 시작 (내구도 없음 · 버리고 다른 무기를 써도 됨)",
+  "faller 추락 전문가: 낭떠러지에 5번 떨어짐 → 판마다 한 번, 떨어져도 살아남음 (체력 -30)"
+ ]
+}
