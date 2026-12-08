@@ -85,3 +85,47 @@
 [novice arc#0] 구매: -
 [novice charc#0] 27.3분 c2 s0 z0/0 x320/500 hp190/190 쓰러짐14 보너스
 [novice charc#0] 27.8분 c2 s0 z0/3 x17/100 hp168/190 쓰러짐14
+[novice charc#0] 28.3분 c2 s0 z1/3 x42/100 hp73/190 쓰러짐14
+[novice arc#0] 쓰러짐 c2 (시도 13)
+[novice arc#0] 구매: -
+[novice arc#0] 쓰러짐 c2 (시도 14)
+[novice arc#0] 구매: -
+[novice charc#0] 28.8분 c1 s0 z0/3 x3/100 hp174/190 쓰러짐17
+[novice charc#0] 29.3분 c2 s0 z0/3 x16/100 hp107/190 쓰러짐17
+[novice charc#0] 29.8분 c2 s0 z1/3 x49/100 hp44/190 쓰러짐17
+[novice charc#0] 30.4분 c2 s0 z2/3 x82/100 hp45/190 쓰러짐18
+[novice arc#0] 쓰러짐 c2 (시도 15)
+[novice arc#0] 구매: -
+[novice charc#0] 30.9분 c2 s0 z0/3 x19/100 hp190/190 쓰러짐19
+[novice charc#0] 31.4분 c2 s0 z1/3 x57/100 hp103/190 쓰러짐19
+[novice charc#0] 31.9분 c2 s0 z2/3 x77/100 hp82/190 쓰러짐19
+[novice charc#0] 특성: 투척의 달인(r)
+[novice charc#0] 32.4분 c2 s1 z0/4 x22/106 hp168/190 쓰러짐19
+[novice charc#0] 32.9분 c2 s1 z1/4 x42/106 hp77/190 쓰러짐19
+[novice charc#0] 33.4분 c2 s1 z2/4 x77/106 hp18/190 쓰러짐19
+[novice charc#0] 33.9분 c2 s1 z3/4 x99/106 hp73/190 쓰러짐20
+[novice arc#0] 쓰러짐 c2 (시도 16)
+[novice arc#0] 구매: -
+[novice charc#0] 34.4분 c2 s0 z0/3 x11/100 hp190/190 쓰러짐21
+[novice charc#0] 34.9분 c2 s0 z1/3 x36/100 hp102/190 쓰러짐21
+[novice charc#0] 35.4분 c2 s0 z1/3 x56/100 hp43/190 쓰러짐21
+[novice charc#0] 35.9분 c2 s0 z2/3 x78/100 hp45/190 쓰러짐22
+[novice charc#0] 특성: 불꽃 주먹(l)
+[novice charc#0] 36.4분 c2 s1 z0/4 x24/106 hp68/190 쓰러짐22
+[novice charc#0] 36.9분 c2 s1 z1/4 x49/106 hp7/190 쓰러짐22
+[novice arc#0] 쓰러짐 c2 (시도 17)
+[novice arc#0] 구매: -
+[novice charc#0] 37.4분 c2 s0 z0/3 x27/100 hp166/190 쓰러짐23
+[novice charc#0] 37.9분 c2 s0 z1/3 x48/100 hp129/190 쓰러짐23
+[novice charc#0] 38.4분 c2 s0 z2/3 x81/100 hp115/190 쓰러짐23
+[novice charc#0] 특성: 오뚝이(r)
+[novice charc#0] 38.9분 c2 s1 z0/4 x9/106 hp166/190 쓰러짐23
+[novice charc#0] 39.4분 c2 s1 z0/4 x25/106 hp139/190 쓰러짐23
+[novice charc#0] 39.9분 c2 s1 z2/4 x61/106 hp120/190 쓰러짐23
+[novice charc#0] 40.4분 c2 s1 z3/4 x102/106 hp88/190 쓰러짐23
+[novice arc#0] 클리어 c2 (시도 18)
+[novice arc#0] 구매: -
+[novice charc#0] 41.0분 c3 s0 z0/5 x14/248 hp128/190 쓰러짐23
+[novice charc#0] 41.5분 c3 s0 z1/5 x72/248 hp166/190 쓰러짐23
+[novice arc#0] 쓰러짐 c3 (시도 19)
+== [novice] charc#0 dead | 41.8분 게임 4173초 | 진행 c3 s0 z2/5 x126.1/248 | 쓰러짐 25 | 음식 53(+1416) | 처치 300 | 골드 0+1159 | explosion:Prop.update:1214 charger/eCharge:797 trap:other:565 trap:SpikeTrap:393 thrower/eThrow:324 brute/eSlam:299
