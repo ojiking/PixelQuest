@@ -3,6 +3,7 @@ import { initBikeStage } from './bike_climb.js';   // [bikeclimb]
 import { initTutRoom } from './tut_room.js';   // [tutroom]
 import { RPBOSS, TUT_LEVEL } from './config.js';   // [tutlevel] TUT_LEVEL   // [rpboss] 뮤턴트 두목 보스 구역 웨이브
 import { FACTORY_BIOME, NIGHTCLUB_BIOME } from './config.js';   // [devch] NIGHTCLUB_BIOME   // 챕터 3 육포 공장
+import { CHARGER_LIMIT } from './config.js';   // [chargerlim] 돌격 헬멧 수 제한
 import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY, FACTORY_FINALE, HARBOR } from './config.js';
 import { hash3, hexToRgb, FACES, MeshBuilder, faceAO } from './voxel.js';
 import { rand, randi, weightedPick } from './math.js';
@@ -367,6 +368,9 @@ export class Stage {
       const u = Math.min(1, Math.max(0, (t - c.from) / Math.max(.01, 1 - c.from)));
       pool[k] = (c.w[0] + (c.w[1] - c.w[0]) * u) * (this.biome.city && c.city ? c.city : 1) * (k === 'biker' && game.stats?.player.fx?.has('bikers') ? 2 : 1);
     }
+    // [chargerlim] 1회차 챕터 1·2는 돌격 헬멧 수 제한 (스테이지 전체에 걸쳐 셈)
+    const lim = (run.loop || 1) === 1 ? CHARGER_LIMIT[run.chapter || 1]?.[this.index] : null;
+    if (lim && this.chargerLeft == null) this.chargerLeft = lim.max ? randi(lim.max[0], lim.max[1]) : Infinity;
     const W = WAVE_CURVE;
     const nWaves = Math.round(W.waves[0] + (W.waves[1] - W.waves[0]) * t) + (lastOfStage && t < .5 ? 1 : 0);
     const waves = [];
@@ -376,6 +380,9 @@ export class Stage {
       // 새로 소개되는 적: 첫 웨이브에 1명 (기본 적이 아닌 경우)
       if (wv === 0) for (const k of fresh) if (ENEMY_CURVE[k].from > 0) list.push(k);
       while (list.length < size) { const k = weightedPick(pool), cap = ENEMY_CURVE[k]?.perWave; list.push(cap != null && list.filter(x => x === k).length >= cap ? 'grunt' : k); }   // [fewblast] 웨이브당 최대 수(perWave) 넘으면 졸개
+      if (lim) for (let i = 0; i < list.length; i++) if (list[i] === 'charger') {   // [chargerlim] 돌격 헬멧 수 제한 → 넘치면 졸개
+        if (this.chargerLeft <= 0 || (lim.keep != null && Math.random() >= lim.keep)) list[i] = 'grunt'; else this.chargerLeft--;
+      }
       waves.push(list);
     }
     return waves;
