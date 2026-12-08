@@ -890,14 +890,44 @@ export const RENDER = {
     //  shadow·high: 그늘·밝은 곳에 더하는 색 (따뜻함·차가움 나누기, 피에는 안 섞음)
     lut: { pivot: .4, contrast: 1.12, lift: [.008, .004, 0], gamma: 1, gain: 1, sat: .84, bloodK: 0, bloodSat: 1.12, bloodHue: 358, bloodHueW: 14, bloodSatMin: .8,
       shadow: [.006, .002, .010], high: [.012, .006, -.008] },
-    // 장면별 덮어쓰기 (env.look: 바이옴 이름 city·plains·harbor… / factory / nightclub / robotpark / cavern / hideout / tutorial / bike)
+    // ---- [ps5vis-2] 2단계 '빛과 공기' (V2 스위치 뒤, 고품질 화면만) — 아래 묶음은 장면별(looks)로 부분만 덮어쓸 수 있음
+    // 해: dir 해가 있는 쪽(월드, 정규화 전 — x 오른쪽 · y 위 · z 카메라 쪽), k 해 세기 배율, tint 해 색 배율 (바이옴 light.sun에 곱함)
+    //  예전(V1)은 모든 스테이지 [-.42, .85, .55] 고정 — 높고 앞에서 비춤. 낮을수록(y 작을수록) 그림자가 길어짐
+    sun: { dir: [-.42, .85, .55], k: 1, tint: [1, 1, 1] },   // (해가 낮아지면 바닥이 받는 빛이 줄어 k로 채움 — 대략 k ≈ 0.75 ÷ 정규화한 dir.y)
+    // 방향성 환경광 (값싼 GI 흉내): sky 위에서 오는 하늘빛 배율 · ground 아래(바닥 반사) 배율 · bounce 해가 비친 바닥에서 튀어 오르는 흙빛(albedo 색 × 해 색 × 이 값)을 아래 환경광에 더함
+    //  back 해 반대쪽 면이 받는 되튄 빛(해 비친 벽·바닥에서) · albedo 바닥 흙빛(감마)
+    amb: { sky: [1, 1, 1], ground: [1, 1, 1], bounce: 0, back: 0, albedo: [.46, .38, .3] },
+    // 하늘 그라데이션 (예전 단색 바탕 대신, 지오메트리가 없는 곳): on 켜짐 · top 화면 위쪽 색(바이옴 sky에 곱함) · horizon 아래쪽 색(바이옴 fog에 곱함) · from/to 그라데이션 구간(화면 높이 비율, 0 = 아래)
+    //  glow 해 쪽 빛무리 세기(해 색 배율) · glowPow 빛무리 좁기
+    sky: { on: 1, top: [.78, .84, 1.0], horizon: [1.04, 1.0, .95], from: .25, to: 1, glow: .25, glowPow: 6 },
+    // 공기 원근 + 높이 안개 (예전 선형 거리 안개는 그대로 두고 그 위에):
+    //  start 이 거리(m)부터 먼 곳이 대비·채도를 잃음 (걷는 길 캐릭터는 카메라에서 약 13~21 m — 그보다 멀리서 시작) · density 짙어지는 빠르기(1/m) · max 최대 양 · desat 채도를 빼는 비율
+    //  sun 해 쪽을 볼 때 안개에 더해지는 해 색(산란) 세기 · sunPow 산란 좁기
+    //  h 바닥 먼지 안개(예전 바이옴 hfog를 지수 높이 안개로 바꿈): k 밀도(1/m, 바이옴 hfog 세기에 곱함 — 바닥 높이 기준) · fall 높이에 따른 옅어짐(바이옴 hfog 높이로 나눔) · start/ramp 이 거리부터 ramp m에 걸쳐 생김(캐릭터 발이 묻히지 않게) · max 최대 · k 0이면 예전 방식 바닥 안개 그대로
+    air: { start: 28, density: .014, max: .4, desat: .45, sun: .35, sunPow: 3, h: { k: .12, fall: 2.2, start: 19, ramp: 16, max: .5 } },
+    // GTAO (Jimenez 2016, 예전 깊이 SSAO 대신, 절반 해상도 + 깊이 따라 4×4 거르기): on 켜짐 · radius 반경(m) · maxPx 화면에서 최대 반경(전체 해상도 픽셀)
+    //  k 세기(0~1 — 흙빛이 진흙탕 되지 않게 중간쯤) · falloff 반경 끝 이 비율부터 옅어짐 · steps 한쪽 걸음 수 · bounce 다중 반사 근사(장면 색을 albedo로 — 밝은 표면은 덜 어두워짐, 이 값 = 알베도 추정 배율) · pow 지수 · fadeFrom/fadeTo 이 시선 깊이(m) 사이에서 서서히 끔(먼 배경)
+    gtao: { on: 1, radius: .6, maxPx: 90, k: .62, falloff: .6, steps: 6, bounce: .9, pow: 1.0, fadeFrom: 34, fadeTo: 60 },
+    // 접촉 그림자 (Bend Studio 'Days Gone' 식 화면 공간 짧은 광선, 해 쪽으로): on · len 광선 길이(m) · steps · thick 가려진 것으로 볼 두께(m) · k 진하기(해 빛을 가리는 비율 — 해 그림자 맵이 이미 그늘인 곳엔 안 겹침)
+    contact: { on: 1, len: .6, steps: 10, thick: .3, k: .55 },
+    // 장면별 덮어쓰기 (env.look: 바이옴 이름 city·plains·desert·snow / factory / nightclub / robotpark / cavern / hideout / tutorial / bike)
     looks: {
-      default: {},
-      factory: { exposure: 2.2, lut: { sat: .9, high: [.02, .008, -.012] } },
-      nightclub: { exposure: 1.7, punch: .55, bloom: .06, emissive: 2.6, vignette: .55, lut: { sat: 1.08, bloodSat: 1.1, contrast: 1.1, lift: [0, 0, .004], shadow: [.002, 0, .012], high: [.01, .004, .006] } },   // 가장 잘 나온 장면 — 네온 색은 살리고 검정은 깊게
-      robotpark: { exposure: 2.5 },
-      cavern: { exposure: 1.95, lut: { high: [.03, .016, -.014] } },   // 황금빛
-      hideout: { exposure: 1.05, lut: { sat: .62, high: [.02, .01, -.01] } },
+      default: { sun: { dir: [-.58, .66, .5], k: 1.12 }, amb: { bounce: .12, back: .05 } },
+      // [ps5vis-2] 폐허 뉴욕 = 늦은 오후 황토빛: 왼쪽에서 낮게 드는 해 → 오른쪽으로 긴 그림자, 그늘은 푸른 하늘빛, 바닥은 흙빛 되튐
+      city: { sun: { dir: [-.78, .55, .42], k: 1.35, tint: [1.08, .96, .82] }, amb: { sky: [.92, .97, 1.08], ground: [1, .96, .9], bounce: .18, back: .07 },
+        sky: { top: [.72, .78, .95], horizon: [1.08, .98, .86], glow: .45 }, air: { sun: .55, density: .017, max: .45 } },
+      plains: { sun: { dir: [-.58, .64, .5], k: 1.14 }, amb: { bounce: .1, back: .04 } },
+      desert: { sun: { dir: [-.7, .5, .45], k: 1.3, tint: [1.05, .97, .86] }, amb: { bounce: .2, back: .08, albedo: [.52, .42, .3] }, air: { sun: .5 } },
+      snow: { sun: { dir: [-.55, .6, .5], k: 1.05 }, amb: { bounce: .16, albedo: [.5, .52, .55] } },
+      // 실내·지하: 해는 거의 그대로(예전 방향), 하늘 그라데이션 없음, 공기 원근 약하게
+      factory: { exposure: 2.2, lut: { sat: .9, high: [.02, .008, -.012] }, sky: { on: 0 }, air: { density: .012, sun: 0, h: { k: .1 } }, amb: { bounce: .06 } },
+      nightclub: { exposure: 1.7, punch: .55, bloom: .06, emissive: 2.6, vignette: .55, lut: { sat: 1.08, bloodSat: 1.1, contrast: 1.1, lift: [0, 0, .004], shadow: [.002, 0, .012], high: [.01, .004, .006] },   // 가장 잘 나온 장면 — 네온 색은 살리고 검정은 깊게
+        sky: { on: 0 }, air: { density: 0, sun: 0, h: { k: 0 } }, gtao: { k: .5 }, contact: { k: .35 } },   // [ps5vis-2] 나이트클럽은 자기 조명·색 안개가 있어 해·공기는 건드리지 않음 (바닥 먼지 안개는 예전 그대로)
+      robotpark: { exposure: 2.5, sun: { dir: [-.72, .56, .45], k: 1.42, tint: [1.06, .95, .86] }, amb: { sky: [.94, .97, 1.06], bounce: .16, back: .06 }, sky: { glow: .4 }, air: { sun: .5 } },   // 먼지 낀 늦은 오후 (분홍빛 흙먼지)
+      cavern: { exposure: 1.95, lut: { high: [.03, .016, -.014] }, sun: { dir: [-.35, .9, .25], k: .92 }, amb: { bounce: .12, back: .04, albedo: [.5, .4, .26] }, sky: { top: [.85, .85, .9], glow: .15 }, air: { sun: .2, density: .016 } },   // 황금빛 · 천장 구멍으로 드는 높은 빛
+      hideout: { exposure: 1.05, lut: { sat: .62, high: [.02, .01, -.01] }, sky: { on: 0 }, air: { density: 0, sun: 0, h: { k: 0 } }, gtao: { k: .5 }, contact: { k: .3 } },
+      tutorial: { sky: { on: 0 }, air: { density: .008, sun: 0, h: { k: .06 } } },
+      bike: { sun: { dir: [-.6, .45, -.3], k: 1.2 }, amb: { bounce: .14 }, air: { start: 40, density: .01 } },   // 뒤 시점 카메라: 해가 앞(먼 쪽)에서 → 역광
     },
   },
   mobile: { dprMax: 1.5, shadowSize: 1536, shadowSoft: 1, msaa: 4, ssao: { k: .55, r: 10, range: 1.4, min: .025, rings: 1 } },   // [voxshade] 휴대폰: 틈새 그늘은 고리 하나(깊이 8번), 그림자 맵 2048 → 1536 (그림자 그리기 44% 값쌈)   // [mobsharp] 해상도 상한 1.5 — 모든 스테이지 같음 (해상도로 속도를 맞추지 않음, 느리면 최적화로)   // 휴대폰·태블릿 설정 (사양 좋은 폰 기준)

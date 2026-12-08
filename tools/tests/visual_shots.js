@@ -1,6 +1,6 @@
-// [ps5vis] 비주얼 비교용 고품질 스크린샷 (장면 이름을 쉼표로): NODE_PATH=$(npm root -g) node visual_shots.js title,hub,city,... (OUT=폴더, LQ=1 가벼운 화면, GFX2=1 그래픽 V2) — 아트 감사에서 만든 것
+// [ps5vis] 비주얼 비교용 고품질 스크린샷 (장면 이름을 쉼표로): NODE_PATH=$(npm root -g) node visual_shots.js title,hub,city,... (OUT=폴더, LQ=1 가벼운 화면, GFX2=1 그래픽 V2) — 아트 감사에서 만든 것 (GAMEROOT=다른 게임 폴더 — 예전 빌드와 비교할 때)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '../../static/game'), SP = process.env.OUT || path.join(__dirname, 'out', 'visual'); fs.mkdirSync(SP, { recursive: true });
+const ROOT = process.env.GAMEROOT || path.resolve(__dirname, '../../static/game'), SP = process.env.OUT || path.join(__dirname, 'out', 'visual'); fs.mkdirSync(SP, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.json': 'application/json', '.ogg': 'audio/ogg', '.webmanifest': 'application/manifest+json' };
 const META = { scrap: 3000, up: {}, runs: 5, wins: 2, botClass: 'attack', seen: ['grunt'], stats: {}, trophies: {}, equip: [], title: null, tutorial: true, bestChapter: 6 };
 const scenes = (process.argv[2] || 'title').split(',');
@@ -18,7 +18,14 @@ async function newPage(browser) {
   return page;
 }
 const gwait = (page, sec) => page.evaluate(async sec => { const g = window.__game, t0 = g.time; const T0 = Date.now(); while (g.time - t0 < sec && Date.now() - T0 < 240000) await new Promise(r => setTimeout(r, 30)); }, sec);
-const snap = async (page, name) => { await page.screenshot({ path: `${SP}/${name}.png` }); console.log('shot', name, 'errs', page.errs.slice(0, 3)); };
+const snap = async (page, name) => {
+  if (process.env.PAIR) {   // [ps5vis-2] PAIR=1: 게임을 멈추고 같은 프레임을 1단계(name_p1) · 2단계(name)로 찍음
+    await page.evaluate(() => { const g = window.__game || window.__hub; if (window.__game) { window.__game.update = () => {}; } window.__game && (window.__game.shakeMag = 0); });
+    await page.evaluate(() => { for (const r of [window.__game?.r, window.__hubR]) if (r) r.v2Phase1 = true; }); await page.waitForTimeout(700);
+    await page.screenshot({ path: `${SP}/${name}_p1.png` });
+    await page.evaluate(() => { for (const r of [window.__game?.r, window.__hubR]) if (r) r.v2Phase1 = false; }); await page.waitForTimeout(700);
+  }
+  await page.screenshot({ path: `${SP}/${name}.png` }); console.log('shot', name, 'errs', page.errs.slice(0, 3)); };
 // 공통: 주인공 무적, 적 몇 명 세우고 싸우게
 const setupFight = (page, o) => page.evaluate(async o => {
   const g = window.__game, pl = g.player;
