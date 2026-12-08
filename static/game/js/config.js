@@ -910,6 +910,41 @@ export const RENDER = {
     gtao: { on: 1, radius: .6, maxPx: 90, k: .62, falloff: .6, steps: 6, bounce: .9, pow: 1.0, fadeFrom: 34, fadeTo: 60 },
     // 접촉 그림자 (Bend Studio 'Days Gone' 식 화면 공간 짧은 광선, 해 쪽으로): on · len 광선 길이(m) · steps · thick 가려진 것으로 볼 두께(m) · k 진하기(해 빛을 가리는 비율 — 해 그림자 맵이 이미 그늘인 곳엔 안 겹침)
     contact: { on: 1, len: .6, steps: 10, thick: .3, k: .55 },
+    // ---- [ps5vis-3] 3단계 '재질과 캐릭터 가독성' (V2 스위치 뒤, 고품질 화면만 — 비교용 r.v2Phase1 = { p3: 1 } 또는 묶음별 mat·wet·blood3·rim3·line3·dead3·gore3)
+    // 재질 (그리는 것마다 r.mat 비트: 1 황금 자동 · 2 맨 쇠 자동 — 표면 색으로 픽셀마다 골라냄, 피부·가죽·천은 그대로 무광)
+    //  gold: 황금으로 볼 색 — hue 색상 범위(도), sat 최소 채도, val 최소 밝기 · metal 금속 정도(0~1, 1이면 난반사 거의 없음) · rough 거칠기(작을수록 하이라이트가 좁고 셈 — 4.5 cm 복셀이 반짝여 지글거리지 않게 바닥값)
+    //   spec 해 하이라이트 세기 · env 주변(하늘·바닥) 반사 세기 · keep 남기는 난반사(금속이라도 흙빛 화면에서 너무 어두워지지 않게) · keepHue 톤 매핑에서 금빛 색상을 지키는 정도(밝은 금이 흰 복숭앗빛으로 바래지 않게, 0~1) · fade 이 거리(m)부터 이 거리까지 반사를 서서히 끔(멀리서 지글거림 방지)
+    //  metal: 맨 쇠로 볼 색 — sat 이 채도 아래(회색) · val 밝기 범위 · 나머지 같음 (녹·페인트처럼 채도 있는 곳은 무광)
+    //  paint: 칠한 쇠·광택 칠(차 몸체·드럼통·오토바이·로봇 칠·비늘) — 비금속 코팅: f0 정면 반사율 · rough · spec · env · min 이 밝기 아래(타이어·고무)는 무광
+    //  envMetal: 배경 정적 메시의 어두운 회색 옆면(셔터·철골·배관·기계) — sat 이 채도 아래 · val 밝기 범위(밝은 콘크리트·위를 향한 아스팔트는 빼고) · spec · env · rough
+    //  (2026-12-08 사용자 "재질감은 확실하게 반영햇으면 한다. 사실 가장 마음에 안드는게 재질감이었어" → 보통 거리에서도 금·쇠·칠·젖음이 무광(살갗·천·가죽·나무·콘크리트)과 분명히 갈리게 세게)
+    mat: { gold: { hue: [26, 60], sat: .36, val: .2, metal: .95, rough: .3, spec: 3.4, env: 2.6, keep: .26, keepHue: .8 },
+      metal: { sat: .16, val: [.14, .9], metal: .75, rough: .34, spec: 3, env: 3.4, keep: .42 },
+      paint: { f0: .1, rough: .28, spec: 3, env: 1.7, min: .13 },
+      envMetal: { sat: .1, val: [.12, .45], metal: .55, rough: .42, spec: 1.3, env: 1.8, keep: .65 }, fade: [30, 55] },
+    // 젖은 바닥 (비 오는 대공동 등, 장면별 looks.*.wet.k): 위를 향한 배경 면만 — k 세기(0 = 끔) · patch 얼룩 크기(1/m) · cover 젖은 얼룩이 덮는 비율 · dark 젖으면 어두워지는 비율 · refl 하늘 반사 · spec 불빛 반짝임 · rough 거칠기 · warm 반사를 바닥 흙빛으로 물들이는 정도(0 = 회색 하늘빛 그대로 — 따뜻한 팔레트를 식히지 않게)
+    wet: { k: 0, patch: .45, cover: .44, dark: .25, refl: .9, spec: 1.3, rough: .25, warm: .75 },
+    // 피 광택: gloss 하늘·불빛 반사 세기(빨갛게 물든 반사 — 분홍·흰색이 되지 않게 tint로 색을 묶음) · bump 핏자국 두께 차로 법선 기울이기(고인 피 가장자리가 빛을 받음) · rim 핏자국 가장자리를 어둡게(액체 테) · tint 반사 색 · drop 피 입자 윗면 윤기
+    blood3: { gloss: .8, bump: 1.8, rim: .42, tint: [1, .1, .09], drop: .3 },
+    // 캐릭터 윤곽 빛 (예전 따뜻한 흰색 대신 장면의 역광 색): k 세기 · pow 가장자리에 모이는 정도(클수록 가늘게) · sky 하늘빛 쪽(위·뒤) 배율 · sun 해 쪽 옆면 배율(해 색) · alb 표면 색을 따르는 정도(0 = 순수한 빛, 1 = 표면 색) · dead 시체에 남기는 비율
+    rim3: { k: .5, pow: 2.6, sky: 3.0, sun: 1.0, alb: .45, dead: .25 },
+    // 윤곽선 위계: char 살아 있는 캐릭터 둘레 세기 · charPx 굵기 배수(바깥 고리) · charCol 캐릭터 윤곽선 색(감마, 아주 어두운 흙빛) · inner 캐릭터 안쪽 경계(팔·다리 겹침) 세기 · innerRel 안쪽 경계로 볼 상대 깊이 차
+    //  bg 배경 윤곽선 세기 · bgFar 먼 배경에 남기는 비율 · bgNear/bgFarD 이 시선 거리(m) 사이에서 옅어짐
+    line3: { char: .78, charPx: 2.0, charCol: [.05, .035, .03], inner: .45, innerRel: .012, bg: .34, bgFar: .25, bgNear: 16, bgFarD: 42 },
+    // 시체·파편: 살아 있는 적보다 한 톤 어둡게 (피는 그대로 선명) — dim 표면 색 배율 (화면에서만, 게임성 그대로)
+    dead3: { dim: .7 },
+    // 잘린 단면(부위 단면·몸에 남은 단면): 피처럼 다룸 — 톤 매핑을 건너뛰어 선명한 붉은 살 + 윤기, k 밝기 배율 · tintKeep 붉은 덮는 색(리자드맨 벗겨진 살·격노)의 색상 지키기 (톤 매핑이 연어색으로 빼던 문제 — 예전 화면처럼)
+    gore3: { k: 1.15, tintKeep: .9 },
+    // 1 넘게 칠한 빛 입자(녹은 황금 폭포·불덩이처럼 빛을 받는 입자): 톤 매핑이 흰색으로 바래게 하지 않고 색상을 지키는 정도 (0~1)
+    hot3: { keep: .65 },
+    // 입체감 되찾기 (2026-12-08 사용자 1·2단계 플레이 뒤 "캐릭터의 입체감은 오히려 옅어진 느낌 · 오른쪽 구석을 어둡게 처리한 필터 느낌이 너무 강하다 · 바닥에 캐릭터의 그림자가 잘 안보여서"):
+    //   charAmb 캐릭터가 받는 채움 빛(하늘·땅 환경광·되튐) 배율 · charKey 캐릭터가 받는 해 배율 (둘로 밝은 쪽 : 그늘 쪽 비율을 V1 이상으로)
+    //   shadeAmb 해를 받는 바닥의 그림자 안에 남기는 채움 빛 비율 (낮을수록 캐릭터 그림자가 진함)
+    //   vig 비네트 세기 — 톤 매핑 뒤 화면(감마) 공간에서 (예전 V2는 선형 공간에서 걸려 지각상 훨씬 셌음, V1은 0.55)
+    //   charKeep 캐릭터 픽셀의 톤 매핑 색상 지키기(0~1 — 밝은 살갗이 AgX 어깨에서 하얗게 바래 납작해 보이던 문제)
+    //   keyLift 캐릭터가 받는 해 방향만 위로 올림(낮은 해에서 윗면·앞면이 같은 밝기라 납작해 보이던 문제, 그림자 방향은 그대로)
+    //   litPow·litPivot 캐릭터가 받는 빛의 명암 지수·기준 밝기 (V1은 감마 공간에서 빛을 곱해 면 갈림이 셌음 — 선형에서 그만큼 되찾기, 기준 밝기는 그대로)
+    read3: { charAmb: .7, charKey: 1.0, shadeAmb: .5, vig: .38, charKeep: .45, keyLift: .8, litPow: 2.0, litPivot: 1.0 },
     // 장면별 덮어쓰기 (env.look: 바이옴 이름 city·plains·desert·snow / factory / nightclub / robotpark / cavern / hideout / tutorial / bike)
     looks: {
       default: { sun: { dir: [-.58, .66, .5], k: 1.12 }, amb: { bounce: .12, back: .05 } },
@@ -924,7 +959,7 @@ export const RENDER = {
       nightclub: { exposure: 1.7, punch: .55, bloom: .06, emissive: 2.6, vignette: .55, lut: { sat: 1.08, bloodSat: 1.1, contrast: 1.1, lift: [0, 0, .004], shadow: [.002, 0, .012], high: [.01, .004, .006] },   // 가장 잘 나온 장면 — 네온 색은 살리고 검정은 깊게
         sky: { on: 0 }, air: { density: 0, sun: 0, h: { k: 0 } }, gtao: { k: .5 }, contact: { k: .35 } },   // [ps5vis-2] 나이트클럽은 자기 조명·색 안개가 있어 해·공기는 건드리지 않음 (바닥 먼지 안개는 예전 그대로)
       robotpark: { exposure: 2.5, sun: { dir: [-.72, .56, .45], k: 1.42, tint: [1.06, .95, .86] }, amb: { sky: [.94, .97, 1.06], bounce: .16, back: .06 }, sky: { glow: .4 }, air: { sun: .5 } },   // 먼지 낀 늦은 오후 (분홍빛 흙먼지)
-      cavern: { exposure: 1.95, lut: { high: [.03, .016, -.014] }, sun: { dir: [-.35, .9, .25], k: .92 }, amb: { bounce: .12, back: .04, albedo: [.5, .4, .26] }, sky: { top: [.85, .85, .9], glow: .15 }, air: { sun: .2, density: .016 } },   // 황금빛 · 천장 구멍으로 드는 높은 빛
+      cavern: { exposure: 1.95, lut: { high: [.03, .016, -.014] }, sun: { dir: [-.35, .9, .25], k: .92 }, amb: { bounce: .12, back: .04, albedo: [.5, .4, .26] }, sky: { top: [.85, .85, .9], glow: .15 }, air: { sun: .2, density: .016 }, wet: { k: .85 } },   // [ps5vis-3] 비 오는 대공동: 젖은 바닥 (빗줄기 세기 env.wet을 곱함)   // 황금빛 · 천장 구멍으로 드는 높은 빛
       hideout: { exposure: 1.05, lut: { sat: .62, high: [.02, .01, -.01] }, sky: { on: 0 }, air: { density: 0, sun: 0, h: { k: 0 } }, gtao: { k: .5 }, contact: { k: .3 } },
       tutorial: { sky: { on: 0 }, air: { density: .008, sun: 0, h: { k: .06 } } },
       bike: { sun: { dir: [-.6, .45, -.3], k: 1.2 }, amb: { bounce: .14 }, air: { start: 40, density: .01 } },   // 뒤 시점 카메라: 해가 앞(먼 쪽)에서 → 역광

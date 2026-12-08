@@ -19,10 +19,11 @@ async function newPage(browser) {
 }
 const gwait = (page, sec) => page.evaluate(async sec => { const g = window.__game, t0 = g.time; const T0 = Date.now(); while (g.time - t0 < sec && Date.now() - T0 < 240000) await new Promise(r => setTimeout(r, 30)); }, sec);
 const snap = async (page, name) => {
-  if (process.env.PAIR) {   // [ps5vis-2] PAIR=1: 게임을 멈추고 같은 프레임을 1단계(name_p1) · 2단계(name)로 찍음
+  if (process.env.PAIR) {   // [ps5vis-2] PAIR=1: 게임을 멈추고 같은 프레임을 1단계(name_p1) · 2단계(name)로 찍음 ([ps5vis-3] PAIR=3: 2단계(name_p2) · 3단계(name))
     await page.evaluate(() => { const g = window.__game || window.__hub; if (window.__game) { window.__game.update = () => {}; } window.__game && (window.__game.shakeMag = 0); });
-    await page.evaluate(() => { for (const r of [window.__game?.r, window.__hubR]) if (r) r.v2Phase1 = true; }); await page.waitForTimeout(700);
-    await page.screenshot({ path: `${SP}/${name}_p1.png` });
+    const P3 = process.env.PAIR === '3';   // [ps5vis-3] PAIR=3: 왼쪽 = 2단계(3단계만 끔, name_p2) · 오른쪽 = 3단계
+    await page.evaluate(v => { for (const r of [window.__game?.r, window.__hubR]) if (r) r.v2Phase1 = v; }, P3 ? { p3: 1 } : true); await page.waitForTimeout(700);
+    await page.screenshot({ path: `${SP}/${name}${P3 ? '_p2' : '_p1'}.png` });
     await page.evaluate(() => { for (const r of [window.__game?.r, window.__hubR]) if (r) r.v2Phase1 = false; }); await page.waitForTimeout(700);
   }
   await page.screenshot({ path: `${SP}/${name}.png` }); console.log('shot', name, 'errs', page.errs.slice(0, 3)); };
