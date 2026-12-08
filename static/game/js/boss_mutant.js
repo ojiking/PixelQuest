@@ -130,7 +130,13 @@ export function rpbossTick(e, dt) {
     if (e.rpPhase === 1 && e.attack?.key !== 'rpbBoard') { forceAttack(e, 'rpbBoard'); }
     else if (e.rpPhase === 2 && e.attack?.key !== 'rpxWreck') { forceAttack(e, 'rpxWreck'); }
   }
-  if (e.attack?.key === 'rpbBoard' || e.attack?.key === 'rpxWreck') { e.invuln = Math.max(e.invuln, .2); }
+  if (e.attack?.key === 'rpbBoard' || e.attack?.key === 'rpxWreck') { e.invuln = Math.max(e.invuln, .2); e.rpStunT = 0; }
+  if (e.rpStunT > 0) {   // [rpease] 부위가 떨어져 멍함 (남은 시간은 게임 시계로 — 한 프레임에 여러 번 불려도 같음)
+    e.rpStunT = (e.rpStunEnd ?? 0) - g.time; e.vx *= Math.pow(.02, dt); e.vz = 0;
+    e.dmgTakenMul = e.rpStunT > 0 ? R.breakStun.mul : 1;
+    if (Math.random() < dt * 10) g.debris.sparks(e.x + rand(-.4, .4), e.y + 2.9 * e.scale, e.z + .2, 0xfff0a0, 1, 1.5);   // 머리 위 별
+    if (Math.random() < dt * 6) g.debris.puff(e.x + rand(-.5, .5), e.y + rand(1, 2.2) * e.scale, e.z + .3, [0x3a3632, 0x55504a], 1, 1, .2, .6, -.6);   // 검은 연기
+  }
   // 외골격: 묵직한 발소리(걸을 때 화면이 살짝 떨림) · 과열 · 천막에서 졸개가 뛰어내림
   if (exoOn(e) && !e.dead) {
     if (e.state === 'walk') {
@@ -232,6 +238,7 @@ function updateWorld(g, dt) {
 // ------------------------------------------------------------------ AI (enemy.js Enemy.rpboss → 여기)
 export function rpbossAI(e, dt, t) {
   const g = e.game;
+  if (e.rpStunT > 0) { e.vx = 0; e.vz = 0; e.cool = Math.max(e.cool, .3); return; }   // [rpease] 부위가 떨어져 멍함
   // 가만히 서 있는 주인공 응징 (도살자·여왕과 같음)
   const still = Math.hypot(t.vx ?? 0, t.vz ?? 0) < .3 && Math.abs(t.x - e.x) < R.punish.near;
   e.rpStillT = still ? (e.rpStillT ?? 0) + dt : 0;
@@ -712,6 +719,7 @@ function board(e, instant) {
   g.shake(.5); g.sfx?.('slam'); g.sfx?.('engine');
   g.debris.puff(e.x, e.y + .2, e.z, [0x9a9284, 0x7a7266], 24, 4, .22, .6, .4);
   if (instant) { e.tintRage = null; e.interrupt(); e.setState('idle'); }
+  else if (R.board.food) g.supplyDrop?.(R.board.food);   // [rpease] 1차전을 깨면 회복 음식 (2026-12-08 사용자 "1차전을 깨면 회복음식을 줘")
 }
 
 // ------------------------------------------------------------------ 외골격 피해: 기름·나사·불꽃, 체력 비율에 따라 부위가 떨어짐
@@ -747,6 +755,14 @@ function breakPart(e, part) {
   g.texts.add(e.x, e.y + 3.4 * e.scale, e.z, PART_NAME[part], 'item');
   g.sfx?.('crush'); g.sfx?.('boom', .6); g.sfx?.('clang'); g.shake(.4);
   g.goreBonus(e, 'shatter');
+  // [rpease] 멍함 = 응징 틈 (2026-12-08 사용자가 고른 안 2): 하던 공격을 끊고 제자리에서 비틀거림, 받는 피해 R.breakStun.mul배
+  const B = R.breakStun, k0 = e.attack?.key;
+  if (B && k0 !== 'rpbBoard' && k0 !== 'rpxWreck' && !e.rpBreakDue) {
+    if (e.attack) { e.interrupt(); e.setState('idle'); }
+    e.rpStunT = B.time; e.rpStunEnd = g.time + B.time; e.rpChain = null; e.cool = Math.max(e.cool, .3);
+    g.texts.add(e.x, e.y + 3.0 * e.scale, e.z, B.text, 'item');
+    g.stunLog = (g.stunLog ?? 0) + 1;   // 확인용 (테스트)
+  }
 }
 
 // ------------------------------------------------------------------ 끝: 외골격이 무너짐 → 두목이 튕겨 나옴 (rpxWreck)
@@ -828,6 +844,7 @@ export function rpbossActive(e, a) { return a.def.custom === 'rpboss'; }
 export function rpbossGuard(e, dmg, h) {
   if (e.rpPhase === 3) return false;   // 조종석에서 나온 두목은 맞으면 움찔
   if (e.state === 'attack' || e.state === 'down' || e.state === 'getup' || h.explosion) return false;
+  if (e.rpStunT > 0) { e.vx += (h.dir || 0) * .2; return true; }   // [rpease] 멍한 동안은 연타 응징 반격 없음
   const g = e.game, A = R.armor, now = g.time;
   e.rpHeat = (e.rpHeat ?? 0) * Math.exp(-(now - (e.rpHeatT ?? now)) / A.burstWin) + dmg; e.rpHeatT = now;
   if (e.rpHeat >= A.burst && e.grounded && e.hp > 0) {
@@ -907,11 +924,13 @@ export function drawRpBossFx(r, g) {
         for (let x = .4; x <= L; x += .35) { const px = p[0] + e.facing * x, w = .5 + x * th; put(px, fy(px, p[2] - w), p[2] - w, RG.size * .9, warnC); put(px, fy(px, p[2] + w), p[2] + w, RG.size * .9, warnC); }
         const w = .5 + L * th; for (let dz = -w; dz <= w; dz += .3) { const px = p[0] + e.facing * L; put(px, fy(px, p[2] + dz), p[2] + dz, RG.size * .9, warnC); }
       } break;
-      case 'rpxStomp': if (S1 && a.rpMark) {   // 발밑(깔림) + 충격파 둘레
-        const [x, y, z] = a.rpMark;
-        circle(x, y + .05, z, R.stomp.crushR * sc, warnC, RG.size * 1.3);
-        for (let i = 0; i < 3; i++) circle(x, y + .04, z, R.stomp.crushR * sc * (.3 + i * .25), RG.dark, RG.size);
-        if (u > .5) circle(x, y + .04, z, R.stomp.wave.max * sc * u, RG.warn, RG.size * .6);
+      case 'rpxStomp': if (S1 && a.rpMark) {   // 발밑(깔림) + 충격파 둘레 — [rpease] 예고 처음부터 깔림 범위를 바닥에 칠하고, 밟을 때가 가까울수록 빨리 깜빡임
+        const [x, y, z] = a.rpMark, cr = R.stomp.crushR * sc, bk = R.stomp.warnBlink;
+        const on = Math.floor(g.time * (bk[0] + u * bk[1])) % 2 === 0, cC = on ? RG.warn : RG.dark;
+        circle(x, y + .05, z, cr, cC, RG.size * 1.5);
+        for (let i = 1; i <= 4; i++) circle(x, y + .04, z, cr * i / 5, on ? RG.warn : RG.dark, RG.size * (on ? 1.1 : .8));   // 깔리는 곳 채움
+        circle(x, y + .045, z, cr + (R.stomp.wave.max * sc - cr) * (1 - u), RG.warn, RG.size * .9);   // 조여드는 고리 = 남은 시간
+        circle(x, y + .04, z, R.stomp.wave.max * sc, RG.dark, RG.size * .6);   // 충격파가 닿는 끝 (점프로 넘음)
       } break;
     }
   }

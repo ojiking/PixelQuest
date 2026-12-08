@@ -2839,7 +2839,7 @@ export const RPBOSS_ATTACKS = {
   rpxGun:    { startup: 1.15, active: 1.7, recovery: 1.0,  dmg: 4,  knock: 2, anim: 'rpxGun',    telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .03, shake: .06 },
   rpxClaw:   { startup: .85,  active: .4,  recovery: 1.0,  dmg: 16, knock: 7, anim: 'rpxClaw',   telegraph: true, custom: 'rpboss', hitstop: .12, shake: .3 },
   rpxFlame:  { startup: .85,  active: 2.0, recovery: 1.0,  dmg: 3,   /* [balance1] 4 → 3 */  knock: 2, anim: 'rpxFlame',  telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .03, shake: .05 },
-  rpxStomp:  { startup: 1.0,  active: .1,  recovery: 1.1,  dmg: 14,   /* [balance1] 18 → 14 */ knock: 8, anim: 'rpxStomp',  telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .16, shake: .35 },
+  rpxStomp:  { startup: 1.35, /* [rpease] 1.0 → 1.35 예고 길게 */  active: .1,  recovery: 1.1,  dmg: 14,   /* [balance1] 18 → 14 */ knock: 8, anim: 'rpxStomp',  telegraph: true, custom: 'rpboss', bossFF: true, hitstop: .16, shake: .35 },
   rpxWreck:  { startup: 2.3,  active: .2,  recovery: .4,   dmg: 0,  knock: 0, anim: 'rpxWreck',  custom: 'rpboss' },
 };
 Object.assign(ATTACKS, RPBOSS_ATTACKS);
@@ -2861,7 +2861,7 @@ Object.assign(ATTACKS, RPBOSS_ATTACKS);
 // breaks: 외골격 부위가 떨어져 나가는 2차전 체력 비율 [부위, 비율] (별 간판 head → 집게 팔 armF → 회전포 팔 armB)
 // pilot: 조종석에서 튕겨 나온 두목 체력·속도 · ring: 바닥 예고 표시 색(0~1) — warn 청록, dark 바깥 검은 테, fire 불꽃, bullet 예광탄
 export const RPBOSS = {
-  hp1: 700, hp2: 820,
+  hp1: 350, hp2: 820,   // [rpease] 1차전 700 → 350 (2026-12-08 사용자 "1차전 보스 체력을 절반으로 줄이고")
   exo: { scale: 1.6, speed: 1.7, poise: 40, name: '뮤턴트 두목 · 외골격' },
   robot: { x: 0, z: .35 },
   keep: 2.4, turn: .35, chainGap: .15,
@@ -2878,13 +2878,14 @@ export const RPBOSS = {
   gun: { lockAt: .72, band: .5, range: 16, tick: .07, hitMax: 9, stun: .22, overheat: 1.3, overText: '포신 과열' },
   claw: { reach: 3.4, track: 4, mash: 8, rageMash: 10, mashDecay: .4, window: 2.0, tick: .45, tickDmg: 3, botEscape: 1.0, staggerMul: 1.3 },
   flame: { len: 4.6, half: .42, tick: .28, burn: 3.5, vent: 1.25, ventText: '열 배출' },
-  stomp: { crushR: 1.5, wave: { speed: 8.5, max: 5.6, band: .7, dmg: 9, airY: .45 } },
+  stomp: { warnBlink: [5, 14], crushR: 1.5, wave: { speed: 8.5, max: 5.6, band: .7, dmg: 9, airY: .45 } },
   rage: { hp: .5, atkSpeed: 1.2, speed: 1.25, cool: .6, chain: .65, next: { rpxGun: 'rpxStomp', rpxClaw: 'rpxFlame', rpxFlame: 'rpxStomp', rpxStomp: 'rpxGun' },
           banner: '외골격 과열' },
   minions: ['rp_brawler', 'rp_wrench'], fallback: ['grunt', 'charger'], summonEvery: 12, maxMinions: 2,
   breaks: [['head', .7], ['armF', .4], ['armB', .15]],
   pilot: { hp: 70, speed: 1.1, name: '뮤턴트 두목', text: '조종석에서 튕겨 나옴' },
-  board: { banner: '두목이 로봇에 올라탄다' },
+  board: { banner: '두목이 로봇에 올라탄다', food: 2 },   // food: [rpease] 1차전을 깨면 떨어지는 회복 음식 수
+  breakStun: { time: 1.5, mul: 1.3, text: '멍함' },   // [rpease] 별 간판·집게·회전포가 떨어질 때마다 멍함(초) = 응징 틈, 그동안 받는 피해 배수
   ring: { n: 84, size: .12, warn: [.5, .95, 1], dark: [.04, .03, .03], fire: [1, .55, .18], bullet: [1, .86, .45], mark: [1, .9, .55] },
   waves: [['grunt', 'thrower', 'grunt'], ['rp_boss']],   // 보스 구역 웨이브 (호위 한 무리 → 두목) — 캐릭터 팀 뮤턴트가 합쳐지면 앞 무리를 rp_brawler 등으로
 };

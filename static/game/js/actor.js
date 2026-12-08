@@ -250,7 +250,7 @@ export class Actor {
 
   interrupt() {
     if (this.team === 'enemy' && HEAVY.has(this.carry?.kind)) this.game.dropCarry(this);   // 들고 있던 드럼통을 떨어뜨림 (주인공이 주워 되던질 수 있음)
-    if (this.attack) { this.attack = null; this.spin = 0; this.onAttackEnd?.(true); }
+    if (this.attack) { this.attack = null; this.spin = 0; if (this.state === 'attack') this.setState(this.grounded ? 'idle' : 'jump'); this.onAttackEnd?.(true); }   // [atkfix] 공격을 끊으면 '공격 중' 상태도 풀어 줌 (예전: 상태만 남아 자세 그리기에서 오류 — 휴대폰 actor.js:767)
     this.armorAcc = 0;
   }
 
@@ -513,7 +513,7 @@ export class Actor {
         T.legF = .3 + lw * .35; T.legB = -.3 - lw * .35; T.shinF = -.35; T.shinB = -.35; rate = 26; break;
       }
       case 'repair': T.armF = 1.3 + Math.sin(t * 20) * .3; T.armB = 1.3 - Math.sin(t * 20) * .3; T.handF = .8; T.handB = .8; T.torso = -.4; break;
-      case 'attack': this.poseRate = 0; this.attackPose(T); rate = this.poseRate || 35; break;
+      case 'attack': if (!this.attack) break; this.poseRate = 0; this.attackPose(T); rate = this.poseRate || 35; break;   // [atkfix] 공격이 이미 끝났으면 그리지 않음
     }
     // 드럼통을 머리 위로 들고 있음
     if (HEAVY.has(this.carry?.kind) && (this.state === 'idle' || this.state === 'walk' || this.state === 'jump')) {

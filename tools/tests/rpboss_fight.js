@@ -93,16 +93,18 @@ const PRE = process.env.HQ ? 'rpboss_hq_' : 'rpboss_';
   // ================= 전환: 1차 체력바 0 → 올라탐
   await prep({ dx: 4 });
   const tr = await ev(async () => { const g = window.__game, e = window.__e, p = g.player; const { applyHit } = await import('./js/combat.js');
-    const rb = e.rpRobot, max1 = e.maxHp;
+    const rb = e.rpRobot, max1 = e.maxHp, food0 = g.items.filter(i => i.kind === 'food').length;
     applyHit(g, e, { attacker: p, dmg: e.hp + 50, knock: 2, dir: 1, zone: 'mid', sever: 0, hitstop: 0, shake: 0 });
     const afterHit = { dead: e.dead, hp: e.hp };
     await window.__wait(.9);
     const mid = { key: e.attack?.key, invuln: e.invuln > 0 };
     await window.__wait(1.1);
-    return { max1, afterHit, mid, robotX: rb && +rb.x.toFixed(1), ex: +e.x.toFixed(1) }; });
+    return { max1, max1Want: Math.round(350 * e.rpHpMul), food: g.items.filter(i => i.kind === 'food').length - food0, afterHit, mid, robotX: rb && +rb.x.toFixed(1), ex: +e.x.toFixed(1) }; });
   await shot('board_leap');
   const tr2 = await ev(async () => { const e = window.__e; await window.__wait(1.4); return { phase: e.rpPhase, hp: e.hp, max: e.maxHp, name: e.def.name, model: e.modelKey, dead: e.dead }; });
   console.log('전환:', JSON.stringify(tr), '→', JSON.stringify(tr2));
+  if (tr.max1 !== tr.max1Want) fails.push(`1차전 체력이 절반(350)이 아님 (${tr.max1})`);   // [rpease]
+  if (!(tr.food >= 2)) fails.push(`1차전을 깨도 회복 음식이 안 떨어짐 (${tr.food})`);   // [rpease]
   if (tr.afterHit.dead || tr.afterHit.hp < 1) fails.push('1차 체력바 0에서 두목이 죽어 버림');
   if (tr.mid.key !== 'rpbBoard' || !tr.mid.invuln) fails.push('올라타는 동안 무적 연출이 아님');
   if (tr2.phase !== 2 || tr2.model !== 'rp_boss_exo' || tr2.hp !== tr2.max) fails.push('외골격 2차전으로 안 바뀜 (체력바도 다시 차야 함)');
@@ -133,7 +135,7 @@ const PRE = process.env.HQ ? 'rpboss_hq_' : 'rpboss_';
   await prep({ dx: 6, exo: true });
   const pan = await ev(async () => { const g = window.__game, e = window.__e; const M = await import('./js/boss_mutant.js');
     const m = g.spawnEnemy('grunt', 1); m.x = e.x + e.facing * .9; m.z = e.z + .3; m.cool = 99; const s0 = g.run.scrap;
-    M.rpbossStart(e, 'rpxStomp'); e.cool = 99; const t0 = g.time; while (g.time - t0 < 1.3) { if (!m.dead) { m.x = e.x + e.facing * .9; m.z = e.z + .3; m.vx = m.vz = 0; } await window.__wait(.02); } return { dead: m.dead, gold: g.run.scrap - s0 }; });
+    M.rpbossStart(e, 'rpxStomp'); e.cool = 99; const t0 = g.time; while (g.time - t0 < 1.7) { if (!m.dead) { m.x = e.x + e.facing * .9; m.z = e.z + .3; m.vx = m.vz = 0; } await window.__wait(.02); } return { dead: m.dead, gold: g.run.scrap - s0 }; });
   console.log('발밑 졸개:', JSON.stringify(pan));
   if (!pan.dead || !(pan.gold > 0)) fails.push('발밑 졸개가 납작해지지 않음 (골드도)');
   // 외골격 부위가 떨어짐 + 기름
@@ -145,6 +147,17 @@ const PRE = process.env.HQ ? 'rpboss_hq_' : 'rpboss_';
   console.log('부위 떨어짐:', JSON.stringify(br));
   if (br.out[0].broken[0] !== 'head' || br.out[2].broken.length !== 3 || br.gun || br.claw) fails.push('체력에 따라 외골격 부위가 안 떨어짐');
   await ev(() => window.__wait(.6)); await shot('exo_broken');
+  // [rpease] 부위가 떨어지면 1.5초 멍함 (공격 끊김·새 공격 없음·받는 피해 늘어남)
+  await prep({ dx: 3, exo: true });
+  const stun = await ev(async () => { const g = window.__game, e = window.__e, p = g.player; const { applyHit } = await import('./js/combat.js'); const M = await import('./js/boss_mutant.js');
+    e.cool = 0; M.rpbossStart(e, 'rpxStomp'); await window.__wait(.2); const during = e.attack?.key;
+    applyHit(g, e, { attacker: p, dmg: e.hp - e.maxHp * .65, knock: 1, dir: 1, zone: 'mid', sever: 0, hitstop: 0, shake: 0 });
+    const t0 = g.time, s0 = e.rpStunT ?? 0, mul = e.dmgTakenMul; let attacked = null;
+    let mulIn = 1; while (g.time - t0 < 1.35) { if (e.attack && !attacked) attacked = e.attack.key; await window.__wait(.05); if (g.time - t0 < .5) mulIn = e.dmgTakenMul; }
+    const still = e.rpStunT > 0; await window.__wait(.5);
+    return { during, cut: !e.attack || attacked == null, stun0: +s0.toFixed(2), mul: mulIn, attacked, still, over: !(e.rpStunT > 0), mulAfter: e.dmgTakenMul }; });
+  console.log('부위 떨어짐 → 멍함:', JSON.stringify(stun));
+  if (!(stun.stun0 >= 1.4) || stun.attacked || !(stun.mul > 1) || !stun.over) fails.push('부위가 떨어져도 1.5초 멍함(응징 틈)이 없음');
   // ================= 끝: 2차 체력바 0 → 무너짐 → 조종석 두목 → 마무리
   const wr = await ev(async () => { const g = window.__game, e = window.__e, p = g.player; const { applyHit } = await import('./js/combat.js');
     applyHit(g, e, { attacker: p, dmg: e.hp + 99, knock: 1, dir: 1, zone: 'mid', sever: 0, hitstop: 0, shake: 0 });
