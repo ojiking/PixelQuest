@@ -6,3 +6,76 @@
 [novice arc#0] 쓰러짐 c1 (시도 1)
 [novice arc#0] 구매: p_hp,p_hp,p_hp
 [novice charc#0] 2.1분 c1 s0 z0/3 x19/100 hp145/145 쓰러짐1
+[novice arc#0] 쓰러짐 c1 (시도 2)
+[novice arc#0] 구매: -
+[novice charc#0] 2.6분 c1 s0 z1/3 x49/100 hp136/145 쓰러짐2
+[novice charc#0] 3.1분 c1 s0 z2/3 x83/100 hp96/145 쓰러짐2
+[novice charc#0] 특성: 두꺼운 가죽 재킷(c)
+[novice charc#0] 3.6분 c1 s1 z0/4 x19/106 hp140/145 쓰러짐2
+[novice charc#0] 4.1분 c1 s1 z1/4 x40/106 hp80/145 쓰러짐2
+[novice charc#0] 4.7분 c1 s1 z2/4 x60/106 hp55/145 쓰러짐2
+[novice arc#0] 쓰러짐 c1 (시도 3)
+[novice arc#0] 구매: p_hp,p_hp,p_pow,p_pow,p_wpow,p_wpow
+[novice charc#0] 5.2분 c1 s0 z0/3 x25/100 hp175/175 쓰러짐3
+[novice charc#0] 5.7분 c1 s0 z2/3 x84/100 hp139/175 쓰러짐3
+[novice charc#0] 특성: 펄리수 오버클럭(r)
+[novice charc#0] 6.2분 c1 s1 z0/4 x16/106 hp147/175 쓰러짐3
+[novice charc#0] 6.7분 c1 s1 z1/4 x38/106 hp90/175 쓰러짐3
+[novice charc#0] 7.2분 c1 s1 z2/4 x77/106 hp27/175 쓰러짐3
+[novice arc#0] 쓰러짐 c1 (시도 4)
+[novice arc#0] 구매: p_hp,p_pow,p_wpow
+[novice charc#0] 7.7분 c1 s0 z1/3 x49/100 hp190/190 쓰러짐4
+[novice charc#0] 특성: 펄리수 오버클럭(r)
+[novice charc#0] 8.2분 c1 s1 z0/4 x12/106 hp190/190 쓰러짐4
+[novice charc#0] 8.7분 c1 s1 z1/4 x41/106 hp145/190 쓰러짐4
+[novice charc#0] 9.2분 c1 s1 z1/4 x38/106 hp127/190 쓰러짐4
+[novice charc#0] 9.7분 c1 s1 z2/4 x65/106 hp102/190 쓰러짐4
+[novice charc#0] 10.3분 c1 s1 z3/4 x96/106 hp54/190 쓰러짐4
+[novice arc#0] 쓰러짐 c1 (시도 5)
+[novice arc#0] 구매: p_pow,p_pow,p_wpow,p_regen,p_wspd
+[novice charc#0] 10.8분 c1 s0 z1/3 x51/100 hp190/190 쓰러짐5
+[novice charc#0] 특성: 방폭 조끼(c)
+[novice charc#0] 11.3분 c1 s1 z0/4 x9/106 hp190/190 쓰러짐5
+[novice charc#0] 11.8분 c1 s1 z0/4 x16/106 hp90/190 쓰러짐5
+[novice arc#0] 쓰러짐 c1 (시도 6)
+[novice arc#0] 구매: p_pow,p_regen
+[novice charc#0] 12.4분 c1 s0 z0/3 x25/100 hp190/190 쓰러짐6
+[novice charc#0] 12.9분 c1 s0 z3/3 x84/100 hp159/190 쓰러짐6
+[novice arc#0] 쓰러짐 c1 (시도 7)
+[novice arc#0] 구매: p_wpow
+[novice charc#0] 13.4분 c1 s0 z2/3 x83/100 hp190/190 쓰러짐7
+[novice charc#0] 특성: 피 묻은 돈(c)
+[novice charc#0] 13.9분 c1 s1 z0/4 x14/106 hp181/190 쓰러짐7
+[novice charc#0] 14.4분 c1 s1 z1/4 x53/106 hp172/190 쓰러짐7
+[novice charc#0] 14.9분 c1 s1 z2/4 x75/106 hp54/190 쓰러짐7
+[novice charc#0] 15.4분 c1 s1 z4/4 x98/106 hp174/190 쓰러짐7
+[novice arc#0] 클리어 c1 (시도 8)
+[novice arc#0] 구매: p_regen,p_dash,p_dash,p_dash,p_otg,p_combo,p_wspd,p_wspd,p_back,p_back
+[novice charc#0] 15.9분 c2 s0 z0/0 x208/500 hp190/190 쓰러짐7 보너스
+[novice charc#0] 16.4분 c2 s0 z0/3 x30/100 hp164/190 쓰러짐7
+[novice charc#0] 16.9분 c2 s0 z1/3 x43/100 hp39/190 쓰러짐7
+[novice arc#0] 쓰러짐 c2 (시도 9)
+[novice arc#0] 구매: p_wspd,p_back,p_back,p_speed
+[novice charc#0] 17.5분 c1 s0 z1/3 x3/100 hp174/190 쓰러짐8
+[novice charc#0] 18.0분 c2 s0 z0/3 x22/100 hp142/190 쓰러짐8
+[novice charc#0] 18.5분 c2 s0 z1/3 x50/100 hp100/190 쓰러짐8
+[novice charc#0] 19.0분 c2 s0 z2/3 x81/100 hp11/190 쓰러짐8
+[novice arc#0] 쓰러짐 c2 (시도 10)
+[novice arc#0] 구매: p_speed,p_speed,p_speed
+[novice charc#0] 19.5분 c2 s0 z0/0 x253/500 hp190/190 쓰러짐9 보너스
+[novice charc#0] 20.0분 c2 s0 z0/3 x30/100 hp174/190 쓰러짐9
+[novice charc#0] 20.5분 c2 s0 z1/3 x52/100 hp176/190 쓰러짐9
+[novice charc#0] 21.0분 c2 s0 z2/3 x74/100 hp160/190 쓰러짐9
+[novice charc#0] 특성: 영양 보충(c)
+[novice charc#0] 21.5분 c2 s1 z0/4 x17/106 hp190/190 쓰러짐9
+[novice charc#0] 22.0분 c2 s1 z1/4 x37/106 hp127/190 쓰러짐9
+[novice charc#0] 22.5분 c2 s1 z2/4 x78/106 hp92/190 쓰러짐9
+[novice arc#0] 쓰러짐 c2 (시도 11)
+[novice arc#0] 구매: p_speed,p_speed,b_rescue
+[novice charc#0] 23.2분 c1 s0 z2/4 x3/106 hp174/190 쓰러짐10
+[novice charc#0] 23.7분 c2 s0 z0/3 x15/100 hp190/190 쓰러짐10
+[novice charc#0] 24.3분 c2 s0 z1/3 x55/100 hp133/190 쓰러짐10
+[novice charc#0] 24.8분 c2 s0 z2/3 x66/100 hp30/190 쓰러짐10
+[novice charc#0] 25.3분 c2 s0 z2/3 x67/100 hp0/190 쓰러짐11
+[novice charc#0] 25.8분 c2 s0 z2/3 x67/100 hp0/190 쓰러짐11
+  [막힘] {"lock":true,"q":2,"P":{"x":66.7,"y":0,"z":-1.7,"st":"ko"},"keys":[],"foes":["shield@84.5,0.3,-0.6 jump hp88 enemy","brute@66.1,0.0,-1.2 idle hp98 enemy","charger@66.4,0.0,-0.6 idle hp47 enemy"],"traps":0}

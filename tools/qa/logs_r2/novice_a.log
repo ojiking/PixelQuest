@@ -4,3 +4,65 @@
 [novice ch1#0] 1.1분 c1 s1 z0/4 x31/106 hp91/100 쓰러짐3
 [novice ch1#0] 1.6분 c1 s1 z1/4 x50/106 hp83/100 쓰러짐3
 [novice ch1#0] 2.1분 c1 s1 z1/4 x51/106 hp100/100 쓰러짐4
+[novice ch1#0] 2.6분 c1 s1 z2/4 x62/106 hp86/100 쓰러짐5
+[novice ch1#0] 3.1분 c1 s1 z3/4 x101/106 hp90/100 쓰러짐5
+== [novice] ch1#0 clear | 3.4분 게임 350초 | 진행 c1 s1 z4/4 x101.2/106 | 쓰러짐 5 | 음식 3(+65) | 처치 95 | 골드 0+327 | explosion:Prop.update:58 charger/eCharge:55 boss/eSlam:54 biker:32 trap:SpikeTrap:30 shield/eBash:22
+[novice ch1#1] 0.1분 c1 s0 z0/3 x20/100 hp100/100 쓰러짐0
+[novice ch1#1] 0.6분 c1 s0 z2/3 x78/100 hp41/100 쓰러짐0
+[novice ch1#1] 특성: 해체 전문가(r)
+[novice ch1#1] 1.1분 c1 s1 z0/4 x22/106 hp37/100 쓰러짐0
+[novice ch1#1] 1.6분 c1 s1 z1/4 x51/106 hp94/100 쓰러짐1
+[novice ch1#1] 2.1분 c1 s1 z1/4 x52/106 hp17/100 쓰러짐1
+  [막힘] {"lock":true,"q":0,"P":{"x":50.8,"y":1.3,"z":3.1,"st":"attack"},"keys":[],"foes":["brute@49.4,0.0,2.7 down hp70 enemy","shield@50.1,0.0,2.8 down hp11 enemy","brute@46.1,0.0,1.0 walk hp150 enemy","grunt@49.3,0.0,3.1 getup hp21 enemy","brute@40.6,0.0,3.1 walk hp150 enemy"],"traps":0}
+[novice ch1#1] 2.6분 c1 s1 z2/4 x70/106 hp62/100 쓰러짐2
+[novice ch1#1] 3.1분 c1 s1 z2/4 x71/106 hp84/100 쓰러짐3
+[novice ch1#1] 3.6분 c1 s1 z3/4 x99/106 hp92/100 쓰러짐3
+== [novice] ch1#1 clear | 3.7분 게임 389초 | 진행 c1 s1 z4/4 x101.1/106 | 쓰러짐 3 | 음식 7(+162) | 처치 92 | 골드 0+411 | shield/eBash:78 explosion:Prop.update:70 trap:SpikeTrap:60 charger/eCharge:56 grunt/eWeapon:34 shield/ePunch:32
+[novice ch2#0] 0.1분 c2 s0 z0/0 x37/500 hp100/100 쓰러짐0 보너스
+[novice ch2#0] 0.6분 c2 s0 z0/3 x30/100 hp20/100 쓰러짐0
+[novice ch2#0] 1.1분 c2 s0 z1/3 x54/100 hp49/100 쓰러짐1
+[novice ch2#0] 1.6분 c2 s0 z2/3 x47/100 hp90/100 쓰러짐2
+[novice ch2#0] 2.1분 c2 s0 z2/3 x78/100 hp23/100 쓰러짐2
+[novice ch2#0] 특성: 영양 보충(c)
+[novice ch2#0] 2.6분 c2 s1 z0/4 x28/106 hp15/100 쓰러짐2
+[novice ch2#0] 3.1분 c2 s1 z0/4 x16/106 hp46/100 쓰러짐3
+[novice ch2#0] 3.6분 c2 s1 z1/4 x47/106 hp93/100 쓰러짐4
+[novice ch2#0] 4.1분 c2 s1 z1/4 x39/106 hp15/100 쓰러짐4
+[novice ch2#0] 4.6분 c2 s1 z2/4 x75/106 hp47/100 쓰러짐5
+[novice ch2#0] 5.1분 c2 s1 z2/4 x74/106 hp40/100 쓰러짐5
+[novice ch2#0] 5.6분 c2 s1 z3/4 x97/106 hp78/100 쓰러짐6
+== [novice] ch2#0 clear | 6.1분 게임 566초 | 진행 c2 s1 z4/4 x101.1/106 | 쓰러짐 7 | 음식 5(+189) | 처치 144 | 골드 0+702 | explosion:Prop.update:193 charger/eCharge:104 biker:103 brute/eSlam:70 ninja/eSlash:66 cyborg/eSawRush:65
+[novice ch2#1] 0.1분 c2 s0 z0/0 x35/500 hp100/100 쓰러짐0 보너스
+[novice ch2#1] 0.6분 c2 s0 z0/3 x14/100 hp72/100 쓰러짐0
+[novice ch2#1] 1.1분 c2 s0 z0/3 x20/100 hp7/100 쓰러짐0
+[novice ch2#1] 1.6분 c2 s0 z1/3 x45/100 hp30/100 쓰러짐1
+[novice ch2#1] 2.1분 c2 s0 z1/3 x53/100 hp61/100 쓰러짐2
+[novice ch2#1] 2.6분 c2 s0 z2/3 x76/100 hp100/100 쓰러짐3
+[novice ch2#1] 3.1분 c2 s0 z2/3 x71/100 hp29/100 쓰러짐3
+[novice ch2#1] 특성: 마무리 강화(r)
+[novice ch2#1] 3.6분 c2 s1 z0/4 x21/106 hp84/100 쓰러짐4
+[novice ch2#1] 4.1분 c2 s1 z0/4 x28/106 hp60/100 쓰러짐5
+[novice ch2#1] 4.6분 c2 s1 z1/4 x46/106 hp76/100 쓰러짐6
+[novice ch2#1] 5.1분 c2 s1 z2/4 x72/106 hp21/100 쓰러짐6
+[novice ch2#1] 5.6분 c2 s1 z2/4 x78/106 hp100/100 쓰러짐7
+[novice ch2#1] 6.1분 c2 s1 z3/4 x92/106 hp32/100 쓰러짐8
+== [novice] ch2#1 clear | 6.4분 게임 585초 | 진행 c2 s1 z4/4 x101/106 | 쓰러짐 10 | 음식 7(+210) | 처치 154 | 골드 0+521 | charger/eCharge:184 explosion:Prop.update:131 cyborg/eSawRush:122 cyborg/eSawSweep:90 brute/eSlam:89 cyborg:88
+[novice ch5#0] 0.1분 c5 s0 z0/9 x15/192 hp100/100 쓰러짐0
+[novice ch5#0] 0.6분 c5 s0 z2/9 x59/192 hp100/100 쓰러짐0
+[novice ch5#0] 특성: 마무리 강화(r)
+[novice ch5#0] 1.1분 c5 s0 z4/9 x90/192 hp73/100 쓰러짐1
+[novice ch5#0] 특성: 튼튼한 손잡이(c)
+[novice ch5#0] 1.6분 c5 s0 z6/9 x145/192 hp92/100 쓰러짐2
+[novice ch5#0] 2.1분 c5 s0 z8/9 x167/192 hp98/100 쓰러짐3
+[novice ch5#0] 2.6분 c5 s0 z8/9 x172/192 hp3/100 쓰러짐3
+== [novice] ch5#0 clear | 2.9분 게임 343초 | 진행 c5 s0 z9/9 x187.1/192 | 쓰러짐 4 | 음식 12(+322) | 처치 57 | 골드 0+467 | rp_boss/rpbSlam:130 trap:CoasterTrain:106 trap:other:96 rp_boss/rpbGrab:83 rp_boss/rpxFlame:72 trap:RailDrop:57
+[novice ch5#1] 0.1분 c5 s0 z0/9 x15/192 hp100/100 쓰러짐0
+[novice ch5#1] 특성: 불꽃 주먹(l)
+[novice ch5#1] 0.6분 c5 s0 z3/9 x68/192 hp96/100 쓰러짐0
+[novice ch5#1] 1.1분 c5 s0 z5/9 x111/192 hp53/100 쓰러짐1
+[novice ch5#1] 특성: 펄리수 오버클럭(r)
+[novice ch5#1] 1.6분 c5 s0 z8/9 x174/192 hp80/100 쓰러짐2
+[novice ch5#1] 2.1분 c5 s0 z8/9 x172/192 hp96/100 쓰러짐3
+[novice ch5#1] 2.6분 c5 s0 z8/9 x174/192 hp100/100 쓰러짐4
+  [막힘] {"lock":true,"q":0,"P":{"x":172.8,"y":0,"z":1.2,"st":"attack"},"keys":[],"foes":["rp_boss@172.0,0.0,1.2 hurt hp73 enemy"],"traps":0}
+== [novice] ch5#1 clear | 2.7분 게임 316초 | 진행 c5 s0 z9/9 x187/192 | 쓰러짐 4 | 음식 15(+373) | 처치 57 | 골드 0+322 | trap:other:188 rp_boss/rpbSlam:84 rp_boss/rpxStomp:77 rb_horse/rpPinch:66 rp_boss/rpxFlame:56 rb_drill/rpDrillJab:44

@@ -5,3 +5,74 @@
 [normal charc#0] 1.6분 c1 s1 z1/4 x42/106 hp31/100 쓰러짐0
 [normal charc#0] 2.1분 c1 s1 z2/4 x51/106 hp10/100 쓰러짐0
 [normal arc#0] 쓰러짐 c1 (시도 1)
+[normal arc#0] 구매: p_hp,p_hp,p_hp,p_hp,p_wpow
+[normal charc#0] 2.6분 c1 s0 z1/3 x48/100 hp160/160 쓰러짐1
+[normal charc#0] 3.1분 c1 s0 z2/3 x69/100 hp154/160 쓰러짐1
+[normal charc#0] 특성: 피 묻은 돈(c)
+[normal charc#0] 3.6분 c1 s1 z0/4 x29/106 hp92/160 쓰러짐1
+[normal arc#0] 쓰러짐 c1 (시도 2)
+[normal arc#0] 구매: p_hp,p_pow,p_pow
+[normal charc#0] 4.2분 c1 s0 z0/3 x27/100 hp175/175 쓰러짐2
+[normal charc#0] 4.7분 c1 s0 z2/3 x67/100 hp93/175 쓰러짐2
+[normal charc#0] 특성: 강인함(c)
+[normal charc#0] 5.2분 c1 s1 z0/4 x23/106 hp168/200 쓰러짐2
+[normal charc#0] 5.7분 c1 s1 z1/4 x46/106 hp84/200 쓰러짐2
+[normal charc#0] 6.2분 c1 s1 z2/4 x77/106 hp33/200 쓰러짐2
+[normal arc#0] 쓰러짐 c1 (시도 3)
+[normal arc#0] 구매: p_hp,p_pow,p_wpow
+[normal charc#0] 6.8분 c1 s0 z0/3 x29/100 hp190/190 쓰러짐3
+[normal charc#0] 7.3분 c1 s0 z2/3 x72/100 hp130/190 쓰러짐3
+[normal charc#0] 특성: 투척의 달인(r)
+[normal charc#0] 7.8분 c1 s1 z0/4 x22/106 hp75/190 쓰러짐3
+[normal charc#0] 8.3분 c1 s1 z1/4 x55/106 hp43/190 쓰러짐3
+[normal charc#0] 8.8분 c1 s1 z2/4 x64/106 hp26/190 쓰러짐3
+[normal arc#0] 쓰러짐 c1 (시도 4)
+[normal arc#0] 구매: p_pow,p_pow,p_wpow,p_regen,p_dash
+[normal charc#0] 9.3분 c1 s0 z0/3 x18/100 hp190/190 쓰러짐4
+[normal charc#0] 9.8분 c1 s0 z2/3 x82/100 hp169/190 쓰러짐4
+[normal charc#0] 특성: 펄리수 오버클럭(r)
+[normal charc#0] 10.3분 c1 s1 z0/4 x28/106 hp118/190 쓰러짐4
+[normal charc#0] 10.8분 c1 s1 z1/4 x38/106 hp64/190 쓰러짐4
+[normal arc#0] 쓰러짐 c1 (시도 5)
+[normal arc#0] 구매: p_pow,p_wpow,p_regen
+[normal charc#0] 11.3분 c1 s0 z0/3 x17/100 hp190/190 쓰러짐5
+[normal charc#0] 11.8분 c1 s0 z2/3 x77/100 hp184/190 쓰러짐5
+[normal charc#0] 특성: 피 묻은 돈(c)
+[normal charc#0] 12.3분 c1 s1 z0/4 x28/106 hp176/190 쓰러짐5
+[normal charc#0] 12.8분 c1 s1 z1/4 x42/106 hp108/190 쓰러짐5
+[normal charc#0] 13.3분 c1 s1 z2/4 x61/106 hp76/190 쓰러짐5
+[normal charc#0] 13.9분 c1 s1 z3/4 x91/106 hp174/190 쓰러짐5
+[normal arc#0] 클리어 c1 (시도 6)
+[normal arc#0] 구매: p_wpow,p_regen,p_dash,p_dash,p_otg,p_combo,p_wspd,p_back
+[normal charc#0] 14.4분 c2 s0 z0/0 x144/500 hp190/190 쓰러짐5 보너스
+[normal charc#0] 14.9분 c2 s0 z0/3 x16/100 hp115/190 쓰러짐5
+[normal charc#0] 15.4분 c2 s0 z1/3 x56/100 hp84/190 쓰러짐5
+[normal charc#0] 15.9분 c2 s0 z2/3 x77/100 hp9/190 쓰러짐5
+[normal charc#0] 특성: 처형자(l)
+[normal charc#0] 16.4분 c2 s1 z0/4 x23/106 hp51/190 쓰러짐5
+[normal charc#0] 16.9분 c2 s1 z0/4 x13/106 hp0/190 쓰러짐6
+[normal arc#0] 쓰러짐 c2 (시도 7)
+[normal arc#0] 구매: p_wspd,p_wspd,p_wspd,p_back,p_back,p_back,p_speed,p_speed
+[normal charc#0] 17.4분 c2 s0 z0/0 x180/500 hp190/190 쓰러짐6 보너스
+[normal charc#0] 17.9분 c2 s0 z0/3 x27/100 hp149/190 쓰러짐6
+[normal charc#0] 18.4분 c2 s0 z1/3 x58/100 hp136/190 쓰러짐6
+[normal charc#0] 18.9분 c2 s0 z2/3 x67/100 hp94/190 쓰러짐6
+[normal charc#0] 특성: 두꺼운 가죽 재킷(c)
+[normal charc#0] 19.4분 c2 s1 z0/4 x23/106 hp146/190 쓰러짐6
+[normal charc#0] 19.9분 c2 s1 z1/4 x52/106 hp100/190 쓰러짐6
+[normal charc#0] 20.4분 c2 s1 z2/4 x63/106 hp109/190 쓰러짐6
+[normal charc#0] 20.9분 c2 s1 z3/4 x87/106 hp114/190 쓰러짐6
+[normal arc#0] 쓰러짐 c2 (시도 8)
+[normal arc#0] 구매: p_speed,p_speed,p_speed,p_speed,b_rescue
+[normal charc#0] 21.6분 c1 s0 z3/4 x3/106 hp174/190 쓰러짐7
+[normal charc#0] 22.1분 c2 s0 z0/3 x18/100 hp167/190 쓰러짐7
+[normal charc#0] 22.6분 c2 s0 z1/3 x50/100 hp65/190 쓰러짐7
+[normal charc#0] 23.1분 c2 s0 z3/3 x93/100 hp76/190 쓰러짐8
+[normal charc#0] 특성: 강인함(c)
+[normal charc#0] 23.6분 c2 s1 z0/4 x17/106 hp187/215 쓰러짐8
+[normal charc#0] 24.1분 c2 s1 z1/4 x53/106 hp173/215 쓰러짐8
+[normal charc#0] 24.6분 c2 s1 z2/4 x77/106 hp166/215 쓰러짐8
+[normal charc#0] 25.1분 c2 s1 z3/4 x88/106 hp129/215 쓰러짐8
+[normal charc#0] 25.6분 c2 s1 z3/4 x90/106 hp37/215 쓰러짐8
+[normal arc#0] 클리어 c2 (시도 9)
+[normal arc#0] 구매: -
