@@ -17,7 +17,8 @@ import { Enemy } from './enemy.js';
 import { Stage, stageCount, PIT, SEG_HINTS } from './level.js';
 import { startTutorialLevel } from './tutorial_level.js';   // [tutlevel] 튜토리얼 레벨 시험판 (무기방 H)
 import { FACTORY_CHAPTER, CHAPTER_BIOMES } from './config.js';
-import { fuseOf, bomberDeath, updateBal2, fillBal2 } from './bal2.js';   // [bal2] 밸런스 시험 스위치 '폭발 정리'
+import { fuseOf, fillBal2 } from './bal2.js';   // [bal2] 밸런스 시험 스위치 '폭발 정리'
+import { bomberDeath, updateBombers, fillBombers } from './bomber.js';   // [bomberfuse] 폭죽 꼬마 불붙이기·불발·늦은 폭발
 import { NIGHTCLUB_CHAPTER, DEV_CHAPTERS, PERKS } from './config.js';   // [devch] 개발자 챕터 선택
 import { chunkVisible } from './env.js';
 import { drawFactoryVista } from './factory_vista.js';   // [vista] 육포 공장 먼 풍경
@@ -589,7 +590,7 @@ export class Game {
     for (const p of this.props) p.update(dt, this);
     for (const t of this.traps) t.update(dt, this);
     this.updateCars(dt);
-    updateBal2(this, dt);   // [bal2] 늦게 터지는 폭죽 꼬마 폭탄
+    updateBombers(this, dt);   // [bomberfuse] 불붙은 폭죽 꼬마·남은 폭탄
     this.debris.update(dt, (x, z) => this.floorAt(x, z), this.bloodHooks);
     for (const a of this.actors) { a.updateBlood(dt); a.updateSettle(dt); }
     this.updateLHint();
@@ -1303,6 +1304,7 @@ export class Game {
     if (h?.ff && v.team === 'enemy' && !v.isBoss && BOSS_FF.replace && this.lock?.queue && this.lock.queue.length < BOSS_FF.maxQueue) {
       this.lock.queue.push(v.type); this.lock.spawnT = Math.max(this.lock.spawnT ?? 0, BOSS_FF.delay);
     }
+    if (v.type === 'bomber') bomberDeath(this, v);   // [bomberfuse] 고어 없이 죽어도 같은 규칙
     v.onKilled?.(h);   // [nightclub] 관객: 골드·숨은 집계·광기 (nightclub_crowd.js Dancer)
     v.dead = true;
     if (h?.attacker === this.player) this.player.feedRage?.();   // 광폭 중 처치 → 광폭 연장
@@ -1642,11 +1644,7 @@ export class Game {
   }
 
   onShatter(v) {
-    if (v.type === 'bomber' && !v.exploded && bomberDeath(this, v)) return;   // [bal2] 불붙기 전엔 불발, 불붙었으면 잠깐 뒤 터짐
-    if (v.type === 'bomber' && !v.exploded) {
-      v.exploded = true;
-      this.explode(v.x, v.z, 1.9, 24, null);
-    }
+    if (v.type === 'bomber') bomberDeath(this, v);   // [bomberfuse] 불붙기 전엔 불발, 불붙었으면 몸 자리에서 남은 시간 뒤 터짐 (예전: 언제 죽어도 즉시 폭발)
   }
 
   // ff: 이 폭발을 일으킨 보스 (졸개도 휘말리되 보스 자신은 안 다침, 죽은 졸개는 보충 — config.js BOSS_FF)
@@ -2568,6 +2566,7 @@ export class Game {
       rn = fillTgd(this, this.ropeBuf, rn, 1200);   // [tgdragon] 예고·불길·불덩이·황금 폭포·드럼통·그림자   // [beast] 예고 점선·미사일 고리·탄
       rn = fillLzFoes(this, this.ropeBuf, rn, 1200);   // [lizard] 투창·불침·예고 고리·불바다 불씨
       rn = fillNcFoes(this, this.ropeBuf, rn, 1200);
+      rn = fillBombers(this, this.ropeBuf, rn, 1200);   // [bomberfuse] 불붙은 폭죽 꼬마 둘레 깜빡이는 고리
       rn = fillBal2(this, this.ropeBuf, rn, 1200);   // [bal2] 도화선 동안 바닥 폭발 반경 고리   // [ncfoes] 폭탄 착지 예고 고리·감아 당기는 채찍·조련 대장 사슬·챔피언 가시 갑옷
       r.drawInstances(this.ropeBuf, rn);
       r.drawInstances(this.debris.inst, this.debris.fill());

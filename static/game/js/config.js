@@ -133,8 +133,7 @@ export const ATTACKS = {
   //  들고 있는 동안 맞아서 끊기면 드럼통을 떨어뜨림 → 주인공이 주워 되던질 수 있음. 닿으면 폭발 (같은 편 졸개는 안 다침)
   eHurl:   { startup: .95, active: .05, recovery: .7, anim: 'hurl', projectile: 'barrel', telegraph: true, needArms: true, carry: 'barrel', blast: { radius: 2.5, dmg: 18 } },   // blast: 터질 때 반경(m)·피해
   eThrow:  { startup: .50, active: .05, recovery: .60, anim: 'throw', projectile: 'brick', dmg: 6, needArms: true },
-  eFuse:   { startup: .80, active: .05, recovery: 0, anim: 'fuse', telegraph: true, explode: { radius: 1.9, dmg: 24 } },
-  eFuse2:  { startup: 1.0, active: .05, recovery: 0, anim: 'fuse', telegraph: true, explode: { radius: 1.9, dmg: 24 } },   // [bal2] 폭죽 꼬마 팔 들기 1.0초 (BAL2.bomber.fuse)
+  eFuse:   { startup: .35, active: .05, recovery: 0, anim: 'fuse', telegraph: true, light: true },   // [bomberfuse] 폭죽 꼬마 불붙이기 (startup = BOMBER.light, 맞으면 취소) — 다 붙이면 제자리에서 BOMBER.fuse초 뒤 터짐 (예전: 팔 들기 .8초 → 바로 폭발, 죽어도 즉시 폭발)
   // ======== 육포 공장 적 개성 공격 (2026-12-01 사용자: '적들의 공격 패턴에 개성이 없다') — 동작은 js/factory_foes.js, 수치 FACTORY_FOES
   //  foe: factory_foes.js가 특수 처리하는 공격 종류. 무기를 들고 있어도 eWeapon으로 바뀌지 않음(doAttack). dmg는 무기 배율이 아니라 그대로의 피해
   // 인간돼지 '매달리기': 덮쳐 물기와 같은 도약 → 주인공에게 닿으면 몸에 달라붙어 계속 물어뜯음 (털어내기는 FACTORY_FOES.pig.latch)
@@ -249,17 +248,20 @@ export const TROPHIES = [
 export const HERO_BLAST = .55;
 // [bal2] 밸런스 시험 스위치 '폭발 정리' (docs/plans/balance_fun.md — 기본 꺼짐, 개발자 모드: 무기방 버튼·일시정지 메뉴·F10, 저장 pq_bal2)
 //  2026-12-08 사용자: "내 생각에 제일 문제가 되는 몹은 폭탄 꼬마야 사실상 대처가 힘들어" "폭탄 꼬마 + 드럼통 + 차량 이면 환장의 콜라보인데"
-//  bomber.fuse: 폭죽 꼬마 팔 들기(도화선) 시간(초, 예전 ATTACKS.eFuse.startup .8) · dud: 불붙기 전에 죽으면 안 터지고 꺼짐
-//  bomber.delay: 불붙은 뒤 죽으면 이 초 뒤에 터짐(예전 즉시) · fuse: 드럼통·오토바이·차 도화선 시간(초, 예전 TRAPS .45·.35·.7)
+//  (폭죽 꼬마는 2026-12-08 본 게임 규칙으로 옮김 — 아래 BOMBER) · fuse: 드럼통·오토바이·차 도화선 시간(초, 예전 TRAPS .45·.35·.7)
 //  cleanHit: 적을 맞힌 주인공 공격·적의 공격은 드럼통·오토바이·차를 다치게 하지 않음 (일부러 친 것만 터짐 — 적 던지기·보스 들이받기·폭발 연쇄는 그대로)
 //  ring: 도화선이 붙은 동안 바닥에 폭발 반경 고리 (밝기)
 export const BAL2 = {
-  bomber: { fuse: 1.0, dud: true, delay: .5 },
   fuse: { barrel: .9, moto: .8, car: 1.5 },
   cleanHit: true,
   ring: 1.25,
 };
-ATTACKS.eFuse2.startup = BAL2.bomber.fuse;
+// [bomberfuse] 폭죽 꼬마 (본 게임, bomber.js) — 2026-12-08 사용자 "정확히는 불이 붙기전에 때리면 불을 못 붙이는걸로 하고. 일단 불이 붙으면 제자리에서 폭탄꼬마가 주황색으로 깜빡이고. 꼬마 주변에 깜빡이는 원형 ui로 경고를 주는게 좋을거 같다."
+//  light: 불붙이는 동작(초, 이 동안 맞으면 취소 · 죽으면 불발) · fuse: 불붙은 뒤 터지기까지(초, 제자리에 서서 주황 깜빡임 — 맞아도 안 꺼짐)
+//  minBoom: 불붙은 뒤 죽으면 몸 자리에서 남은 시간(최소 이 초) 뒤 터짐 · r·dmg: 폭발 반경(m)·피해 (예전 eFuse.explode와 같음)
+//  blink: 깜빡임 빠르기 [처음 Hz×2, 끝에 더하는 값] · ring: 바닥 고리 밝기
+export const BOMBER = { light: .35, fuse: 1.0, minBoom: .25, r: 1.9, dmg: 24, blink: [6, 16], ring: 1.25 };
+ATTACKS.eFuse.startup = BOMBER.light;
 
 // 회복: 스테이지 클리어 시 최대 체력의 20% 자동 회복 (+ 응급 처치 업그레이드). 구역 정리 회복은 없음(0)
 export const STAGE_HEAL = .2;

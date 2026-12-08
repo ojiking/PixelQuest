@@ -2,7 +2,7 @@
 import { Actor } from './actor.js';
 import { ENEMIES, ATTACKS, LANE, WEAPONS, LIMB_WEAPONS, HEAD_PICKUP, LIFT, ONSCREEN, DASH_HIT } from './config.js';
 import { clamp, rand } from './math.js';
-import { bal2 } from './bal2.js';   // [bal2] 폭죽 꼬마 팔 들기·불붙음 표시
+import { lightFuse } from './bomber.js';   // [bomberfuse] 폭죽 꼬마 불붙이기가 끝나면 불붙음
 import { weaponOk } from './game.js';
 import { butcherAI, butcherAttackTick, butcherAttackEnd, butcherSnip, butcherActive, butcherGuard } from './boss_butcher.js';   // 강철 가면 도살자 전용 AI
 import { FOE_AI, foeTick, foeOnHit } from './factory_foes.js';   // [foes] 육포 공장 적 개성 공격 (인간돼지·도살꾼·해체꾼·조련사)
@@ -171,7 +171,6 @@ export class Enemy extends Actor {
         this.ninjaFlip(this.x < p.x ? -1 : 1); this.pose(dt); return;
       }
     }
-    if (this.attack?.key === 'eFuse2' && this.attack.t > .1) this.bLit = true;   // [bal2] 팔 들기가 이어지면 불붙음 (그 뒤 죽어도 터짐 — 바로 취소되면 아님)
     if (this.state === 'attack' && !this.attack) this.setState('idle');   // [beast] 안전장치: 공격이 지워졌는데 상태만 남으면 아래에서 멈춤
     if (this.state === 'attack') {
       if ((this.attack.def.dash || this.attack.def.rush) && this.attackPhase() === 'startup') this.vx = 0;
@@ -267,7 +266,7 @@ export class Enemy extends Actor {
   // 팔/다리가 없으면 쓸 수 있는 공격으로 대체
   doAttack(key) {
     // 무기를 들고 있으면 무기로 휘두름 (덩치의 내려찍기는 유지)
-    if ((this.weapon || this.carry?.limb) && this.hasArms() && !['eSlam', 'eCharge', 'eFuse', 'eFuse2', 'eShuriken', 'eSlash', 'eBash', 'eSawRush', 'eSawSweep'].includes(key) && !ATTACKS[key].foe) {   // [foes] 공장 적 개성 공격은 그대로
+    if ((this.weapon || this.carry?.limb) && this.hasArms() && !['eSlam', 'eCharge', 'eFuse', 'eShuriken', 'eSlash', 'eBash', 'eSawRush', 'eSawSweep'].includes(key) && !ATTACKS[key].foe) {   // [foes] 공장 적 개성 공격은 그대로
       const horiz = !!this.weapon && ['bat', 'chain', 'machete', 'whip'].includes(this.weapon.type);
       key = horiz ? 'eWeaponH' : 'eWeapon';
     }
@@ -434,7 +433,8 @@ export class Enemy extends Actor {
     const dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
     this.moveToward(t.x, t.z, this.def.speed);
     this.face(t);
-    if (dx < 1.0 && dz < 0.45) this.doAttack(bal2.on ? 'eFuse2' : 'eFuse');   // [bal2] 팔 들기 1.0초
+    if (this.fuseT != null) { this.vx = this.vz = 0; return; }   // [bomberfuse] 불이 붙으면 제자리에 서서 깜빡임 (bomber.js)
+    if (dx < 1.0 && dz < 0.45) this.doAttack('eFuse');   // 불붙이기 — 맞으면 취소
   }
 
   boss(dt, t) {
@@ -468,6 +468,7 @@ export class Enemy extends Actor {
 
   onAttackEnd(interrupted) {
     this.game.releaseToken(this);
+    if (this.type === 'bomber' && !interrupted) lightFuse(this);   // [bomberfuse] 불붙이기를 끝까지 하면 불이 붙음
     if (this.def.ai === 'butcher') butcherAttackEnd(this, interrupted);
     if (this.def.ai === 'queen') queenAttackEnd(this, interrupted);   // [queen]
     if (this.def.ai === 'rpboss') rpbossAttackEnd(this, interrupted);   // [rpboss]

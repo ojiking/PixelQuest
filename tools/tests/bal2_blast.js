@@ -1,6 +1,6 @@
 // [bal2] 밸런스 시험 스위치 '폭발 정리' 확인 (config.js BAL2, bal2.js)
-// 켬: 폭죽 꼬마가 불붙기 전에 죽으면 불발 · 불붙은 뒤 죽으면 0.5초 뒤 터짐 · 팔 들기 1.0초 · 드럼통 도화선 .9초 · 적을 맞힌 주먹은 옆 드럼통을 안 건드림 · 바닥 고리
-// 끔: 예전 그대로 (죽으면 바로 터짐, 드럼통 도화선 .45초, 적을 맞힌 주먹이 옆 드럼통도 침)
+// 켬: 드럼통 도화선 .9초 · 적을 맞힌 주먹은 옆 드럼통을 안 건드림 · 바닥 고리 (폭죽 꼬마는 본 게임 규칙 — bomber_fuse.js)
+// 끔: 예전 그대로 (드럼통 도화선 .45초, 적을 맞힌 주먹이 옆 드럼통도 침)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -28,32 +28,6 @@ const OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true });
       const p = g.player; p.facing = 1;
       const e = g.spawnEnemy('bomber', 1); e.x = p.x + 3.5; e.z = p.z; g.__e = e; return true;
     });
-    // ① 다가오는 중(불붙기 전)에 죽임
-    await setup();
-    const a = await page.evaluate(() => { const g = window.__game, e = g.__e; const lit = !!e.bLit; e.hp = 0; e.dead = true; e.shatter(); return { lit, boom: g.__boom }; });
-    await step(1);
-    const a2 = await page.evaluate(() => window.__game.__boom);
-    if (on) ok(!a.lit && a2 === 0, `불붙기 전에 죽이면 불발 (폭발 ${a2})`);
-    else ok(a2 === 1, `예전: 죽이면 바로 터짐 (폭발 ${a2})`);
-    // ② 불붙은 뒤 죽임 → 늦게 터짐
-    await setup();
-    await page.evaluate(() => { const g = window.__game, e = g.__e; e.x = g.player.x + .8; });
-    let lit = false;
-    for (let i = 0; i < 40 && !lit; i++) { await step(.05); lit = await page.evaluate(() => window.__game.__e.attack?.key?.startsWith('eFuse')); }
-    const key = await page.evaluate(() => window.__game.__e.attack?.key);
-    ok(lit, `폭죽 꼬마가 팔을 듦 (${key})`);
-    ok(on ? key === 'eFuse2' : key === 'eFuse', on ? '켬: 팔 들기 1.0초 공격(eFuse2)' : '끔: 예전 공격(eFuse)');
-    await step(.2);
-    if (on) ok(await page.evaluate(() => !!window.__game.__e.bLit), '팔 들기가 이어지면 불붙음 표시');
-    if (on) { await page.screenshot({ path: path.join(OUT, 'bal2_bomber_lit.png') }); }
-    const b = await page.evaluate(() => { const g = window.__game, e = g.__e; e.hp = 0; e.dead = true; e.shatter(); return { boom: g.__boom, t: g.time }; });
-    if (on) {
-      ok(b.boom === 0, '불붙은 뒤 죽여도 바로는 안 터짐');
-      await step(.25); await page.screenshot({ path: path.join(OUT, 'bal2_bomber_delay.png') });
-      await step(.9);
-      const b2 = await page.evaluate(() => ({ n: window.__game.__boom, dt: window.__game.__boomT }));
-      ok(b2.n === 1, `조금 뒤 터짐 (폭발 ${b2.n}, ${(b2.dt - b.t).toFixed(2)}초 뒤)`);
-    } else ok(b.boom === 1, '예전: 바로 터짐');
     // ③ 드럼통 도화선 시간
     const fuse = await page.evaluate(async () => {
       const g = window.__game, { Prop } = await import('./js/props.js');

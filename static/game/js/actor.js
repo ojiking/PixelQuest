@@ -1,4 +1,5 @@
 // 모든 캐릭터(플레이어/동료/적)의 공통 기반: 물리, 상태, 공격 진행, 절차적 애니메이션, 부위 렌더링
+import { fuseBlink } from './bomber.js';   // [bomberfuse]
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
 import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE, WALL_BODY } from './config.js';
@@ -24,7 +25,8 @@ const HEAVY = new Set(['barrel', 'moto', 'bt_corpse']); // 머리 위로 들어 
 const BURN = [1, .45, .08, .35];
 const WARN = [.55, 1, 1, .62];   // 공격 예고: 피(빨강)와 겹치지 않는 밝은 청록
 const GHOST = [.6, .9, 1, .7];   // 숄더 태클 잔상 색
-const RAGE = [1, .15, .1, .38];   // [foes] 광분한 인간돼지 색
+const RAGE = [1, .15, .1, .38];
+const FUSE = [1, .55, .06, .6];   // [bomberfuse] 불붙은 폭죽 꼬마 주황   // [foes] 광분한 인간돼지 색
 const GOLD_GHOST = [1, .78, .18, .75];   // 골드러쉬 금빛 잔상 색 (마지막 값 = 물드는 정도, GOLD_RUSH.tint)
 
 export class Actor {
@@ -227,6 +229,7 @@ export class Actor {
       }
       return;
     }
+    if (d.light) return;   // [bomberfuse] 폭죽 꼬마 불붙이기: 판정 없음 (끝나면 enemy.js onAttackEnd → 불붙음)
     if (d.explode) {
       if (!a.spawned) { a.spawned = true; g.explode(this.x, this.z, d.explode.radius, d.explode.dmg, this); }
       return;
@@ -1021,6 +1024,7 @@ export class Actor {
       const k = settleK(this.settleT);
       if (k > 0) { this.settleTint ??= [...SETTLE.rgb, 0]; this.settleTint[3] = k * SETTLE.amount; return this.settleTint; }
     }
+    if (this.fuseT != null && !this.dead && fuseBlink(this.game.time, this.fuseT, this.fuseT0 || 1)) return FUSE;   // [bomberfuse] 불붙은 폭죽 꼬마: 주황 깜빡임 (끝에 갈수록 빨리)
     if (this.burnT > 0 && Math.floor(this.game.time * 12) % 2) return BURN;
     const a = this.attack;
     if (a && a.def.telegraph && this.attackPhase() === 'startup' && Math.floor(this.game.time * 14) % 2) return WARN;
