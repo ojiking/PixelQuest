@@ -375,7 +375,7 @@ export class Stage {
       const list = [];
       // 새로 소개되는 적: 첫 웨이브에 1명 (기본 적이 아닌 경우)
       if (wv === 0) for (const k of fresh) if (ENEMY_CURVE[k].from > 0) list.push(k);
-      while (list.length < size) list.push(weightedPick(pool));
+      while (list.length < size) { const k = weightedPick(pool), cap = ENEMY_CURVE[k]?.perWave; list.push(cap != null && list.filter(x => x === k).length >= cap ? 'grunt' : k); }   // [fewblast] 웨이브당 최대 수(perWave) 넘으면 졸개
       waves.push(list);
     }
     return waves;

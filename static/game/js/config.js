@@ -189,15 +189,16 @@ export const ENEMIES = {
 // 난이도 곡선: 런 진행도 t (0 = 첫 전투 구역, 1 = 보스 직전 구역)
 //  from: 처음 등장하는 진행도 (등장하는 구역에서 반드시 1명 이상 소개됨)
 //  w: [첫 등장 때 가중치, 막판 가중치] — 진행에 따라 선형 변화
+//  perWave: 한 웨이브에 최대 몇 명 (넘으면 졸개로) — [fewblast] 2026-12-08 사용자 "초반 스테이지에 폭파성 적이 너무 많은거 같다"
 export const ENEMY_CURVE = {
   grunt:   { from: 0,   w: [6, 2.2] },
   thrower: { from: 0,   w: [1.0, 1.5] },
   charger: { from: .15, w: [1.2, 1.8] },
-  bomber:  { from: .3,  w: [1.0, 1.5] },
+  bomber:  { from: .4,  w: [.5, .9], perWave: 1 },   // [fewblast] 예전 from .3 · w [1.0, 1.5] · 웨이브당 제한 없음 (챕터 1 판당 약 5마리 = 적의 16%)
   shield:  { from: .45, w: [.9, 1.5] },
   brute:   { from: .6,  w: [.9, 1.7] },
   ninja:   { from: .75, w: [.8, 1.4] },
-  biker:   { from: .9,  w: [1.0, 1.5], city: 1.8 },   // 도심에서는 더 자주
+  biker:   { from: .9,  w: [1.0, 1.5], city: 1.2, perWave: 2 },   // 도심에서는 더 자주 — [fewblast] 예전 city 1.8 · 웨이브당 제한 없음
 };
 // 웨이브 크기 [초반, 막판], 구역당 웨이브 수 [초반, 막판]
 export const WAVE_CURVE = { size: [3, 6.5], waves: [2, 3] };
