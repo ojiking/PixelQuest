@@ -1,1 +1,68 @@
 [normal ch1#0] 0.1분 c1 s0 z0/3 x16/100 hp100/100 쓰러짐0
+[normal ch1#0] 0.6분 c1 s0 z2/3 x83/100 hp28/100 쓰러짐0
+[normal ch1#0] 특성: 해체 전문가(r)
+[normal ch1#0] 1.1분 c1 s1 z0/4 x25/106 hp71/100 쓰러짐1
+[normal ch1#0] 1.6분 c1 s1 z1/4 x50/106 hp21/100 쓰러짐1
+[normal ch1#0] 2.1분 c1 s1 z1/4 x41/106 hp13/100 쓰러짐1
+[normal ch1#0] 2.6분 c1 s1 z2/4 x74/106 hp28/100 쓰러짐3
+[normal ch1#0] 3.1분 c1 s1 z3/4 x88/106 hp100/100 쓰러짐4
+== [normal] ch1#0 clear | 3.5분 게임 377초 | 진행 c1 s1 z4/4 x101.2/106 | 쓰러짐 5 | 음식 5(+114) | 처치 93 | 골드 0+344 | boss/eSlam:127 charger/eCharge:125 brute/eSlam:66 trap:SpikeTrap:51 biker:40 grunt/eWeapon:34
+[normal ch1#1] 0.0분 c1 s0 z0/3 x15/100 hp100/100 쓰러짐0
+[normal ch1#1] 0.6분 c1 s0 z2/3 x81/100 hp56/100 쓰러짐0
+[normal ch1#1] 특성: 두꺼운 가죽 재킷(c)
+[normal ch1#1] 1.1분 c1 s1 z0/4 x26/106 hp29/100 쓰러짐0
+[normal ch1#1] 1.6분 c1 s1 z1/4 x39/106 hp3/100 쓰러짐0
+[normal ch1#1] 2.1분 c1 s1 z2/4 x65/106 hp91/100 쓰러짐1
+[normal ch1#1] 2.6분 c1 s1 z2/4 x67/106 hp87/100 쓰러짐2
+== [normal] ch1#1 clear | 3분 게임 335초 | 진행 c1 s1 z4/4 x101.1/106 | 쓰러짐 2 | 음식 4(+99) | 처치 93 | 골드 0+392 | charger/eCharge:109 grunt/eWeapon:49 ninja:26 thrower/eThrow:24 shield/eBash:23 ninja/eShuriken:23
+[normal ch2#0] 0.1분 c2 s0 z0/0 x41/500 hp100/100 쓰러짐0 보너스
+[normal ch2#0] 0.6분 c2 s0 z0/3 x19/100 hp84/100 쓰러짐0
+[normal ch2#0] 1.1분 c2 s0 z1/3 x41/100 hp18/100 쓰러짐0
+[normal ch2#0] 1.6분 c2 s0 z1/3 x51/100 hp7/100 쓰러짐1
+[normal ch2#0] 2.1분 c2 s0 z2/3 x83/100 hp97/100 쓰러짐2
+[normal ch2#0] 2.6분 c2 s0 z3/3 x86/100 hp28/100 쓰러짐2
+[normal ch2#0] 특성: 불꽃 주먹(l)
+[normal ch2#0] 3.1분 c2 s1 z0/4 x15/106 hp100/100 쓰러짐3
+[normal ch2#0] 3.6분 c2 s1 z0/4 x21/106 hp7/100 쓰러짐3
+[normal ch2#0] 4.1분 c2 s1 z1/4 x54/106 hp100/100 쓰러짐4
+[normal ch2#0] 4.6분 c2 s1 z1/4 x40/106 hp40/100 쓰러짐4
+[normal ch2#0] 5.1분 c2 s1 z2/4 x72/106 hp100/100 쓰러짐5
+[normal ch2#0] 5.6분 c2 s1 z2/4 x72/106 hp53/100 쓰러짐5
+[normal ch2#0] 6.1분 c2 s1 z2/4 x67/106 hp3/100 쓰러짐5
+[normal ch2#0] 6.6분 c2 s1 z3/4 x90/106 hp80/100 쓰러짐6
+== [normal] ch2#0 clear | 6.8분 게임 581초 | 진행 c2 s1 z4/4 x101.1/106 | 쓰러짐 6 | 음식 7(+194) | 처치 141 | 골드 0+553 | brute/eSlam:161 charger/eCharge:147 brute/eWeapon:107 shield/eBash:88 biker:74 cyborg/eSawRush:62
+[normal ch2#1] 0.1분 c2 s0 z0/0 x42/500 hp100/100 쓰러짐0 보너스
+[normal ch2#1] 0.6분 c2 s0 z0/3 x29/100 hp12/100 쓰러짐0
+[normal ch2#1] 1.1분 c2 s0 z1/3 x52/100 hp24/100 쓰러짐0
+[normal ch2#1] 1.6분 c2 s0 z1/3 x46/100 hp84/100 쓰러짐1
+[normal ch2#1] 2.1분 c2 s0 z2/3 x68/100 hp65/100 쓰러짐2
+[normal ch2#1] 특성: 해체 전문가(r)
+[normal ch2#1] 2.6분 c2 s1 z0/4 x23/106 hp65/100 쓰러짐2
+[normal ch2#1] 3.1분 c2 s1 z0/4 x12/106 hp70/100 쓰러짐2
+[normal ch2#1] 3.6분 c2 s1 z1/4 x44/106 hp87/100 쓰러짐3
+[normal ch2#1] 4.1분 c2 s1 z1/4 x50/106 hp50/100 쓰러짐4
+[normal ch2#1] 4.6분 c2 s1 z2/4 x73/106 hp48/100 쓰러짐4
+[normal ch2#1] 5.1분 c2 s1 z2/4 x77/106 hp76/100 쓰러짐5
+[normal ch2#1] 5.6분 c2 s1 z3/4 x99/106 hp34/100 쓰러짐5
+== [normal] ch2#1 clear | 6.1분 게임 578초 | 진행 c2 s1 z4/4 x101.2/106 | 쓰러짐 6 | 음식 5(+122) | 처치 147 | 골드 0+528 | brute/eSlam:174 charger/eCharge:132 thrower/eThrow:99 cyborg:66 thrower:60 cyborg/eSawSweep:56
+[normal ch5#0] 0.1분 c5 s0 z0/9 x5/192 hp100/100 쓰러짐0
+[normal ch5#0] 특성: 두꺼운 가죽 재킷(c)
+[normal ch5#0] 0.6분 c5 s0 z3/9 x69/192 hp78/100 쓰러짐0
+[normal ch5#0] 1.1분 c5 s0 z4/9 x100/192 hp79/100 쓰러짐1
+[normal ch5#0] 특성: 단단한 그립(c)
+[normal ch5#0] 1.6분 c5 s0 z6/9 x139/192 hp23/100 쓰러짐1
+[normal ch5#0] 2.1분 c5 s0 z8/9 x179/192 hp76/100 쓰러짐2
+[normal ch5#0] 2.6분 c5 s0 z8/9 x168/192 hp100/100 쓰러짐4
+[normal ch5#0] 3.1분 c5 s0 z8/9 x181/192 hp46/100 쓰러짐6
+[normal ch5#0] 3.6분 c5 s0 z8/9 x183/192 hp53/100 쓰러짐8
+== [normal] ch5#0 clear | 3.9분 게임 470초 | 진행 c5 s0 z9/9 x187.1/192 | 쓰러짐 8 | 음식 17(+382) | 처치 72 | 골드 0+431 | trap:other:214 rp_boss/rpxFlame:164 rp_boss/rpxStomp:158 rp_boss/rpxClaw:155 rp_boss/rpxGun:127 rp_boss/rpbSlam:98
+[normal ch5#1] 0.1분 c5 s0 z0/9 x16/192 hp125/125 쓰러짐0
+[normal ch5#1] 0.6분 c5 s0 z2/9 x56/192 hp50/125 쓰러짐0
+[normal ch5#1] 특성: 맨주먹 대장(r)
+[normal ch5#1] 1.1분 c5 s0 z5/9 x111/192 hp52/125 쓰러짐0
+[normal ch5#1] 특성: 튼튼한 손잡이(c)
+[normal ch5#1] 1.6분 c5 s0 z7/9 x162/192 hp125/125 쓰러짐1
+[normal ch5#1] 2.1분 c5 s0 z8/9 x179/192 hp21/125 쓰러짐1
+[normal ch5#1] 2.6분 c5 s0 z8/9 x174/192 hp42/125 쓰러짐2
+[normal ch5#1] 3.1분 c5 s0 z8/9 x172/192 hp106/125 쓰러짐4
+== [normal] ch5#1 clear | 3.3분 게임 395초 | 진행 c5 s0 z9/9 x187.2/192 | 쓰러짐 4 | 음식 15(+412) | 처치 64 | 골드 0+413 | trap:other:240 rp_boss/rpbSlam:121 rp_boss/rpxStomp:110 rp_wrench/rpWrench:68 rp_boss/rpxFlame:60 rb_horse/rpPinch:44
