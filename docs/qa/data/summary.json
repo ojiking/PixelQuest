@@ -1,0 +1,182 @@
+{
+ "1:novice": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 3.5,
+  "bossDowns": 0.5,
+  "dmg": 479,
+  "sec": 346,
+  "gold": 350.5
+ },
+ "1:normal": {
+  "n": 4,
+  "clr": 4,
+  "zero": 0,
+  "downs": 2.75,
+  "bossDowns": 0.25,
+  "dmg": 441.5,
+  "sec": 364.5,
+  "gold": 363.25
+ },
+ "1:expert": {
+  "n": 3,
+  "clr": 3,
+  "zero": 0,
+  "downs": 1.6666666666666667,
+  "bossDowns": 0,
+  "dmg": 328.6666666666667,
+  "sec": 379.3333333333333,
+  "gold": 386.6666666666667
+ },
+ "2:novice": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 9,
+  "bossDowns": 2,
+  "dmg": 1051,
+  "sec": 542,
+  "gold": 573.5
+ },
+ "2:normal": {
+  "n": 4,
+  "clr": 4,
+  "zero": 0,
+  "downs": 7.5,
+  "bossDowns": 2,
+  "dmg": 1037.5,
+  "sec": 534,
+  "gold": 580
+ },
+ "2:expert": {
+  "n": 3,
+  "clr": 3,
+  "zero": 0,
+  "downs": 6.666666666666667,
+  "bossDowns": 1.3333333333333333,
+  "dmg": 939.3333333333334,
+  "sec": 569.6666666666666,
+  "gold": 555.3333333333334
+ },
+ "3:novice": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 5,
+  "bossDowns": 2,
+  "dmg": 613.5,
+  "sec": 306.5,
+  "gold": 518
+ },
+ "3:normal": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 5,
+  "bossDowns": 2,
+  "dmg": 604,
+  "sec": 338,
+  "gold": 453
+ },
+ "3:expert": {
+  "n": 1,
+  "clr": 1,
+  "zero": 0,
+  "downs": 5,
+  "bossDowns": 2,
+  "dmg": 908,
+  "sec": 410,
+  "gold": 616
+ },
+ "4:novice": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 6.5,
+  "bossDowns": 2.5,
+  "dmg": 1077,
+  "sec": 407,
+  "gold": 433.5
+ },
+ "4:normal": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 3.5,
+  "bossDowns": 1.5,
+  "dmg": 569.24,
+  "sec": 358.5,
+  "gold": 432.5
+ },
+ "4:expert": {
+  "n": 1,
+  "clr": 1,
+  "zero": 0,
+  "downs": 4,
+  "bossDowns": 2,
+  "dmg": 758,
+  "sec": 358,
+  "gold": 304
+ },
+ "5:novice": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 5.5,
+  "bossDowns": 3.5,
+  "dmg": 1147,
+  "sec": 398,
+  "gold": 278
+ },
+ "5:normal": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 7,
+  "bossDowns": 5.5,
+  "dmg": 1292.5,
+  "sec": 454.5,
+  "gold": 373.5
+ },
+ "5:expert": {
+  "n": 1,
+  "clr": 1,
+  "zero": 0,
+  "downs": 11,
+  "bossDowns": 9,
+  "dmg": 1469,
+  "sec": 507,
+  "gold": 508
+ },
+ "6:novice": {
+  "n": 2,
+  "clr": 0,
+  "zero": 0,
+  "downs": 82,
+  "bossDowns": 73.5,
+  "dmg": 9812,
+  "sec": 1892.5,
+  "gold": 1128.5
+ },
+ "6:normal": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 22.5,
+  "bossDowns": 8.5,
+  "dmg": 2807.5,
+  "sec": 957,
+  "gold": 1106.5
+ },
+ "6:expert": {
+  "n": 1,
+  "clr": 1,
+  "zero": 0,
+  "downs": 19,
+  "bossDowns": 9,
+  "dmg": 2280,
+  "sec": 954,
+  "gold": 1458
+ }
+}
