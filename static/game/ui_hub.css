@@ -189,17 +189,18 @@ html.mobile .hub .cls { min-height: 48px; }
 /* 전리품 창의 '호칭 달기' (ghost 버튼)도 누를 수 있는 버튼처럼 테를 보임 */
 .hub .tcard .tbtns .btn.ghost { border-color: var(--pp-line2); color: var(--pp-dim); }
 
-/* [aichat] 시스템 AI 말풍선: 숯빛 판 + 금색 가는 테, 꼬리 끝이 AI 머리 위 (main.js placeHubButtons가 자리·꼬리 --tail 지정). 누르면 다음 한마디 */
-#aichat { position: absolute; left: 0; top: 0; z-index: 6; max-width: min(300px, 46%); padding: 7px 12px 9px; cursor: pointer; pointer-events: auto;
-  background: linear-gradient(rgba(27, 21, 16, .95), rgba(12, 9, 7, .95)); border: 1px solid var(--pp-gold); box-shadow: 0 4px 0 #000, 0 0 14px #0008;
-  color: var(--pp-ink); font: 400 13px/1.45 var(--font); text-align: left; margin-top: -12px; transition: opacity .5s; }
+/* [aichat] 시스템 AI 말풍선 — UI 판(숯빛·금 테)과 헷갈리지 않게 만화 말풍선 모양: 바랜 종이색 둥근 풍선 + 검은 글씨, 작게 (2026-12-08 사용자 "말풍선이 너무 크고 Ui와 헷갈리게 생겼어")
+   자리·꼬리 --tail은 main.js placeHubButtons. 누르면 다음 한마디 */
+#aichat { position: absolute; left: 0; top: 0; z-index: 6; max-width: min(190px, 34%); padding: 5px 9px 6px; cursor: pointer; pointer-events: auto;
+  background: #e8dcc0; border: 2px solid #1a1410; border-radius: 10px; box-shadow: 2px 3px 0 rgba(0, 0, 0, .55);
+  color: #1a1410; font: 400 11px/1.4 var(--font); text-align: left; margin-top: -10px; transition: opacity .5s; }
 #aichat.hidden { display: none; }
 #aichat.fade { opacity: 0; }
-#aichat.pop { animation: acpop .22s steps(3) both; }
-@keyframes acpop { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
-#aichat::after { content: ''; position: absolute; left: var(--tail, 30px); bottom: -9px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg);
-  background: #0c0907; border-right: 1px solid var(--pp-gold); border-bottom: 1px solid var(--pp-gold); }
-#aichat .ac-name { font: 700 10px var(--font); letter-spacing: 1.5px; color: var(--pp-gold); margin-bottom: 2px; }
-#aichat .ac-text { min-height: 1.45em; }
+#aichat.pop { animation: acpop .2s steps(3) both; }
+@keyframes acpop { from { opacity: 0; scale: .85; } to { opacity: 1; scale: 1; } }
+#aichat::after { content: ''; position: absolute; left: var(--tail, 30px); bottom: -7px; width: 9px; height: 9px; margin-left: -5px; transform: rotate(45deg);
+  background: #e8dcc0; border-right: 2px solid #1a1410; border-bottom: 2px solid #1a1410; }
+#aichat .ac-name { display: none; }
+#aichat .ac-text { min-height: 1.4em; }
 #hubui.hidden ~ #aichat { display: none; }
-html.mobile #aichat { font-size: 12px; max-width: min(260px, 52%); }
+html.mobile #aichat { font-size: 11px; max-width: min(180px, 38%); }

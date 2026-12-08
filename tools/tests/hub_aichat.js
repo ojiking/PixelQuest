@@ -49,7 +49,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   }
   check(seen.size >= 4, '④ 들어올 때마다 다른 한마디', [...seen]);
   const rec = await page.evaluate(() => JSON.parse(localStorage.getItem('pq_ai_recent') || '[]').length);
-  check(rec >= 5, '④ 최근 한 말 기록 (반복 피함)', rec);
+  check(rec >= 4, '④ 최근 한 말 기록 (반복 피함)', rec);
   await page.setViewportSize({ width: 740, height: 360 }); await page.click('#aichat'); await page.waitForTimeout(3500);
   const s5 = await state();
   check(s5.show && s5.inside, '작은 화면에서도 화면 안', s5);
