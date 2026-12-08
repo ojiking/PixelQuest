@@ -17,14 +17,14 @@ import { Enemy } from './enemy.js';
 import { Stage, stageCount, PIT, SEG_HINTS } from './level.js';
 import { startTutorialLevel } from './tutorial_level.js';   // [tutlevel] 튜토리얼 레벨 시험판 (무기방 H)
 import { FACTORY_CHAPTER, CHAPTER_BIOMES } from './config.js';
-import { fuseOf, fillBal2 } from './bal2.js';   // [bal2] 밸런스 시험 스위치 '폭발 정리'
-import { bomberDeath, updateBombers, fillBombers } from './bomber.js';   // [bomberfuse] 폭죽 꼬마 불붙이기·불발·늦은 폭발
+import { fuseOf } from './bal2.js';   // [bal2] 밸런스 시험 스위치 '폭발 정리'
+import { bomberDeath, updateBombers, fillBombers, fuseBlink, FUSE_TINT } from './bomber.js';   // [bomberfuse] 폭죽 꼬마 불붙이기·불발·늦은 폭발
 import { NIGHTCLUB_CHAPTER, DEV_CHAPTERS, PERKS } from './config.js';   // [devch] 개발자 챕터 선택
 import { chunkVisible } from './env.js';
 import { drawFactoryVista } from './factory_vista.js';   // [vista] 육포 공장 먼 풍경
 import { drawFactoryFloor } from './factory_floor.js';   // [floor] 육포 공장 바닥 장식
 import { Item, Prop } from './props.js';
-const CAR_FLASH = [1, 1, 1, .6], CAR_WARN = [1, .5, .1, .5], CAR_ALARM = [1, .85, .3, .18];
+const CAR_FLASH = [1, 1, 1, .6], CAR_ALARM = [1, .85, .3, .18];
 import { applyHit } from './combat.js';
 import { updateFoeShots, fillFoeShots, drawFoeShots, labSpawnFoes, pigTrickle, pigSpawnGap } from './factory_foes.js';   // [foes] 육포 공장 적: 갈고리·사슬·식칼·인간돼지 떼
 import { updateNcFoes, drawNcFoes, fillNcFoes, labSpawnNcFoes, LAB_NC_SETS } from './nightclub_foes.js';   // [ncfoes] 나이트클럽 적: 전류 폭탄·감아 당기기·던진 관객·이름표
@@ -2348,7 +2348,7 @@ export class Game {
       let tint = null;
       if (s.car && !s.wreck) {
         if (s.flash > 0) tint = CAR_FLASH;
-        else if (s.fuse >= 0 && Math.floor(this.time * 20) % 2) tint = CAR_WARN;
+        else if (s.fuse >= 0) tint = fuseBlink(this.time, s.fuse, fuseOf('car')) ? FUSE_TINT : null;   // [fusewarn] 폭발 예정: 주황 깜빡임
         else if (s.alarmT > 0 && Math.floor(this.time * 6) % 2) tint = CAR_ALARM;
         if (s.fuse >= 0) mat4.translate(M, (Math.random() - .5) * .08, 0, 0);
       }
@@ -2566,8 +2566,7 @@ export class Game {
       rn = fillTgd(this, this.ropeBuf, rn, 1200);   // [tgdragon] 예고·불길·불덩이·황금 폭포·드럼통·그림자   // [beast] 예고 점선·미사일 고리·탄
       rn = fillLzFoes(this, this.ropeBuf, rn, 1200);   // [lizard] 투창·불침·예고 고리·불바다 불씨
       rn = fillNcFoes(this, this.ropeBuf, rn, 1200);
-      rn = fillBombers(this, this.ropeBuf, rn, 1200);   // [bomberfuse] 불붙은 폭죽 꼬마 둘레 깜빡이는 고리
-      rn = fillBal2(this, this.ropeBuf, rn, 1200);   // [bal2] 도화선 동안 바닥 폭발 반경 고리   // [ncfoes] 폭탄 착지 예고 고리·감아 당기는 채찍·조련 대장 사슬·챔피언 가시 갑옷
+      rn = fillBombers(this, this.ropeBuf, rn, 1200);   // [bomberfuse][fusewarn] 폭발 예정 둘레 깜빡이는 고리 (폭죽 꼬마·드럼통·오토바이·차)   // [ncfoes] 폭탄 착지 예고 고리·감아 당기는 채찍·조련 대장 사슬·챔피언 가시 갑옷
       r.drawInstances(this.ropeBuf, rn);
       r.drawInstances(this.debris.inst, this.debris.fill());
       this.stage.nightclub?.drawPost(r, this);   // [nightclub] 반투명 빛줄기·레이저·불꽃·오르간 빛살·안개막

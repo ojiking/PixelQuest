@@ -3,7 +3,10 @@
 // ② 불이 붙으면(e.fuseT) 제자리에 서서 주황으로 깜빡임 + 둘레에 깜빡이는 폭발 반경 고리, BOMBER.fuse초 뒤 터짐 (맞아도 안 꺼짐)
 // ③ 불붙은 뒤 죽으면 몸이 있던 자리에서 남은 시간(최소 BOMBER.minBoom초) 뒤 터짐
 // 수치 config.js BOMBER, 테스트 tools/tests/bomber_fuse.js
-import { BOMBER } from './config.js';
+// [fusewarn] 드럼통·오토바이·주차된 차도 같은 예고: 도화선이 타는 동안 주황 깜빡임(props.js·game.js 차 그리기 FUSE_TINT) + 바닥 깜빡이는 폭발 반경 고리(fillBombers)
+import { BOMBER, TRAPS } from './config.js';
+import { fuseOf } from './bal2.js';
+export const FUSE_TINT = [1, .55, .06, .6];   // 폭발 예정: 주황 (피 빨강·공격 예고 청록과 구별)
 
 // 불붙이기가 끝까지 이어졌을 때 (enemy.js onAttackEnd)
 export function lightFuse(e) { if (!e.dead && e.fuseT == null) { e.fuseT = BOMBER.fuse; e.fuseT0 = BOMBER.fuse; } }
@@ -46,12 +49,14 @@ export function fuseBlink(time, left, total) { const u = Math.max(0, Math.min(1,
 const RING = [1, .5, .06], HOT = [1, .92, .35];   // 주황·노랑 (피 빨강과 구별)
 export function fillBombers(g, buf, n, cap) {
   const put = (x, y, z, size, c, m = 1) => { if (n >= cap) return; const o = n * 7; buf[o] = x; buf[o + 1] = y; buf[o + 2] = z; buf[o + 3] = size; buf[o + 4] = c[0] * m; buf[o + 5] = c[1] * m; buf[o + 6] = c[2] * m; n++; };
-  const ring = (x, z, left, total) => {
-    const y = (g.floorAt?.(x, z) ?? 0) + .04, k = BOMBER.ring * (fuseBlink(g.time, left, total) ? 1 : .45), r = BOMBER.r;
+  const ring = (x, z, left, total, r = BOMBER.r) => {
+    const y = (g.floorAt?.(x, z) ?? 0) + .04, k = BOMBER.ring * (fuseBlink(g.time, left, total) ? 1 : .45);
     const m = Math.ceil(Math.PI * 2 * r / .22);
     for (let i = 0; i < m; i++) { const an = i / m * Math.PI * 2; put(x + Math.cos(an) * r, y, z + Math.sin(an) * r * .7, .08, i % 4 ? RING : HOT, k); }
   };
   for (const e of g.actors) if (e.type === 'bomber' && !e.dead && e.fuseT != null) ring(e.x, e.z, e.fuseT, e.fuseT0 || BOMBER.fuse);
+  for (const p of g.props) if (!p.broken && p.fuse >= 0 && TRAPS[p.kind]?.radius) ring(p.x, p.z, p.fuse, fuseOf(p.kind), TRAPS[p.kind].radius);   // [fusewarn] 드럼통·오토바이
+  for (const c of g.cars?.() || []) if (c.fuse >= 0) ring(c.x + c.len / 2, c.z + c.dep / 2, c.fuse, fuseOf('car'), TRAPS.car.radius);   // [fusewarn] 주차된 차
   for (const b of g.bomberBooms || []) if (b.stage === g.stage) { ring(b.x, b.z, b.t, b.T); put(b.x, (g.floorAt?.(b.x, b.z) ?? 0) + .25, b.z, .14, fuseBlink(g.time, b.t, b.T) ? HOT : RING, 1.5); }
   return n;
 }

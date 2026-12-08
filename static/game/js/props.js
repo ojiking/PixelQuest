@@ -4,10 +4,10 @@ import { TRAPS, WEAPONS, FACTORY_PROPS } from './config.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { applyHit } from './combat.js';
 import { fuseOf } from './bal2.js';   // [bal2] 도화선 시간
+import { fuseBlink, FUSE_TINT } from './bomber.js';   // [fusewarn]
 
 const M = mat4.create();
 const FLASH = [1, 1, 1, .7];
-const WARN = [1, .85, .2, .45];
 const COIN_GLINT = [1, 1, .8, .6];
 
 export class Prop {
@@ -48,7 +48,7 @@ export class Prop {
     if (this.kind === 'jerkyRack' && this.flash > 0) mat4.rotateZ(M, Math.sin(game.time * 60) * .04);   // 맞으면 덜컹 흔들림
     if (this.kind === 'moto') { mat4.translate(M, 0, 0.28, 0); mat4.rotateX(M, Math.PI / 2); mat4.rotateY(M, this.tilt ?? 0); } // 옆으로 쓰러진 오토바이
     let tint = this.flash > 0 ? FLASH : null;
-    if (this.fuse >= 0 && Math.floor(game.time * 20) % 2) tint = WARN;
+    if (this.fuse >= 0 && fuseBlink(game.time, this.fuse, fuseOf(this.kind))) tint = FUSE_TINT;   // [fusewarn] 폭발 예정: 주황 깜빡임 (끝에 갈수록 빨리)
     r.drawMesh(getModel(r, this.model).mesh, M, tint);
   }
 }

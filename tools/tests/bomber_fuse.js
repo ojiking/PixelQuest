@@ -70,9 +70,26 @@ const OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true });
   s = await until(s => s.boom > 0, 2);
   ok(s.boom === 1 && Math.abs((s.bt - k.t) - Math.max(B.minBoom, k.left)) < .3, `남은 시간 뒤 터짐 (남은 ${k.left.toFixed(2)} → ${(s.bt - k.t).toFixed(2)}초 뒤, 폭발 ${s.boom})`);
 
+  // ⑤ [fusewarn] 드럼통: 도화선 동안 주황 깜빡임 + 바닥 고리
+  const bw = await page.evaluate(async () => {
+    const g = window.__game, { Prop } = await import('./js/props.js'), { fillBombers } = await import('./js/bomber.js');
+    for (const e of g.actors) if (e.team === 'enemy') { e.dead = true; e.hp = 0; }
+    g.bomberBooms = []; const buf = new Float32Array(1200 * 7);
+    const p = g.player; const pr = new Prop('barrel', p.x + 3, p.z + 1, g.floorAt(p.x + 3, p.z + 1)); pr.fuse = -1; g.props.push(pr);
+    const n0 = fillBombers(g, buf, 0, 1200);
+    pr.hit(g, 5, 1);
+    const n1 = fillBombers(g, buf, 0, 1200);
+    const tints = new Set(); const r0 = { drawMesh: (m, M, t) => tints.add(t ? t.slice(0, 3).join(',') : 'none') };
+    for (let i = 0; i < 8; i++) { g.time += .03; pr.draw(r0, g); }
+    return { n0, n1, tints: [...tints] };
+  });
+  ok(bw.n1 > bw.n0 + 20, `드럼통 도화선 동안 바닥 고리 (점 ${bw.n0} → ${bw.n1})`);
+  ok(bw.tints.includes('1,0.55,0.06'), `드럼통이 주황으로 깜빡임 (${bw.tints.join(' / ')})`);
+  await step(.15); await page.screenshot({ path: path.join(OUT, 'bomber_fuse_barrel.png') });
+  await step(1);
   try {
     const { execSync } = require('child_process');
-    execSync(`python3 -c "from PIL import Image; a=Image.open('${OUT}/bomber_fuse_lit.png'); b=Image.open('${OUT}/bomber_fuse_dead.png'); o=Image.new('RGB',(a.width,a.height*2)); o.paste(a,(0,0)); o.paste(b,(0,a.height)); o.save('${OUT}/bomber_fuse.jpg',quality=85)"`);
+    execSync(`python3 -c "from PIL import Image; a=Image.open('${OUT}/bomber_fuse_lit.png'); b=Image.open('${OUT}/bomber_fuse_dead.png'); c=Image.open('${OUT}/bomber_fuse_barrel.png'); o=Image.new('RGB',(a.width,a.height*3)); o.paste(a,(0,0)); o.paste(b,(0,a.height)); o.paste(c,(0,a.height*2)); o.save('${OUT}/bomber_fuse.jpg',quality=85)"`);
     console.log('sheet', path.join(OUT, 'bomber_fuse.jpg'));
   } catch { }
   const banner = await page.evaluate(() => [...document.querySelectorAll('*')].some(n => n.childElementCount === 0 && /오류 기록됨/.test(n.textContent || '')));
