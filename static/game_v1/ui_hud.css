@@ -1,0 +1,184 @@
+/* [uipulp] 전투 HUD — 체력바·얼굴·골드·보스 체력바·떠오르는 글씨·튜토리얼 상자·조작법 띠·배너
+   공용 색·부품은 ui.css (--pp-*, .pp-plate, .pp-row …). style.css 뒤에 읽힘 — 예전 규칙은 지우지 않고 여기서 덮어씀.
+   크기는 #stage(container-type: size) 기준 cqh/cqw — PC·휴대폰 가로에서 같은 비율. 글씨는 10px 아래로 내려가지 않게 max(10px, …).
+   아트 원칙: 선명한 색은 피(체력)뿐, 골드는 금색, 광폭 게이지는 뼈색, 나머지는 흙빛. */
+
+/* ================= 주인공 판 ================= */
+.bars { left: max(16px, 1.25cqw); top: max(10px, 1.6cqh); width: auto; }
+.unit { margin-bottom: 0; }
+.label { font-family: var(--font); text-shadow: 1px 1px 0 #000; }
+
+/* 판: 숯빛 + 왼쪽 금 테 + 오른쪽 비스듬히 잘림 */
+.unit.hero, .unit.mate, #bonus-hud, #boss {
+  background: linear-gradient(rgba(28, 21, 16, .92), rgba(12, 9, 7, .92));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 2.2cqh) 100%, 0 100%);
+}
+.unit.hero { display: flex; align-items: center; gap: 1.4cqh; border-left: 4px solid var(--pp-gold);
+  padding: 1.1cqh 4.2cqh 1.1cqh 1.1cqh; }
+/* 얼굴 칸: 타이틀 그림에서 자른 얼굴 (img/hud_face.png, 픽셀 그대로 키움), 오른쪽 아래 모서리 잘림 */
+.hface { flex: none; width: clamp(40px, 10.5cqh, 92px); aspect-ratio: 1; background: #2a1a10 url(img/hud_face.png) center / cover;
+  image-rendering: pixelated; clip-path: polygon(0 0, 100% 0, 100% 78%, 78% 100%, 0 100%); filter: contrast(1.1) saturate(.85); }
+.hcol { width: clamp(170px, 40cqh, 380px); min-width: 0; }
+.hero .label { display: flex; align-items: baseline; gap: .6em; margin-bottom: .7cqh; white-space: nowrap; overflow: hidden; }
+.hname { font-family: var(--pp-title); font-size: clamp(14px, 3.1cqh, 30px); line-height: 1; color: var(--pp-gold); letter-spacing: .04em; text-shadow: 2px 2px 0 #000; }
+.ptitle { font-size: max(10px, 1.6cqh); color: var(--pp-dim); overflow: hidden; text-overflow: ellipsis; }
+.hwpn { margin-top: .6cqh; font-size: max(10px, 1.65cqh); color: var(--pp-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 1px 1px 0 #000; }
+.hwpn span { color: var(--pp-ink); }
+
+/* 체력바: 비스듬한 피 빨강 + 뒤에 뼈색 '방금 깎인 양'(#…-trail, main.js trailBar) */
+#hud .bar { height: clamp(9px, 2.3cqh, 22px); background: #2b0806; border: 0; box-shadow: 0 0 0 2px #000; transform: skewX(-18deg);
+  margin-left: .6cqh; overflow: visible; }
+#hud .bar .fill { position: absolute; left: 0; top: 0; }
+#hud .bar .trail { position: absolute; left: 0; top: 0; height: 100%; width: 100%; background: var(--pp-bone); opacity: .82; }
+.fill.p, .fill.e { background: linear-gradient(var(--pp-blood2), #a5140f 60%, #7a0d09); }
+.fill.e { background: linear-gradient(var(--pp-blood2), #a5140f 55%, #5e0906); }
+.fill.b { background: linear-gradient(#b8382c, #7e1a12); }   /* 동료 체력: 조금 어두운 피 */
+.bart { right: .8cqh; top: 50%; transform: translateY(-50%) skewX(18deg); font-size: max(10px, 1.5cqh); line-height: 1; color: var(--pp-ink); text-shadow: 1px 1px 0 #000, -1px 0 0 #000; }
+
+/* 광폭 게이지: 뼈색 (피 빨강과 구분) */
+#hud .bar.rage { height: clamp(4px, 1cqh, 9px); width: 66%; margin-top: .8cqh; background: #1e1813; box-shadow: 0 0 0 2px #000; }
+.fill.r { background: linear-gradient(#fff8e6, var(--pp-bone) 40%, #b9a782); }
+#hud .bar.rage.full { box-shadow: 0 0 0 2px #000, 0 0 8px 2px rgba(242, 228, 198, .75); }
+#hud .bar.rage.cd .fill.r { background: #4a4036; }
+
+/* ================= 동료 판 (얼굴 없이 작게) ================= */
+.unit.mate { margin-top: .6cqh; width: max-content; min-width: clamp(140px, 30cqh, 290px); border-left: 3px solid var(--pp-line2);
+  padding: .7cqh 3.4cqh .9cqh 1.1cqh; }
+.mate .label { font-size: max(10px, 1.6cqh); color: var(--pp-dim); margin-bottom: .5cqh; white-space: nowrap; }
+.mate .label #bot-name { color: var(--pp-ink); font-weight: 700; }
+#hud .bar.small { height: clamp(6px, 1.3cqh, 12px); }
+.perks-hud { margin-top: .6cqh; max-width: clamp(220px, 52cqh, 480px); font-size: max(10px, 1.5cqh); color: var(--pp-dim); text-shadow: 1px 1px 0 #000; }
+
+/* ================= 골드 (오른쪽 위) ================= */
+#scrap { right: max(16px, 1.25cqw); top: max(10px, 1.6cqh); font-family: var(--pp-title); font-size: clamp(18px, 4cqh, 40px); line-height: 1;
+  color: var(--pp-gold); text-shadow: 2px 2px 0 #000, -1px -1px 0 #000; letter-spacing: .03em; display: flex; align-items: center; }
+#scrap .gc { width: .78em; height: .78em; margin-right: .32em; box-shadow: inset 0 0 0 .09em #8a6400, 0 0 0 2px #000; }
+
+/* ================= 스테이지 정보 (가운데 위, 작은 정보 줄) ================= */
+#stage-info { top: max(10px, 1.6cqh); font-size: max(10px, 1.7cqh); color: var(--pp-ink); letter-spacing: .02em; padding: .45cqh 4cqh .55cqh;
+  background: linear-gradient(90deg, transparent, rgba(12, 9, 7, .78) 14%, rgba(12, 9, 7, .78) 86%, transparent);
+  border-bottom: 1px solid rgba(233, 182, 48, .45); text-shadow: 1px 1px 0 #000; }
+
+/* ================= 보스 체력바 (가운데 아래, 조작법 띠 위) ================= */
+#boss { bottom: max(52px, 8.6cqh); width: min(620px, 64cqw); border-left: 4px solid var(--pp-blood); padding: .9cqh 4.4cqh 1.3cqh 1.6cqh; }
+#boss-name { display: flex; align-items: center; gap: .6em; font-family: var(--pp-title); font-size: clamp(13px, 2.7cqh, 28px); line-height: 1.1;
+  color: var(--pp-ink); letter-spacing: .04em; margin-bottom: .8cqh; text-shadow: 2px 2px 0 #000; }
+#boss-name::before { content: 'BOSS'; font: 700 max(10px, 1.4cqh) var(--font); letter-spacing: 1px; color: #fff3e0; background: var(--pp-blood); padding: 1px 6px; text-shadow: none; }
+#hud #boss .bar.big { height: clamp(10px, 2.5cqh, 24px); }
+
+/* ================= GO ▶ · 콤보 ================= */
+#go { right: 3cqw; font-family: var(--pp-title); font-weight: 400; font-size: clamp(22px, 5.4cqh, 54px); color: var(--pp-gold); letter-spacing: .05em;
+  text-shadow: 3px 3px 0 #000, -1px -1px 0 #000; }
+#combo { right: max(16px, 1.25cqw); top: max(48px, 8cqh); font-family: var(--pp-title); font-weight: 400; font-size: clamp(16px, 3.4cqh, 34px);
+  color: var(--pp-bone); letter-spacing: .04em; text-shadow: 2px 2px 0 #5e0906, 3px 3px 0 #000; }
+
+/* ================= 배너 (구역 알림·짧은 안내) ================= */
+#banner { font-family: var(--pp-title); font-weight: 400; font-size: clamp(18px, 4.6cqh, 40px); letter-spacing: .04em; color: var(--pp-ink);
+  padding: .35em 1.6em .4em 1.1em; border: 0; border-left: 5px solid var(--pp-gold);
+  background: linear-gradient(rgba(28, 21, 16, .94), rgba(12, 9, 7, .94)); clip-path: polygon(0 0, 100% 0, calc(100% - .9em) 100%, 0 100%);
+  text-shadow: 2px 2px 0 #000; }
+#banner.err { font-family: var(--font); font-weight: 700; font-size: 14px; color: #f0b0a0; border-left-color: var(--pp-blood); }
+
+/* ================= 떠오르는 글씨 (작은 정보 글씨만) ================= */
+.ftext { font-family: var(--font); color: var(--pp-ink); }
+.ftext.hurt { color: #ff5a48; }               /* 피 */
+.ftext.crit { color: var(--pp-gold2); }
+.ftext.back { color: #e2a04a; }               /* 백어택: 흙빛 주황 */
+.ftext.sever { color: var(--pp-bone); }        /* 절단: 뼈색 (예전 하늘색) */
+.ftext.heal { color: var(--pp-bone); }
+.ftext.item { color: #f0dca0; }
+.ftext.laugh { color: #d9a3b0; }              /* 여전사 웃음: 바랜 장밋빛 */
+.ftext.rage { color: var(--pp-bone); text-shadow: 1px 1px 0 #000, 0 0 6px rgba(242, 228, 198, .8); }
+.ftext.say { color: #f2dcc0; background: rgba(16, 12, 9, .85); border-left: 2px solid var(--pp-gold); }
+/* .ftext.coin(골드 보너스)은 채도 높은 노랑 그대로 (사용자 확정) · .ftext.warn(강한 공격 예고 !)은 3D 청록 번쩍임과 짝이라 그대로 */
+.ftag { font-family: var(--font); color: var(--pp-ink); background: rgba(16, 12, 9, .78); border-left-color: var(--pp-blood); }
+#lhint { font-family: var(--font); background: rgba(16, 12, 9, .86); border: 0; border-left: 3px solid var(--pp-gold); border-radius: 0; color: var(--pp-ink); }
+
+/* ================= 튜토리얼 상자 ================= */
+#tutor { background: linear-gradient(rgba(28, 21, 16, .9), rgba(12, 9, 7, .9)); border-left: 4px solid var(--pp-gold); color: var(--pp-ink);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); padding-right: 24px; }
+#tutor .tt-n { color: var(--pp-mute); }
+#tutor .tt-step.ok { color: var(--pp-gold2); }
+#tutor .tt-step.ok .tt-n { color: var(--pp-gold); }
+#tutor .tt-tip { color: var(--pp-dim); }
+#tutor .tt-step + .tt-tip { border-top-color: var(--pp-line); }
+#tutor .tt-skip { color: var(--pp-mute); font-size: max(10px, .72em); }
+
+/* ================= 조작법 띠 (판 내내 보임 [helpbar]) ================= */
+#helpbar { background: rgba(12, 9, 7, .68); border-radius: 0; border-top: 1px solid rgba(233, 182, 48, .4); color: var(--pp-ink);
+  font-size: clamp(10px, 1.7cqh, 13px); padding: 2px 18px 3px; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%); }
+#helpbar b { color: var(--pp-gold); }
+#helpbar .dim { color: var(--pp-dim); opacity: 1; }
+
+/* ================= 보너스 스테이지 HUD (캐딜락 · 대공동으로 오토바이) ================= */
+#bonus-hud { left: max(16px, 1.25cqw); top: max(10px, 1.6cqh); width: max-content; min-width: clamp(220px, 44cqh, 400px); max-width: 48cqw; border-left: 4px solid var(--pp-gold);
+  padding: 1cqh 4.4cqh 1.2cqh 1.4cqh; }
+#bonus-hud .label { font-size: max(10px, 1.7cqh); color: var(--pp-dim); white-space: nowrap; }
+.bh-hint { white-space: nowrap; }
+#bh-name { font-family: var(--pp-title); font-size: clamp(14px, 2.9cqh, 28px); color: var(--pp-gold); letter-spacing: .04em; text-shadow: 2px 2px 0 #000; }
+.bh-hp { color: var(--pp-blood2); letter-spacing: 1px; }
+.bh-biker { color: var(--pp-bone); }
+#bonus-hud .bar { margin: .7cqh 0 .8cqh .6cqh; background: #2a2214; }
+#bonus-hud .fill.b { background: linear-gradient(var(--pp-gold2), var(--pp-gold) 50%, #9a7418); }   /* 진행 막대 = 금 */
+.bh-count { font-size: max(10px, 1.6cqh); color: var(--pp-ink); }
+.bh-hint { font-size: max(10px, 1.5cqh); color: var(--pp-mute); }
+
+/* ================= 개발자 무적 버튼 [godmode] ================= */
+#god-btn { font-family: var(--font); font-size: 12px; color: var(--pp-dim); background: rgba(16, 12, 9, .8); border: 2px solid var(--pp-line2); border-radius: 0; }
+#god-btn.on { color: var(--pp-gold2); border-color: var(--pp-gold); }
+
+/* ================= 휴대폰 가로 (html.mobile) — 아래 왼쪽 조이스틱·아래 오른쪽 버튼은 비워 둠 ================= */
+.mobile .bars { left: max(12px, env(safe-area-inset-left, 0px)); top: 2cqh; width: auto; }
+.mobile .unit.hero { padding: 1cqh 3.6cqh 1cqh 1cqh; gap: 1.6cqh; }
+.mobile .hface { width: 12cqh; }
+.mobile .hcol { width: 27cqw; }
+.mobile .hero .label { margin-bottom: .8cqh; }
+.mobile .hname { font-size: max(13px, 4.2cqh); }
+.mobile .ptitle, .mobile .hwpn, .mobile .mate .label, .mobile .perks-hud, .mobile .bart { font-size: 10px; }
+.mobile #hud .bar { height: max(10px, 3cqh); border-width: 0; }
+.mobile #hud .bar.rage { height: max(4px, 1.4cqh); margin-top: 1cqh; }
+.mobile #hud .bar.small { height: max(6px, 1.8cqh); }
+.mobile .unit.mate { padding: .8cqh 3cqh 1cqh 1cqh; min-width: 0; }
+.mobile .perks-hud { max-width: 40cqw; }
+/* 골드·콤보: 일시정지 버튼(ui_mobile.css, 화면 오른쪽 위 약 56px)을 비켜 감 — 양옆 검은 띠가 넓으면 버튼이 띠에 있으니 그냥 붙임 */
+.mobile #scrap, .mobile #combo { right: max(12px, calc(66px - (100vw - 100cqw) / 2)); }
+.mobile #scrap { top: 2.6cqh; font-size: max(17px, 5.4cqh); }
+/* 스테이지 정보: 주인공 판과 골드 사이 위쪽 (길면 두 줄) */
+.mobile #stage-info { top: 1.6cqh; bottom: auto; left: 60.5cqw; transform: translateX(-50%); width: max-content; max-width: 41cqw; white-space: normal; text-wrap: balance;
+  text-align: center; font-size: 10px; line-height: 1.35; opacity: 1; padding: .6cqh 1.6cqh; }
+/* 보스 체력바: 아래는 조작 버튼 자리라 위쪽 가운데 (스테이지 정보 밑) */
+.mobile #boss { top: 13cqh; bottom: auto; left: 60.5cqw; width: 38cqw; padding: 1cqh 3.4cqh 1.4cqh 1.4cqh; }
+.mobile #boss-name { font-size: max(12px, 3.6cqh); }
+.mobile #hud #boss .bar.big { height: max(9px, 2.8cqh); }
+.mobile #combo { top: 13cqh; font-size: max(16px, 5cqh); }
+.mobile #go { top: 30%; font-size: max(22px, 7cqh); }
+.mobile #banner { font-size: max(16px, 5.4cqh); }
+.mobile #tutor { top: 24cqh; }
+.mobile #helpbar { font-size: 10px; padding: 2px 14px 3px; }
+.mobile #bonus-hud { min-width: 0; max-width: 46cqw; padding: 1cqh 3.6cqh 1.2cqh 1.2cqh; }
+.mobile #bonus-hud .label, .mobile .bh-count { font-size: 10px; }
+.mobile #bh-name { font-size: max(13px, 4cqh); }
+.mobile #god-btn { top: 34cqh; font-size: 10px; }
+/* 무기방(개발자): 위 가운데는 무기방 버튼 자리 — 정보 줄은 아래(조작법 띠가 없는 자리), 보스 바는 조금 아래로 */
+.mobile #hud.lab #stage-info { top: auto; bottom: 1.5cqh; }
+.mobile #hud.lab #boss { top: 22cqh; }
+
+/* [tutlevel] 시스템 AI 대사 상자 (튜토리얼 레벨 시험판): 화면 위쪽 가운데 — 얼굴 그림 + 대사(글자가 하나씩) + 작은 키 안내 */
+#aibox { position: absolute; left: 50%; top: 16cqh; transform: translateX(-50%); width: min(660px, 92%); display: flex; gap: 12px; align-items: flex-start;
+  background: linear-gradient(rgba(28, 21, 16, .94), rgba(12, 9, 7, .94)); border-left: 4px solid var(--pp-gold); outline: 1px solid var(--pp-line);
+  padding: 8px 14px 8px 8px; pointer-events: none; clip-path: polygon(0 0, calc(100% - var(--pp-cut)) 0, 100% var(--pp-cut), 100% 100%, 0 100%); }
+#aibox .ai-face { width: 72px; height: 72px; flex: none; image-rendering: pixelated; background: var(--pp-bg0); outline: 1px solid var(--pp-line2); }
+#aibox .ai-body { flex: 1; min-width: 0; text-align: left; }
+#aibox .ai-name { font-size: 12px; color: var(--pp-gold); letter-spacing: .08em; margin-bottom: 2px; }
+#aibox .ai-text { font-size: 17px; line-height: 1.45; color: var(--pp-ink); min-height: 1.45em; word-break: keep-all; }
+#aibox.pop .ai-text { color: var(--pp-gold2); }
+#aibox .ai-hint { margin-top: 5px; font-size: 12px; color: var(--pp-dim); border-top: 1px solid var(--pp-line); padding-top: 4px; }
+#aibox .ai-skip { flex: none; align-self: flex-start; pointer-events: auto; cursor: pointer; font: inherit; font-size: 12px; color: var(--pp-dim); background: var(--pp-bg0); border: 1px solid var(--pp-line2); padding: 4px 8px; white-space: nowrap; }   /* [tutskip] 건너뛰기 */
+#aibox .ai-skip:hover { color: var(--pp-ink); border-color: var(--pp-gold); }
+#aibox .ai-skip.armed { color: var(--pp-gold2); border-color: var(--pp-gold); }
+.mobile #aibox .ai-skip { font-size: 11px; padding: 6px 7px; }
+.mobile #aibox { top: 19.5cqh; width: min(520px, 64%); gap: 7px; padding: 4px 9px 4px 4px; }
+.mobile #aibox .ai-face { width: 40px; height: 40px; }
+.mobile #aibox .ai-name { display: none; }
+.mobile #aibox .ai-text { font-size: 12px; line-height: 1.35; }
+.mobile #aibox .ai-hint { font-size: 10.5px; }

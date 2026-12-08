@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- [fullscreen] 홈 화면에 추가하면 주소창 없는 전체 화면·가로로 열림 (아이폰은 이 방법만 됨) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0c0907">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="골든 드래곤">
+  <link rel="apple-touch-icon" href="img/icon_180.png">
+  <title>트리플 골든 드래곤 (v1 스위치 빌드 2026-12-08)</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ui.css"><!-- [uipulp] 느와르 펄프 공용 바탕 -->
+  <link rel="stylesheet" href="ui_hud.css">
+  <link rel="stylesheet" href="ui_menus.css">
+  <link rel="stylesheet" href="ui_hub.css">
+  <link rel="stylesheet" href="ui_mobile.css">
+</head>
+<body>
+  <div id="stage">
+<canvas id="view"></canvas>
+  <div id="rage-vig"></div>
+  <div id="texts"></div>
+
+  <div id="hud" class="hidden">
+    <div class="bars">
+      <!-- [uipulp] 주인공 판: 얼굴(타이틀 그림에서 자름 img/hud_face.png) · 이름 · 피 빨강 체력바(뼈색 = 방금 깎인 양) · 뼈색 광폭 게이지 · 무기 -->
+      <div class="unit hero">
+        <div class="hface"></div>
+        <div class="hcol">
+          <div class="label"><span class="hname">슈퍼 맥스</span> <span id="ptitle" class="ptitle"></span></div>
+          <div class="bar"><div id="hp-player-trail" class="trail"></div><div id="hp-player" class="fill p"></div><span id="hp-player-t" class="bart"></span></div>
+          <div id="rage-bar" class="bar rage" title="광폭 게이지: 몸에 묻은 피"><div id="rage-fill" class="fill r"></div></div>
+          <div class="hwpn"><span id="weapon">맨손</span></div>
+        </div>
+      </div>
+      <div class="unit mate">
+        <div class="label"><span id="bot-name">펄리수 Lv1</span> · <span id="tactic">돌격</span></div><!-- [scorpmate] 동료 이름 (전갈 로봇일 때 바뀜) -->
+        <div class="bar small"><div id="hp-bot" class="fill b"></div></div>
+      </div>
+      <div id="perks-hud" class="perks-hud"></div>
+    </div>
+    <div id="stage-info"></div>
+    <div id="scrap"><i class="gc"></i><span id="scrap-n">0</span></div>
+    <div id="boss" class="hidden">
+      <div class="label" id="boss-name"></div>
+      <div class="bar big"><div id="hp-boss-trail" class="trail"></div><div id="hp-boss" class="fill e"></div></div>
+    </div>
+    <div id="go" class="hidden">GO ▶</div>
+    <div id="combo" class="hidden"></div>
+    <div id="bonus-hud" class="hidden">
+      <div class="label"><span id="bh-name">캐딜락</span> <span id="bh-hp" class="bh-hp"></span> <span id="bh-biker" class="bh-biker"></span></div>
+      <div class="bar small"><div id="bh-prog" class="fill b"></div></div>
+      <div class="label bh-count" id="bh-count"></div>
+      <div class="bh-hint" id="bh-hint">W/S 차선 · D 가속 · A 감속</div>
+    </div>
+  </div>
+  <div id="banner" class="hidden"></div>
+</div>
+
+  <div id="screen" class="overlay"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

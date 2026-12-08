@@ -1,0 +1,194 @@
+/* [uipulp] 메뉴 창 — 타이틀·스테이지 선택·일시정지·결과·특성·쓰러짐·보스 소개·컷신 자막
+   공용 색·부품은 ui.css (--pp-*, .pp-plate, .pp-row …). style.css 뒤에 읽힘.
+   원칙: 숯빛 판 + 비스듬히 잘린 모서리 + 금색 가는 테, 제목은 굵은 한글(var(--pp-title)). 선명한 색은 피(체력·위험)와 금(골드·고른 것)뿐 — 파랑·초록·네온 금지.
+   타이틀의 두 모드 판(.tplate, style.css)은 사용자가 승인한 모양 → 그대로 두고 다른 메뉴가 그 판을 닮게 함. */
+
+/* ---------- 공용: 자물쇠 그림 (예전 🔒 이모지 대신 — 몸통 네모 + 고리) ---------- */
+.pp-lock { display: inline-block; position: relative; width: .72em; height: .56em; margin: 0 .4em 0 .1em; vertical-align: -.02em;
+  background: currentColor; border-radius: 1px; }
+.pp-lock::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: .44em; height: .36em; margin-left: -.22em;
+  border: .12em solid currentColor; border-bottom: 0; border-radius: .22em .22em 0 0; box-sizing: border-box; }
+
+/* 메뉴 창 공통: 제목 아래 금색 가는 줄 */
+.stagesel h1, .pausemenu h1, .perkpick h1, .runend h1 { position: relative; padding-bottom: 8px; margin-bottom: 8px; }
+.stagesel h1::after, .pausemenu h1::after, .perkpick h1::after, .runend h1::after {
+  content: ''; position: absolute; left: 50%; bottom: 0; width: 120px; height: 1px; margin-left: -60px;
+  background: linear-gradient(90deg, transparent, var(--pp-gold), transparent); }
+
+/* ================= 타이틀 (작은 손질 — .tplate는 그대로) ================= */
+/* 오른쪽 위: 음악·튜토리얼 다시 보기 — 작은 숯빛 판, 오른쪽 아래 모서리 자름 */
+.titlescr .tmusicbox { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.titlescr .tmusic { font: 700 12px var(--font); letter-spacing: 1px; color: var(--pp-dim); padding: 6px 12px 6px 10px;
+  background: linear-gradient(rgba(27, 21, 16, .9), rgba(12, 9, 7, .9)); border: 0; border-left: 3px solid var(--pp-line2); box-shadow: none;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+.titlescr .tmusic:hover, .titlescr .tmusic:focus-visible { color: var(--pp-gold2); border-left-color: var(--pp-gold); }
+/* 오른쪽 아래 '조작법': 접힌 상태는 작은 판, 펼치면 숯빛 창 */
+.titlescr .tcontrols { background: linear-gradient(rgba(27, 21, 16, .92), rgba(12, 9, 7, .94)); border: 0; border-top: 2px solid var(--pp-line2);
+  padding: 4px 12px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+.titlescr .tcontrols[open] { border-top-color: var(--pp-gold); padding-bottom: 10px; }
+.titlescr .tcontrols summary { font: 700 12px var(--font); letter-spacing: 2px; color: var(--pp-dim); padding: 4px 2px; }
+.titlescr .tcontrols summary::after { content: ' ▴'; color: var(--pp-gold); }
+.titlescr .tcontrols[open] summary::after { content: ' ▾'; }
+.titlescr .tcontrols summary:hover { color: var(--pp-gold2); }
+.titlescr .tcontrols .controls { background: transparent; border-left: 2px solid var(--pp-line); color: var(--pp-ink); }
+/* 왼쪽 아래 개발자 줄(무기방·챕터 선택): 작고 얌전하게 */
+.titlescr .tmenu { background: rgba(10, 8, 6, .72); border-left: 3px solid var(--pp-line2); padding: 6px 10px; gap: 4px; }
+.titlescr .tmenu .btn { font-size: 12px; padding: 4px 8px; }
+.titlescr .tmenu .btn small { color: var(--pp-mute); font-weight: 400; }
+.titlescr .tmenu .devch .dim { font-size: 11px; margin-right: 4px; }
+.titlescr .tmenu .devch .btn { border: 1px solid var(--pp-line); background: rgba(0, 0, 0, .4); color: var(--pp-dim); }
+.titlescr .tmenu .devch .btn:hover { border-color: var(--pp-gold); color: var(--pp-gold2); }
+/* 잠긴 '스테이지 선택' 판의 자물쇠 */
+.titlescr .tplate .pp-lock { font-size: 10px; }
+/* [continue] 저장이 있으면 판 셋을 한 줄로 (이어서 하기 · 처음부터 하기 · 스테이지 선택) — 높이는 예전 그대로라 인물 얼굴을 안 가림 */
+.titlescr .tstart.three { grid-template-columns: 1fr 1fr 1fr; }
+.titlescr .tstart.three .tplate { width: clamp(168px, 20vw, 240px); }
+/* 판이 셋이면 왼쪽 아래 개발자 줄과 겹침 → 개발자 줄은 왼쪽 위로 */
+.titlescr:has(.tstart.three) .tmenu { bottom: auto; top: 3vh; }
+.runend .rbtns { flex-wrap: wrap; justify-content: center; }
+html.mobile .titlescr .tmusic, html.mobile .titlescr .tcontrols summary { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+html.mobile .titlescr .tmenu .btn { min-height: 44px; min-width: 44px; }
+
+/* ================= 스테이지 선택 (.stagesel) ================= */
+.panel.stagesel { max-width: 980px; }
+.stagesel > p.dim { margin: 0 0 4px; font-size: 13px; }
+.stagesel .sslist { gap: 12px; margin: 14px 0 12px; }
+.stagesel .sscard { position: relative; gap: 0; padding: 0; background: linear-gradient(#1f1812, #0f0b08); color: var(--pp-ink);
+  border: 0; border-top: 2px solid var(--pp-line2); box-shadow: 0 0 0 1px #000;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--pp-cut)), calc(100% - var(--pp-cut)) 100%, 0 100%);
+  transition: border-color .1s, transform .08s; }
+.stagesel .sscard .ssimg { position: relative; margin: 0; border-bottom: 1px solid #000; }
+.stagesel .sscard .sstxt { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px 10px; border-left: 3px solid transparent; flex: 1; }
+.stagesel .sscard b { font: 700 11px var(--font); letter-spacing: 2px; color: var(--pp-gold); }
+.stagesel .sscard .ssname { font: 400 17px/1.2 var(--pp-title); color: var(--pp-ink); letter-spacing: .5px; }
+.stagesel .sscard small { font-size: 11px; color: var(--pp-dim); }
+.stagesel .sscard:hover:not(:disabled), .stagesel .sscard:focus-visible { border-top-color: var(--pp-gold); outline: none; }
+.stagesel .sscard:hover:not(:disabled) .sstxt, .stagesel .sscard:focus-visible .sstxt { border-left-color: var(--pp-gold);
+  background: linear-gradient(90deg, rgba(233, 182, 48, .15), transparent); }
+.stagesel .sscard:hover:not(:disabled) .ssname { color: var(--pp-gold2); }
+.stagesel .sscard:active:not(:disabled) { transform: translateY(2px); }
+/* 잠긴 카드: 흐린 그림 위에 자물쇠, 글씨는 꺼진 색 */
+.stagesel .sscard.locked { opacity: 1; border-top-color: #2e261d; }
+.stagesel .sscard.locked .ssimg { filter: grayscale(1); }
+.stagesel .sscard.locked .ssimg::after { content: ''; position: absolute; inset: 0; background: rgba(8, 6, 4, .72); }
+.stagesel .sscard.locked b, .stagesel .sscard.locked .ssname { color: var(--pp-mute); }
+.stagesel .sscard .ssimg .pp-lock { position: absolute; left: 50%; top: 58%; z-index: 1; transform: translate(-50%, -50%); margin: 0; font-size: 26px; color: var(--pp-dim); }
+.stagesel .ssback { margin-top: 2px; }
+/* 휴대폰 가로·낮은 화면: 여섯 장을 한 줄로 — 두 번째 줄이 잘리지 않게 */
+@media (max-height: 520px) {
+  .overlay.stageselscr { padding: 8px 12px; }
+  .panel.stagesel { max-width: none; padding: 10px 12px 10px; }
+  .stagesel h1 { font-size: 20px; margin-bottom: 2px; padding-bottom: 5px; }
+  .stagesel > p.dim { font-size: 11px; }
+  .stagesel .sslist { grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0 6px; }
+  .stagesel .sscard { --pp-cut: 10px; }
+  .stagesel .sscard .sstxt { padding: 5px 6px 8px; }
+  .stagesel .sscard b { font-size: 10px; letter-spacing: 1px; }
+  .stagesel .sscard .ssname { font-size: 13px; }
+  .stagesel .sscard small { font-size: 10px; line-height: 1.25; }
+  .stagesel .sscard .ssimg .pp-lock { font-size: 18px; }
+  .stagesel .ssback { min-height: 44px; padding: 6px 18px; }
+}
+@media (max-width: 700px) and (min-height: 521px) { .stagesel .sslist { grid-template-columns: repeat(2, 1fr); } }
+
+/* ================= 일시정지 (.pausemenu — 줄 목록) ================= */
+.panel.pausemenu { max-width: 440px; text-align: left; padding: 20px 22px 18px; }
+.pausemenu h1 { text-align: left; margin-top: 0; }
+.pausemenu h1::after { left: 0; margin-left: 0; width: 160px; background: linear-gradient(90deg, var(--pp-gold), transparent); }
+.pausemenu .ptac { margin: 0 0 10px; font-size: 13px; color: var(--pp-ink); }
+.pausemenu .ptac .dim { font-size: 12px; }
+.pausemenu .pmlist { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px 12px; }
+.pausemenu .pp-row { font-size: 16px; padding: 10px 14px; }
+.pausemenu .pp-row em { font-style: normal; font-weight: 400; color: var(--pp-mute); margin-left: 6px; }
+.pausemenu .pp-row.on em, .pausemenu .pp-row:hover em { color: var(--pp-gold); }
+.pausemenu .pp-row.on kbd, .pausemenu .pp-row:hover kbd { color: var(--pp-gold2); border-color: var(--pp-gold); }
+/* 포기 = 위험한 줄: 고르면 피 색 */
+.pausemenu .pp-row.danger.on, .pausemenu .pp-row.danger:hover { color: var(--pp-blood2); border-left-color: var(--pp-blood);
+  background: linear-gradient(90deg, rgba(196, 34, 28, .18), transparent); }
+.pausemenu .controls { margin: 0; font-size: 12px; line-height: 1.7; color: var(--pp-dim); }
+.pausemenu .controls b { color: var(--pp-ink); }
+html.mobile .pausemenu .pp-row { min-height: 44px; }
+html.mobile .pausemenu .pp-row kbd { display: none; }
+@media (max-height: 520px) {
+  .panel.pausemenu { padding: 12px 18px 12px; max-width: 420px; }
+  .pausemenu .ptac { margin-bottom: 6px; font-size: 12px; }
+  .pausemenu .ptac .dim { font-size: 11px; }
+  .pausemenu .pmlist { margin-bottom: 8px; }
+  .pausemenu .pp-row { font-size: 14px; padding: 6px 12px; }
+  .pausemenu .controls { font-size: 11px; line-height: 1.5; padding: 4px 10px; }
+}
+
+/* ================= 특성 고르기 (.perkpick) ================= */
+.panel.perkpick { max-width: 680px; }
+.perkpick .perks { gap: 12px; }
+.perkpick .perk { position: relative; display: flex; flex-direction: column; align-items: center; padding: 12px 10px 14px;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); transition: border-color .1s, transform .08s; }
+.perkpick .perk:active { transform: translateY(2px); }
+.perkpick .pk { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 20px; font-size: 14px; }
+.perkpick .pk kbd { font: 700 12px var(--font); color: var(--pp-dim); border: 1px solid var(--pp-line2); padding: 0 6px; }
+.perkpick .perk:hover .pk kbd, .perkpick .perk:focus-visible .pk kbd { color: var(--pp-gold2); border-color: var(--pp-gold); }
+.perkpick .ptier { font: 700 11px var(--font); letter-spacing: 2px; padding: 1px 7px; }
+.perkpick .perk.t-l .ptier { color: #1a1206; background: var(--pp-gold); }
+.perkpick .perk.t-r .ptier { color: #1a1206; background: var(--pp-bone); }
+.perkpick .pn { font: 400 18px/1.2 var(--pp-title); color: var(--pp-ink); margin: 8px 0 6px; letter-spacing: .5px; }
+.perkpick .perk.t-l .pn { color: var(--pp-gold2); }
+.perkpick .pd { font-size: 12px; line-height: 1.45; }
+html.mobile .perkpick .pk kbd { display: none; }
+html.mobile .perkpick .pk { min-height: 0; }
+@media (max-height: 520px) {
+  .perkpick .perk { padding: 8px 6px 10px; }
+  .perkpick .pn { font-size: 15px; margin: 4px 0 3px; }
+  .perkpick .pd { font-size: 11px; }
+}
+
+/* ================= 결과 화면 (.bonusres — 스테이지 클리어·보너스 결과) =================
+   STAGE CLEAR!! / BOSS DOWN!! / GOOD JOB!! 큰 글씨·clear_bg 일러스트는 그대로 (사용자 승인), 판·줄·합계만 */
+.overlay.clearscr .panel { background: linear-gradient(rgba(27, 21, 16, .86), rgba(12, 9, 7, .9)); }
+.clearscr .clearbg::after { background: linear-gradient(90deg, rgba(8, 6, 4, .84) 0%, rgba(8, 6, 4, .55) 38%, rgba(8, 6, 4, 0) 62%); }
+@media (max-aspect-ratio: 4/3) { .clearscr .clearbg::after { background: rgba(8, 6, 4, .6); } }
+.bonusres > p.dim { font-size: 12px; letter-spacing: 1px; margin: 0 0 6px; }
+.bonusres .brows { gap: 0; }
+.bonusres .brow { padding: 4px 2px; border-bottom: 1px dashed rgba(107, 86, 54, .55); color: var(--pp-ink); }
+.bonusres .brow span { color: var(--pp-dim); }
+.bonusres .brow b, .bonusres.calm .brow b { color: var(--pp-gold); font-weight: 700; }
+.bonusres.calm .brow b { color: var(--pp-ink); }
+/* 번 골드: 굵은 제목 글꼴 + 금색, 위에 금 테 */
+.bonusres .btotal { border-top: 2px solid var(--pp-gold); border-bottom: 0; align-items: baseline; }
+.bonusres .btotal span { font-family: var(--pp-title); color: var(--pp-ink); letter-spacing: 1px; }
+.bonusres .btotal b, .bonusres.calm .btotal b { font-family: var(--pp-title); font-weight: 400; color: var(--pp-gold2); text-shadow: 3px 3px 0 #000; }
+.bonusres .brun { color: var(--pp-dim); }
+.bonusres .brun b { color: var(--pp-gold); }
+.bonusres .bfoot .row .btn { min-width: 150px; }
+@media (max-height: 520px) {
+  html .overlay .bonusres .bfoot { background: rgba(14, 10, 8, .97); border-top: 2px solid var(--pp-gold); }
+  html .overlay .bonusres .bfoot .btotal { border: 0; }
+  html .overlay .bonusres .brow { padding: 1px 2px; }
+  html .overlay .bonusres > p.dim { font-size: 11px; }
+  html .overlay .bonusres .bfoot .row .btn { min-width: 0; }
+}
+html.mobile .bonusres .bfoot .btn { min-height: 44px; }
+
+/* ================= 챕터 결과·쓰러짐 (.runend) ================= */
+.panel.runend { max-width: 560px; }
+.runend .stats { text-align: left; margin: 10px auto 12px; padding: 6px 14px; max-width: 460px; line-height: 1.9;
+  background: rgba(0, 0, 0, .3); border-left: 3px solid var(--pp-line2); }
+.runend h1.win + .stats { border-left-color: var(--pp-gold); }
+.runend h1.lose + .stats { border-left-color: var(--pp-blood); }
+.runend .stats b { color: var(--pp-gold); }
+.runend .newt { color: var(--pp-ink); }
+.runend .newt .pp-tag { margin-right: 4px; }
+.runend .endunlock { color: var(--pp-gold2); border: 1px solid var(--pp-line2); padding: 6px 10px; background: rgba(233, 182, 48, .06); }
+.runend > p.dim { font-size: 13px; line-height: 1.6; }
+.runend .rbtns { margin-top: 12px; }
+html.mobile .runend .btn { min-height: 44px; }
+@media (max-height: 520px) {
+  .runend .stats { margin: 4px auto 6px; padding: 4px 12px; line-height: 1.55; }
+  .runend > p.dim { font-size: 11px; margin: 4px 0; }
+  .runend .rbtns { margin-top: 6px; }
+}
+
+/* ================= 보스 소개 (사용자 승인 — 휴대폰에서 넘치지 않게만) ================= */
+@media (max-height: 520px) {
+  .bossintro .bwrap { left: 4vw; right: 4vw; bottom: 10vh; }
+  .bossintro .btag { font-size: 12px; white-space: normal; }
+}
