@@ -235,7 +235,7 @@ h3 small { color: var(--bot); }
 #hubui .hcont { color: var(--hp); margin-top: 4px; }
 #hubui .msg { margin-top: 4px; }
 #hubui .hgo { position: absolute; left: 50%; bottom: 3cqh; transform: translateX(-50%); pointer-events: auto; font-size: clamp(13px, 2.8cqh, 20px); padding: .5em 1.4em; }
-#hubui .hreset { position: absolute; right: 2cqw; bottom: 2cqh; pointer-events: auto; }
+#hubui .hside { position: absolute; right: 2cqw; bottom: 2cqh; pointer-events: auto; display: flex; gap: 6px; align-items: center; }
 .overlay.hubpanel { background: rgba(8, 10, 16, .55); }
 .tcard.locked { opacity: .55; }
 .tcard.on { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255, 207, 58, .35); }

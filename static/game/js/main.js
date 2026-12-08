@@ -308,7 +308,7 @@ function showHub(msg = '') {
     <button class="hbtn" data-open="trophy" data-anchor="trophy"><span class="hl pp-plate"><i class="hg"></i>전리품 진열대</span></button>
 
     <button class="btn primary hgo" data-act="${!hubCont && sv ? 'cont' : 'start'}">${hubCont ? `다음 스테이지로 ▶ ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}` : sv ? `이어서 하기 ▶ ${saveLabel(sv)}` : '아케이드 모드 시작'} (Enter)</button>
-    <button class="btn ghost small hreset" data-act="reset">기록 초기화</button>${!hubCont ? `<div class="hdevch">${DEV ? devChapterRow() : ''}<div class="row">${sv ? '<button class="btn ghost small" data-act="fresh">처음부터 하기</button>' : ''}<button class="btn ghost small" data-act="stagesel" ${stageSelAny() ? '' : 'disabled title="아케이드 모드에서 챕터를 깨면 열림"'}>스테이지 선택 ▶</button><button class="btn ghost small" data-act="tutagain">튜토리얼 다시 하기</button></div></div>` : ''}`;   // [tutmain] 아지트에서만 다시 하기   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
+    <div class="hside">${!hubCont ? '<button class="btn ghost small htut" data-act="tutagain">튜토리얼 다시 하기</button>' : ''}<button class="btn ghost small hreset" data-act="reset">기록 초기화</button></div>${!hubCont ? `<div class="hdevch">${DEV ? devChapterRow() : ''}<div class="row">${sv ? '<button class="btn ghost small" data-act="fresh">처음부터 하기</button>' : ''}<button class="btn ghost small" data-act="stagesel" ${stageSelAny() ? '' : 'disabled title="아케이드 모드에서 챕터를 깨면 열림"'}>스테이지 선택 ▶</button></div></div>` : ''}`;   // [tutmain] 아지트에서만 다시 하기 ([hubmobile] 오른쪽 아래 .hside, 좁은 화면은 오른쪽 위)   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
   if (IS_MOBILE) hubUI.innerHTML = hubUI.innerHTML.replace(/ \((Enter|Esc)\)/g, '');
   hubUI.classList.remove('hidden');
   hubUI.classList.toggle('paneled', !!panel);   // [uipulp] 창이 열리면 뒤의 정비소 버튼은 숨김 (창 버튼과 겹쳐 눌리지 않게)
@@ -1268,7 +1268,18 @@ function placeHubButtons() {
   }
   if (!aiChat.classList.contains('hidden')) {   // [aichat] 말풍선: 꼬리 끝이 AI 머리 위, 화면 밖으로 안 나가게
     const [x, y] = hideout.project(A.ai, W, H), w = aiChat.offsetWidth, h = aiChat.offsetHeight;
-    const left = Math.min(Math.max(x - w * .82, 6), W - w - 6), top = Math.max(y - h, 6);
+    let left = Math.min(Math.max(x - w * .82, 6), W - w - 6), top = Math.max(y - h, 6);
+    // [hubmobile] 물건 이름표(주인공 단련·펄리수 등)와 겹치면 가장 가까운 빈자리로 비켜 감 (옆 → 위)
+    const sr = st.getBoundingClientRect(), labs = [...hubUI.querySelectorAll('.hbtn .hl')].map(e => e.getBoundingClientRect()).map(r => [r.left - sr.left, r.top - sr.top, r.right - sr.left, r.bottom - sr.top]);
+    const mt = aiChat.offsetTop, hits = (l, t) => labs.some(([a, b, c, d]) => l < c + 8 && a < l + w + 8 && t + mt < d + 2 && b < t + mt + h + 2);   // mt = 말풍선 margin-top
+    if (hits(left, top)) {
+      let best = null;
+      for (let dy = 0; dy <= 70 && !best; dy += 6) for (let l = x - w - 40; l <= x - 14; l += 4) {   // 왼쪽으론 조금 더 (꼬리는 끝에 붙음)
+        const L = Math.min(Math.max(l, 6), W - w - 6), T = Math.max(top - dy, 6);
+        if (!hits(L, T) && (!best || Math.abs(L - left) < Math.abs(best[0] - left))) best = [L, T];
+      }
+      if (best) [left, top] = best;
+    }
     aiChat.style.transform = `translate(${left}px, ${top}px)`;
     aiChat.style.setProperty('--tail', `${Math.min(Math.max(x - left, 14), w - 14)}px`);
   }

@@ -53,6 +53,15 @@
 /* 아래 오른쪽: 기록 초기화 / 아래 왼쪽: 스테이지 선택·개발자 챕터 */
 #hubui .hreset { color: var(--pp-mute); }
 #hubui .hreset:hover { color: var(--pp-blood2); border-color: transparent; }
+#hubui .htut { color: var(--pp-dim); }
+/* [hubmobile] 좁은 화면(휴대폰 가로 등, 무대 폭 1000px 아래): 아래 줄 버튼이 가운데 출동 버튼과 겹치지 않게 (2026-12-08 사용자 휴대폰 스크린샷)
+   출동 = 오른쪽 아래, 처음부터·스테이지 선택 = 왼쪽 아래, 튜토리얼 다시 하기·기록 초기화 = 오른쪽 위 구석 */
+@container (max-width: 1000px) {
+  #hubui .hgo { left: auto; right: 2cqw; transform: none; }
+  #hubui .hside { bottom: auto; top: 2.4cqh; }
+  #hubui .hside .btn { font-size: 11px; padding-left: 8px; padding-right: 8px; }
+  #hubui .hdevch .row { flex-wrap: nowrap; }
+}
 #hubui .hdevch { text-shadow: 1px 1px 0 #000; }
 #hubui .hdevch .row { justify-content: flex-start; margin-top: 4px; }
 #hubui .hdevch .devch { margin-top: 0; gap: 4px; }
