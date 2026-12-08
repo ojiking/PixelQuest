@@ -6,3 +6,66 @@
 [novice charc#0] 1.6분 c1 s0 z2/3 x82/100 hp66/130 쓰러짐1
 [novice charc#0] 특성: 영양 보충(c)
 [novice charc#0] 2.1분 c1 s1 z0/4 x7/106 hp106/130 쓰러짐1
+[novice charc#0] 2.6분 c1 s1 z0/4 x14/106 hp33/130 쓰러짐1
+[novice arc#0] 쓰러짐 c1 (시도 2)
+[novice arc#0] 구매: p_hp,p_hp,p_pow
+[novice charc#0] 3.1분 c1 s0 z0/3 x19/100 hp160/160 쓰러짐2
+[novice charc#0] 3.6분 c1 s0 z2/3 x70/100 hp147/160 쓰러짐2
+[novice charc#0] 특성: 영양 보충(c)
+[novice charc#0] 4.1분 c1 s1 z0/4 x26/106 hp110/160 쓰러짐2
+[novice charc#0] 4.6분 c1 s1 z1/4 x51/106 hp0/160 쓰러짐3
+[novice arc#0] 쓰러짐 c1 (시도 3)
+[novice arc#0] 구매: p_hp,p_pow,p_wpow,p_wpow
+[novice arc#0] 쓰러짐 c1 (시도 4)
+[novice arc#0] 구매: -
+[novice charc#0] 5.2분 c1 s0 z0/3 x21/100 hp175/175 쓰러짐4
+[novice charc#0] 5.7분 c1 s0 z2/3 x74/100 hp175/175 쓰러짐4
+[novice charc#0] 특성: 투척의 달인(r)
+[novice charc#0] 6.2분 c1 s1 z0/4 x29/106 hp46/175 쓰러짐4
+[novice arc#0] 쓰러짐 c1 (시도 5)
+[novice arc#0] 구매: p_hp,p_wpow
+[novice charc#0] 6.7분 c1 s0 z0/3 x22/100 hp190/190 쓰러짐5
+[novice charc#0] 7.2분 c1 s0 z2/3 x68/100 hp153/190 쓰러짐5
+[novice charc#0] 특성: 방폭 조끼(c)
+[novice charc#0] 7.7분 c1 s1 z0/4 x27/106 hp146/190 쓰러짐5
+[novice charc#0] 8.3분 c1 s1 z1/4 x53/106 hp82/190 쓰러짐5
+[novice charc#0] 8.8분 c1 s1 z1/4 x50/106 hp90/190 쓰러짐5
+[novice arc#0] 쓰러짐 c1 (시도 6)
+[novice arc#0] 구매: p_pow,p_pow,p_wpow,p_regen
+[novice charc#0] 9.4분 c1 s0 z0/3 x21/100 hp190/190 쓰러짐6
+[novice charc#0] 9.9분 c1 s0 z2/3 x70/100 hp184/190 쓰러짐6
+[novice charc#0] 특성: 강인함(c)
+[novice charc#0] 10.4분 c1 s1 z0/4 x23/106 hp176/215 쓰러짐6
+[novice charc#0] 10.9분 c1 s1 z1/4 x47/106 hp110/215 쓰러짐6
+[novice charc#0] 11.4분 c1 s1 z2/4 x68/106 hp37/215 쓰러짐6
+[novice arc#0] 쓰러짐 c1 (시도 7)
+[novice arc#0] 구매: p_pow,p_pow,p_regen
+[novice charc#0] 11.9분 c1 s0 z0/3 x31/100 hp184/190 쓰러짐7
+[novice charc#0] 12.4분 c1 s0 z2/3 x83/100 hp176/190 쓰러짐7
+[novice charc#0] 특성: 무기 숙련자(r)
+[novice charc#0] 12.9분 c1 s1 z0/4 x22/106 hp165/190 쓰러짐7
+[novice charc#0] 13.4분 c1 s1 z1/4 x45/106 hp163/190 쓰러짐7
+[novice charc#0] 14.0분 c1 s1 z2/4 x75/106 hp97/190 쓰러짐7
+[novice charc#0] 14.5분 c1 s1 z3/4 x89/106 hp114/190 쓰러짐7
+[novice arc#0] 클리어 c1 (시도 8)
+[novice arc#0] 구매: p_wpow,p_regen,p_dash,p_dash,p_dash,p_otg,p_combo,p_wspd
+[novice charc#0] 15.0분 c2 s0 z0/0 x144/500 hp190/190 쓰러짐7 보너스
+[novice charc#0] 15.5분 c2 s0 z0/3 x20/100 hp180/190 쓰러짐7
+[novice charc#0] 16.0분 c2 s0 z1/3 x48/100 hp142/190 쓰러짐7
+[novice charc#0] 16.5분 c2 s0 z2/3 x68/100 hp106/190 쓰러짐7
+[novice charc#0] 17.0분 c2 s0 z2/3 x82/100 hp3/190 쓰러짐7
+[novice charc#0] 특성: 시체 폭탄(l)
+[novice charc#0] 17.5분 c2 s1 z0/4 x20/106 hp109/190 쓰러짐7
+[novice charc#0] 18.0분 c2 s1 z1/4 x51/106 hp60/190 쓰러짐7
+[novice arc#0] 쓰러짐 c2 (시도 9)
+[novice arc#0] 구매: p_wspd,p_wspd,p_wspd,p_back,p_back,p_back,p_back,p_speed,p_speed
+[novice charc#0] 18.9분 c1 s0 z2/4 x3/106 hp174/190 쓰러짐8
+[novice charc#0] 19.4분 c2 s0 z0/3 x28/100 hp160/190 쓰러짐8
+[novice charc#0] 19.9분 c2 s0 z1/3 x47/100 hp92/190 쓰러짐8
+[novice charc#0] 20.4분 c2 s0 z2/3 x66/100 hp55/190 쓰러짐8
+[novice charc#0] 20.9분 c2 s0 z2/3 x69/100 hp9/190 쓰러짐8
+[novice charc#0] 특성: 고물상(c)
+[novice charc#0] 21.4분 c2 s1 z0/4 x13/106 hp86/190 쓰러짐8
+[novice arc#0] 쓰러짐 c2 (시도 10)
+[novice arc#0] 구매: p_speed,p_speed,p_speed,b_rescue
+[novice charc#0] 22.1분 c1 s0 z1/4 x3/106 hp174/190 쓰러짐9

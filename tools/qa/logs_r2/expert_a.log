@@ -17,3 +17,53 @@
 [expert ch1#1] 3.1분 c1 s1 z2/4 x62/106 hp64/100 쓰러짐1
 [expert ch1#1] 3.6분 c1 s1 z3/4 x92/106 hp100/100 쓰러짐1
 == [expert] ch1#1 clear | 3.7분 게임 327초 | 진행 c1 s1 z4/4 x101.1/106 | 쓰러짐 1 | 음식 6(+154) | 처치 91 | 골드 0+368 | charger/eCharge:63 brute/eSlam:54 grunt/eWeapon:46 grunt/ePunch:40 biker:24 trap:SpikeTrap:15
+[expert ch2#0] 0.1분 c2 s0 z0/0 x36/500 hp100/100 쓰러짐0 보너스
+[expert ch2#0] 0.6분 c2 s0 z0/3 x32/100 hp48/100 쓰러짐0
+[expert ch2#0] 1.1분 c2 s0 z0/3 x19/100 hp13/100 쓰러짐0
+[expert ch2#0] 1.6분 c2 s0 z1/3 x46/100 hp50/100 쓰러짐1
+[expert ch2#0] 2.1분 c2 s0 z1/3 x58/100 hp30/100 쓰러짐1
+[expert ch2#0] 2.6분 c2 s0 z1/3 x55/100 hp100/100 쓰러짐3
+[expert ch2#0] 3.1분 c2 s0 z2/3 x71/100 hp57/100 쓰러짐3
+[expert ch2#0] 3.6분 c2 s0 z2/3 x73/100 hp22/100 쓰러짐3
+[expert ch2#0] 특성: 영양 보충(c)
+[expert ch2#0] 4.1분 c2 s1 z0/4 x12/106 hp26/100 쓰러짐3
+[expert ch2#0] 4.6분 c2 s1 z0/4 x16/106 hp58/100 쓰러짐4
+[expert ch2#0] 5.1분 c2 s1 z1/4 x53/106 hp70/100 쓰러짐5
+[expert ch2#0] 5.6분 c2 s1 z2/4 x63/106 hp100/100 쓰러짐6
+[expert ch2#0] 6.1분 c2 s1 z2/4 x77/106 hp62/100 쓰러짐6
+[expert ch2#0] 6.6분 c2 s1 z3/4 x98/106 hp62/100 쓰러짐7
+== [expert] ch2#0 clear | 7.1분 게임 610초 | 진행 c2 s1 z4/4 x101.2/106 | 쓰러짐 7 | 음식 6(+221) | 처치 146 | 골드 0+513 | brute/eSlam:235 charger/eCharge:195 shield/eBash:84 brute/eWeapon:61 trap:SpikeTrap:58 grunt/eWeapon:39
+[expert ch2#1] 0.1분 c2 s0 z0/0 x47/500 hp100/100 쓰러짐0 보너스
+[expert ch2#1] 0.6분 c2 s0 z0/3 x20/100 hp66/100 쓰러짐0
+[expert ch2#1] 1.1분 c2 s0 z1/3 x41/100 hp100/100 쓰러짐1
+[expert ch2#1] 1.6분 c2 s0 z1/3 x57/100 hp70/100 쓰러짐2
+[expert ch2#1] 2.1분 c2 s0 z2/3 x70/100 hp35/100 쓰러짐2
+[expert ch2#1] 2.6분 c2 s0 z2/3 x83/100 hp8/100 쓰러짐2
+[expert ch2#1] 3.1분 c2 s0 z2/3 x81/100 hp1/100 쓰러짐2
+[expert ch2#1] 특성: 영양 보충(c)
+[expert ch2#1] 3.6분 c2 s1 z0/4 x29/106 hp90/100 쓰러짐3
+[expert ch2#1] 4.1분 c2 s1 z0/4 x25/106 hp32/100 쓰러짐3
+[expert ch2#1] 4.6분 c2 s1 z1/4 x37/106 hp84/100 쓰러짐4
+[expert ch2#1] 5.1분 c2 s1 z1/4 x40/106 hp9/100 쓰러짐4
+[expert ch2#1] 5.6분 c2 s1 z2/4 x76/106 hp40/100 쓰러짐5
+[expert ch2#1] 6.1분 c2 s1 z2/4 x62/106 hp67/100 쓰러짐6
+[expert ch2#1] 6.6분 c2 s1 z3/4 x101/106 hp9/100 쓰러짐6
+== [expert] ch2#1 clear | 6.9분 게임 599초 | 진행 c2 s1 z4/4 x101.2/106 | 쓰러짐 6 | 음식 3(+120) | 처치 137 | 골드 0+570 | brute/eSlam:142 charger/eCharge:139 brute/eWeapon:83 thrower/eThrow:48 shield/eBash:45 cyborg:44
+[expert ch5#0] 0.1분 c5 s0 z0/9 x5/192 hp125/125 쓰러짐0
+[expert ch5#0] 0.6분 c5 s0 z2/9 x61/192 hp88/125 쓰러짐0
+[expert ch5#0] 특성: 두꺼운 가죽 재킷(c)
+[expert ch5#0] 1.1분 c5 s0 z4/9 x90/192 hp26/125 쓰러짐0
+[expert ch5#0] 특성: 단단한 그립(c)
+[expert ch5#0] 1.6분 c5 s0 z6/9 x145/192 hp57/125 쓰러짐0
+[expert ch5#0] 2.1분 c5 s0 z7/9 x152/192 hp54/125 쓰러짐1
+[expert ch5#0] 2.6분 c5 s0 z8/9 x168/192 hp112/125 쓰러짐2
+[expert ch5#0] 3.1분 c5 s0 z8/9 x178/192 hp18/125 쓰러짐2
+[expert ch5#0] 3.6분 c5 s0 z8/9 x177/192 hp24/125 쓰러짐3
+== [expert] ch5#0 clear | 3.9분 게임 422초 | 진행 c5 s0 z9/9 x187.2/192 | 쓰러짐 4 | 음식 13(+353) | 처치 66 | 골드 0+391 | trap:other:226 rp_boss/rpbSlam:90 rp_boss/rpxStomp:90 rp_boss/rpxFlame:83 rp_boss/rpbGrab:79 rp_boss/rpxClaw:79
+[expert ch5#1] 0.1분 c5 s0 z0/9 x5/192 hp100/100 쓰러짐0
+[expert ch5#1] 0.6분 c5 s0 z2/9 x59/192 hp42/100 쓰러짐0
+[expert ch5#1] 특성: 피 묻은 돈(c)
+[expert ch5#1] 1.1분 c5 s0 z4/9 x103/192 hp100/100 쓰러짐1
+[expert ch5#1] 특성: 상자 털이(r)
+[expert ch5#1] 1.6분 c5 s0 z6/9 x116/192 hp7/100 쓰러짐2
+[expert ch5#1] 2.1분 c5 s0 z8/9 x176/192 hp44/100 쓰러짐4

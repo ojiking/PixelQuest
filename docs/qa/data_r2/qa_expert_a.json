@@ -1793,5 +1793,3423 @@
   "mode": "chapter",
   "attempts": [],
   "shop": []
+ },
+ {
+  "opt": {
+   "revive": true,
+   "speed": 3,
+   "profile": "expert"
+  },
+  "profile": "expert",
+  "zones": {
+   "c2s0z0": {
+    "chapter": 2,
+    "stage": 0,
+    "zone": 0,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 100,
+    "hpLockStart": 100,
+    "hpLockEnd": 100,
+    "max": 100,
+    "minHp": 13,
+    "tLock": 24.199100000000207,
+    "fightSec": 73.1,
+    "travelSec": 4.399999999999992,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 3,
+    "weapons": [
+     "pipe",
+     "machete"
+    ],
+    "kills": 21,
+    "deaths": [
+     "other"
+    ],
+    "src": {
+     "ninja": 7,
+     "explosion:Prop.update": 15,
+     "brute/eSlam": 30,
+     "grunt/eWeaponH": 13,
+     "thrower/eThrow": 7,
+     "trap:SpikeTrap": 28
+    },
+    "foes": {
+     "ninja": 1,
+     "biker": 1,
+     "thrower": 1,
+     "bomber": 1,
+     "brute": 1,
+     "grunt": 1,
+     "shield": 1,
+     "charger": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     4.2,
+     6,
+     4.4,
+     8.8,
+     12,
+     4.5
+    ],
+    "lastAct": 76.3,
+    "lastAny": 76.3
+   },
+   "c2s0z1": {
+    "chapter": 2,
+    "stage": 0,
+    "zone": 1,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 230,
+    "hpLockStart": 100,
+    "hpLockEnd": 100,
+    "max": 100,
+    "minHp": 5,
+    "tLock": 100.37899999999651,
+    "fightSec": 107.8,
+    "travelSec": 3.049999999999997,
+    "food": 1,
+    "foodHeal": 30,
+    "otherHeal": 0,
+    "crates": 2,
+    "weapons": [
+     "block",
+     "manhole",
+     "katana",
+     "pipe",
+     "chain"
+    ],
+    "kills": 21,
+    "deaths": [
+     "biker",
+     "brute/eSlam"
+    ],
+    "src": {
+     "brute/eWeapon": 37,
+     "charger/eCharge": 48,
+     "brute/eSlam": 95,
+     "shield/eBash": 4,
+     "grunt/eWeapon": 3,
+     "shield/ePunch": 3,
+     "ninja": 10,
+     "trap:SpikeTrap": 15,
+     "biker": 15
+    },
+    "foes": {
+     "bomber": 1,
+     "brute": 1,
+     "shield": 1,
+     "charger": 1,
+     "grunt": 1,
+     "ninja": 1,
+     "biker": 1,
+     "thrower": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     5.5,
+     6.5,
+     4.9,
+     6.1,
+     4.1,
+     7.9,
+     5.2,
+     4.5,
+     4.3,
+     6.3
+    ],
+    "lastAct": 187.1,
+    "lastAny": 187.1
+   },
+   "c2s0z2": {
+    "chapter": 2,
+    "stage": 0,
+    "zone": 2,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 78,
+    "hpLockStart": 100,
+    "hpLockEnd": 22,
+    "max": 100,
+    "minHp": 22,
+    "tLock": 210.92890000001321,
+    "fightSec": 80.4,
+    "travelSec": 2.8500000000000276,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 2,
+    "weapons": [
+     "pipe",
+     "manhole"
+    ],
+    "kills": 21,
+    "deaths": [],
+    "src": {
+     "shield/eBash": 50,
+     "grunt/eWeapon": 18,
+     "ninja": 3,
+     "ninja/eShuriken": 7
+    },
+    "foes": {
+     "shield": 1,
+     "bomber": 1,
+     "grunt": 1,
+     "biker": 1,
+     "charger": 1,
+     "brute": 1,
+     "ninja": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     5.4,
+     7.2,
+     5.4,
+     7.3,
+     8.5,
+     10
+    ],
+    "lastAct": 270.8,
+    "lastAny": 270.8
+   },
+   "c2s0z3": {
+    "chapter": 2,
+    "stage": 0,
+    "zone": 3,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 0,
+    "hpLockStart": null,
+    "hpLockEnd": null,
+    "max": 100,
+    "minHp": 22,
+    "tLock": null,
+    "fightSec": null,
+    "travelSec": 3.4999999999999956,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [],
+    "kills": 0,
+    "deaths": [],
+    "src": {},
+    "foes": {},
+    "spawned": 0,
+    "waves": 0,
+    "idleSec": 0,
+    "gaps": []
+   },
+   "c2s1z0": {
+    "chapter": 2,
+    "stage": 1,
+    "zone": 0,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 84,
+    "hpLockStart": 42,
+    "hpLockEnd": 58,
+    "max": 100,
+    "minHp": 2,
+    "tLock": 298.07050000003187,
+    "fightSec": 86.2,
+    "travelSec": 2.748899999999877,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [
+     "machete",
+     "manhole",
+     "pipe"
+    ],
+    "kills": 21,
+    "deaths": [
+     "brute/eWeapon"
+    ],
+    "src": {
+     "brute/ePunch": 8,
+     "shield/ePunch": 8,
+     "brute/eWeapon": 24,
+     "thrower/eThrow": 7,
+     "grunt/eWeaponH": 13,
+     "charger/eCharge": 24
+    },
+    "foes": {
+     "brute": 1,
+     "shield": 1,
+     "grunt": 1,
+     "ninja": 1,
+     "thrower": 1,
+     "charger": 1,
+     "biker": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     10.4,
+     7.8,
+     4.2,
+     6.3,
+     7.6,
+     5.9
+    ],
+    "lastAct": 363.2,
+    "lastAny": 363.2
+   },
+   "c2s1z1": {
+    "chapter": 2,
+    "stage": 1,
+    "zone": 1,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 243,
+    "hpLockStart": 58,
+    "hpLockEnd": 57,
+    "max": 100,
+    "minHp": 3,
+    "tLock": 390.7354401000511,
+    "fightSec": 87.1,
+    "travelSec": 6.432599999999905,
+    "food": 1,
+    "foodHeal": 42,
+    "otherHeal": 0,
+    "crates": 2,
+    "weapons": [
+     "katana",
+     "golf",
+     "manhole"
+    ],
+    "kills": 20,
+    "deaths": [
+     "charger/eCharge",
+     "charger/eCharge"
+    ],
+    "src": {
+     "thrower/eThrow": 17,
+     "charger/eCharge": 83,
+     "grunt/eWeapon": 18,
+     "ninja/eSlash": 12,
+     "ninja": 13,
+     "brute/eSlam": 60,
+     "shield/eBash": 30,
+     "ninja/eShuriken": 10
+    },
+    "foes": {
+     "ninja": 1,
+     "charger": 1,
+     "grunt": 1,
+     "bomber": 1,
+     "thrower": 1,
+     "brute": 1,
+     "shield": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     4.7,
+     4.3,
+     6.5,
+     7,
+     11.7
+    ],
+    "lastAct": 456.8,
+    "lastAny": 456.8,
+    "idle": [
+     4.1
+    ]
+   },
+   "c2s1z2": {
+    "chapter": 2,
+    "stage": 1,
+    "zone": 2,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 153,
+    "hpLockStart": 100,
+    "hpLockEnd": 92,
+    "max": 100,
+    "minHp": 5,
+    "tLock": 480.8588401000719,
+    "fightSec": 81.3,
+    "travelSec": 2.9999999999999973,
+    "food": 2,
+    "foodHeal": 88,
+    "otherHeal": 0,
+    "crates": 3,
+    "weapons": [
+     "manhole",
+     "pipe",
+     "machete",
+     "katana"
+    ],
+    "kills": 21,
+    "deaths": [
+     "ninja/eShuriken"
+    ],
+    "src": {
+     "grunt/ePunch": 3,
+     "ninja/eSlash": 18,
+     "shield/ePunch": 12,
+     "ninja/eShuriken": 22,
+     "charger/eCharge": 40,
+     "brute/eSlam": 50,
+     "brute/ePunch": 8
+    },
+    "foes": {
+     "grunt": 1,
+     "thrower": 1,
+     "shield": 1,
+     "charger": 1,
+     "ninja": 1,
+     "brute": 1,
+     "biker": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     5.2,
+     7.4,
+     5.5,
+     5.5,
+     9.2,
+     11.3
+    ],
+    "lastAct": 541.1,
+    "lastAny": 541.2
+   },
+   "c2s1z3": {
+    "chapter": 2,
+    "stage": 1,
+    "zone": 3,
+    "boss": true,
+    "travelDmg": 0,
+    "fightDmg": 125,
+    "hpLockStart": 92,
+    "hpLockEnd": 28,
+    "max": 100,
+    "minHp": 28,
+    "tLock": 564.6561401000316,
+    "fightSec": 63.8,
+    "travelSec": 2.4998000000002785,
+    "food": 2,
+    "foodHeal": 61,
+    "otherHeal": 0,
+    "crates": 1,
+    "weapons": [
+     "bat",
+     "pipe"
+    ],
+    "kills": 8,
+    "deaths": [],
+    "src": {
+     "trap:SpikeTrap": 15,
+     "thrower/eThrow": 7,
+     "grunt/ePunch": 8,
+     "explosion:Game.projectileEnd": 23,
+     "biker/eWeaponH": 11,
+     "cyborg/eSawSweep": 22,
+     "cyborg/eSawRush": 39
+    },
+    "foes": {
+     "grunt": 1,
+     "biker": 1,
+     "thrower": 1,
+     "cyborg": 1
+    },
+    "spawned": 8,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     11,
+     10.6,
+     5.6,
+     13.4,
+     6.4
+    ],
+    "lastAct": 608,
+    "lastAny": 608
+   },
+   "c2s1z4": {
+    "chapter": 2,
+    "stage": 1,
+    "zone": 4,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 0,
+    "hpLockStart": null,
+    "hpLockEnd": null,
+    "max": 100,
+    "minHp": 28,
+    "tLock": null,
+    "fightSec": null,
+    "travelSec": 0.35,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [],
+    "kills": 0,
+    "deaths": [],
+    "src": {},
+    "foes": {},
+    "spawned": 0,
+    "waves": 0,
+    "idleSec": 0,
+    "gaps": []
+   }
+  },
+  "deaths": [
+   {
+    "t": 71.8,
+    "by": "other",
+    "chapter": 2,
+    "stage": 0,
+    "zone": 0,
+    "boss": null,
+    "lock": true,
+    "x": 27.9
+   },
+   {
+    "t": 148.8,
+    "by": "biker",
+    "chapter": 2,
+    "stage": 0,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 56.6
+   },
+   {
+    "t": 180.8,
+    "by": "brute/eSlam",
+    "chapter": 2,
+    "stage": 0,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 52.9
+   },
+   {
+    "t": 344.8,
+    "by": "brute/eWeapon",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 0,
+    "boss": null,
+    "lock": true,
+    "x": 23.1
+   },
+   {
+    "t": 401.3,
+    "by": "charger/eCharge",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 49.6
+   },
+   {
+    "t": 437.7,
+    "by": "charger/eCharge",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 37.5
+   },
+   {
+    "t": 529.4,
+    "by": "ninja/eShuriken",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 2,
+    "boss": null,
+    "lock": true,
+    "x": 68.3
+   }
+  ],
+  "dmgBy": {
+   "ninja": 33,
+   "explosion:Prop.update": 15,
+   "brute/eSlam": 235,
+   "grunt/eWeaponH": 26,
+   "thrower/eThrow": 38,
+   "trap:SpikeTrap": 58,
+   "brute/eWeapon": 61,
+   "charger/eCharge": 195,
+   "shield/eBash": 84,
+   "grunt/eWeapon": 39,
+   "shield/ePunch": 23,
+   "biker": 15,
+   "ninja/eShuriken": 39,
+   "brute/ePunch": 16,
+   "ninja/eSlash": 30,
+   "grunt/ePunch": 11,
+   "explosion:Game.projectileEnd": 23,
+   "biker/eWeaponH": 11,
+   "cyborg/eSawSweep": 22,
+   "cyborg/eSawRush": 39
+  },
+  "dmgByBoss": {
+   "cyborg:base": {
+    "explosion:Game.projectileEnd": 23,
+    "biker/eWeaponH": 11,
+    "cyborg/eSawSweep": 22,
+    "cyborg/eSawRush": 39
+   }
+  },
+  "events": [
+   {
+    "t": 4.5,
+    "type": "lock",
+    "z": "c2s0z0",
+    "hp": 100
+   },
+   {
+    "t": 71.8,
+    "type": "death",
+    "by": "other",
+    "chapter": 2,
+    "stage": 0,
+    "zone": 0,
+    "boss": null,
+    "lock": true,
+    "x": 27.9
+   },
+   {
+    "t": 77.6,
+    "type": "clear",
+    "z": "c2s0z0",
+    "hp": 100
+   },
+   {
+    "t": 80.6,
+    "type": "lock",
+    "z": "c2s0z1",
+    "hp": 100
+   },
+   {
+    "t": 93.8,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 148.8,
+    "type": "death",
+    "by": "biker",
+    "chapter": 2,
+    "stage": 0,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 56.6
+   },
+   {
+    "t": 180.8,
+    "type": "death",
+    "by": "brute/eSlam",
+    "chapter": 2,
+    "stage": 0,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 52.9
+   },
+   {
+    "t": 188.4,
+    "type": "clear",
+    "z": "c2s0z1",
+    "hp": 100
+   },
+   {
+    "t": 191.2,
+    "type": "lock",
+    "z": "c2s0z2",
+    "hp": 100
+   },
+   {
+    "t": 271.5,
+    "type": "clear",
+    "z": "c2s0z2",
+    "hp": 22
+   },
+   {
+    "t": 278.3,
+    "type": "lock",
+    "z": "c2s1z0",
+    "hp": 42
+   },
+   {
+    "t": 344.8,
+    "type": "death",
+    "by": "brute/eWeapon",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 0,
+    "boss": null,
+    "lock": true,
+    "x": 23.1
+   },
+   {
+    "t": 364.6,
+    "type": "clear",
+    "z": "c2s1z0",
+    "hp": 58
+   },
+   {
+    "t": 371,
+    "type": "lock",
+    "z": "c2s1z1",
+    "hp": 58
+   },
+   {
+    "t": 372.4,
+    "type": "eat",
+    "heal": 42
+   },
+   {
+    "t": 401.3,
+    "type": "death",
+    "by": "charger/eCharge",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 49.6
+   },
+   {
+    "t": 437.7,
+    "type": "death",
+    "by": "charger/eCharge",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 37.5
+   },
+   {
+    "t": 458.1,
+    "type": "clear",
+    "z": "c2s1z1",
+    "hp": 57
+   },
+   {
+    "t": 460.7,
+    "type": "eat",
+    "heal": 43
+   },
+   {
+    "t": 461.1,
+    "type": "lock",
+    "z": "c2s1z2",
+    "hp": 100
+   },
+   {
+    "t": 510.8,
+    "type": "eat",
+    "heal": 45
+   },
+   {
+    "t": 529.4,
+    "type": "death",
+    "by": "ninja/eShuriken",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 2,
+    "boss": null,
+    "lock": true,
+    "x": 68.3
+   },
+   {
+    "t": 542.4,
+    "type": "clear",
+    "z": "c2s1z2",
+    "hp": 92
+   },
+   {
+    "t": 544.9,
+    "type": "lock",
+    "z": "c2s1z3",
+    "hp": 92
+   },
+   {
+    "t": 579.6,
+    "type": "bossFood",
+    "n": 2
+   },
+   {
+    "t": 581.3,
+    "type": "eat",
+    "heal": 45
+   },
+   {
+    "t": 581.4,
+    "type": "eat",
+    "heal": 16
+   },
+   {
+    "t": 608,
+    "type": "cyborg"
+   },
+   {
+    "t": 608.7,
+    "type": "clear",
+    "z": "c2s1z3",
+    "hp": 28
+   }
+  ],
+  "perks": [
+   "영양 보충(c)"
+  ],
+  "weapons": {
+   "pipe": 8,
+   "machete": 3,
+   "block": 1,
+   "manhole": 7,
+   "katana": 3,
+   "chain": 1,
+   "golf": 1,
+   "bat": 2
+  },
+  "food": {
+   "n": 6,
+   "heal": 221,
+   "supply": 2,
+   "supplyEaten": 2,
+   "other": 4
+  },
+  "crates": 13,
+  "otherHeal": 0,
+  "healBy": {
+   "kill(식량)": 751
+  },
+  "perkFx": {
+   "corpsebomb": 0,
+   "corpsebombKills": 0,
+   "executioner": 0,
+   "secondwind": 0
+  },
+  "offers": [
+   {
+    "ch": 2,
+    "zone": 3,
+    "offer": [
+     {
+      "name": "영양 보충",
+      "tier": "c",
+      "id": "0"
+     },
+     {
+      "name": "상자 털이",
+      "tier": "r",
+      "id": "1"
+     },
+     {
+      "name": "두꺼운 가죽 재킷",
+      "tier": "c",
+      "id": "2"
+     }
+    ],
+    "pick": "영양 보충(c)"
+   }
+  ],
+  "ttk": {
+   "bomber": {
+    "n": 4,
+    "spawn": [
+     0.7,
+     1,
+     2,
+     0.9
+    ],
+    "hit": [
+     0,
+     0.6,
+     0
+    ],
+    "hp": 18
+   },
+   "ninja": {
+    "n": 5,
+    "spawn": [
+     3.4,
+     1.4,
+     9.2,
+     22.8,
+     26.5
+    ],
+    "hit": [
+     0.2,
+     3.1,
+     19.3,
+     11.6
+    ],
+    "hp": 33
+   },
+   "biker": {
+    "n": 7,
+    "spawn": [
+     5,
+     6.4,
+     18.1,
+     8.2,
+     7.4,
+     16.2,
+     16.2
+    ],
+    "hit": [
+     0,
+     0.2,
+     14.7,
+     8.2,
+     6.7,
+     5.7,
+     12.6
+    ],
+    "hp": 69
+   },
+   "thrower": {
+    "n": 6,
+    "spawn": [
+     6.8,
+     5.3,
+     12.5,
+     2.1,
+     14.2,
+     2.3
+    ],
+    "hit": [
+     4.2,
+     4.2,
+     3.6,
+     0,
+     0.3,
+     0.6
+    ],
+    "hp": 40
+   },
+   "grunt": {
+    "n": 10,
+    "spawn": [
+     5.4,
+     11.7,
+     19,
+     8.6,
+     13.3,
+     12.3,
+     11.2,
+     16,
+     0.7,
+     9.2
+    ],
+    "hit": [
+     3.8,
+     4.2,
+     13.5,
+     6.4,
+     3.8,
+     9.1,
+     5.5,
+     5.1,
+     0.2,
+     2.7
+    ],
+    "hp": 48
+   },
+   "brute": {
+    "n": 14,
+    "spawn": [
+     15,
+     26.4,
+     32.2,
+     11.4,
+     39.3,
+     16.8,
+     23.7,
+     25.9,
+     21.9,
+     25.5,
+     31.2,
+     23,
+     35.9,
+     29.2
+    ],
+    "hit": [
+     10.6,
+     17.1,
+     18,
+     8.8,
+     30.7,
+     16.3,
+     22.7,
+     25.1,
+     20.4,
+     23,
+     25.2,
+     20,
+     33.8,
+     21.3
+    ],
+    "hp": 163
+   },
+   "shield": {
+    "n": 12,
+    "spawn": [
+     16.9,
+     9.5,
+     23.4,
+     7.3,
+     14.8,
+     23.3,
+     13.4,
+     9.9,
+     21.3,
+     14.6,
+     16.4,
+     26.1
+    ],
+    "hit": [
+     3.4,
+     8.2,
+     15.6,
+     6.1,
+     9.9,
+     18.2,
+     10.5,
+     6.9,
+     7.8,
+     10.4,
+     12.7,
+     17.2
+    ],
+    "hp": 88
+   },
+   "charger": {
+    "n": 8,
+    "spawn": [
+     16.9,
+     10.1,
+     14.5,
+     10.3,
+     21.2,
+     14.2,
+     15.9,
+     14.8
+    ],
+    "hit": [
+     7.2,
+     3.9,
+     12.8,
+     9.3,
+     21.1,
+     11.9,
+     11.5,
+     6.6
+    ],
+    "hp": 75
+   }
+  },
+  "gold": {
+   "gore": 122,
+   "pickup": 343.5
+  },
+  "goreBy": {
+   "blast": 12,
+   "head": 39,
+   "arm": 19,
+   "shin": 3,
+   "hand": 33,
+   "crush": 1,
+   "leg": 3,
+   "homerun": 8,
+   "shatter": 4
+  },
+  "hpIn": 100,
+  "maxHpIn": 100,
+  "bossDead": true,
+  "stuck": 0,
+  "nudges": 0,
+  "minHpRatio": 0.02,
+  "t0": 19.749100000000144,
+  "dodges": 148,
+  "throws": 2,
+  "grabs": 24,
+  "dashAtks": 94,
+  "hazardDodges": 58,
+  "punishes": 0,
+  "bossFight": null,
+  "chapterLog": [
+   {
+    "chapter": 2,
+    "loop": 1,
+    "t": 0,
+    "hp": 100,
+    "max": 100,
+    "perks": [
+     "botpower"
+    ],
+    "scrap0": 23
+   }
+  ],
+  "chapter": 2,
+  "startPerks": [
+   "botpower"
+  ],
+  "startWeapon": "bat",
+  "curCh": 2,
+  "lastHit": 627.7287168999766,
+  "barrelPicks": 1,
+  "bossFights": [
+   {
+    "type": "cyborg",
+    "chapter": 2,
+    "t0": 559.2,
+    "hp0": 62,
+    "phases": [
+     {
+      "ph": "base",
+      "t": 559.2,
+      "bossHp": 1
+     }
+    ],
+    "downs0": 7,
+    "dmg": 95,
+    "last": {
+     "ph": "base",
+     "bossHp": 0.01,
+     "t": 607.9
+    },
+    "t1": 608,
+    "sec": 48.8,
+    "downs": 0,
+    "dead": true,
+    "loop": 1
+   }
+  ],
+  "nKills": 133,
+  "endChapter": 2,
+  "endLoop": 1,
+  "endStage": 1,
+  "endZone": 4,
+  "nZones": 4,
+  "endX": 101.2,
+  "L": 106,
+  "hpOut": 28,
+  "maxHpOut": 100,
+  "gameSec": 610,
+  "kills": 146,
+  "scrap": 0,
+  "banked": 513,
+  "perksEnd": [
+   "botpower",
+   "snack"
+  ],
+  "tgLog": null,
+  "bossNow": null,
+  "meta": {
+   "scrap": 513,
+   "up": {},
+   "bestChapter": 0,
+   "runs": 0,
+   "wins": 1
+  },
+  "end": "clear",
+  "wallMin": 7.1,
+  "tallies": [
+   "보너스 스테이지 끝",
+   "STAGE CLEAR!!",
+   "BOSS DOWN!!"
+  ],
+  "errs": [],
+  "ch": 2,
+  "run": 0,
+  "mode": "chapter",
+  "attempts": [],
+  "shop": []
+ },
+ {
+  "opt": {
+   "revive": true,
+   "speed": 3,
+   "profile": "expert"
+  },
+  "profile": "expert",
+  "zones": {
+   "c2s0z0": {
+    "chapter": 2,
+    "stage": 0,
+    "zone": 0,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 97,
+    "hpLockStart": 100,
+    "hpLockEnd": 3,
+    "max": 100,
+    "minHp": 3,
+    "tLock": 19.181700000000134,
+    "fightSec": 63.1,
+    "travelSec": 4.59870000000001,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 2,
+    "weapons": [
+     "katana",
+     "block"
+    ],
+    "kills": 21,
+    "deaths": [],
+    "src": {
+     "trap:SpikeTrap": 15,
+     "ninja/eSlash": 24,
+     "thrower/eThrow": 7,
+     "shield/eBash": 15,
+     "shield/ePunch": 8,
+     "ninja": 21,
+     "thrower": 7
+    },
+    "foes": {
+     "ninja": 1,
+     "biker": 1,
+     "grunt": 1,
+     "charger": 1,
+     "brute": 1,
+     "shield": 1,
+     "thrower": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     6.3,
+     5.9,
+     4.7,
+     5.2,
+     4.5,
+     4.1
+    ],
+    "lastAct": 67,
+    "lastAny": 67
+   },
+   "c2s0z1": {
+    "chapter": 2,
+    "stage": 0,
+    "zone": 1,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 168,
+    "hpLockStart": 3,
+    "hpLockEnd": 35,
+    "max": 100,
+    "minHp": 3,
+    "tLock": 89.86489999999714,
+    "fightSec": 84.8,
+    "travelSec": 7.599700000000008,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 3,
+    "weapons": [
+     "block",
+     "katana",
+     "pipe"
+    ],
+    "kills": 21,
+    "deaths": [
+     "biker/eWeaponH",
+     "charger/eCharge"
+    ],
+    "src": {
+     "biker/eWeaponH": 3,
+     "charger/eCharge": 38,
+     "ninja/eShuriken": 20,
+     "brute/eSlam": 60,
+     "biker/eWeapon": 12,
+     "thrower": 10,
+     "explosion:Prop.update": 15,
+     "thrower/eThrow": 10
+    },
+    "foes": {
+     "biker": 1,
+     "ninja": 1,
+     "charger": 1,
+     "brute": 1,
+     "thrower": 1,
+     "shield": 1,
+     "grunt": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     4.8,
+     4.9,
+     7.1,
+     7.3,
+     6.5,
+     8.4
+    ],
+    "lastAct": 159.4,
+    "lastAny": 159.4,
+    "idle": [
+     4.4
+    ]
+   },
+   "c2s0z2": {
+    "chapter": 2,
+    "stage": 0,
+    "zone": 2,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 64,
+    "hpLockStart": 35,
+    "hpLockEnd": 1,
+    "max": 100,
+    "minHp": 1,
+    "tLock": 181.14400000000677,
+    "fightSec": 88.2,
+    "travelSec": 6.449399999999949,
+    "food": 1,
+    "foodHeal": 30,
+    "otherHeal": 0,
+    "crates": 3,
+    "weapons": [
+     "manhole",
+     "pipe",
+     "katana"
+    ],
+    "kills": 21,
+    "deaths": [],
+    "src": {
+     "shield/ePunch": 12,
+     "shield/eBash": 15,
+     "brute/eSlam": 30,
+     "thrower/eThrow": 7
+    },
+    "foes": {
+     "shield": 1,
+     "grunt": 1,
+     "charger": 1,
+     "ninja": 1,
+     "brute": 1,
+     "biker": 1,
+     "thrower": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     6.5,
+     5.4,
+     5.6,
+     4.9,
+     4.4,
+     4.6,
+     4.4,
+     9,
+     9.5
+    ],
+    "lastAct": 254.1,
+    "lastAny": 254.1,
+    "idle": [
+     4.1
+    ]
+   },
+   "c2s0z3": {
+    "chapter": 2,
+    "stage": 0,
+    "zone": 3,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 0,
+    "hpLockStart": null,
+    "hpLockEnd": null,
+    "max": 100,
+    "minHp": 1,
+    "tLock": null,
+    "fightSec": null,
+    "travelSec": 2.5999999999999988,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [],
+    "kills": 0,
+    "deaths": [],
+    "src": {},
+    "foes": {},
+    "spawned": 0,
+    "waves": 0,
+    "idleSec": 0,
+    "gaps": []
+   },
+   "c2s1z0": {
+    "chapter": 2,
+    "stage": 1,
+    "zone": 0,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 97,
+    "hpLockStart": 21,
+    "hpLockEnd": 24,
+    "max": 100,
+    "minHp": 2,
+    "tLock": 276.09680000002743,
+    "fightSec": 91.7,
+    "travelSec": 3.4491999999999217,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 2,
+    "weapons": [
+     "manhole",
+     "golf",
+     "chain"
+    ],
+    "kills": 20,
+    "deaths": [
+     "brute/eSlam"
+    ],
+    "src": {
+     "brute/eWeapon": 19,
+     "brute/eSlam": 2,
+     "biker/eWeaponH": 10,
+     "charger/eCharge": 58,
+     "shield/ePunch": 8
+    },
+    "foes": {
+     "thrower": 1,
+     "charger": 1,
+     "biker": 1,
+     "shield": 1,
+     "brute": 1,
+     "grunt": 1,
+     "bomber": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     7.1,
+     4.5,
+     4.5,
+     4.8,
+     5.4,
+     4.8,
+     4.5,
+     5.2,
+     8.9
+    ],
+    "lastAct": 352.5,
+    "lastAny": 352.5
+   },
+   "c2s1z1": {
+    "chapter": 2,
+    "stage": 1,
+    "zone": 1,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 124,
+    "hpLockStart": 24,
+    "hpLockEnd": 100,
+    "max": 100,
+    "minHp": 3,
+    "tLock": 372.93570000004877,
+    "fightSec": 83,
+    "travelSec": 5.14999999999999,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 3,
+    "weapons": [
+     "katana",
+     "block",
+     "manhole"
+    ],
+    "kills": 21,
+    "deaths": [
+     "charger/eCharge",
+     "charger/eCharge"
+    ],
+    "src": {
+     "brute/eWeapon": 46,
+     "charger/eCharge": 43,
+     "shield/ePunch": 8,
+     "shield/eBash": 15,
+     "trap:SpikeTrap": 6,
+     "ninja/eShuriken": 3,
+     "thrower/eThrow": 3
+    },
+    "foes": {
+     "ninja": 1,
+     "brute": 1,
+     "biker": 1,
+     "bomber": 1,
+     "charger": 1,
+     "grunt": 1,
+     "shield": 1,
+     "thrower": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     4.3,
+     4.7,
+     5.3,
+     4.9,
+     4.1,
+     9.4,
+     5.9
+    ],
+    "lastAct": 440.7,
+    "lastAny": 440.7
+   },
+   "c2s1z2": {
+    "chapter": 2,
+    "stage": 1,
+    "zone": 2,
+    "boss": false,
+    "travelDmg": 15,
+    "fightDmg": 138,
+    "hpLockStart": 85,
+    "hpLockEnd": 47,
+    "max": 100,
+    "minHp": 1,
+    "tLock": 460.7895000000687,
+    "fightSec": 85.3,
+    "travelSec": 4.8993999999999565,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 2,
+    "weapons": [
+     "pipe",
+     "katana",
+     "manhole",
+     "bat"
+    ],
+    "kills": 21,
+    "deaths": [
+     "ninja"
+    ],
+    "src": {
+     "trap:SpikeTrap": 15,
+     "biker/ePunch": 8,
+     "brute/eWeapon": 18,
+     "ninja/eSlash": 19,
+     "grunt/eWeapon": 11,
+     "thrower/eThrow": 21,
+     "explosion:updateBombers": 7,
+     "ninja": 1,
+     "ninja/eShuriken": 3,
+     "brute/eSlam": 50
+    },
+    "foes": {
+     "biker": 1,
+     "charger": 1,
+     "brute": 1,
+     "bomber": 1,
+     "grunt": 1,
+     "shield": 1,
+     "ninja": 1,
+     "thrower": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     4.8,
+     9.4,
+     5.2,
+     5,
+     8.8,
+     4.8
+    ],
+    "lastAct": 530.3,
+    "lastAny": 530.4
+   },
+   "c2s1z3": {
+    "chapter": 2,
+    "stage": 1,
+    "zone": 3,
+    "boss": true,
+    "travelDmg": 0,
+    "fightDmg": 66,
+    "hpLockStart": 60,
+    "hpLockEnd": 84,
+    "max": 100,
+    "minHp": 9,
+    "tLock": 552.4382000000436,
+    "fightSec": 57.5,
+    "travelSec": 6.299899999999892,
+    "food": 2,
+    "foodHeal": 90,
+    "otherHeal": 13,
+    "crates": 1,
+    "weapons": [
+     "chain",
+     "pipe"
+    ],
+    "kills": 8,
+    "deaths": [],
+    "src": {
+     "grunt/eWeapon": 7,
+     "cyborg": 44,
+     "cyborg/eSawRush": 15
+    },
+    "foes": {
+     "grunt": 1,
+     "biker": 1,
+     "thrower": 1,
+     "cyborg": 1
+    },
+    "spawned": 8,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     4.9,
+     4.4,
+     9.8,
+     7.1,
+     6.1,
+     14.4,
+     4.5
+    ],
+    "lastAct": 594.7,
+    "lastAny": 594.7
+   },
+   "c2s1z4": {
+    "chapter": 2,
+    "stage": 1,
+    "zone": 4,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 0,
+    "hpLockStart": null,
+    "hpLockEnd": null,
+    "max": 100,
+    "minHp": 84,
+    "tLock": null,
+    "fightSec": null,
+    "travelSec": 2.949300000000104,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [],
+    "kills": 0,
+    "deaths": [],
+    "src": {},
+    "foes": {},
+    "spawned": 0,
+    "waves": 0,
+    "idleSec": 0,
+    "gaps": []
+   }
+  },
+  "deaths": [
+   {
+    "t": 80.3,
+    "by": "biker/eWeaponH",
+    "chapter": 2,
+    "stage": 0,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 41.3
+   },
+   {
+    "t": 106,
+    "by": "charger/eCharge",
+    "chapter": 2,
+    "stage": 0,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 43.4
+   },
+   {
+    "t": 292.8,
+    "by": "brute/eSlam",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 0,
+    "boss": null,
+    "lock": true,
+    "x": 28.9
+   },
+   {
+    "t": 373.6,
+    "by": "charger/eCharge",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 39.8
+   },
+   {
+    "t": 439.2,
+    "by": "charger/eCharge",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 45.3
+   },
+   {
+    "t": 504.5,
+    "by": "ninja",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 2,
+    "boss": null,
+    "lock": true,
+    "x": 75.4
+   }
+  ],
+  "dmgBy": {
+   "trap:SpikeTrap": 36,
+   "ninja/eSlash": 43,
+   "thrower/eThrow": 48,
+   "shield/eBash": 45,
+   "shield/ePunch": 36,
+   "ninja": 22,
+   "thrower": 17,
+   "biker/eWeaponH": 13,
+   "charger/eCharge": 139,
+   "ninja/eShuriken": 26,
+   "brute/eSlam": 142,
+   "biker/eWeapon": 12,
+   "explosion:Prop.update": 15,
+   "brute/eWeapon": 83,
+   "biker/ePunch": 8,
+   "grunt/eWeapon": 18,
+   "explosion:updateBombers": 7,
+   "cyborg": 44,
+   "cyborg/eSawRush": 15
+  },
+  "dmgByBoss": {
+   "cyborg:base": {
+    "cyborg": 44,
+    "cyborg/eSawRush": 15
+   }
+  },
+  "events": [
+   {
+    "t": 4.6,
+    "type": "lock",
+    "z": "c2s0z0",
+    "hp": 100
+   },
+   {
+    "t": 67.7,
+    "type": "clear",
+    "z": "c2s0z0",
+    "hp": 3
+   },
+   {
+    "t": 75.3,
+    "type": "lock",
+    "z": "c2s0z1",
+    "hp": 3
+   },
+   {
+    "t": 80.3,
+    "type": "death",
+    "by": "biker/eWeaponH",
+    "chapter": 2,
+    "stage": 0,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 41.3
+   },
+   {
+    "t": 106,
+    "type": "death",
+    "by": "charger/eCharge",
+    "chapter": 2,
+    "stage": 0,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 43.4
+   },
+   {
+    "t": 160.2,
+    "type": "clear",
+    "z": "c2s0z1",
+    "hp": 35
+   },
+   {
+    "t": 166.6,
+    "type": "lock",
+    "z": "c2s0z2",
+    "hp": 35
+   },
+   {
+    "t": 168,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 254.8,
+    "type": "clear",
+    "z": "c2s0z2",
+    "hp": 1
+   },
+   {
+    "t": 261.6,
+    "type": "lock",
+    "z": "c2s1z0",
+    "hp": 21
+   },
+   {
+    "t": 292.8,
+    "type": "death",
+    "by": "brute/eSlam",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 0,
+    "boss": null,
+    "lock": true,
+    "x": 28.9
+   },
+   {
+    "t": 353.3,
+    "type": "clear",
+    "z": "c2s1z0",
+    "hp": 24
+   },
+   {
+    "t": 358.4,
+    "type": "lock",
+    "z": "c2s1z1",
+    "hp": 24
+   },
+   {
+    "t": 373.6,
+    "type": "death",
+    "by": "charger/eCharge",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 39.8
+   },
+   {
+    "t": 439.2,
+    "type": "death",
+    "by": "charger/eCharge",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 1,
+    "boss": null,
+    "lock": true,
+    "x": 45.3
+   },
+   {
+    "t": 441.4,
+    "type": "clear",
+    "z": "c2s1z1",
+    "hp": 100
+   },
+   {
+    "t": 446.3,
+    "type": "lock",
+    "z": "c2s1z2",
+    "hp": 85
+   },
+   {
+    "t": 504.5,
+    "type": "death",
+    "by": "ninja",
+    "chapter": 2,
+    "stage": 1,
+    "zone": 2,
+    "boss": null,
+    "lock": true,
+    "x": 75.4
+   },
+   {
+    "t": 531.6,
+    "type": "clear",
+    "z": "c2s1z2",
+    "hp": 47
+   },
+   {
+    "t": 537.9,
+    "type": "lock",
+    "z": "c2s1z3",
+    "hp": 60
+   },
+   {
+    "t": 575.6,
+    "type": "bossFood",
+    "n": 2
+   },
+   {
+    "t": 577.8,
+    "type": "eat",
+    "heal": 45
+   },
+   {
+    "t": 578,
+    "type": "eat",
+    "heal": 45
+   },
+   {
+    "t": 594.7,
+    "type": "cyborg"
+   },
+   {
+    "t": 595.4,
+    "type": "clear",
+    "z": "c2s1z3",
+    "hp": 84
+   }
+  ],
+  "perks": [
+   "영양 보충(c)"
+  ],
+  "weapons": {
+   "katana": 7,
+   "block": 3,
+   "pipe": 4,
+   "manhole": 7,
+   "golf": 1,
+   "chain": 2,
+   "bat": 1
+  },
+  "food": {
+   "n": 3,
+   "heal": 120,
+   "supply": 2,
+   "supplyEaten": 2,
+   "other": 1
+  },
+  "crates": 16,
+  "otherHeal": 13,
+  "healBy": {
+   "kill(식량)": 650,
+   "bossRoom": 13
+  },
+  "perkFx": {
+   "corpsebomb": 0,
+   "corpsebombKills": 0,
+   "executioner": 0,
+   "secondwind": 0
+  },
+  "offers": [
+   {
+    "ch": 2,
+    "zone": 3,
+    "offer": [
+     {
+      "name": "영양 보충",
+      "tier": "c",
+      "id": "0"
+     },
+     {
+      "name": "고물상",
+      "tier": "c",
+      "id": "1"
+     },
+     {
+      "name": "무기 숙련자",
+      "tier": "r",
+      "id": "2"
+     }
+    ],
+    "pick": "영양 보충(c)"
+   }
+  ],
+  "ttk": {
+   "ninja": {
+    "n": 9,
+    "spawn": [
+     2.3,
+     2.6,
+     1.6,
+     3.8,
+     3.4,
+     8.9,
+     4.4,
+     13.8,
+     14.8
+    ],
+    "hit": [
+     1.2,
+     2,
+     1.1,
+     3,
+     1.2,
+     7.6,
+     3.7,
+     7,
+     12.8
+    ],
+    "hp": 33
+   },
+   "grunt": {
+    "n": 8,
+    "spawn": [
+     10.9,
+     2.8,
+     5.9,
+     5.5,
+     18.5,
+     3.5,
+     0.5,
+     10.5
+    ],
+    "hit": [
+     4.6,
+     2.2,
+     0,
+     4.1,
+     12.7,
+     3.1,
+     0.2,
+     2.1
+    ],
+    "hp": 48
+   },
+   "biker": {
+    "n": 10,
+    "spawn": [
+     8.8,
+     6.2,
+     6,
+     5.8,
+     9.1,
+     10.3,
+     18.3,
+     15.1,
+     3.9,
+     20.2
+    ],
+    "hit": [
+     2.8,
+     5.8,
+     4.9,
+     5.1,
+     6,
+     5.3,
+     5.5,
+     13.9,
+     2.9,
+     5.9
+    ],
+    "hp": 69
+   },
+   "thrower": {
+    "n": 4,
+    "spawn": [
+     11.1,
+     0.6,
+     7.7,
+     8.2
+    ],
+    "hit": [
+     5.8,
+     5,
+     4.1
+    ],
+    "hp": 40
+   },
+   "brute": {
+    "n": 9,
+    "spawn": [
+     20.8,
+     16.1,
+     19.3,
+     23.5,
+     10.3,
+     23.8,
+     11.4,
+     28.9,
+     33.2
+    ],
+    "hit": [
+     14.2,
+     13.5,
+     18.8,
+     22,
+     8.6,
+     18,
+     7,
+     19,
+     25.3
+    ],
+    "hp": 163
+   },
+   "shield": {
+    "n": 7,
+    "spawn": [
+     5.5,
+     11.8,
+     18.5,
+     21.6,
+     12.7,
+     9.1,
+     10.5
+    ],
+    "hit": [
+     2.5,
+     10.6,
+     15.3,
+     11.4,
+     9.4,
+     8.5,
+     9.3
+    ],
+    "hp": 88
+   },
+   "charger": {
+    "n": 16,
+    "spawn": [
+     8,
+     19.2,
+     9.3,
+     10.6,
+     8,
+     6.9,
+     8.7,
+     4.1,
+     9.1,
+     11.8,
+     21.5,
+     26.3,
+     20,
+     4.7,
+     12.3,
+     22.5
+    ],
+    "hit": [
+     0.3,
+     5.4,
+     2,
+     6.9,
+     5.6,
+     5.4,
+     8.2,
+     2.6,
+     8.1,
+     10.8,
+     20.5,
+     8.6,
+     15.9,
+     2.6,
+     11.5,
+     8.1
+    ],
+    "hp": 75
+   },
+   "bomber": {
+    "n": 2,
+    "spawn": [
+     6.5,
+     1.1
+    ],
+    "hit": [
+     0.4,
+     0
+    ],
+    "hp": 20
+   }
+  },
+  "gold": {
+   "gore": 175,
+   "pickup": 370
+  },
+  "goreBy": {
+   "blast": 20,
+   "hand": 49,
+   "arm": 38,
+   "head": 33,
+   "crush": 5,
+   "crushHead": 6,
+   "leg": 3,
+   "homerun": 8,
+   "golf": 3,
+   "shin": 6,
+   "shatter": 4
+  },
+  "hpIn": 100,
+  "maxHpIn": 100,
+  "bossDead": true,
+  "stuck": 0,
+  "nudges": 0,
+  "minHpRatio": 0.01,
+  "t0": 14.53300000000007,
+  "dodges": 111,
+  "throws": 1,
+  "grabs": 35,
+  "dashAtks": 89,
+  "hazardDodges": 73,
+  "punishes": 0,
+  "bossFight": null,
+  "chapterLog": [
+   {
+    "chapter": 2,
+    "loop": 1,
+    "t": 0,
+    "hp": 100,
+    "max": 100,
+    "perks": [
+     "swift"
+    ],
+    "scrap0": 0
+   }
+  ],
+  "chapter": 2,
+  "startPerks": [
+   "swift"
+  ],
+  "startWeapon": "bat",
+  "curCh": 2,
+  "lastHit": 609.2201999999942,
+  "barrelPicks": 1,
+  "bossFights": [
+   {
+    "type": "cyborg",
+    "chapter": 2,
+    "t0": 551,
+    "hp0": 53,
+    "phases": [
+     {
+      "ph": "base",
+      "t": 551,
+      "bossHp": 1
+     }
+    ],
+    "downs0": 6,
+    "dmg": 59,
+    "last": {
+     "ph": "base",
+     "bossHp": 0.01,
+     "t": 594.6
+    },
+    "t1": 594.7,
+    "sec": 43.7,
+    "downs": 0,
+    "dead": true,
+    "loop": 1
+   }
+  ],
+  "nKills": 133,
+  "endChapter": 2,
+  "endLoop": 1,
+  "endStage": 1,
+  "endZone": 4,
+  "nZones": 4,
+  "endX": 101.2,
+  "L": 106,
+  "hpOut": 84,
+  "maxHpOut": 100,
+  "gameSec": 599,
+  "kills": 137,
+  "scrap": 0,
+  "banked": 570,
+  "perksEnd": [
+   "swift",
+   "snack"
+  ],
+  "tgLog": null,
+  "bossNow": null,
+  "meta": {
+   "scrap": 570,
+   "up": {},
+   "bestChapter": 0,
+   "runs": 0,
+   "wins": 1
+  },
+  "end": "clear",
+  "wallMin": 6.9,
+  "tallies": [
+   "보너스 스테이지 끝",
+   "STAGE CLEAR!!",
+   "BOSS DOWN!!"
+  ],
+  "errs": [],
+  "ch": 2,
+  "run": 1,
+  "mode": "chapter",
+  "attempts": [],
+  "shop": []
+ },
+ {
+  "opt": {
+   "revive": true,
+   "speed": 3,
+   "profile": "expert"
+  },
+  "profile": "expert",
+  "zones": {
+   "c5s0z0": {
+    "chapter": 5,
+    "stage": 0,
+    "zone": 0,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 0,
+    "hpLockStart": 125,
+    "hpLockEnd": 125,
+    "max": 125,
+    "minHp": 125,
+    "tLock": 3.3830999999999922,
+    "fightSec": 20.3,
+    "travelSec": 1.3665999999999974,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 1,
+    "weapons": [],
+    "kills": 6,
+    "deaths": [],
+    "src": {},
+    "foes": {
+     "rp_brawler": 1,
+     "rp_wrench": 1,
+     "rp_riveter": 1
+    },
+    "spawned": 6,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     6.2,
+     6,
+     4.5
+    ],
+    "lastAct": 21,
+    "lastAny": 21
+   },
+   "c5s0z1": {
+    "chapter": 5,
+    "stage": 0,
+    "zone": 1,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 28,
+    "hpLockStart": 125,
+    "hpLockEnd": 97,
+    "max": 125,
+    "minHp": 97,
+    "tLock": 27.917826800000242,
+    "fightSec": 27.3,
+    "travelSec": 4.199099999999995,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [],
+    "kills": 5,
+    "deaths": [],
+    "src": {
+     "rb_skull/rpSaw": 16,
+     "rp_brawler/rpJab": 12
+    },
+    "foes": {
+     "rp_remote": 1,
+     "rb_skull": 1,
+     "rp_brawler": 1
+    },
+    "spawned": 5,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     4.9,
+     5.3,
+     4.9
+    ],
+    "lastAct": 51.9,
+    "lastAny": 51.9
+   },
+   "c5s0z2": {
+    "chapter": 5,
+    "stage": 0,
+    "zone": 2,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 47,
+    "hpLockStart": 125,
+    "hpLockEnd": 78,
+    "max": 125,
+    "minHp": 78,
+    "tLock": 59.10530359999897,
+    "fightSec": 29.3,
+    "travelSec": 3.898600000000008,
+    "food": 1,
+    "foodHeal": 28,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [
+     "golf"
+    ],
+    "kills": 7,
+    "deaths": [],
+    "src": {
+     "trap:MeatPress": 38,
+     "rp_welder/rpTorch": 9
+    },
+    "foes": {
+     "rp_welder": 1,
+     "rp_skinny": 1,
+     "rb_skull": 1
+    },
+    "spawned": 7,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     4,
+     4.9,
+     9.2
+    ],
+    "lastAct": 85.6,
+    "lastAny": 85.6
+   },
+   "c5s0z3": {
+    "chapter": 5,
+    "stage": 0,
+    "zone": 3,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 62,
+    "hpLockStart": 108,
+    "hpLockEnd": 46,
+    "max": 125,
+    "minHp": 46,
+    "tLock": 92.71000359999748,
+    "fightSec": 26.2,
+    "travelSec": 4.3499000000000025,
+    "food": 1,
+    "foodHeal": 30,
+    "otherHeal": 0,
+    "crates": 2,
+    "weapons": [
+     "bat"
+    ],
+    "kills": 5,
+    "deaths": [],
+    "src": {
+     "rp_welder/rpTorch": 6,
+     "trap:RailDrop": 16,
+     "rb_drill/rpDrillRam": 18,
+     "rp_brawler/rpJab": 14,
+     "rp_welder/ePunch": 8
+    },
+    "foes": {
+     "rb_drill": 1,
+     "rp_welder": 1,
+     "rp_brawler": 1
+    },
+    "spawned": 5,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     5.4,
+     6.4
+    ],
+    "lastAct": 113.8,
+    "lastAny": 113.8
+   },
+   "c5s0z4": {
+    "chapter": 5,
+    "stage": 0,
+    "zone": 4,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 55,
+    "hpLockStart": 76,
+    "hpLockEnd": 21,
+    "max": 125,
+    "minHp": 21,
+    "tLock": 121.43730359999611,
+    "fightSec": 31.1,
+    "travelSec": 2.549999999999999,
+    "food": 1,
+    "foodHeal": 30,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [],
+    "kills": 5,
+    "deaths": [],
+    "src": {
+     "rp_skinny/rpClaw": 10,
+     "rb_horse/rpFlame": 8,
+     "trap:CoasterTrain": 2,
+     "trap:other": 16,
+     "rb_horse/rpPinch": 19
+    },
+    "foes": {
+     "rb_horse": 1,
+     "rp_skinny": 1,
+     "rp_riveter": 1
+    },
+    "spawned": 5,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     13.3,
+     4.9
+    ],
+    "lastAct": 149.8,
+    "lastAny": 149.8
+   },
+   "c5s0z5": {
+    "chapter": 5,
+    "stage": 0,
+    "zone": 5,
+    "boss": false,
+    "travelDmg": 16,
+    "fightDmg": 24,
+    "hpLockStart": 65,
+    "hpLockEnd": 41,
+    "max": 125,
+    "minHp": 21,
+    "tLock": 157.62030360000216,
+    "fightSec": 21.2,
+    "travelSec": 5.149600000000026,
+    "food": 2,
+    "foodHeal": 60,
+    "otherHeal": 0,
+    "crates": 1,
+    "weapons": [
+     "machete"
+    ],
+    "kills": 5,
+    "deaths": [],
+    "src": {
+     "trap:other": 32,
+     "rp_remote/ePunch": 8
+    },
+    "foes": {
+     "rb_drone": 1,
+     "rp_wrench": 1,
+     "rp_remote": 1,
+     "rb_scorpion": 1,
+     "rp_rider": 1
+    },
+    "spawned": 6,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     6.2,
+     5,
+     4.3
+    ],
+    "lastAct": 176,
+    "lastAny": 176.1,
+    "idle": [
+     4.4
+    ]
+   },
+   "c5s0z6": {
+    "chapter": 5,
+    "stage": 0,
+    "zone": 6,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 108,
+    "hpLockStart": 71,
+    "hpLockEnd": 111,
+    "max": 125,
+    "minHp": 10,
+    "tLock": 184.33394370000767,
+    "fightSec": 32,
+    "travelSec": 5.648700000000105,
+    "food": 1,
+    "foodHeal": 30,
+    "otherHeal": 23,
+    "crates": 0,
+    "weapons": [],
+    "kills": 6,
+    "deaths": [
+     "other"
+    ],
+    "src": {
+     "trap:other": 108
+    },
+    "foes": {
+     "rp_brute": 1,
+     "rp_remote": 1,
+     "rb_drill": 1,
+     "rb_scorpion": 1,
+     "rp_rider": 1
+    },
+    "spawned": 6,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     4.6,
+     5.2
+    ],
+    "lastAct": 214,
+    "lastAny": 214
+   },
+   "c5s0z7": {
+    "chapter": 5,
+    "stage": 0,
+    "zone": 7,
+    "boss": false,
+    "travelDmg": 56,
+    "fightDmg": 29,
+    "hpLockStart": 83,
+    "hpLockEnd": 54,
+    "max": 125,
+    "minHp": 54,
+    "tLock": 231.50874370001785,
+    "fightSec": 16.5,
+    "travelSec": 15.798400000000061,
+    "food": 2,
+    "foodHeal": 28,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [
+     "bat"
+    ],
+    "kills": 4,
+    "deaths": [],
+    "src": {
+     "trap:other": 70,
+     "rp_skinny/rpClaw": 5,
+     "rp_riveter/rpRivet": 10
+    },
+    "foes": {
+     "rp_riveter": 1,
+     "rp_skinny": 1,
+     "rb_scorpion": 1,
+     "rp_rider": 1
+    },
+    "spawned": 5,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     4.5
+    ],
+    "lastAct": 245.3,
+    "lastAny": 245.3
+   },
+   "c5s0z8": {
+    "chapter": 5,
+    "stage": 0,
+    "zone": 8,
+    "boss": true,
+    "travelDmg": 0,
+    "fightDmg": 484.9999999999999,
+    "hpLockStart": 84,
+    "hpLockEnd": 91,
+    "max": 125,
+    "minHp": 2.3600000000000136,
+    "tLock": 252.93358040002258,
+    "fightSec": 167.3,
+    "travelSec": 4.998800000000097,
+    "food": 5,
+    "foodHeal": 147,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [],
+    "kills": 23,
+    "deaths": [
+     "rp_boss/rpbSlam",
+     "rp_boss/rpxFlame",
+     "rp_boss/rpxFlame"
+    ],
+    "src": {
+     "rb_skull/rpGatling": 4,
+     "rb_skull": 2,
+     "rp_boss/rpbSlam": 90,
+     "rp_brawler/rpJab": 7,
+     "rp_boss/rpbCharge": 19,
+     "rp_boss/rpbGrab": 79,
+     "rp_boss/rpxStomp": 90,
+     "rp_boss/rpxClaw": 78.63999999999999,
+     "rp_boss/rpxFlame": 83.36000000000001,
+     "rp_brawler/rpHook": 16,
+     "rp_wrench/rpWrench": 16
+    },
+    "foes": {
+     "rp_brawler": 1,
+     "rp_welder": 1,
+     "rb_skull": 1,
+     "rp_boss": 1,
+     "rp_wrench": 1
+    },
+    "spawned": 23,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     6.3,
+     4.6,
+     5.5,
+     5.1,
+     5.5,
+     9,
+     7.4,
+     5.6,
+     7.3,
+     4.7,
+     5.3,
+     5.4,
+     5.1
+    ],
+    "lastAct": 417.5,
+    "lastAny": 417.6,
+    "idle": [
+     4.2
+    ]
+   },
+   "c5s0z9": {
+    "chapter": 5,
+    "stage": 0,
+    "zone": 9,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 0,
+    "hpLockStart": null,
+    "hpLockEnd": null,
+    "max": 125,
+    "minHp": 91,
+    "tLock": null,
+    "fightSec": null,
+    "travelSec": 2.799999999999998,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [],
+    "kills": 0,
+    "deaths": [],
+    "src": {},
+    "foes": {},
+    "spawned": 0,
+    "waves": 0,
+    "idleSec": 0,
+    "gaps": []
+   }
+  },
+  "deaths": [
+   {
+    "t": 211.1,
+    "by": "other",
+    "chapter": 5,
+    "stage": 0,
+    "zone": 6,
+    "boss": null,
+    "lock": true,
+    "x": 140.7
+   },
+   {
+    "t": 287.7,
+    "by": "rp_boss/rpbSlam",
+    "chapter": 5,
+    "stage": 0,
+    "zone": 8,
+    "boss": "rp_boss:1",
+    "lock": true,
+    "x": 173.7
+   },
+   {
+    "t": 360.6,
+    "by": "rp_boss/rpxFlame",
+    "chapter": 5,
+    "stage": 0,
+    "zone": 8,
+    "boss": "rp_boss:2",
+    "lock": true,
+    "x": 181.8
+   },
+   {
+    "t": 401.5,
+    "by": "rp_boss/rpxFlame",
+    "chapter": 5,
+    "stage": 0,
+    "zone": 8,
+    "boss": "rp_boss:2",
+    "lock": true,
+    "x": 177.1
+   }
+  ],
+  "dmgBy": {
+   "rb_skull/rpSaw": 16,
+   "rp_brawler/rpJab": 33,
+   "trap:MeatPress": 38,
+   "rp_welder/rpTorch": 15,
+   "trap:RailDrop": 16,
+   "rb_drill/rpDrillRam": 18,
+   "rp_welder/ePunch": 8,
+   "rp_skinny/rpClaw": 15,
+   "rb_horse/rpFlame": 8,
+   "trap:CoasterTrain": 2,
+   "trap:other": 226,
+   "rb_horse/rpPinch": 19,
+   "rp_remote/ePunch": 8,
+   "rp_riveter/rpRivet": 10,
+   "rb_skull/rpGatling": 4,
+   "rb_skull": 2,
+   "rp_boss/rpbSlam": 90,
+   "rp_boss/rpbCharge": 19,
+   "rp_boss/rpbGrab": 79,
+   "rp_boss/rpxStomp": 90,
+   "rp_boss/rpxClaw": 78.63999999999999,
+   "rp_boss/rpxFlame": 83.36000000000001,
+   "rp_brawler/rpHook": 16,
+   "rp_wrench/rpWrench": 16
+  },
+  "dmgByBoss": {
+   "rp_boss:1": {
+    "rp_boss/rpbSlam": 90,
+    "rp_brawler/rpJab": 7,
+    "rp_boss/rpbCharge": 19,
+    "rp_boss/rpbGrab": 79
+   },
+   "rp_boss:2": {
+    "rp_boss/rpxStomp": 90,
+    "rp_boss/rpxClaw": 78.63999999999999,
+    "rp_boss/rpxFlame": 83.36000000000001,
+    "rp_brawler/rpHook": 16,
+    "rp_wrench/rpWrench": 16
+   }
+  },
+  "events": [
+   {
+    "t": 1.4,
+    "type": "lock",
+    "z": "c5s0z0",
+    "hp": 125
+   },
+   {
+    "t": 21.7,
+    "type": "clear",
+    "z": "c5s0z0",
+    "hp": 125
+   },
+   {
+    "t": 25.9,
+    "type": "lock",
+    "z": "c5s0z1",
+    "hp": 125
+   },
+   {
+    "t": 53.2,
+    "type": "clear",
+    "z": "c5s0z1",
+    "hp": 97
+   },
+   {
+    "t": 54.2,
+    "type": "eat",
+    "heal": 28
+   },
+   {
+    "t": 57.1,
+    "type": "lock",
+    "z": "c5s0z2",
+    "hp": 125
+   },
+   {
+    "t": 86.4,
+    "type": "clear",
+    "z": "c5s0z2",
+    "hp": 78
+   },
+   {
+    "t": 87.4,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 90.7,
+    "type": "lock",
+    "z": "c5s0z3",
+    "hp": 108
+   },
+   {
+    "t": 116.9,
+    "type": "clear",
+    "z": "c5s0z3",
+    "hp": 46
+   },
+   {
+    "t": 118,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 119.5,
+    "type": "lock",
+    "z": "c5s0z4",
+    "hp": 76
+   },
+   {
+    "t": 150.6,
+    "type": "clear",
+    "z": "c5s0z4",
+    "hp": 21
+   },
+   {
+    "t": 151.6,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 154.9,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 155.6,
+    "type": "lock",
+    "z": "c5s0z5",
+    "hp": 65
+   },
+   {
+    "t": 176.8,
+    "type": "clear",
+    "z": "c5s0z5",
+    "hp": 41
+   },
+   {
+    "t": 177.9,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 182.4,
+    "type": "lock",
+    "z": "c5s0z6",
+    "hp": 71
+   },
+   {
+    "t": 201.8,
+    "type": "secondwind"
+   },
+   {
+    "t": 211.1,
+    "type": "death",
+    "by": "other",
+    "chapter": 5,
+    "stage": 0,
+    "zone": 6,
+    "boss": null,
+    "lock": true,
+    "x": 140.7
+   },
+   {
+    "t": 214.3,
+    "type": "clear",
+    "z": "c5s0z6",
+    "hp": 111
+   },
+   {
+    "t": 216.2,
+    "type": "eat",
+    "heal": 14
+   },
+   {
+    "t": 217.1,
+    "type": "eat",
+    "heal": 14
+   },
+   {
+    "t": 229.5,
+    "type": "lock",
+    "z": "c5s0z7",
+    "hp": 83
+   },
+   {
+    "t": 246.1,
+    "type": "clear",
+    "z": "c5s0z7",
+    "hp": 54
+   },
+   {
+    "t": 247.1,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 251,
+    "type": "lock",
+    "z": "c5s0z8",
+    "hp": 84
+   },
+   {
+    "t": 287.7,
+    "type": "death",
+    "by": "rp_boss/rpbSlam",
+    "chapter": 5,
+    "stage": 0,
+    "zone": 8,
+    "boss": "rp_boss:1",
+    "lock": true,
+    "x": 173.7
+   },
+   {
+    "t": 289.3,
+    "type": "bossFood",
+    "n": 2
+   },
+   {
+    "t": 295.4,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 303.6,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 319.1,
+    "type": "bossFood",
+    "n": 2
+   },
+   {
+    "t": 320.1,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 320.2,
+    "type": "eat",
+    "heal": 27
+   },
+   {
+    "t": 360.6,
+    "type": "death",
+    "by": "rp_boss/rpxFlame",
+    "chapter": 5,
+    "stage": 0,
+    "zone": 8,
+    "boss": "rp_boss:2",
+    "lock": true,
+    "x": 181.8
+   },
+   {
+    "t": 401.5,
+    "type": "death",
+    "by": "rp_boss/rpxFlame",
+    "chapter": 5,
+    "stage": 0,
+    "zone": 8,
+    "boss": "rp_boss:2",
+    "lock": true,
+    "x": 177.1
+   },
+   {
+    "t": 417.5,
+    "type": "rp_boss"
+   },
+   {
+    "t": 418.3,
+    "type": "clear",
+    "z": "c5s0z8",
+    "hp": 91
+   }
+  ],
+  "perks": [
+   "두꺼운 가죽 재킷(c)",
+   "단단한 그립(c)"
+  ],
+  "weapons": {
+   "golf": 1,
+   "bat": 2,
+   "machete": 1
+  },
+  "food": {
+   "n": 13,
+   "heal": 353,
+   "supply": 13,
+   "supplyEaten": 12,
+   "other": 1
+  },
+  "crates": 4,
+  "otherHeal": 23,
+  "healBy": {
+   "kill(식량)": 555.64
+  },
+  "perkFx": {
+   "corpsebomb": 0,
+   "corpsebombKills": 0,
+   "executioner": 0,
+   "secondwind": 1
+  },
+  "offers": [
+   {
+    "ch": 5,
+    "zone": 3,
+    "offer": [
+     {
+      "name": "무기 숙련자",
+      "tier": "r",
+      "id": "0"
+     },
+     {
+      "name": "두꺼운 가죽 재킷",
+      "tier": "c",
+      "id": "1"
+     },
+     {
+      "name": "불꽃 주먹",
+      "tier": "l",
+      "id": "2"
+     }
+    ],
+    "pick": "두꺼운 가죽 재킷(c)"
+   },
+   {
+    "ch": 5,
+    "zone": 6,
+    "offer": [
+     {
+      "name": "단단한 그립",
+      "tier": "c",
+      "id": "0"
+     },
+     {
+      "name": "전투 식량",
+      "tier": "c",
+      "id": "1"
+     },
+     {
+      "name": "맨주먹 대장",
+      "tier": "r",
+      "id": "2"
+     }
+    ],
+    "pick": "단단한 그립(c)"
+   }
+  ],
+  "ttk": {
+   "rp_brawler": {
+    "n": 8,
+    "spawn": [
+     5.7,
+     5.2,
+     8.6,
+     8,
+     3.8,
+     5.5,
+     5.8,
+     4
+    ],
+    "hit": [
+     4.9,
+     2.1,
+     5.4,
+     4.8,
+     2.9,
+     4.7,
+     2.5,
+     2
+    ],
+    "hp": 53
+   },
+   "rp_wrench": {
+    "n": 7,
+    "spawn": [
+     4.7,
+     7.1,
+     13.1,
+     6.7,
+     5.8,
+     13.7,
+     8
+    ],
+    "hit": [
+     3.9,
+     1.9,
+     9.4,
+     4.8,
+     5.2,
+     10.6,
+     7.3
+    ],
+    "hp": 60
+   },
+   "rb_skull": {
+    "n": 2,
+    "spawn": [
+     12.8,
+     11.4
+    ],
+    "hit": [
+     8,
+     10.5
+    ],
+    "hp": 105
+   },
+   "rp_skinny": {
+    "n": 4,
+    "spawn": [
+     0.6,
+     0.9,
+     0.7,
+     3
+    ],
+    "hit": [
+     0,
+     0.2,
+     0,
+     2
+    ],
+    "hp": 21
+   },
+   "rp_welder": {
+    "n": 5,
+    "spawn": [
+     9.2,
+     5.1,
+     5.5,
+     6.3,
+     5.4
+    ],
+    "hit": [
+     4.1,
+     4.8,
+     3.2,
+     2.7,
+     2.2
+    ],
+    "hp": 49
+   },
+   "rb_horse": {
+    "n": 1,
+    "spawn": [
+     21.7
+    ],
+    "hit": [
+     17.9
+    ],
+    "hp": 263
+   },
+   "rb_drone": {
+    "n": 2,
+    "spawn": [
+     5.6,
+     8.4
+    ],
+    "hit": [
+     5,
+     6.6
+    ],
+    "hp": 63
+   },
+   "rp_remote": {
+    "n": 1,
+    "spawn": [
+     3.7
+    ],
+    "hit": [
+     2.6
+    ],
+    "hp": 39
+   },
+   "rb_scorpion": {
+    "n": 1,
+    "spawn": [
+     32.2
+    ],
+    "hit": [
+     31.4
+    ],
+    "hp": 193
+   },
+   "rp_rider": {
+    "n": 1,
+    "spawn": [
+     1.4
+    ],
+    "hit": [],
+    "hp": 46
+   },
+   "rb_drill": {
+    "n": 2,
+    "spawn": [
+     11.4,
+     14
+    ],
+    "hit": [
+     9.5,
+     11.5
+    ],
+    "hp": 131
+   },
+   "rp_riveter": {
+    "n": 1,
+    "spawn": [
+     8.5
+    ],
+    "hit": [
+     7
+    ],
+    "hp": 42
+   }
+  },
+  "gold": {
+   "gore": 219,
+   "pickup": 147.5
+  },
+  "goreBy": {
+   "hand": 48,
+   "arm": 34,
+   "head": 42,
+   "shin": 10,
+   "leg": 6,
+   "homerun": 24,
+   "rpCrush": 3,
+   "tank": 5,
+   "rpBump": 3,
+   "shatter": 24,
+   "rpShred": 3,
+   "pancake": 5,
+   "rpPilot": 12
+  },
+  "hpIn": 125,
+  "maxHpIn": 125,
+  "bossDead": true,
+  "stuck": 0,
+  "nudges": 0,
+  "minHpRatio": 0.01888000000000011,
+  "t0": 1.9833000000000012,
+  "dodges": 100,
+  "throws": 0,
+  "grabs": 22,
+  "dashAtks": 58,
+  "hazardDodges": 7,
+  "punishes": 8,
+  "bossFight": null,
+  "chapterLog": [
+   {
+    "chapter": 5,
+    "loop": 1,
+    "t": 0,
+    "hp": 125,
+    "max": 125,
+    "perks": [
+     "botpower",
+     "secondwind",
+     "bloodgold",
+     "tough",
+     "blast"
+    ],
+    "scrap0": 0
+   }
+  ],
+  "chapter": 5,
+  "startPerks": [
+   "botpower",
+   "secondwind",
+   "bloodgold",
+   "tough",
+   "blast"
+  ],
+  "startWeapon": "katana",
+  "curCh": 5,
+  "lastHit": 419.51532050005767,
+  "bossFights": [
+   {
+    "type": "rp_boss",
+    "chapter": 5,
+    "t0": 265.6,
+    "hp0": 78,
+    "phases": [
+     {
+      "ph": 1,
+      "t": 265.6,
+      "bossHp": 1
+     },
+     {
+      "ph": 2,
+      "t": 319.1,
+      "bossHp": 1
+     },
+     {
+      "ph": 3,
+      "t": 411.1,
+      "bossHp": 1
+     }
+    ],
+    "downs0": 1,
+    "dmg": 478.9999999999999,
+    "last": {
+     "ph": 3,
+     "bossHp": 0.02,
+     "t": 417.5
+    },
+    "t1": 417.5,
+    "sec": 151.9,
+    "downs": 3,
+    "dead": true,
+    "loop": 1
+   }
+  ],
+  "nKills": 66,
+  "endChapter": 5,
+  "endLoop": 1,
+  "endStage": 0,
+  "endZone": 9,
+  "nZones": 9,
+  "endX": 187.2,
+  "L": 192,
+  "hpOut": 91,
+  "maxHpOut": 125,
+  "gameSec": 422,
+  "kills": 66,
+  "scrap": 0,
+  "banked": 391,
+  "perksEnd": [
+   "botpower",
+   "secondwind",
+   "bloodgold",
+   "tough",
+   "blast",
+   "jacket",
+   "grip"
+  ],
+  "tgLog": null,
+  "bossNow": null,
+  "meta": {
+   "scrap": 391,
+   "up": {},
+   "bestChapter": 0,
+   "runs": 0,
+   "wins": 1
+  },
+  "end": "clear",
+  "wallMin": 3.9,
+  "tallies": [
+   "BOSS DOWN!!"
+  ],
+  "errs": [],
+  "ch": 5,
+  "run": 0,
+  "mode": "chapter",
+  "attempts": [],
+  "shop": []
  }
 ]
