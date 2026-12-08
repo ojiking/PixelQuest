@@ -40,7 +40,8 @@ const HERO = [1.25, 0.15], BOT = [5.55, -1.0];
 //  stick = 립스틱 기울기, glass = 손거울 [rz, ry] (손 끝 기준), light = 펄리수를 비추는 화장대 불빛
 const VANITY_LIGHT = { x: 5.2, y: 2.3, z: .6, r: 2.6, k: 2.2, c: [1, .78, .6] };
 const VANITY = { yaw: -2.0, at: [.1, .1], armF: [.45, .12], handF: [2.3, .05], armB: [.95, -.1], handB: [1.6, .2], head: [.08, .28], hip: .06, cycle: 3.4, dabPart: .7, dabSpeed: 9, stick: 3.14, glass: [3.14, 0] };
-const AI_HUB = { at: [3.15, 2.05, -0.75], yaw: -.35, job: [2.95, .62, -.8], eye: [1.7, 1.7, 1.6, -1] };   // [tutmain] 시스템 AI: 떠 있는 자리·돌림·고치는 부품 자리(벤치 위)·눈 빛(정점색 × 세기, 빛 계산 없음)
+const AI_HUB = { at: [3.55, 2.05, -0.75], yaw: -.35, job: [3.35, .62, -.8], eye: [2.2, 2.2, 2.05, -1],
+  lit: [1, .94, .8, .34], lamp: [2.4, 1.7, .6, -1], lampDim: [.9, .6, .25, -1], blink: 1.4 };   // [aibright] 갈색 게시판 앞에서 묻히지 않게: 몸·팔을 밝은 크림빛으로 섞음(lit — 빛 계산 뒤 색에 섞는 비율 a), 머리 위 안테나 등(lamp ↔ lampDim, blink초마다 깜빡) (2026-12-08 사용자 "Ai 캐릭터의 색상을 조금 더 밝게 처리하던가 조명을 줘야 보일거 같아")   // [tutmain] 시스템 AI: 떠 있는 자리·돌림·고치는 부품 자리(벤치 위)·눈 빛(정점색 × 세기, 빛 계산 없음)
 const SHELF_X = -6.65, SHELF_DX = 0.72, SHELF_Y = [2.06, 1.26, 0.46], SHELF_Z = -2.62;
 const BOARD = { x0: 0.45, x1: 4.45, y0: 1.38, y1: 3.72 };   // 코르크판
 const POSTER_S = 0.7;                                          // 포스터 크기 배율
@@ -114,6 +115,8 @@ export class Hideout {
       for (let x = 6; x <= 9; x++) g.set(x, 9, 15, AIC.rim);                            // 눈 사이 다리
     });
     m.aiEyes = vox(16, 16, 2, .04, [8, 8, -7], g => { for (const ex of [4.5, 10.5]) for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) if (Math.hypot(x - ex, y - 9) < 1.9) g.set(x, y, 0, 0xf2eee4); });   // 빛나는 흰 눈 (몸 앞면 바로 앞)
+    m.aiAnt = vox(3, 7, 3, .04, [1, 0, 1], g => { box(g, 1, 0, 1, 1, 4, 1, AIC.joint); box(g, 0, 5, 0, 2, 6, 2, 0xfff0c0); });   // [aibright] 안테나 (끝 2칸 = 등, 따로 빛나게 그림)
+    m.aiAntTip = vox(3, 2, 3, .04, [1, 0, 1], g => box(g, 0, 0, 0, 2, 1, 2, 0xfff0c0));
     m.aiSeg = vox(3, 12, 3, .04, [1, 12, 1], g => { box(g, 0, 0, 0, 2, 11, 2, AIC.arm); box(g, 0, 0, 0, 2, 1, 2, AIC.joint); box(g, 0, 10, 0, 2, 11, 2, AIC.joint); });   // 팔 마디 (위 끝 기준, 아래로 0.48 m)
     m.aiClaw = vox(2, 6, 2, .04, [1, 6, 1], g => { box(g, 0, 2, 0, 1, 5, 1, AIC.arm); g.set(0, 0, 0, AIC.joint); g.set(0, 1, 0, AIC.joint); g.set(1, 1, 0, AIC.joint); });   // 집게 한쪽
     m.aiJob = vox(9, 6, 9, .05, [4, 0, 4], g => { for (let x = 0; x < 9; x++) for (let y = 0; y < 6; y++) for (let z = 0; z < 9; z++) { const d = Math.hypot(x - 4, y, z - 4); if (d < 4.5 && !(y > 3 && x > 3 && x < 6)) g.set(x, y, z, h3(x, y, z) < .25 ? AIC.rust : AIC.body[1]); } });   // 고치는 중인 쪼개진 둥근 부품 (벤치 위)
@@ -501,18 +504,20 @@ export class Hideout {
   drawAi(r, m) {
     const A = AI_HUB, t = this.t, bob = Math.sin(t * 1.7) * .05;
     const bx = A.at[0], by = A.at[1] + bob, bz = A.at[2];
-    mat4.identity(M); mat4.translate(M, A.job[0], A.job[1], A.job[2]); r.drawMesh(m.aiJob, M);
+    mat4.identity(M); mat4.translate(M, A.job[0], A.job[1], A.job[2]); r.drawMesh(m.aiJob, M, A.lit);
     mat4.identity(M); mat4.translate(M, bx, by, bz); mat4.rotateY(M, A.yaw + Math.sin(t * .6) * .12); mat4.rotateX(M, .25 + Math.sin(t * 1.3) * .05);
-    r.drawMesh(m.aiBody, M); r.drawMesh(m.aiEyes, M, A.eye);
+    r.drawMesh(m.aiBody, M, A.lit); r.drawMesh(m.aiEyes, M, A.eye);
+    mat4.copy(PM, M); mat4.translate(PM, .05, .28, 0); mat4.rotateZ(PM, -.15); r.drawMesh(m.aiAnt, PM, A.lit);   // [aibright] 안테나 + 깜빡이는 등
+    mat4.translate(PM, 0, .2, 0); r.drawMesh(m.aiAntTip, PM, (t % A.blink) < A.blink * .55 ? A.lamp : A.lampDim);
     // 팔: 몸 아래에서 내려와 두 번 꺾여 부품에 닿음 (작업 박자마다 콕콕)
     const work = Math.max(0, Math.sin(t * 5.5)) * .14;
     mat4.identity(PM); mat4.translate(PM, bx, by - .3, bz); mat4.rotateY(PM, A.yaw); mat4.rotateZ(PM, -.55);
-    r.drawMesh(m.aiSeg, PM);
+    r.drawMesh(m.aiSeg, PM, A.lit);
     mat4.translate(PM, 0, -.48, 0); mat4.rotateZ(PM, .95 + work);
-    r.drawMesh(m.aiSeg, PM);
+    r.drawMesh(m.aiSeg, PM, A.lit);
     mat4.translate(PM, 0, -.48, 0); mat4.rotateZ(PM, -.2 - work * .6);
     const g = .22 + Math.max(0, Math.sin(t * 5.5 + 1)) * .25;
-    for (const sd of [-1, 1]) { mat4.copy(M, PM); mat4.rotateX(M, sd * g); r.drawMesh(m.aiClaw, M); }
+    for (const sd of [-1, 1]) { mat4.copy(M, PM); mat4.rotateX(M, sd * g); r.drawMesh(m.aiClaw, M, A.lit); }
     mat4.point(TMP, PM, 0, -.22, 0);
     if (Math.sin(t * 5.5) > .96 && Math.random() < .5) for (let i = 0; i < 5; i++) this.emit(TMP[0], TMP[1], TMP[2], (Math.random() - .5) * 1.4, Math.random() * 1.6, (Math.random() - .5) * 1.2, .35 + Math.random() * .25, 0xffd890, .025);   // 용접 불꽃
   }
