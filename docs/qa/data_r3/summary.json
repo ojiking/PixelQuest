@@ -1,0 +1,32 @@
+{
+ "1:novice": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 1.5,
+  "bossDowns": 0.5,
+  "dmg": 272,
+  "sec": 274.5,
+  "gold": 267.5
+ },
+ "3:novice": {
+  "n": 1,
+  "clr": 1,
+  "zero": 0,
+  "downs": 4,
+  "bossDowns": 3,
+  "dmg": 685,
+  "sec": 336,
+  "gold": 412
+ },
+ "5:novice": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 2.5,
+  "bossDowns": 1.5,
+  "dmg": 765.5,
+  "sec": 338,
+  "gold": 365.5
+ }
+}

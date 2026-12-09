@@ -1,0 +1,19 @@
+[novice ch1#0] 0.1분 c1 s0 z0/3 x16/100 hp100/100 쓰러짐0
+[novice ch1#0] 0.6분 c1 s0 z3/3 x95/100 hp87/100 쓰러짐0
+[novice ch1#0] 특성: 고물상(c)
+[novice ch1#0] 1.1분 c1 s1 z1/4 x38/106 hp54/100 쓰러짐0
+[novice ch1#0] 1.6분 c1 s1 z2/4 x71/106 hp45/100 쓰러짐0
+[novice ch1#0] 2.1분 c1 s1 z3/4 x97/106 hp42/100 쓰러짐0
+== [novice] ch1#0 clear | 2.4분 게임 240초 | 진행 c1 s1 z4/4 x101/106 | 쓰러짐 1 | 음식 2(+60) | 처치 68 | 골드 0+280 | thrower/eThrow:48 explosion:Prop.update:38 grunt/ePunch:18 boss/eSlam:18 grunt/eWeapon:17 ninja/eSlash:16
+[novice ch1#1] 0.1분 c1 s0 z0/3 x12/100 hp100/100 쓰러짐0
+[novice ch1#1] 0.6분 c1 s0 z2/3 x66/100 hp80/100 쓰러짐5
+[novice ch1#1] 특성: 펄리수 오버클럭(r)
+[novice ch1#1] 1.1분 c1 s1 z0/4 x28/106 hp73/100 쓰러짐5
+[novice ch1#1] 1.6분 c1 s1 z1/4 x40/106 hp52/100 쓰러짐5
+[novice ch1#1] 2.1분 c1 s1 z2/4 x67/106 hp100/100 쓰러짐6
+[novice ch1#1] 2.6분 c1 s1 z3/4 x91/106 hp82/100 쓰러짐6
+== [novice] ch1#1 clear | 2.7분 게임 309초 | 진행 c1 s1 z4/4 x101.1/106 | 쓰러짐 6 | 음식 5(+128) | 처치 68 | 골드 0+255 | explosion:Prop.update:76 boss/eSlam:72 brute/eSlam:45 shield/eBash:42 brute/eWeapon:26 grunt/ePunch:14
+[novice ch2#0] 0.1분 c2 s0 z0/0 x35/500 hp100/100 쓰러짐0 보너스
+[novice ch2#0] 0.6분 c2 s0 z0/3 x27/100 hp92/100 쓰러짐0
+[novice ch2#0] 1.1분 c2 s0 z1/3 x48/100 hp42/100 쓰러짐0
+[novice ch2#0] 1.6분 c2 s0 z2/3 x71/100 hp32/100 쓰러짐0
