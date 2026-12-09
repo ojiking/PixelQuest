@@ -8,3 +8,35 @@
 [novice charc#0] 2.2분 c1 s0 z2/3 x66/100 hp123/145 쓰러짐1
 [novice charc#0] 특성: 튼튼한 손잡이(c)
 [novice charc#0] 2.7분 c1 s1 z0/4 x16/106 hp111/145 쓰러짐1
+[novice charc#0] 3.2분 c1 s1 z1/4 x37/106 hp54/145 쓰러짐1
+[novice arc#0] 쓰러짐 c1 (시도 2)
+[novice arc#0] 구매: p_hp,p_pow,p_wpow,p_wpow
+[novice charc#0] 3.7분 c1 s0 z0/3 x21/100 hp160/160 쓰러짐2
+[novice charc#0] 4.2분 c1 s0 z2/3 x83/100 hp123/160 쓰러짐2
+[novice charc#0] 특성: 두꺼운 가죽 재킷(c)
+[novice charc#0] 4.7분 c1 s1 z0/4 x18/106 hp127/160 쓰러짐2
+[novice charc#0] 5.2분 c1 s1 z2/4 x52/106 hp74/160 쓰러짐2
+[novice charc#0] 5.7분 c1 s1 z2/4 x75/106 hp6/160 쓰러짐2
+[novice arc#0] 클리어 c1 (시도 3)
+[novice arc#0] 구매: p_hp,p_hp,p_regen
+[novice charc#0] 6.4분 c2 s0 z0/0 x47/500 hp164/190 쓰러짐2 보너스
+[novice charc#0] 6.9분 c2 s0 z0/3 x30/100 hp126/190 쓰러짐2
+[novice charc#0] 7.4분 c2 s0 z2/3 x63/100 hp0/190 쓰러짐3
+[novice arc#0] 쓰러짐 c2 (시도 4)
+[novice arc#0] 구매: p_pow,p_pow
+[novice charc#0] 7.9분 c2 s0 z0/3 x21/100 hp152/190 쓰러짐3
+[novice charc#0] 8.4분 c2 s0 z1/3 x42/100 hp147/190 쓰러짐3
+[novice charc#0] 8.9분 c2 s0 z2/3 x67/100 hp169/190 쓰러짐3
+[novice charc#0] 9.4분 c2 s0 z2/3 x77/100 hp122/190 쓰러짐3
+[novice charc#0] 특성: 펄리수 강화 펀치(r)
+[novice charc#0] 9.9분 c2 s1 z0/4 x8/106 hp154/190 쓰러짐3
+[novice charc#0] 10.4분 c2 s1 z1/4 x40/106 hp139/190 쓰러짐3
+[novice charc#0] 10.9분 c2 s1 z2/4 x76/106 hp47/190 쓰러짐3
+[novice charc#0] 11.4분 c2 s1 z3/4 x86/106 hp100/190 쓰러짐3
+[novice arc#0] 클리어 c2 (시도 5)
+[novice arc#0] 구매: p_pow,p_pow,p_wpow,p_wpow,p_regen
+[novice charc#0] 12.2분 c3 s0 z0/6 x11/280 hp126/190 쓰러짐3
+[novice charc#0] 12.7분 c3 s0 z1/6 x71/280 hp174/190 쓰러짐3
+[novice charc#0] 13.2분 c3 s0 z2/6 x137/280 hp179/190 쓰러짐3
+[novice charc#0] 특성: 무기 숙련자(r)
+[novice charc#0] 13.7분 c3 s0 z3/6 x155/280 hp190/190 쓰러짐3

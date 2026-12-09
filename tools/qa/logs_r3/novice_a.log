@@ -17,3 +17,21 @@
 [novice ch2#0] 0.6분 c2 s0 z0/3 x27/100 hp92/100 쓰러짐0
 [novice ch2#0] 1.1분 c2 s0 z1/3 x48/100 hp42/100 쓰러짐0
 [novice ch2#0] 1.6분 c2 s0 z2/3 x71/100 hp32/100 쓰러짐0
+[novice ch2#0] 특성: 고물상(c)
+[novice ch2#0] 2.1분 c2 s1 z0/4 x17/106 hp25/100 쓰러짐0
+[novice ch2#0] 2.6분 c2 s1 z1/4 x31/106 hp56/100 쓰러짐1
+[novice ch2#0] 3.1분 c2 s1 z2/4 x62/106 hp40/100 쓰러짐1
+[novice ch2#0] 3.6분 c2 s1 z3/4 x80/106 hp88/100 쓰러짐2
+[novice ch2#0] 4.1분 c2 s1 z3/4 x101/106 hp34/100 쓰러짐2
+== [novice] ch2#0 clear | 4.2분 게임 342초 | 진행 c2 s1 z4/4 x101.1/106 | 쓰러짐 2 | 음식 5(+114) | 처치 110 | 골드 0+564 | explosion:Prop.update:142 biker:86 cyborg/eSawSweep:51 cyborg:44 charger/eCharge:42 shield/eBash:41
+[novice ch2#1] 0.1분 c2 s0 z0/0 x26/500 hp100/100 쓰러짐0 보너스
+[novice ch2#1] 0.6분 c2 s0 z0/3 x31/100 hp83/100 쓰러짐0
+[novice ch2#1] 1.1분 c2 s0 z1/3 x57/100 hp17/100 쓰러짐0
+[novice ch2#1] 1.6분 c2 s0 z2/3 x67/100 hp63/100 쓰러짐1
+[novice ch2#1] 특성: 튼튼한 손잡이(c)
+[novice ch2#1] 2.1분 c2 s1 z0/4 x23/106 hp100/100 쓰러짐1
+[novice ch2#1] 2.6분 c2 s1 z1/4 x51/106 hp22/100 쓰러짐1
+[novice ch2#1] 3.1분 c2 s1 z2/4 x72/106 hp30/100 쓰러짐2
+[novice ch2#1] 3.6분 c2 s1 z3/4 x101/106 hp53/100 쓰러짐3
+[novice ch2#1] 4.1분 c2 s1 z3/4 x98/106 hp100/100 쓰러짐5
+== [novice] ch2#1 clear | 4.2분 게임 321초 | 진행 c2 s1 z4/4 x101.1/106 | 쓰러짐 5 | 음식 4(+109) | 처치 111 | 골드 0+404 | explosion:Prop.update:125 trap:SpikeTrap:66 cyborg/eSawRush:58 biker:35 charger/eCharge:35 cyborg/eSawSweep:34

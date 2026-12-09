@@ -15,3 +15,31 @@
 == [novice] ch3#0 clear | 6.3분 게임 336초 | 진행 c3 s0 z6/6 x271/276 | 쓰러짐 4 | 음식 9(+257) | 처치 163 | 골드 0+412 | butcher/btSpin:136 butcher/btScissor:124 butcher/btChop:87 humanpig/eBite:47 trap:MeatPress:44 handler/eSweep:39
 [novice ch3#1] 0.2분 c3 s0 z0/6 x17/280 hp100/100 쓰러짐0
 [novice ch3#1] 0.7분 c3 s0 z0/6 x40/280 hp75/100 쓰러짐0
+[novice ch3#1] 1.2분 c3 s0 z1/6 x87/280 hp54/100 쓰러짐0
+[novice ch3#1] 1.7분 c3 s0 z2/6 x126/280 hp86/100 쓰러짐0
+[novice ch3#1] 특성: 펄리수 강화 펀치(r)
+[novice ch3#1] 2.2분 c3 s0 z3/6 x146/280 hp86/100 쓰러짐0
+[novice ch3#1] 2.7분 c3 s0 z3/6 x159/280 hp69/100 쓰러짐0
+[novice ch3#1] 3.2분 c3 s0 z4/6 x177/280 hp86/100 쓰러짐0
+[novice ch3#1] 3.7분 c3 s0 z4/6 x205/280 hp64/100 쓰러짐0
+[novice ch3#1] 4.2분 c3 s0 z4/6 x206/280 hp44/100 쓰러짐0
+  [막힘] {"lock":true,"q":0,"P":{"x":207.8,"y":0,"z":-0.9,"st":"hurt"},"keys":["KeyD"],"foes":["skinner@204.6,0.0,-0.2 getup hp36 enemy","handler@201.0,0.0,-1.9 walk hp150 enemy","humanpig@202.6,0.0,-1.0 walk hp16 enemy","humanpig@203.4,0.0,-1.0 attack hp16 enemy","humanpig@209.0,0.0,-1.6 attack hp7 enemy","humanpig@207.0,0.0,-1.0 attack hp16 enemy","humanpig@207.8,0.0,-1.0 walk hp10 enemy","humanpig@203.6,0.0,-1.8 walk hp16 enemy"],"traps":0}
+[novice ch3#1] 4.7분 c3 s0 z5/6 x237/280 hp46/100 쓰러짐0
+[novice ch3#1] 5.2분 c3 s0 z5/6 x270/280 hp5/100 쓰러짐0
+[novice ch3#1] 5.7분 c3 s0 z5/6 x270/280 hp92/100 쓰러짐2
+[novice ch3#1] 6.2분 c3 s0 z5/6 x270/280 hp45/100 쓰러짐3
+  [막힘] {"lock":true,"q":0,"P":{"x":268.7,"y":-34.9,"z":0.1,"st":"hurt"},"keys":["KeyD"],"foes":["butcher@269.5,-36.0,0.1 attack hp64 enemy"],"traps":0}
+== [novice] ch3#1 clear | 6.4분 게임 338초 | 진행 c3 s0 z6/6 x275.1/280 | 쓰러짐 4 | 음식 10(+278) | 처치 160 | 골드 0+548 | butcher/btSpin:167 butcher/btChop:140 trap:MeatPress:110 butcher/btScissor:91 humanpig/eBite:41 humanpig/eLunge:38
+[novice ch4#0] 0.1분 c4 s0 z0/6 x16/232 hp100/100 쓰러짐0
+[novice ch4#0] 0.7분 c4 s0 z0/6 x25/232 hp80/100 쓰러짐0
+[novice ch4#0] 1.2분 c4 s0 z1/6 x68/232 hp16/100 쓰러짐0
+[novice ch4#0] 특성: 처형자(l)
+[novice ch4#0] 1.7분 c4 s0 z3/6 x117/232 hp100/100 쓰러짐0
+[novice ch4#0] 2.2분 c4 s0 z3/6 x148/232 hp1/100 쓰러짐0
+[novice ch4#0] 2.7분 c4 s0 z4/6 x169/232 hp100/100 쓰러짐1
+[novice ch4#0] 3.2분 c4 s0 z4/6 x185/232 hp91/100 쓰러짐2
+[novice ch4#0] 3.7분 c4 s0 z5/6 x226/232 hp93/100 쓰러짐2
+[novice ch4#0] 4.2분 c4 s0 z5/6 x222/232 hp100/100 쓰러짐3
+== [novice] ch4#0 clear | 4.3분 게임 316초 | 진행 c4 s0 z6/6 x227.1/232 | 쓰러짐 3 | 음식 10(+240) | 처치 63 | 골드 0+323 | queen/qnButt:124 nc_shocker:60 nc_tamer/ncHeavy:51 nc_bob/ncPunish:43 nc_pig/ncRam:40 nc_pig/ncChomp:33
+[novice ch4#1] 0.1분 c4 s0 z0/6 x16/232 hp100/100 쓰러짐0
+[novice ch4#1] 0.6분 c4 s0 z0/6 x29/232 hp51/100 쓰러짐0
