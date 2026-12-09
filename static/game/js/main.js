@@ -361,7 +361,7 @@ function renderLabUI() {
       B('fire', '불 번짐 시험: 적 무리에 불붙이기 (\\)'), B('taunt', "갱스터 도발 시험 (')"),
       B('goldaxe', `황금 대도끼 해금(엔딩 뒤 보상): <b>${goldAxeOpen(meta) ? '해금됨' : '잠김'}</b> (PgUp)`)]],   // [goldaxe] 본 게임 해금만 켬/끔 — 진열대에는 늘 있음
     ['조정', [B('hitstop', `히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)`),
-      B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('hitassist', `공격 판정: <b>${HIT_ASSIST.on ? '너그럽게' : '예전'}</b> (Shift+])`), B('mortal', `주인공 무적: <b>${game.lab?.mortal ? '끔 — 실제처럼 다침' : '켬'}</b> (Shift+\\)`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`), B('gfx2', `그래픽 V2 (재질·가독성): <b>${gfx2Label()}</b> (F9)`), B('bal2', `밸런스 시험 '폭발 정리': <b>${bal2.on ? '켜짐' : '꺼짐'}</b> (F10)`)]],   // [ps5vis-r]
+      B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('hitassist', `공격 판정: <b>${HIT_ASSIST.on ? '너그럽게' : '예전'}</b> (Shift+])`), B('mortal', `주인공 무적: <b>${game.lab?.mortal ? '끔 — 실제처럼 다침' : '켬'}</b> (Shift+\\)`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`), B('gfx2', `고사양 그래픽: <b>${gfx2Label()}</b> (F9)`), B('bal2', `밸런스 시험 '폭발 정리': <b>${bal2.on ? '켜짐' : '꺼짐'}</b> (F10)`)]],   // [ps5vis-r]
     ['육포 공장', [B('trial', '육포 공장 시험 플레이 — 무작위 배치 (G)'), B('floors', `층 시험장: <b>${L.floors ? '켬' : '끔'}</b> (F)`),
       B('foes', `공장 적 소환: <b>${LAB_FOE_SETS[((L.foeSet ?? -1) + 1) % LAB_FOE_SETS.length].name}</b> (V)`), B('foeshow', `공장 적 작전 연기: <b>${game.foeShow === false ? '끔' : '켬'}</b> (Shift+V)`),   // [foeshow]   // [foevar] 묶음 이름은 factory_foes.js
       B('traps', `공장 함정 세우기: <b>${['분쇄기 해치', '고기 압착기', '바닥 원형 톱'][((L.trapI ?? -1) + 1) % 3]}</b> (U)`),
@@ -994,14 +994,14 @@ function pauseMove(d) {
 function gfx2Label() { return !renderer.v2 ? '꺼짐' : renderer.software ? '켜짐 (가벼운 화면에선 차이 없음)' : renderer.v2Fail ? '켜짐 (이 기기에서 실패 — 예전 그래픽)' : '켜짐'; }
 // [bal2] 밸런스 시험 스위치 '폭발 정리' (config.js BAL2, bal2.js) — 개발자 모드에서만, 저장 pq_bal2
 function toggleBal2() { bal2.on = !bal2.on; showBanner(`밸런스 시험 '폭발 정리': ${bal2.on ? '켜짐 — 폭죽 꼬마 불발·도화선 길게·반경 고리' : '꺼짐 (지금 본 게임)'}`, 2); if (game.run?.lab) renderLabUI(); }
-function toggleGfx2() { renderer.v2 = !renderer.v2; showBanner(`그래픽 V2 (재질·가독성): ${gfx2Label()}`, 1.6); if (game.run?.lab) renderLabUI(); }
+function toggleGfx2() { renderer.v2 = !renderer.v2; showBanner(`고사양 그래픽: ${gfx2Label()}`, 1.6); if (game.run?.lab) renderLabUI(); }
 function togglePause() {
   if (mode === 'run') {
     mode = 'pause';
     const row = (a, label, key, i) => `<button class="pp-row${i === pauseSel ? ' on' : ''}${a === 'giveup' ? ' danger' : ''}" data-act="${a}" data-i="${i}"><span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}</button>`;
     setScreen(`<div class="panel pausemenu"><h1>일시정지</h1>
       <p class="ptac">${game.bot.scorpMate ? '전갈 로봇' : '펄리수'} 전술 <b>${game.bot.tacticDef.name}</b> <span class="dim">— ${game.bot.tacticDef.desc}</span></p>
-      <div class="pmlist">${row('resume', '계속', 'Esc', 0)}${row('mute', `소리 전체 <em>${isMuted() ? '꺼짐' : '켜짐'}</em>`, 'M', 1)}${row('musicp', `음악 <em>${musicOn() ? '켜짐' : '꺼짐'}</em>`, 'N', 2)}${IS_MOBILE && fullLabel() ? row('fullscreen', fullLabel(), '', 3) : ''}${row('gfx2', `그래픽 V2 (재질·가독성) <em>${gfx2Label()}</em>`, 'F9', IS_MOBILE && fullLabel() ? 4 : 3)}${DEV ? row('bal2', `밸런스 시험 '폭발 정리' <em>${bal2.on ? '켜짐' : '꺼짐'}</em>`, 'F10', IS_MOBILE && fullLabel() ? 5 : 4) : ''}${row('giveup', '포기하고 정비소로', '', (IS_MOBILE && fullLabel() ? 5 : 4) + (DEV ? 1 : 0))}</div>
+      <div class="pmlist">${row('resume', '계속', 'Esc', 0)}${row('mute', `소리 전체 <em>${isMuted() ? '꺼짐' : '켜짐'}</em>`, 'M', 1)}${row('musicp', `음악 <em>${musicOn() ? '켜짐' : '꺼짐'}</em>`, 'N', 2)}${IS_MOBILE && fullLabel() ? row('fullscreen', fullLabel(), '', 3) : ''}${row('gfx2', `고사양 그래픽 <em>${gfx2Label()}</em>`, 'F9', IS_MOBILE && fullLabel() ? 4 : 3)}${DEV ? row('bal2', `밸런스 시험 '폭발 정리' <em>${bal2.on ? '켜짐' : '꺼짐'}</em>`, 'F10', IS_MOBILE && fullLabel() ? 5 : 4) : ''}${row('giveup', '포기하고 정비소로', '', (IS_MOBILE && fullLabel() ? 5 : 4) + (DEV ? 1 : 0))}</div>
       <div class="controls">${IS_MOBILE ? HELP_MOBILE : HELP_DESKTOP}</div></div>`);
     if (!IS_MOBILE) screen.querySelector('.pausemenu').addEventListener('mousemove', e => { const r = e.target.closest('.pp-row'); if (r && +r.dataset.i !== pauseSel) { pauseSel = +r.dataset.i; pauseRows().forEach((x, i) => x.classList.toggle('on', i === pauseSel)); } });
   } else if (mode === 'pause') {
