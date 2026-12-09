@@ -69,12 +69,35 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   check(r.atkInGest === 0, '몸짓 중 공격하면 몸짓은 바로 끝남');
   await ev(async () => { const g = window.__game; await window.__T.wait(10, () => g.enemies.some(e => e.gest && e.type !== 'humanpig')); });
   await snap('gesture');
+  // ============ C 협공 신호 · D 동료 죽음 반응
+  console.log('\n[C 협공 신호]');
+  await ev(() => { window.__T.set('잡탕'); });
+  r = await ev(async () => {
+    const g = window.__game, p = g.player, T = window.__T; const L = g.foeLog, b = { c: L.sigChin || 0, w: L.sigWave || 0, h: L.sigHold || 0 };
+    await T.wait(30, null, () => { if (p.hp < p.maxHp * .5) p.hp = p.maxHp; });
+    return { chin: (L.sigChin || 0) - b.c, wave: (L.sigWave || 0) - b.w, hold: (L.sigHold || 0) - b.h, hooks: L.hook || 0 };
+  });
+  console.log('  ', JSON.stringify(r));
+  check(r.chin + r.wave + r.hold >= 1, `협공 직전 신호 (턱짓 ${r.chin} · 팔 휘두르기 ${r.wave} · 기다려 ${r.hold})`);
+  console.log('\n[D 동료 죽음 반응]');
+  await ev(() => { const g = window.__game; g.foeShow = false; window.__T.set('도살 반'); g.foeShow = true; });
+  r = await ev(async () => {
+    const g = window.__game, T = window.__T, L = g.foeLog; const r0 = L.react || 0;
+    await T.wait(1.5);
+    const cs = g.enemies.filter(e => e.type === 'cannibal' && !e.dead); for (const e of cs) { e.attack = null; e.cool = 3; e.state = 'idle'; e.react = null; e.reactCd = 0; }
+    const v = cs[0]; for (const o of cs.slice(1)) { o.x = v.x + .8; o.z = v.z; }
+    g.kill(v, { dir: 1, knock: 3 });
+    let seen = 0; await T.wait(1.2, null, () => { seen = Math.max(seen, g.enemies.filter(e => e.react).length); });
+    return { react: (L.react || 0) - r0, seen };
+  });
+  console.log('  ', JSON.stringify(r));
+  check(r.react >= 1 && r.seen >= 1, `가까운 동료가 죽으면 움찔 반응 (${r.seen}명)`);
   // ============ 끄면 예전 그대로
   console.log('\n[끄기]');
   await ev(() => { const g = window.__game; g.foeShow = false; window.__T.set('도살 반'); });
-  r = await ev(async () => { const g = window.__game, T = window.__T; const L0 = g.foeLog.gest || 0; await T.wait(6); return { show: g.enemies.filter(e => e.show).length, entry: g.foeLog.showEntry || 0, gest: (g.foeLog.gest || 0) - L0 }; });
+  r = await ev(async () => { const g = window.__game, T = window.__T; const L0 = g.foeLog.gest || 0; await T.wait(6); const R0 = g.foeLog.react || 0; const v = g.enemies.find(e => !e.dead); if (v) g.kill(v, { dir: 1, knock: 3 }); await T.wait(1); return { show: g.enemies.filter(e => e.show).length, entry: g.foeLog.showEntry || 0, gest: (g.foeLog.gest || 0) - L0, sig: g.enemies.filter(e => e.sig || e.react).length, react: (g.foeLog.react || 0) - R0 }; });
   console.log('  ', JSON.stringify(r));
-  check(r.show === 0 && r.entry === 0 && r.gest === 0, '끄면 등장 연출·몸짓 없음 (예전 그대로)');
+  check(r.show === 0 && r.entry === 0 && r.gest === 0 && r.sig === 0 && r.react === 0, '끄면 등장 연출·몸짓·신호·반응 없음 (예전 그대로)');
   check(errs.length === 0, 'errors none' + (errs.length ? ': ' + errs.slice(0, 3).join(' / ') : ''));
   console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'PASS');
   await browser.close();

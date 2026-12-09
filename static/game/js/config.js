@@ -2016,6 +2016,10 @@ export const FOE_SHOW = {
   // B 기다리는 몸짓: 공격 차례가 없어 맴도는 적이 cd초마다 time초 동안 역할 몸짓 (still m/s보다 느리게 서 있을 때 또렷, fade = 자세가 섞이는 빠르기)
   gest: { cd: [.8, 2.5], time: [1.3, 2.2], still: 1.0, fade: 30 },
   whirl: { r: .65, h: .6, speed: 11, links: 8, link: .09, hook: .2 },   // 해체꾼 머리 위 갈고리 돌리기: 반지름·손 위 높이(m)·빠르기(rad/s)·사슬 고리 수·고리 크기·갈고리 크기
+  // C 협공 신호(원래 준비 시간 안에서만, 자세만): 갈고리 던지기 준비 중 해체꾼 턱짓 → radius(m) 안 도살꾼이 ready초 칼을 치켜듦 · 조련사 호루라기 준비 중 돼지 쪽으로 팔 휘두름 · 돼지가 매달리면 근처 도살꾼 '기다려' 손짓
+  sig: { radius: 6, ready: .8, hold: 4.5 },
+  // D 동료 죽음 반응: radius(m) 안의, 공격 중이 아닌 공장 적이 time초 반응 — 사람은 움찔(step m/s로 반 걸음 물러남) → 한 놈이 '앞으로' 손짓, 인간돼지는 시체 쪽으로 고개 숙여 침
+  react: { radius: 5, time: [.4, .8], step: 1.6, cd: 1.5 },
 };
 export const FACTORY_FOES = {
   pig: {

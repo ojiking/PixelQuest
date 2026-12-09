@@ -46,7 +46,7 @@ import { makeBot, installScorpMate } from './scorp_mate.js';
 import { updateBfg, fillBfg } from './scorp_bfg.js';   // [ending] 전갈 BFG 플라즈마탄   // [scorpmate] 동료 전갈 로봇 (펄리수 대신)
 import { installBeast, updateBeast, fillBeast, labSpawnBeast } from './scrap_beast.js';
 import { installTgd, updateTgd, fillTgd, drawTgdFx, labSpawnTgd } from './boss_dragon.js';   // [tgdragon] 최종 보스 트리플 골든 드래곤   // [beast] 고철 짐승 (중립 중장갑 — 주인공 편·적 가리지 않음)
-import { installShow, fillShow, newShowGroup, startEntry } from './foe_show.js';   // [foeshow] 육포 공장 적 작전 연기 (무기방 시험)
+import { installShow, fillShow, newShowGroup, startEntry } from './foe_show.js';   // [foeshow] 육포 공장 적 작전 연기 (본 게임 챕터 3)
 import { installLz, updateLzFoes, fillLzFoes, labSpawnLzFoes, labLzNext } from './lizard_foes.js';   // [lizard] 황금 리자드맨 (트리플 골든 드래곤의 부하)
 import { installRp, updateRpFoes, drawRpFoes, labSpawnRpFoes, labEmptyScorpion, labRpNext } from './robotpark_foes.js';   // [rpfoes] 뮤턴트 로봇 공장 적 (기름 고어·전갈 탑승·하반신 파괴)
 
@@ -2737,7 +2737,7 @@ export class Game {
 }
 
 installRp(Game, Enemy, Player);
-installShow(Enemy);   // [foeshow]
+installShow(Enemy, Game);   // [foeshow] (Game: D 동료 죽음 반응)
 installLz(Enemy, Game);
 installBeast(Game, Enemy);
 installTgd(Game, Enemy);   // [tgdragon] 트리플 골든 드래곤 AI·피해 규칙 (boss_dragon.js)   // [beast] 고철 짐승 AI·자세·연료통·적의 원한 (scrap_beast.js)   // [lizard] 황금 리자드맨 AI·자세 (lizard_foes.js)

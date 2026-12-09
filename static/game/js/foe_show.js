@@ -3,10 +3,12 @@
 //  → "B랑 A부터 무기방에서 시험해보자"
 //  A 등장 연출: 웨이브 테마마다 '작전 개시' 장면 (걸어 들어오는 동안 + 무리 전체가 잠깐 멈춰 한 장면) — 맞거나 주인공이 다가오면 바로 싸움
 //  B 기다리는 몸짓: 공격 차례가 없어 맴도는 적이 역할 몸짓 (AI·움직임은 그대로, 자세만 덧씌움 → 난이도 그대로)
+//  C 협공 신호: 협공 직전 턱짓·팔 휘두르기·'기다려' 손짓 (원래 준비 시간 안, 자세만)
+//  D 동료 죽음 반응: 가까운 동료가 죽으면 차례 없는 적이 움찔 → '앞으로' 손짓, 돼지는 시체 쪽으로 침 (2026-12-09 사용자 "둘다 그냥 넣어")
 //  판정·피해 없음. 본 게임 챕터 3 + 무기방 (showOn — FOE_SHOW.main), 무기방 Shift+V로 켜고 끔
 import { FOE_SHOW as S, FACTORY_FOES as F, LANE } from './config.js';
 import { clamp, rand } from './math.js';
-import { leashClaim, pigAttackers } from './factory_foes.js';
+import { leashClaim, pigAttackers, latchers } from './factory_foes.js';
 
 const log = (g, k) => { g.foeLog ??= {}; g.foeLog[k] = (g.foeLog[k] || 0) + 1; };
 export const showOn = g => g.run?.lab ? g.foeShow !== false : !!(S.main && g.run?.factory && g.foeShow !== false);   // 본 게임: 챕터 3 육포 공장 (무기방 Shift+V로 끄면 본 게임도 끔 — 비교용)
@@ -131,11 +133,83 @@ function gestFx(e, dt, t) {   // 몸짓에 딸린 효과 (한 번 또는 박자�
   }
 }
 
+
+// ================================================================ C 협공 신호 (원래 공격 준비 시간 안에서 자세만)
+const startup = e => e.attack && !e.attack.activated && e.attack.t < (e.attack.def.startup ?? 0);
+function sigTick(e, dt) {
+  const g = e.game, C = S.sig;
+  if (e.sig) { e.sig.t += dt; if (e.sig.t > e.sig.T || e.dead || (e.attack && e.sig.k !== 'chin' && e.sig.k !== 'wave')) e.sig = null; }
+  // 해체꾼: 갈고리 던지기 준비 → 도살꾼 쪽으로 턱짓, 그 도살꾼은 칼을 치켜듦
+  if (e.type === 'skinner' && e.attack?.key === 'eHook' && e.sigAtk !== e.attack) {
+    e.sigAtk = e.attack;
+    const c = nearFoe(e, 'cannibal', C.radius);
+    e.sig = { k: 'chin', t: 0, T: e.attack.def.startup ?? .5, to: c ? Math.sign(c.x - e.x) : 0 };
+    if (c && !c.attack) c.sig = { k: 'ready', t: 0, T: C.ready };
+    log(g, 'sigChin');
+  }
+  // 조련사: 호루라기 준비 → 돼지 쪽으로 팔을 휘두름
+  if (e.type === 'handler' && e.attack?.key === 'eRoar' && e.sigAtk !== e.attack) {
+    e.sigAtk = e.attack; e.sig = { k: 'wave', t: 0, T: e.attack.def.startup ?? .7 }; log(g, 'sigWave');
+  }
+  // 도살꾼: 돼지가 주인공에게 매달려 있으면 (공격 차례를 기다리는 동안) '기다려' 손짓
+  if (e.type === 'cannibal' && !e.attack && !e.sig && e.weapon && g.player && latchers(g.player).length && Math.abs(g.player.x - e.x) < C.hold) {
+    e.sig = { k: 'hold', t: 0, T: .5 }; if (!e.sigHoldLog) { e.sigHoldLog = true; log(g, 'sigHold'); }
+  }
+}
+function nearFoe(e, type, r) {
+  let best = null, bd = r;
+  for (const o of e.game.enemies) { if (o === e || o.type !== type || o.dead || !o.alive) continue; const d = Math.hypot(o.x - e.x, o.z - e.z); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+
+// ================================================================ D 동료가 죽었을 때 반응
+function onMateDown(g, v) {
+  if (!showOn(g) || v.team !== 'enemy') return;
+  const R = S.react; let lead = null, ld = 1e9;
+  const list = [];
+  for (const e of g.enemies) {
+    if (e === v || e.dead || !e.alive || !FOES.includes(e.type) || e.attack || e.show || e.latchOn || e.stamp || !['idle', 'walk'].includes(e.state)) continue;
+    if (Math.hypot(e.x - v.x, e.z - v.z) > R.radius || (e.reactCd ?? 0) > g.time) continue;
+    e.react = { t: 0, T: rand(...R.time), pig: e.type === 'humanpig', dir: Math.sign(e.x - v.x) || 1, to: Math.sign(v.x - e.x) || 1, step: e.type !== 'humanpig' };
+    e.reactCd = g.time + R.cd; e.gest = null; list.push(e);
+    const pd = g.player ? Math.abs(g.player.x - e.x) : 0;
+    if (!e.react.pig && pd < ld) { ld = pd; lead = e; }
+  }
+  if (lead && list.filter(e => !e.react.pig).length > 1) lead.react.lead = true;   // 둘 이상이면 한 놈이 '앞으로' 손짓
+  if (list.length) log(g, 'react');
+}
+function reactTick(e, dt) {
+  const r = e.react; if (!r) return;
+  r.t += dt;
+  if (r.t > r.T || e.dead || e.attack || e.latchOn) { e.react = null; return; }
+  if (r.step && r.t < .18) {   // 반 걸음 움찔 (낭떠러지·턱으로는 안 감)
+    const nx = e.x + r.dir * S.react.step * dt, fy = e.game.floorAt(nx, e.z);
+    if (fy > -90 && Math.abs(fy - (e.floor ?? e.y)) < .3 && e.onScreen(.3)) e.x = nx;
+  }
+  if (r.pig && Math.random() < dt * 8) e.game.debris.spawn(e.x + e.facing * .55 * e.scale, e.y + .5 * e.scale, e.z + .1, r.to * rand(.1, .4), -rand(.2, .8), rand(-.2, .2), .92, .9, .8, rand(.03, .05), rand(.4, .7), 1);   // 침
+}
+
 // ================================================================ 자세 (actor.pose 뒤에 덧씌움)
 function showPose(e, dt) {
   const P = e.parts, g = e.game, t = g.time, sh = e.show, G = e.gest;
-  if (!sh && !G) return;
   const f = Math.min(1, dt * S.gest.fade);
+  if (e.react) {   // D: 움찔(뒤로 젖힘·팔로 가림) → 앞장서는 놈은 '앞으로' 손짓 / 돼지는 시체 쪽으로 고개 숙임
+    const r = e.react, u = r.t / r.T, w = Math.min(1, dt * 30);
+    if (r.pig) { blend(P, 'head', .6 + Math.sin(t * 20) * .08, w); blend(P, 'torso', .15, w); }
+    else if (u < .45) { blend(P, 'torso', .35, w); blend(P, 'head', -.25, w); blend(P, 'armF', 1.2, w); blend(P, 'handF', 1.6, w); blend(P, 'armB', 1.0, w); }
+    else if (r.lead) { blend(P, 'armF', 1.3 + Math.sin(t * 12) * .45, w); blend(P, 'handF', .2, w); blend(P, 'torso', -.2, w); blend(P, 'head', .05, w); }
+    else { blend(P, 'head', .2 + Math.sin(t * 10) * .2, f); }
+    return;
+  }
+  if (e.sig) {   // C: 협공 신호
+    const k = e.sig.k, w = Math.min(1, dt * 30);
+    if (k === 'chin') { blend(P, 'head', (e.sig.to && e.sig.to !== e.facing ? -.15 : .35) * Math.sin(Math.min(1, e.sig.t / .25) * Math.PI), w); }   // 턱짓 (고개를 까딱)
+    else if (k === 'ready') { blend(P, 'armF', 2.4, f); blend(P, 'handF', .9, f); blend(P, 'torso', .1, f); }   // 칼을 치켜들고 대기
+    else if (k === 'wave') { blend(P, 'armB', 1.6 + Math.sin(t * 14) * .7, w); blend(P, 'handB', .3, w); }       // 돼지 쪽으로 팔 휘두름 (앞팔은 호루라기)
+    else if (k === 'hold') { blend(P, 'armF', 2.3, f); blend(P, 'handF', .9, f); blend(P, 'armB', 1.5, f); blend(P, 'handB', -.2, f); blend(P, 'torso', .08, f); }   // 칼 치켜들고 다른 손바닥 내밀어 '기다려'
+    if (!sh && !G) return;
+  }
+  if (!sh && !G) return;
   if (sh) {
     const th = sh.grp.theme, paused = sh.paused, beat = Math.sin(t * 9 + e.x);
     switch (e.type) {
@@ -204,18 +278,20 @@ export function fillShow(g, buf, n, cap) {
 }
 
 // ================================================================ 붙이기 (game.js 끝)
-export function installShow(Enemy) {
+export function installShow(Enemy, Game) {
   const E = Enemy.prototype;
   for (const k of FOES) {
     const ai = E[k];
     E[k] = function (dt, t) {
       if (this.show && entryTick(this, dt, t)) return;
       ai.call(this, dt, t);
-      gestTick(this, dt, t);
+      if (showOn(this.game)) { sigTick(this, dt); reactTick(this, dt); } else { this.sig = null; this.react = null; }
+      if (!this.react) gestTick(this, dt, t);
     };
   }
   const po = E.pose;
-  E.pose = function (dt) { po.call(this, dt); if (this.show || this.gest) showPose(this, dt); };
+  E.pose = function (dt) { po.call(this, dt); if (this.show || this.gest || this.sig || this.react) showPose(this, dt); };
+  if (Game) { const kill = Game.prototype.kill; Game.prototype.kill = function (v, h) { const r = kill.call(this, v, h); onMateDown(this, v); return r; }; }   // D
 }
 // 무기방: 테마 묶음을 실제 웨이브처럼 화면 끝에서 등장시킴 (labSpawnFoes가 부름)
 export function labEntry(g, list, theme) {
