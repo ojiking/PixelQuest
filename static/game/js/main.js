@@ -1245,7 +1245,7 @@ function updateHud(dt) {
 }
 
 // 아지트 버튼을 3D 장면 속 위치에 붙임
-// [aichat] 아지트 시스템 AI 말풍선 (config.js AI_CHAT — 대사는 Claude 초안)
+// [aichat] 아지트 시스템 AI 말풍선 (config.js AI_CHAT — 대사는 사용자가 고친 것)
 const aiChat = document.createElement('div');
 aiChat.id = 'aichat'; aiChat.className = 'hidden';
 aiChat.innerHTML = '<div class="ac-name">시스템 AI</div><div class="ac-text"></div>';
