@@ -2,7 +2,7 @@
 import { fuseBlink } from './bomber.js';   // [bomberfuse]
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE, WALL_BODY } from './config.js';
+import { FACTORY_FOES, BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE, WALL_BODY } from './config.js';
 const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -562,6 +562,11 @@ export class Actor {
     };
     switch (st) {
       case 'idle': {   // 헐떡이며 노려봄: 몸이 들썩이고 고개를 까딱, 앞발 하나로 땅을 긁음
+        if (this.eating) {   // [foevar] 시체를 뜯어먹음: 고개를 처박고 마구 흔들며 뜯음, 앞발로 시체를 누름
+          const j = Math.sin(t * 17 + o);
+          pitch -= .28; head = C.head - .75 + j * .22; aF = C.arm + .35; aB = C.arm + .1; T.handF = T.handB = C.elbow + .5;
+          lift = -.03 + Math.abs(j) * .015; rate = 26; break;
+        }
         const b = Math.sin(t * 8 + o);
         pitch += b * .02; lift = b * .006; head += Math.sin(t * 3.1 + o) * .07;
         aF = C.arm + Math.max(0, Math.sin(t * 1.6 + o)) * .35; T.handF = C.elbow + Math.max(0, Math.sin(t * 1.6 + o)) * .6;
@@ -583,6 +588,10 @@ export class Actor {
         if (ph === 'startup') {
           T.legF = T.legB = C.thigh + .35; T.shinF = T.shinB = C.knee - .5; aF = aB = C.arm - .2; T.handF = T.handB = .7;
           pitch -= .14; head += .25; lift = P.crouch; rate = 20;
+          if (d.foe === 'latch') {   // [foevar] 매달리기 예고: 웅크린 채 엉덩이를 좌우로 실룩실룩 (물기와 구별)
+            const W = FACTORY_FOES.pig.latchWarn, w = Math.sin(t * W.wag);
+            T.legF = C.thigh + .35 + w * W.amp; T.legB = C.thigh + .35 - w * W.amp; pitch -= Math.abs(w) * .1; lift += Math.abs(w) * .03; rate = 40;
+          }
         } else if (ph === 'active') {
           const u = Math.min(1, (a.t - d.startup) / d.active);
           aF = P.reach; aB = P.reach - .2; T.handF = T.handB = .15; T.legF = T.legB = -.05; T.shinF = T.shinB = -.35;

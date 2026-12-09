@@ -38,6 +38,9 @@ export const FOE_AI = {
       for (const o of pigsNear(g, this.x, this.z, P.pack.radius)) if (!o.mad) { o.mad = true; o.madDelay = rand(...P.pack.delay); o.spasm = P.spasm.spike; }
     }
     if (this.madDelay > 0) { this.madDelay -= dt; this.vx *= .7; this.vz *= .7; return; }   // 출발 전: 제자리에서 앞발로 땅을 긁으며 노려봄
+    if (leashTick(this, dt, t)) return;      // [foevar] 조련사 사슬에 묶여 끌려옴 / 조련사가 죽어 흩어짐
+    if (stampTick(this, dt, t)) return;      // [foevar] 호루라기 일렬 돌격
+    if (eatTick(this, dt, t)) return;        // [foevar] 시체 뜯어먹기
     // 광란 돌진: 수시로 튀어나감 (꽥 + 몸을 비틂)
     this.burstCd = (this.burstCd ?? rand(...P.burst.cd)) - dt;
     if (this.burstT > 0) this.burstT -= dt;
@@ -104,8 +107,17 @@ export const FOE_AI = {
     const side = this.x < t.x ? -1 : 1;
     const dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
     this.face(t);
+    if (this.comboRush > 0) {   // [foevar] 협공 ①: 갈고리·사슬에 끌려온 주인공에게 차례 없이 달려들어 난도질
+      this.comboRush -= dt;
+      if (dz < 0.45 && dx < C.flurryRange) { this.comboRush = 0; this.doAttack('eFlurry'); this.cool = rand(...C.rest); log(g, 'comboFlurry'); return; }
+      this.moveToward(t.x + side * 1.1, t.z, this.def.speed * C.combo.speed); return;
+    }
+    const LL = C.latchLeap, p = g.player;
+    if (t === p && latchers(p).length && this.cool <= 0 && this.leapCd <= 0 && this.legCount() === 2 && dx > LL.min && dx < LL.max && dz < LL.dz && this.onScreen(.8)) {   // [foevar] 협공 ③: 돼지가 매달린 주인공을 노린 도약
+      this.doAttack('eLeap'); this.leapCd = rand(...C.leap.cd); this.cool = rand(...C.rest); log(g, 'latchLeap'); return;
+    }
     const tok = g.requestToken(this, t);
-    if (this.cool <= 0 && dz < 0.45 && this.onScreen(.8) && this.legCount() === 2 && dx > C.leap.min && dx < C.leap.max && this.leapCd <= 0 && (tok || Math.random() < .4)) {
+    if (this.cool <= 0 && dz < (C.leap.dz ?? .45) && this.onScreen(.8) && this.legCount() === 2 && dx > C.leap.min && dx < C.leap.max && this.leapCd <= 0 && (tok || C.leap.always || Math.random() < .4)) {
       this.doAttack('eLeap'); this.leapCd = rand(...C.leap.cd); this.cool = rand(...C.rest); return;
     }
     if (tok && this.cool <= 0 && dz < 0.4 && dx < C.flurryRange) {
@@ -144,6 +156,13 @@ export const FOE_AI = {
     const side = this.x < t.x ? -1 : 1;
     const dx = Math.abs(t.x - this.x), dz = Math.abs(t.z - this.z);
     this.face(t);
+    leashClaim(this, dt);   // [foevar] 돼지 사냥: 사슬에 묶음
+    const held = leashed(this);
+    if (held.length) {   // 묶은 돼지가 있으면: 가까이 오거나 오래 끌었으면 호루라기로 풀어 줌, 아니면 천천히 다가오기만
+      this.leashHold = (this.leashHold ?? 0) + dt;
+      if (this.cool <= 0 && this.onScreen(.5) && (dx < H.leash.releaseDist || this.leashHold > H.leash.hold)) { this.doAttack('eRoar'); this.roarCd = rand(...H.roar.cd); this.cool = rand(...H.cool) * .6; return; }
+      this.moveToward(this.inScreen(t.x + side * 2.2, .8), t.z, this.def.speed); return;
+    }
     if (this.cool <= 0 && this.roarCd <= 0 && this.onScreen(.5)) {
       const pigs = pigsNear(g, this.x, this.z, H.roar.radius);
       if (pigs.length && pigs.some(p => !(p.enraged > 0))) { this.doAttack('eRoar'); this.roarCd = rand(...H.roar.cd); this.cool = rand(...H.cool) * .6; return; }
@@ -174,6 +193,7 @@ export const FOE_AI = {
           this.vy = C.vy; this.grounded = false; this.vx = this.facing * Math.min(dist, C.max) / T;
           this.vz = t ? clamp((t.z - this.z) / T, -1.5, 1.5) : 0;
           g.sfx?.('jump'); log(g, 'leap');
+          (g.foeShots ??= []).push({ kind: 'mark', owner: this, atk: a, x: this.x + this.vx * T, z: this.z + this.vz * T });   // [foevar] 착지 자리 주황 고리 예고
           g.debris.puff(this.x, this.y + .1, this.z, [0xbdb6a6, 0x9c958a], 6, 1.2, .12, .35, -0.2);
         }
         if (!this.grounded) { a.t = Math.min(a.t, end - .25); return true; }   // 공중: 착지할 때까지 기다림 (다음 프레임에 판정 구간을 넘지 않게 넉넉히 되돌림)
@@ -212,7 +232,8 @@ export const FOE_AI = {
           a.launched = true;
           const t = this.target;
           this.vy = F.pig.lunge.vy; this.grounded = false;
-          this.vz = t ? clamp((t.z - this.z) / d.active, -2.2, 2.2) : 0;
+          this.vz = t && !this.stampLunge ? clamp((t.z - this.z) / d.active, -2.2, 2.2) : 0;   // [foevar] 일렬 돌격은 줄 z 그대로 (옆으로 비키면 빗나감)
+          this.stampLunge = false;
           g.scream?.('squeal', this); log(g, 'lunge');
           g.debris.puff(this.x, this.y + .1, this.z, [0xbdb6a6, 0x9c958a], 6, 1.4, .12, .35, -0.2);
         }
@@ -248,13 +269,150 @@ function pigAttackers(g, t, self) {
   for (const e of g.enemies) if (e !== self && e.type === 'humanpig' && !e.dead && e.state === 'attack' && e.target === t) n++;
   return n;
 }
+// ================================================================ [foevar] 2026-12-09 적 패턴 다양화 (기획 docs/plans/factory_foes_variety.md)
+// ---- 돼지 사냥: 조련사가 사슬로 묶어 끌고 옴
+export const leashed = h => g_pigs(h.game).filter(e => e.leash === h);
+const g_pigs = g => g.enemies.filter(e => e.type === 'humanpig' && !e.dead && e.alive);
+function leashClaim(h, dt) {   // 등장 뒤 잠깐 동안 근처 사냥 돼지(e.hunt)를 묶음
+  const L = F.handler.leash;
+  h.leashClaimT = (h.leashClaimT ?? L.claimT) - dt;
+  if (h.leashClaimT <= 0 || !h.hasArms()) return;
+  let n = leashed(h).length;
+  for (const e of g_pigs(h.game)) {
+    if (n >= L.max) break;
+    if (!e.hunt || e.leash || e.enraged > 0 || e.latchOn || Math.hypot(e.x - h.x, e.z - h.z) > L.radius) continue;
+    e.leash = h; e.leashSlot = n++; e.mad = true; e.madDelay = 0;
+    log(h.game, 'leash');
+  }
+}
+function leashTick(e, dt, t) {   // 묶인 돼지: 조련사 앞에서 사슬 끝까지 당기며 버둥 (공격 안 함) / 조련사가 쓰러지면 흩어짐
+  const L = F.handler.leash, g = e.game;
+  if (e.scatterT > 0) {   // 흩어짐: 주인공 반대쪽으로 우왕좌왕 도망
+    e.scatterT -= dt;
+    const away = sign(e.x - t.x) || 1;
+    e.moveToward(e.inScreen(e.x + away * 3, .6), clamp(e.z + Math.sin(g.time * 7 + e.x) * 1.5, LANE.zMin + .2, LANE.zMax - .2), e.def.speed);
+    return true;
+  }
+  const h = e.leash;
+  if (!h) return false;
+  if (h.dead || !h.alive || h.remove || !h.hasArms()) {   // 조련사가 쓰러짐 / 팔을 잃음 → 사슬이 풀려 흩어짐
+    e.leash = null; e.scatterT = L.scatter; g.scream?.('squeal', e); log(g, 'scatter');
+    return true;
+  }
+  const dir = sign(t.x - h.x) || h.facing, k = e.leashSlot ?? 0;
+  const tx = h.x + dir * (L.len * .85 - (k % 2) * .35), tz = clamp(h.z + ((k % 3) - 1) * .7, LANE.zMin + .2, LANE.zMax - .2);
+  e.face(t);
+  e.moveToward(tx, tz, e.def.speed * .9);
+  const d = Math.hypot(e.x - h.x, e.z - h.z);
+  if (d > L.len + .3) { const u = (L.len + .3) / d; e.x = h.x + (e.x - h.x) * u; e.z = h.z + (e.z - h.z) * u; }   // 사슬 끝에서 걸림
+  e.spasm = Math.max(e.spasm ?? 0, .9);
+  if (Math.random() < dt * .8) g.scream?.('squeal', e);
+  return true;
+}
+// ---- 협공 ②: 호루라기 일렬 돌격
+function stampede(h) {
+  const g = h.game, S = F.pig.stampede, p = g.player;
+  if (!p?.alive) return;
+  const pigs = pigsNear(g, h.x, h.z, F.handler.roar.radius).filter(e => !e.latchOn && !e.stamp && e.grounded);
+  if (pigs.length < S.min || Math.random() > S.chance) return;
+  const side = sign(pigs.reduce((m, e) => m + e.x, 0) / pigs.length - p.x) || -p.facing;
+  pigs.sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x));
+  const line = { side, z: p.z, t: 0, n: 0 };
+  pigs.slice(0, S.max).forEach((e, i) => { e.stamp = { line, i }; e.eatOn = null; e.eatT = null; e.eating = false; line.n++; });
+  log(g, 'stampede');
+}
+function stampTick(e, dt, t) {
+  const st = e.stamp;
+  if (!st) return false;
+  const S = F.pig.stampede, g = e.game, ln = st.line, p = g.player;
+  if (st.lastT !== g.time) { if (ln.lastT !== g.time) { ln.lastT = g.time; ln.t += dt; } st.lastT = g.time; }
+  const go = S.form + S.paw + st.i * S.gap;
+  if (!p?.alive || ln.t > go + S.run + .5) { e.stamp = null; return false; }
+  if (ln.t < S.form) {   // 줄 서기: 주인공 한쪽에 같은 z로 (줄 z는 주인공을 따라감)
+    ln.z = clamp(p.z, LANE.zMin + .3, LANE.zMax - .3);
+    e.moveToward(e.inScreen(p.x + ln.side * (S.dist + st.i * S.space), .5), ln.z, e.def.speed * 1.3);
+    e.facing = -ln.side; return true;
+  }
+  if (ln.t < go) {   // 땅 긁기 (줄 z 고정 = 예고): 제자리에서 부들부들
+    e.vx *= .7; e.vz = (ln.z - e.z) * 4; e.facing = -ln.side; e.spasm = 1;
+    if (Math.random() < dt * 6) g.debris.puff(e.x - e.facing * .3, e.y + .05, e.z, [0xbdb6a6, 0x9c958a], 1, .7, .1, .3, -0.2);
+    if (!st.pawLog) { st.pawLog = true; if (st.i === 0) log(g, 'stampPaw'); }
+    return true;
+  }
+  // 질주: 줄 z 그대로 주인공 쪽으로 → 앞에서 박치기 도약
+  e.facing = -ln.side; e.vx = -ln.side * S.speed; e.vz = (ln.z - e.z) * 4; e.wantMove = true;
+  const dx = (p.x - e.x) * -ln.side;   // 주인공까지 남은 거리 (지나가면 음수)
+  if (dx < S.reach && dx > -.2 && e.grounded) {
+    e.stamp = null;
+    if (Math.abs(p.z - e.z) < .9) { e.stampLunge = true; e.doAttack('eLunge'); e.stampAtk = e.attack; e.cool = rand(...F.pig.cool); }
+    log(g, 'stampRun');
+    return true;
+  }
+  if (dx < -1.2 || g.floorAt(e.x - ln.side * 1.2, e.z) < -90) { e.stamp = null; return false; }
+  return true;
+}
+// ---- 협공 ①: 갈고리·사슬에 끌려온 주인공에게 근처 도살꾼이 달려듦
+function comboCall(g, v) {
+  const C = F.cannibal.combo;
+  let best = null, bd = C.radius;
+  for (const e of g.enemies) {
+    if (e.type !== 'cannibal' || e.dead || !e.alive || !e.weapon || !e.hasArms() || e.comboRush > 0) continue;   // 공격 중이면 그 공격이 끝나고 바로 달려듦
+    const d = Math.hypot(e.x - v.x, e.z - v.z); if (d < bd) { bd = d; best = e; }
+  }
+  if (!best) { log(g, 'comboNone'); return; }
+  best.comboRush = C.time; best.cool = 0; best.target = v;
+  log(g, 'comboRush');
+}
+// ---- 시체 뜯어먹기: 죽은 몸은 0.5초쯤 뒤 부위 조각(gibs.js)으로 흩어지므로, 바닥에 놓인 살덩이 조각(머리·팔다리·몸통)을 뜯어먹음
+const corpseOk = (g, c) => c.rest && !c.impaled && !c.thrown && g.gibs.list.includes(c);
+function stopEat(e) { e.eatOn = null; e.eatT = null; e.eating = false; e.eatApp = 0; }
+function eatTick(e, dt, t) {
+  const E = F.pig.eat, g = e.game;
+  if (e.eatOn) {
+    const c = e.eatOn, cx = c.pos[0], cz = c.pos[2];
+    if (!corpseOk(g, c) || e.enraged > 0 || e.leash || e.stamp) { stopEat(e); return false; }
+    const side = sign(e.x - cx) || 1, tx = cx + side * .7;
+    if (e.eatT == null) {   // 조각 옆으로 감
+      e.eatApp = (e.eatApp ?? 0) + dt;
+      if (Math.abs(tx - e.x) < .3 && Math.abs(cz - e.z) < .35) { e.eatT = rand(...E.time); log(g, 'eat'); g.scream?.('squeal', e); }
+      else if (e.eatApp > 2.5) { stopEat(e); return false; }
+      else { e.moveToward(tx, cz, e.def.speed * .8); return true; }
+    }
+    e.eatT -= dt; e.vx = e.vz = 0; e.facing = sign(cx - e.x) || e.facing; e.eating = true;   // 뜯어먹는 중 (자세는 actor.js crawlPose idle)
+    if (Math.random() < dt * 4) g.bleed(cx + side * .1, c.pos[1] + .1, cz + .1, side, 2);
+    if (Math.random() < dt * 1.5) g.sfx?.('crush', .22);
+    if (Math.random() < dt * 3) g.debris.puff(cx, c.pos[1] + .05, cz, [0x7a1010, 0x5a0808], 1, .5, .06, .25, -0.2);
+    if (Math.hypot(t.x - e.x, t.z - e.z) < E.wake && Math.random() < dt * E.wakeP) { stopEat(e); e.spasm = F.pig.spasm.spike; g.scream?.('squeal', e); return false; }   // 가까이 오면 먹다 말고 덤빔
+    if (e.eatT <= 0) stopEat(e);
+    return true;
+  }
+  e.eatCd = (e.eatCd ?? rand(...E.first)) - dt;
+  if (e.eatCd > 0 || e.enraged > 0 || e.burstT > 0 || !e.grounded) return false;
+  let best = null, bd = E.look;
+  for (const c of g.gibs.list) {
+    if (!corpseOk(g, c) || g.enemies.some(o => o.eatOn === c) || Math.abs(c.pos[1] - e.y) > .8) continue;
+    const d = Math.hypot(c.pos[0] - e.x, c.pos[2] - e.z); if (d < bd) { bd = d; best = c; }
+  }
+  if (!best || g_pigs(g).filter(o => o.eatOn).length >= E.maxEaters) { e.eatCd = rand(...E.retry); return false; }   // 먹을 조각이 없거나 자리가 다 참: 잠깐 뒤 다시 봄
+  e.eatCd = rand(...E.cd);
+  if (Math.random() > E.chance) return false;
+  e.eatOn = best; e.eatT = null; e.eatApp = 0;
+  return true;
+}
+// 먹는 돼지가 맞음 (combat.js applyHit) → 주인공 편이면 골드
+export function eatHit(g, v, h) {
+  if (!v.eatOn) return;
+  const ate = v.eating; stopEat(v);
+  if (ate && h.attacker?.team === 'hero') { g.goreBonus(v, 'pigFeast'); log(g, 'feastHit'); }
+}
+
 // 웨이브 생성 간격 (game.updateZones — 인간돼지는 우르르)
 export const pigSpawnGap = () => F.pig.spawnGap;
 // 싸우는 동안 화면 끝에서 인간돼지가 조금씩 더 기어 나옴 (game.updateZones, 살아 있는 적이 있을 때 매 프레임). 웨이브마다 perWave[난이도 단계]마리
 export function pigTrickle(g, L, dt, any = false) {   // any: 육포 공장이 아닌 판에서도 (테스트)
   if ((!g.stage.factory && !any) || !L.zone || L.zone.boss || L.wave < 0) return;
   const T = F.pig.trickle;
-  if (L.trW !== L.wave) { L.trW = L.wave; L.trLeft = T.perWave[L.zone.tier ?? 0] ?? T.perWave[0]; L.trT = T.first; }
+  if (L.trW !== L.wave) { L.trW = L.wave; L.trLeft = Math.round((T.perWave[L.zone.tier ?? 0] ?? T.perWave[0]) * (T.themeMul?.[L.theme] ?? 1)); L.trT = T.first; }   // [foevar] 테마 웨이브별 배율
   if (L.trLeft <= 0 || (L.trT -= dt) > 0) return;
   L.trT = rand(...T.every);
   if (g.enemies.filter(e => e.type === 'humanpig' && !e.dead).length >= T.maxAlive) return;
@@ -353,6 +511,8 @@ function roar(h) {
     if (Math.random() < .6) g.scream?.('squeal', e);
   }
   log(g, 'roar'); g.foeLog.enraged = (g.foeLog.enraged || 0) + n;
+  for (const e of leashed(h)) e.leash = null;   // [foevar] 사냥 돼지 풀어 줌
+  stampede(h);                                  // [foevar] 협공 ②
 }
 
 // Enemy.update 앞에서 매 프레임: 광분 시간 줄이기 + 콧김
@@ -373,6 +533,7 @@ export function foeOnHit(e, v, d) {
   const g = e.game;
   if (d.foe === 'latch' && v === g.player) latchOnto(e, v);
   if (d.foe) log(g, d.foe + 'Hit');
+  if (e.stampAtk && e.attack === e.stampAtk) log(g, 'stampHit');   // [foevar] 일렬 돌격이 맞힘
 }
 
 // ================================================================ 갈고리·사슬·식칼 (game.update에서 매 프레임)
@@ -381,6 +542,7 @@ export function updateFoeShots(g, dt) {
   if (!g.foeShots?.length) return;
   for (const s of g.foeShots) {
     if (s.kind === 'cleaver') { updateCleaver(g, s, dt); continue; }
+    if (s.kind === 'mark') { if (s.owner.dead || s.owner.attack !== s.atk || s.atk.landed) s.dead = true; continue; }   // [foevar] 도약 착지 예고: 착지하면 사라짐
     const o = s.owner, H = s.H, hp = handPos(o);
     s.t += dt;
     const ownerOk = !o.dead && !o.remove && o.state === 'attack' && o.attack === s.atk && g.actors.includes(o);
@@ -414,6 +576,7 @@ export function updateFoeShots(g, dt) {
           v.hitstun = v.st + H.stunAfter;
           s.phase = 'back'; s.dist = Math.abs(s.x - hp[0]);
           log(g, s.kind + 'Pull');
+          comboCall(g, v);   // [foevar] 협공 ①
           const follow = s.kind === 'hook' ? 'eCleave' : 'eSlam';
           o.interrupt(); o.facing = sign(v.x - o.x) || o.facing; o.doAttack(follow); o.cool = Math.max(o.cool, .6);
           s.done = true;
@@ -459,7 +622,7 @@ function updateCleaver(g, s, dt) {
 }
 
 // 사슬 고리·갈고리를 인스턴스 큐브로 (game.render — 채찍·체인 줄과 같은 버퍼)
-const LINK = [[.6, .64, .67], [.36, .39, .42]], HOOK = [.55, .57, .6], RED = [.55, .08, .09];
+const LINK = [[.6, .64, .67], [.36, .39, .42]], HOOK = [.55, .57, .6], RED = [.55, .08, .09], MARK = [1, .5, .06], MARK2 = [1, .92, .35];
 export function fillFoeShots(g, buf, n, cap) {
   const put = (x, y, z, size, c) => { if (n >= cap) return; const o = n * 7; buf[o] = x; buf[o + 1] = y; buf[o + 2] = z; buf[o + 3] = size; buf[o + 4] = c[0]; buf[o + 5] = c[1]; buf[o + 6] = c[2]; n++; };
   const chain = (x0, y0, z0, x1, y1, z1, sag = 0, size = .07) => {
@@ -468,11 +631,23 @@ export function fillFoeShots(g, buf, n, cap) {
   };
   for (const s of g.foeShots ?? []) {
     if (s.kind === 'cleaver') continue;
+    if (s.kind === 'mark') {   // [foevar] 도약 착지 자리: 바닥에 깜빡이는 주황 고리 (폭탄 예고 고리와 같은 말씨 — bomber.js)
+      const M2 = F.cannibal.mark, fl = g.floorAt(s.x, s.z), y = (fl > -90 ? fl : s.owner.groundY ?? 0) + .04, on = Math.sin(g.time * 22) > 0, k = M2.glow * (on ? 1 : .5);
+      const m = Math.ceil(Math.PI * 2 * M2.r / .2);
+      for (let i = 0; i < m; i++) { const an = i / m * Math.PI * 2, c = i % 4 ? MARK : MARK2; put(s.x + Math.cos(an) * M2.r, y, s.z + Math.sin(an) * M2.r * .7, M2.size, [c[0] * k, c[1] * k, c[2] * k]); }
+      continue;
+    }
     const hp = handPos(s.owner);
     chain(hp[0], hp[1], hp[2], s.x, s.y, s.z, s.phase === 'back' ? .15 : .04);
     // 갈고리 끝: J자 쇠갈고리 (+ 피 한 방울)
     const d = s.dir;
     put(s.x + d * .08, s.y, s.z, .1, HOOK); put(s.x + d * .16, s.y - .08, s.z, .09, HOOK); put(s.x + d * .14, s.y - .17, s.z, .09, HOOK); put(s.x + d * .06, s.y - .2, s.z, .08, HOOK); put(s.x + d * .02, s.y - .14, s.z, .06, RED);
+  }
+  // [foevar] 돼지 사냥: 조련사 손에서 묶인 돼지 목까지 사슬
+  for (const e of g.enemies) {
+    if (e.type !== 'humanpig' || !e.leash || e.dead || e.hidden) continue;
+    const hp = handPos(e.leash);
+    chain(hp[0], hp[1], hp[2], e.x + e.facing * .45, e.y + .55, e.z, .12, .06);
   }
   // 조련사 휩쓸기 사슬: 예고 동안 머리 위로 빙빙 → 휩쓸 때 허리 높이로 넓게 쓸고 지나감 → 바닥에 끌며 감아 들임
   for (const e of g.enemies) {
@@ -515,17 +690,31 @@ export const LAB_FOE_SETS = [
   { name: '해체꾼', list: ['skinner'] },
   { name: '조련사 + 인간돼지', list: ['handler', 'humanpig', 'humanpig', 'humanpig'] },
   { name: '섞인 무리', list: ['handler', 'cannibal', 'skinner', 'humanpig', 'humanpig'] },
+  // [foevar] 2026-12-09 테마 웨이브·협공·시체 먹기
+  { name: '돼지 사냥 — 사슬에 묶인 돼지 → 호루라기 일렬 돌격', list: ['handler', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig'], hunt: true },
+  { name: '도살 반 — 도약 내려찍기(주황 고리)', list: ['cannibal', 'cannibal', 'cannibal', 'humanpig', 'humanpig'] },
+  { name: '갈고리 매복 — 끌려오면 도살꾼이 달려듦', list: ['skinner', 'skinner', 'cannibal', 'humanpig', 'humanpig'] },
+  { name: '매달린 돼지 + 도살꾼 도약', list: ['humanpig', 'humanpig', 'humanpig', 'cannibal', 'cannibal'] },
+  { name: '시체 뜯어먹는 돼지 (때리면 골드)', list: ['humanpig', 'humanpig', 'humanpig'], corpses: ['grunt', 'grunt', 'cannibal'] },
 ];
 export function labSpawnFoes(g) {
   const L = g.lab; if (!L) return null;
   const i = L.foeSet = ((L.foeSet ?? -1) + 1) % LAB_FOE_SETS.length, set = LAB_FOE_SETS[i], p = g.player;
   for (const e of g.enemies) if (!e.dead) { e.dead = true; e.remove = true; g.releaseToken(e); }
   L.attack = true;
+  (set.corpses ?? []).forEach((type, k) => {   // [foevar] 시체를 미리 깔아 둠 (돼지가 뜯어먹게)
+    const e = g.spawnEnemy(type, 1);
+    e.x = p.x + 2.5 + k * 1.6; e.z = clamp(p.z + (k % 2 ? .7 : -.5), LANE.zMin + .3, LANE.zMax - .3);
+    const fy = g.floorAt(e.x, e.z); if (fy > -90) { e.y = fy; e.groundY = fy; }
+    applyHit(g, e, { attacker: p, dmg: e.hp + 1, knock: .5, dir: 1, zone: 'mid', hitstop: 0, shake: 0 });   // 큰 피해는 몸이 산산조각 나서 시체가 안 남음
+  });
   set.list.forEach((type, k) => {
-    const side = k % 2 ? -1 : 1, e = g.spawnEnemy(type, side);
-    e.x = p.x + side * (5 + k * .7); e.z = clamp(p.z + (k % 3 - 1) * .8, LANE.zMin + .3, LANE.zMax - .3);
+    const side = set.hunt ? 1 : k % 2 ? -1 : 1, e = g.spawnEnemy(type, side);
+    e.x = p.x + side * (set.hunt ? 8 + (k ? .8 + (k % 2) * .5 : 0) : set.corpses ? 7 + k * .8 : 5 + k * .7); e.z = clamp(p.z + (k % 3 - 1) * .8, LANE.zMin + .3, LANE.zMax - .3);
     const fy = g.floorAt(e.x, e.z); if (fy > -90) { e.y = fy; e.groundY = fy; }
     e.facing = -side;
+    if (set.hunt) e.hunt = true;
+    if (set.corpses && type === 'humanpig') e.eatCd = .3 + k * .4;   // 바로 시체 쪽으로
   });
   g.banner(`무기방: ${set.name} (V — 다음 묶음)`, 1.6);
   return set.name;

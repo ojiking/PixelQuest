@@ -27,7 +27,7 @@ import { drawFactoryFloor } from './factory_floor.js';   // [floor] 육포 공�
 import { Item, Prop } from './props.js';
 const CAR_FLASH = [1, 1, 1, .6], CAR_ALARM = [1, .85, .3, .18];
 import { applyHit } from './combat.js';
-import { updateFoeShots, fillFoeShots, drawFoeShots, labSpawnFoes, pigTrickle, pigSpawnGap } from './factory_foes.js';   // [foes] 육포 공장 적: 갈고리·사슬·식칼·인간돼지 떼
+import { updateFoeShots, fillFoeShots, drawFoeShots, labSpawnFoes, pigTrickle, pigSpawnGap, eatHit } from './factory_foes.js';   // [foes] 육포 공장 적: 갈고리·사슬·식칼·인간돼지 떼
 import { updateNcFoes, drawNcFoes, fillNcFoes, labSpawnNcFoes, LAB_NC_SETS } from './nightclub_foes.js';   // [ncfoes] 나이트클럽 적: 전류 폭탄·감아 당기기·던진 관객·이름표
 import { labSpawnTrap } from './factory_traps.js';   // [traps] 무기방 U 키
 import { assembleNightclub, partAt as ncPartAt } from './nightclub.js';   // [nightclub] 지옥 나이트클럽 시험 플레이 (무기방 O 키)
@@ -1076,7 +1076,9 @@ export class Game {
           if (busy) { qi = L.queue.findIndex(t => t !== 'charger'); if (qi < 0) return; }
         }
         const type = L.queue.splice(qi, 1)[0];
-        this.spawnEnemy(type, ENEMIES[type].boss ? 1 : (Math.random() < 0.5 ? -1 : 1));
+        const hunt = L.theme === 'hunt' && (type === 'handler' || type === 'humanpig');
+        const se = this.spawnEnemy(type, ENEMIES[type].boss ? 1 : hunt ? L.side : (Math.random() < 0.5 ? -1 : 1));
+        if (hunt && se) se.hunt = true;   // [foevar] 조련사가 사슬에 묶을 돼지 (factory_foes.js handler)
         if (ENEMIES[type].boss) this.hooks.onBossSpawn?.(type);   // 보스 등장 소개 화면 (main.js)
       }
       return;
@@ -1088,7 +1090,10 @@ export class Game {
     if (L.nextT > 0) return;
     L.wave++;
     if (L.wave < L.zone.waves.length) {
-      L.queue = [...L.zone.waves[L.wave]];
+      const wv = L.zone.waves[L.wave];
+      L.theme = wv.find(k => k[0] === '#')?.slice(1) ?? null;   // [foevar] 테마 웨이브 표시('#hunt' 등)를 떼어 냄 (config.js FACTORY_WAVES)
+      L.side = Math.random() < .5 ? -1 : 1;                     // [foevar] 돼지 사냥: 조련사와 묶인 돼지가 한쪽에서 함께 들어옴
+      L.queue = wv.filter(k => k[0] !== '#');
       L.nextT = 0.8;
       this.cageWave(L);   // 육포 공장: 이 웨이브의 인간돼지 일부는 근처 탈출 우리에서 뛰쳐나옴
       const bt = L.queue.find(k => ENEMIES[k].boss);
@@ -1273,6 +1278,7 @@ export class Game {
   }
 
   // 고어 보너스: 작은 글씨로 '머리 절단 +3', 동전이 반짝이며 튐. 실제 부품(돈) 지급
+  foeEatHit(v, h) { eatHit(this, v, h); }   // [foevar] combat.js applyHit → 먹던 돼지
   goreBonus(v, key) {
     const b = GORE_BONUS[key];
     if (!b || !this.run) return;

@@ -138,7 +138,7 @@ export const ATTACKS = {
   // ======== 육포 공장 적 개성 공격 (2026-12-01 사용자: '적들의 공격 패턴에 개성이 없다') — 동작은 js/factory_foes.js, 수치 FACTORY_FOES
   //  foe: factory_foes.js가 특수 처리하는 공격 종류. 무기를 들고 있어도 eWeapon으로 바뀌지 않음(doAttack). dmg는 무기 배율이 아니라 그대로의 피해
   // 인간돼지 '매달리기': 덮쳐 물기와 같은 도약 → 주인공에게 닿으면 몸에 달라붙어 계속 물어뜯음 (털어내기는 FACTORY_FOES.pig.latch)
-  eLatch:   { startup: .26, active: .30, recovery: .55, range: [-.1, .95], depth: .5, dmg: 3, knock: 0, zone: 'mid', hitstop: .05, anim: 'pounce', dash: 7.2, needLegs: true, foe: 'latch', hitstun: .2 },
+  eLatch:   { startup: .41, active: .30, recovery: .55, range: [-.1, .95], depth: .5, dmg: 3, knock: 0, zone: 'mid', hitstop: .05, anim: 'pounce', dash: 7.2, needLegs: true, foe: 'latch', hitstun: .2 },
   // 도살꾼 '광란 난도질': 마체테를 머리 위로 치켜들고 부들부들(예고) → 앞으로 밀고 들어오며 4연속 베기 (tick마다 판정) → 긴 숨 고르기(반격 틈)
   eFlurry:  { startup: .62, active: 1.0, recovery: .9, range: [.1, 1.25], depth: .5, dmg: 5, knock: .9, zone: 'mid', mode: 'cut', sever: 1.6, tick: .25, hitstun: .4, hitstop: .04, anim: 'flurry', telegraph: true, rush: 2.3, needArms: true, foe: 'flurry' },
   // 도살꾼 '도약 내려찍기': 웅크림(예고) → 중거리에서 뛰어올라 주인공 앞에 떨어지며 세로로 쪼갬 (착지할 때 판정, 넘어뜨림)
@@ -274,7 +274,8 @@ ATTACKS.eFuse.startup = BOMBER.light;
 export const STAGE_HEAL = .2;
 // 고어 보너스: 뱀돌이가 직접 잔혹한 짓을 하면 부품(돈)을 줌 (작은 글씨 + 반짝이는 동전)
 export const GORE_BONUS = {
-  pqNeck: { v: 4, label: '목 뜯기' },   // [pearlskills] 인간형 펄리수 목 조르기 처형
+  pqNeck: { v: 4, label: '목 뜯기' },
+  pigFeast: { v: 2, label: '식사 방해' },   // [foevar] 시체를 뜯어먹는 인간돼지를 때림   // [pearlskills] 인간형 펄리수 목 조르기 처형
   head:   { label: '머리 절단', v: 3 }, arm: { label: '팔 절단', v: 1 }, hand: { label: '손목 절단', v: 1 }, leg: { label: '다리 절단', v: 1 }, shin: { label: '정강이 절단', v: 1 },
   crushHead: { label: '머리 분쇄', v: 3 }, crush: { label: '분쇄', v: 1 },
   homerun: { label: '홈런', v: 4 }, golf: { label: '헤드샷', v: 3 }, shatter: { label: '산산조각', v: 4 }, bisect: { label: '두 동강', v: 4 },
@@ -547,13 +548,39 @@ export const FACTORY_TRIAL = {
 // 2026-12-02 사용자: '인간돼지 수는 훨씬 많게, 조금 더 어렵게' → 웨이브마다 인간돼지 6~10마리 떼 + 식인종 2~4 (전엔 2~3마리 + 1~3)
 //  pk(n, 앞, 뒤): 인간돼지 n마리를 가운데 두고 앞뒤로 다른 적 (인간돼지는 FACTORY_FOES.pig.spawnGap 간격으로 우르르 쏟아짐)
 const pk = (n, pre = [], post = []) => [...pre, ...Array(n).fill('humanpig'), ...post];
-const W_1F = [pk(6, ['cannibal'], ['cannibal']), pk(7, ['handler'], ['cannibal'])];
-const W_2F = [pk(6, ['skinner'], ['cannibal']), pk(8, ['cannibal'], ['skinner'])];
+// [foevar] 2026-12-09 테마 웨이브 (사용자 "B랑 C A적용시키고" — 기획 docs/plans/factory_foes_variety.md): 예전엔 모든 웨이브가 '돼지 n + 사람 1~2'라
+//  적 공격의 약 70%가 돼지 덮치기였음 → 웨이브마다 성격이 다른 틀. 맨 앞 '#이름'은 테마 표시(game.updateZones가 떼어 냄 → lock.theme)
+//  hunt 돼지 사냥: 조련사가 사슬에 묶어 끌고 옴 → 가까이 오면 호루라기(광분 + 일렬 돌격). 조련사를 먼저 잡으면 돼지가 흩어짐 (한쪽에서 함께 등장)
+//  butcher 도살 반: 도살꾼 여럿 (기어 나오는 돼지 없음) · ambush 갈고리 매복: 해체꾼 둘이 거리를 두고 갈고리·식칼 · horde 떼거리: 예전 방식 · stew 섞어찌개: 마지막 전투
+//  탈출 우리가 웨이브마다 돼지를 빼 가므로 웨이브마다 돼지 3마리 이상
+const TW = {
+  hunt: (n, ex = []) => ['#hunt', 'handler', ...Array(n).fill('humanpig'), ...ex],
+  butcher: (k, n) => ['#butcher', ...Array(k).fill('cannibal'), ...Array(n).fill('humanpig')],
+  ambush: (n, ex = []) => ['#ambush', 'skinner', 'skinner', ...Array(n).fill('humanpig'), ...ex],
+  horde: (n, ex = []) => ['#horde', ...Array(n).fill('humanpig'), ...ex],
+  stew: n => ['#stew', 'cannibal', 'skinner', 'handler', ...Array(n).fill('humanpig')],
+};
+const W_1F = [TW.hunt(5, ['cannibal']), TW.butcher(2, 7)];   // [foevar] 고정 배치(시험 플레이)도 테마 웨이브 (예전 pk(6,…)·pk(7,…))
+const W_2F = [TW.ambush(5, ['cannibal']), TW.butcher(2, 7)];
 // 무작위 조립의 난이도 단계 (2026-12-01 사용자: '스테이지가 너무 짧다' → 길이 2배, 전투 4~6개): 전투 파트 순서대로 1→4단계
 //  (파트 자체 waves 대신 씀 — 고정 배치는 파트 waves 그대로). 단계마다 변형 몇 개 중 하나. 탈출 우리가 웨이브마다 인간돼지를 빼 가므로 웨이브마다 인간돼지 2마리 이상
 //  2026-12-02 떼거리: 1단계: 2웨이브·돼지 6~7 + 1~2 / 2단계: 2웨이브·돼지 7~8 + 2(조련사) / 3단계: 3웨이브·돼지 8~9 + 2~3(해체꾼·조련사) / 4단계: 3웨이브·돼지 9~10 + 2~4
 //  + 싸우는 동안 화면 끝에서 더 기어 나오는 인간돼지(FACTORY_FOES.pig.trickle, 단계별 웨이브마다 2~5)
-export const FACTORY_WAVES = [
+export const FACTORY_WAVES = [   // [foevar] 웨이브 크기·도살꾼 수는 예전 표(FACTORY_WAVES_OLD)와 비슷하게 — 단계 0: 7~8마리 · 1: 9 · 2: 10~11 · 3: 11~13
+  [[TW.hunt(5, ['cannibal']), TW.butcher(2, 5)],
+   [TW.butcher(2, 5), TW.horde(7, ['cannibal'])],
+   [TW.hunt(5, ['cannibal']), TW.ambush(4, ['cannibal'])]],
+  [[TW.hunt(6, ['cannibal']), TW.ambush(6, ['cannibal'])],
+   [TW.butcher(2, 7), TW.hunt(7, ['cannibal'])],
+   [TW.ambush(6, ['cannibal']), TW.horde(7, ['handler', 'cannibal'])]],
+  [[TW.hunt(8, ['cannibal']), TW.butcher(3, 7), TW.ambush(7, ['cannibal'])],
+   [TW.ambush(7, ['cannibal']), TW.horde(8, ['handler', 'cannibal']), TW.butcher(3, 8)],
+   [TW.butcher(3, 7), TW.hunt(8, ['skinner']), TW.horde(10, ['cannibal'])]],
+  [[TW.hunt(9, ['cannibal']), TW.ambush(8, ['cannibal']), TW.stew(9)],
+   [TW.butcher(3, 9), TW.horde(11, ['handler']), TW.stew(10)],
+   [TW.ambush(9), TW.butcher(3, 9), TW.stew(10)]],
+];
+export const FACTORY_WAVES_OLD = [   // [foevar] 예전 웨이브 (비교용 — 무기방 V 키 '예전 떼거리')
   [[pk(6, ['cannibal']), pk(7, ['cannibal'], ['cannibal'])],
    [pk(6, [], ['cannibal']), pk(7, ['cannibal', 'cannibal'])]],
   [[pk(7, ['cannibal'], ['cannibal']), pk(8, ['handler'], ['cannibal'])],
@@ -2012,25 +2039,41 @@ export const FACTORY_FOES = {
     // 웨이브 생성: 인간돼지는 spawnGap(초) 간격으로 몰려 나옴(다른 적은 0.45초). 싸우는 동안 화면 끝에서 조금씩 더 기어 나옴(trickle):
     //  every(초) 간격, 웨이브마다 perWave[난이도 단계](고정 배치는 [0]) 마리, 살아 있는 인간돼지가 maxAlive 이상이면 쉼
     spawnGap: .14,
-    trickle: { every: [1.5, 3.0], perWave: [2, 3, 4, 5], maxAlive: 12, first: 2.5 },
+    trickle: { every: [1.5, 3.0], perWave: [2, 3, 4, 5], maxAlive: 12, first: 2.5, themeMul: { butcher: .5 } },   // [foevar] themeMul: 테마 웨이브별 기어 나오는 수 배율
+    // [foevar] 매달리기 예고: 덮치기 전 엉덩이를 흔듦 (eLatch startup이 물기보다 .15초 김 — 물기와 구별) · wag = 흔드는 빠르기(rad/s)·세기
+    latchWarn: { wag: 26, amp: .32 },
+    // [foevar] 협공 ② 호루라기 일렬 돌격: 광분한 돼지 min마리 이상이면 chance 확률로 max마리가 주인공 한쪽에 한 줄(같은 z)로 섬 → form초 줄 서기 → paw초 땅 긁기(줄 z 고정)
+    //  → gap초 간격으로 차례로 speed m/s 질주, 주인공 앞 reach(m)에서 박치기 도약(z는 줄 그대로 — 옆으로 비키면 빗나감). dist·space = 줄 첫 자리·간격(m), run = 질주 최대 시간(초)
+    stampede: { min: 3, max: 5, chance: .8, form: 1.1, paw: .7, gap: .32, speed: 9.5, reach: 2.9, dist: 5.2, space: 1.0, run: 1.6 },
+    // [foevar] 시체 뜯어먹기: 광분·묶임·돌격이 아닐 때 cd초마다 chance 확률로 look(m) 안의 바닥에 놓인 살덩이 조각(죽은 몸이 흩어진 gibs)에 가서 time초 동안 뜯어먹음 (동시에 maxEaters마리까지, 첫 시도는 first초 뒤)
+    //  주인공이 wake(m) 안에 오면 먹다 말고 덤빔(초당 확률 wakeP) · 먹는 돼지를 주인공 편이 때리면 골드 GORE_BONUS.pigFeast
+    eat: { look: 5.5, time: [2.2, 3.2], cd: [5, 9], first: [2, 4], retry: [1, 2], chance: .65, maxEaters: 2, wake: 1.4, wakeP: 3 },   // retry: 먹을 조각이 없을 때 다시 찾기까지(초)
   },
   cannibal: {
     flurryRange: 2.0,             // 난도질을 시작하는 거리(m) — 4연속 베기가 밀고 들어오며 땅을 덮음
-    leap: { min: 2.7, max: 5.6, vy: 8.2, land: .85, cd: [3.5, 5.5] },   // 도약 내려찍기: 거리 범위(m) · 뛰어오르는 속도 · 주인공 앞 착지 간격(m) · 재사용 대기(초)
+    leap: { min: 2.2, max: 5.6, vy: 8.2, land: .85, cd: [3.5, 5.5], always: true, dz: 1.2 },   // [foevar] min 예전 2.7 (줄 서서 기다리는 거리 1.7~2.5에서도 뛰게) · dz: 라인 차 이만큼(m)까지 뛰어듦 — 도약은 깊이 방향으로도 날아감 ([foevar] 예전 .45, 줄 서서 기다리던 도살꾼도 뛰어듦)   // 도약 내려찍기: 거리 범위(m) · 뛰어오르는 속도 · 주인공 앞 착지 간격(m) · 재사용 대기(초) · always: 공격 차례가 없어도 늘 고름([foevar] 예전 40%)
+    // [foevar] 협공 ① 갈고리·사슬에 끌려온 주인공에게 radius(m) 안의 도살꾼 하나가 time(초) 동안 차례 없이 달려들어 난도질(speed배로 달림)
+    combo: { radius: 8, time: 2.2, speed: 1.6 },
+    // [foevar] 협공 ③ 인간돼지가 주인공에게 매달려 있으면 도살꾼이 도약 내려찍기를 노림 (거리 min~max m, 라인 차 dz m) — 착지 자리에 주황 고리 예고(늘)
+    latchLeap: { min: 2.0, max: 6.6, dz: 1.2 },
+    mark: { r: .8, size: .09, glow: 1.25 },   // 도약 착지 예고 고리: 반지름(m)·큐브 크기·밝기 배율 (폭탄 예고 BOMBER.ring과 같은 주황·노랑)
     rest: [1.0, 1.5],             // 큰 공격 뒤 숨 고르기(초) — 이때 응징할 수 있음
   },
   skinner: {
     keep: [3.6, 5.4],             // 선호 거리(m): 이 거리를 유지하며 맴돎, 가까이 오면 물러남
     backOff: 2.3,                 // 이보다 가까우면 뒷걸음질(속도 1.25배)
-    hook: { range: 7.6, speed: 15, back: 20, pull: 9.5, stunAfter: .35, dmg: 4, cd: [4.5, 6.5], chance: .55 },   // 갈고리: 최대 거리 · 날아가는/감아 들이는 속도 · 끌어당기는 속도(m/s) · 끌려온 뒤 경직(초) · 걸릴 때 피해 · 재사용 대기 · 던질 때 갈고리를 고를 확률
+    hook: { range: 7.6, speed: 15, back: 20, pull: 9.5, stunAfter: .35, dmg: 4, cd: [3, 4.5], chance: .8 },   // [foevar] 예전 cd [4.5, 6.5]·chance .55   // 갈고리: 최대 거리 · 날아가는/감아 들이는 속도 · 끌어당기는 속도(m/s) · 끌려온 뒤 경직(초) · 걸릴 때 피해 · 재사용 대기 · 던질 때 갈고리를 고를 확률
     cleaver: { speed: 11.5, dmg: 8, sever: 2.6, life: .75, enemyDmg: 12, drop: .4 },   // 식칼 던지기: 속도 · 주인공 피해 · 절단 배율 · 날아가는 시간(초) · 빗나가 다른 적을 맞힐 때 피해 · 바닥에 떨어져 주울 수 있게 남을 확률(무기방 제외)
     cool: [1.5, 2.3],
   },
   handler: {
     sweepRange: [1.3, 3.5],       // 휩쓸기를 고르는 거리(m, 배율 포함 판정은 ATTACKS.eSweep.range)
     sweepLen: 3.5,                // 휩쓸기 사슬 그림 길이(m)
-    roar: { radius: 10, cd: [8, 11], first: [1.5, 3] },   // 호루라기: 효과 반경(m) · 재사용 대기(초) · 등장 뒤 첫 호루라기까지(초)
-    yank: { range: 4.6, min: 2.4, speed: 16, back: 20, pull: 8, stunAfter: .4, dmg: 3, cd: [4, 6] },   // 사슬 낚아채기
+    roar: { radius: 10, cd: [8, 11], first: [1, 2] },   // [foevar] 예전 first [1.5, 3]   // 호루라기: 효과 반경(m) · 재사용 대기(초) · 등장 뒤 첫 호루라기까지(초)
+    yank: { range: 4.6, min: 2.4, speed: 16, back: 20, pull: 8, stunAfter: .4, dmg: 3, cd: [3, 4] },   // [foevar] 예전 cd [4, 6]
+    // [foevar] 돼지 사냥(테마 웨이브 hunt): 등장 뒤 claimT초 동안 radius(m) 안의 사냥 돼지를 max마리까지 사슬에 묶음(len m) → 주인공이 releaseDist(m) 안에 오거나
+    //  hold초가 지나면 호루라기로 풀어 줌(광분 + 일렬 돌격). 조련사가 먼저 죽으면 묶인 돼지는 scatter초 동안 흩어졌다가 덤빔
+    leash: { claimT: 2.5, radius: 9, max: 6, len: 1.9, releaseDist: 7, hold: 4, scatter: 1.4 },   // 사슬 낚아채기
     cool: [1.5, 2.3],
   },
 };

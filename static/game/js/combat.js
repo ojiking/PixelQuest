@@ -215,6 +215,7 @@ export function applyHit(game, v, h) {
   if (v.mounted && v.isBoss) return true;   // 보스 오토바이: 슈퍼아머 (체력이 깎이면 스스로 내림)
   if (v.mounted && (knockdown || dmg >= 14 || h.explosion)) game.dismount(v, h.dir);
   else if (v.mounted) { v.bikePhase = 'line'; v.bikeT = 0; v.revving = false; }
+  if (v.eatOn) game.foeEatHit?.(v, h);   // [foevar] 시체 뜯어먹던 인간돼지가 맞음 → 식사 방해 골드 (factory_foes.js eatHit)
   v.interrupt();
   if (v.grabbing) game.releaseGrab(v);                                          // 잡고 있다가 맞으면 놓침
   if (v.grabbedBy && !h.grab && (knockdown || h.explosion)) game.releaseGrab(v.grabbedBy); // 잡힌 적이 다른 공격에 날아감

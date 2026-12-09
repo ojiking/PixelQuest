@@ -23,7 +23,7 @@ const HQ = process.argv.includes('hq');
   // 도구: 적 정리·세우기·게임 시간 기다리기(조건이 맞으면 멈춤)
   await ev(async () => {
     const g = window.__game, C = await import('./js/config.js');
-    window.__C = C;
+    window.__C = C; C.FACTORY_FOES.pig.eat.chance = 0;   // [foevar] 시체 먹기는 이 테스트의 움직임 측정을 흐림 — foe_variety.js에서 따로 봄
     window.__T = {
       clear() { for (const e of g.enemies) { e.dead = true; e.remove = true; g.releaseToken(e); } g.foeShots = []; g.foeLog = {}; const p = g.player; p.latchers = []; if (p.state !== 'idle') p.setState('idle'); p.x = 14; p.z = .6; p.vx = p.vz = 0; p.facing = 1; p.weapon = null; p.grabbing = null; g.lab.count = 0; g.lab.attack = true; },
       spawn(type, dx, dz = 0, o = {}) { const p = g.player, e = g.spawnEnemy(type, dx > 0 ? 1 : -1); e.x = p.x + dx; e.z = p.z + dz; e.y = g.floorAt(e.x, e.z); e.groundY = e.y; e.facing = dx > 0 ? -1 : 1; Object.assign(e, o); return e; },
