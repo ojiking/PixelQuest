@@ -34,7 +34,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   // ================================================================ ① 개발자 모드: 챕터마다
   const want = {
     1: { factory: false, nightclub: false, perks: 0, weapon: null, mul: 1 },
-    2: { factory: false, nightclub: false, perks: 1, weapon: 'bat', bonus: true, music: 'bonus.mp3', mul: 1.25 },
+    2: { factory: false, nightclub: false, perks: 1, weapon: 'bat', bonus: true, music: 'bonus.mp3', mul: 1 },   // [ch2ease] 1회차 챕터 2는 챕터 강화 없음
     3: { factory: true, nightclub: false, perks: 2, weapon: 'machete', boss: 'butcher', music: 'factory.mp3', mul: 1.25 },   // 육포 공장 chMul 1
     4: { factory: false, nightclub: true, perks: 4, weapon: 'katana', boss: 'queen', music: 'nightclub.mp3', mul: 1.5 },     // 나이트클럽 chMul 2
     5: { factory: false, nightclub: false, robotpark: true, perks: 5, weapon: 'katana', boss: 'rp_boss', mul: 1.75 },          // [robotpark] 로봇 공장 chMul 3 · 보스 뮤턴트 두목

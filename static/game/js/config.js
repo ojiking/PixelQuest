@@ -220,6 +220,10 @@ export const GIB_BOUNCE = {
 export const BASE_UNLOCKS = { weapons: ['pipe', 'machete', 'block', 'golf', 'bat', 'katana', 'manhole'], biomes: ['plains', 'city', 'desert', 'snow'], bosses: ['boss', 'cyborg'], factory: true };   // [nounlock] 보스도 처음부터 (챕터 1 = 철거반장, 챕터 2 = 사이보그 폭주왕 — game.js bossFor). 2026-12-04 사용자 "스테이지 해금 요소를 없애는게 나을거 같아 — 초보자가 해금을 몰라 같은 곳만 플레이": 지역 4곳·육포 공장(챕터 3)은 처음부터
 // 챕터: 스테이지 2개 + 보스. 보스를 잡으면 아지트를 거쳐 다음 챕터로 (챕터마다 강해짐)
 export const CHAPTER = { enemyHp: .25, enemyPow: .12 };
+// [ch2ease] 1회차 챕터별 완화 (2026-12-09 사용자 "챕터1 과 챕터2는 처음 플레이 하는 사람도 즐겁게 할 정도의 난이도여야 하고 …" "챕터2도 더 쉽게 수정하자")
+//  ch: 적 강화에 쓰는 챕터 수(CHAPTER.enemyHp·enemyPow에 곱함, 예전 = 챕터 − 1) · boss: 그 챕터 보스의 체력·공격력 배율
+//  측정(초심자 봇, 수정 전): 챕터 2 판마다 쓰러짐 3~7번, 아케이드 11번째 도전에 깸 — 보스 사이보그 폭주왕 톱 공격이 피해 1위
+export const CH_EASE = { 2: { ch: 0, boss: { hp: .75, pow: .85 } } };
 // [loop] 회차 (2026-12-07 사용자 "챕터7 부터는 다시 챕터1으로 돌아가야지. 괜히 유저가 헷갈리니깐. 대신 챕터1 (2회차) 라고 쓰면 되겠다")
 //  챕터 6(트리플 골든 드래곤)을 깨고 이어 가면 다시 챕터 1부터 같은 길(지역·보스·공장·나이트클럽·로봇 공장·대공동·보너스·컷신), 화면엔 'CHAPTER 1 (2회차)'
 //  chapters: 한 바퀴의 챕터 수 · chBonus: 회차가 하나 오를 때마다 적 강화 배율(CHAPTER.enemyHp·enemyPow의 챕터 수)에 더하는 값 (4 = 대공동 chMul — 2회차 챕터 1이 1회차 챕터 6쯤)
@@ -1623,7 +1627,7 @@ export const TRAPS = {
   spike: { cycle: 3.2, warnAt: 2.0, upAt: 2.5, dmg: 15, height: 1.0, peek: .14, riseTime: .07, hitY: .8,
            shred: { frac: .35, blood: .85, size: .13, up: 6 } },
   barrel: { radius: 2.3, dmg: 30, fuse: 1.0 },   // [fuselong] 도화선 .45 → 1.0초 (2026-12-08 사용자 "드럼통도 짧다")
-  car:    { hp: 70, radius: 3.2, dmg: 42, fuse: 1.8 },   // 주차된 차 폭발 — [fuselong] 도화선 .7 → 1.8초 (2026-12-08 사용자 "오토바이와 자동차는 상대적으로 폭파 경고 시간을 넉넉하게 주는게 좋을거 같다 현재도 짧아 보인다")
+  car:    { hp: 70, radius: 3.2, dmg: 42, fuse: 1.8, heroMul: .5 },   // [carblast] heroMul: 주인공·펄리수가 받는 차 폭발 피해를 이만큼 더 줄임 (2026-12-09 사용자 "자동차 폭파에 의한 데미지를 줄여줘" — 42 × HERO_BLAST .55 ≈ 23 → 약 12, 적은 그대로)   // 주차된 차 폭발 — [fuselong] 도화선 .7 → 1.8초 (2026-12-08 사용자 "오토바이와 자동차는 상대적으로 폭파 경고 시간을 넉넉하게 주는게 좋을거 같다 현재도 짧아 보인다")
   moto:   { hp: 28, radius: 2.6, dmg: 34, fuse: 1.2,   // [fuselong] 도화선 .35 → 1.2초 (사용자 "오토바이족도 오토바이 점화후 폭파까지 시간이 짧은거 같다")
             throwRadius: 3.0, throwDmg: 45 }, // 오토바이
 };

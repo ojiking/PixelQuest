@@ -1,5 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
+import { CH_EASE } from './config.js';   // [ch2ease]
 import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BIKE_CLIMB, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, SUPPLY, PERK_PICK } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { BikeClimb } from './bike_climb.js';   // [bikeclimb] 챕터 6 앞 보너스 스테이지 '대공동으로'
@@ -1171,8 +1172,10 @@ export class Game {
     // 플레이어 쪽으로 걸어올 길이 낭떠러지로 끊겨 있으면 화면 가장자리 안쪽에서 등장
     if (!this.reachable(spot.x, cx, spot.z)) spot = this.stage.safeSpot(cx + side * (this.viewHalf - 1.2), spot.z);
     const ch = (this.run.factory ? FACTORY_CHAPTER.chMul : this.run.nightclub ? NIGHTCLUB_CHAPTER.chMul : this.run.robotpark ? ROBOTPARK_CHAPTER.chMul : this.run.cavern ? CAVERN_CHAPTER.chMul : (this.run.chapter || 1) - 1) + LOOP.chBonus * ((this.run.loop || 1) - 1);   // [loop] 회차마다 더 셈   // [robotpark]   // [devch] 나이트클럽도 정한 배율   // 육포 공장은 시험 플레이로 맞춘 난이도 근처로
-    const e = new Enemy(this, type, spot.x, spot.z, (1 + this.run.stage * 0.15) * (1 + HEAT.enemyHp * this.heat) * (1 + CHAPTER.enemyHp * ch));
-    e.power *= (1 + HEAT.enemyPow * this.heat) * (1 + CHAPTER.enemyPow * ch);   // 난이도 · 챕터
+    const ez = (this.run.loop || 1) === 1 && !this.run.factory && !this.run.nightclub && !this.run.robotpark && !this.run.cavern && !this.run.lab ? CH_EASE[this.run.chapter || 1] : null;   // [ch2ease] 1회차 챕터 완화
+    const chE = ez?.ch ?? ch, bz = ENEMIES[type]?.boss ? ez?.boss : null;
+    const e = new Enemy(this, type, spot.x, spot.z, (1 + this.run.stage * 0.15) * (1 + HEAT.enemyHp * this.heat) * (1 + CHAPTER.enemyHp * chE) * (bz?.hp ?? 1));
+    e.power *= (1 + HEAT.enemyPow * this.heat) * (1 + CHAPTER.enemyPow * chE) * (bz?.pow ?? 1);   // 난이도 · 챕터
     if (this.stage.elev) { const fy = this.floorAt(spot.x, spot.z); if (fy > -90) { e.y = fy; e.groundY = fy; } }   // 층(육포 공장): 그 자리 바닥 높이에서 시작 (깊은 시체 구덩이에서 '떨어져 죽지' 않게)
     // 처음 보는 적은 이름을 알려줌 (기본 적 제외)
     if (this.run.seen && !this.run.seen.has(type)) {
@@ -1669,7 +1672,7 @@ export class Game {
   }
 
   // ff: 이 폭발을 일으킨 보스 (졸개도 휘말리되 보스 자신은 안 다침, 죽은 졸개는 보충 — config.js BOSS_FF)
-  explode(x, z, radius, dmg, source, spareTeam = null, ff = null) {
+  explode(x, z, radius, dmg, source, spareTeam = null, ff = null, heroK = 1) {   // heroK: 주인공 편이 받는 피해 추가 배율 ([carblast] 차 폭발)
     const y0 = this.stage.elev ? this.stage.floorBase(x) : 0;   // [bossfix] 층(육포 공장)이 있으면 그 자리 바닥 높이에서 터짐 (예전: 늘 y 0 — 시체 방 y -36에선 하늘에서 터짐)
     this.flashLight(x, y0 + 1.2, z, LIGHT.blast);                    // 폭발 순간 주변이 번쩍
     if (this.stats?.player.fx?.has('pyro')) radius *= 1.25;
@@ -1688,7 +1691,7 @@ export class Game {
       if (this.stage.elev && Math.abs(a.y - y0) > 2.5) continue;   // [bossfix] 다른 층은 안 맞음
       const d = Math.hypot(a.x - x, (a.z - z) * 1.2);
       if (d > radius) continue;
-      const heroMul = a.team === 'hero' ? HERO_BLAST : 1;
+      const heroMul = a.team === 'hero' ? HERO_BLAST * heroK : 1;
       applyHit(this, a, { attacker: a.team === 'neutral' && spareTeam === 'hero' ? this.player : null, ff: a.team === 'enemy' ? ff : null, explosion: true, dmg: dmg * (1 - d / radius * 0.5) * heroMul, knock: 6, dir: sign(a.x - x) || 1, zone: 'all', knockdown: true, sever: 2, hitstop: 0, shake: 0 });   // [nightclub] 주인공 편이 던진 폭발물에 죽은 관객은 주인공 몫 (숨은 집계)
     }
     for (const p of this.props) {
@@ -1788,7 +1791,7 @@ export class Game {
     for (let x = c.x; x < c.x + c.len; x++) for (let z = c.z; z < c.z + c.dep; z++) this.stage.solid.set(x + ',' + z, PARKED_CAR.h * .75);
     this.debris.puff(cx, 1.4, cz, [0xffe14a, 0xff8a1f, 0xd94a2a, 0x333333], 60, 7, .3, 1.1, -0.1);
 
-    this.explode(cx, cz, TRAPS.car.radius, TRAPS.car.dmg, null);
+    this.explode(cx, cz, TRAPS.car.radius, TRAPS.car.dmg, null, null, null, TRAPS.car.heroMul ?? 1);   // [carblast]
     this.shake(0.7);
   }
 
