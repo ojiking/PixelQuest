@@ -336,6 +336,7 @@ function pageBot(opt) {
       await page.evaluate(() => { const g = window.__game; g.lab.count = 0; g.lab.attack = false; for (const e of g.enemies) { e.remove = true; e.dead = true; } });
       await page.keyboard.press('Delete'); await page.waitForTimeout(500);
     } else { await page.click(`[data-act="devch${ch}"]`); await page.waitForTimeout(800); }
+    if (process.env.SHOW) await page.evaluate(v => { window.__game.foeShow = v; }, process.env.SHOW !== '0');   // [foeshow] SHOW=0이면 '작전 연기' 끈 채 비교
     const w0 = Date.now(); let end = 'timeout', lastLog = 0; const tallies = [];
     while (Date.now() - w0 < MAXMIN * 60000) {
       await page.waitForTimeout(400);
@@ -365,7 +366,7 @@ function pageBot(opt) {
     const res = await page.evaluate(() => {
       const g = window.__game, PT = window.__pt, P = g.player;
       return { ...PT, events: PT.events.slice(-400), endStage: g.run.stage, endZone: g.zoneIdx, nZones: g.stage.zones.length, endX: +P.x.toFixed(1), L: g.stage.L, hpOut: Math.round(P.hp), maxHpOut: P.maxHp,
-        gameSec: +(g.time - PT.t0).toFixed(0), kills: g.run.kills, scrap: Math.round(g.run.scrap), perksEnd: [...g.run.perks], heat: g.heat, tgLog: g.tgLog ? { ...g.tgLog } : null, tgPh: g.enemies.find(e => e.tg)?.tg?.ph ?? null, tgHp: (() => { const d = g.enemies.find(e => e.tg); return d ? +(d.hp / d.maxHp).toFixed(2) : null; })() };
+        gameSec: +(g.time - PT.t0).toFixed(0), kills: g.run.kills, scrap: Math.round(g.run.scrap), perksEnd: [...g.run.perks], heat: g.heat, tgLog: g.tgLog ? { ...g.tgLog } : null, foeLog: g.foeLog ? { ...g.foeLog } : null, tgPh: g.enemies.find(e => e.tg)?.tg?.ph ?? null, tgHp: (() => { const d = g.enemies.find(e => e.tg); return d ? +(d.hp / d.maxHp).toFixed(2) : null; })() };
     });
     res.end = end; res.wallMin = +((Date.now() - w0) / 60000).toFixed(1); res.tallies = tallies; res.errs = errs.slice(0, 5); res.ch = ch; res.run = run;
     await page.screenshot({ path: `${SP}/playtest_${TAG}_ch${ch}_${run}.png` }).catch(() => {});

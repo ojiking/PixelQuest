@@ -2009,7 +2009,7 @@ export const SFX3 = {
 // [foeshow] 2026-12-09 육포 공장 적 '작전 연기' (기획 docs/plans/factory_foes_showcase.md — 사용자 "B랑 A부터 무기방에서 시험해보자"):
 //  원래 공격하지 않던 시간에만 전략적으로 움직이는 척 (판정·피해 없음, 맞으면 바로 그만둠). 지금은 무기방에서만 (Shift+V 켜기/끄기)
 export const FOE_SHOW = {
-  main: false,   // 본 게임에도 켤지 (사용자가 "넣자" 하기 전엔 false)
+  main: true,    // 본 게임 챕터 3에도 켬 (2026-12-09 사용자 "넣자")
   // A 등장 연출: 화면 끝에서 걸어 들어옴(walkMul배 빠르기) → 화면 안 inset(m)까지 들어오거나 maxWalk초가 지나면 무리 전체가 pause초 동안 테마 장면
   //  near(m) 안으로 주인공이 오거나 무리 누가 맞으면 무리 전체가 바로 그만두고 싸움. flank: 도살 반이 양옆으로 갈라서는 라인 차(m), spread: 무리가 한 점에 뭉치지 않게 라인 앞뒤로 벌리는 간격(m)
   entry: { inset: 2.6, maxWalk: 4, near: 2.4, walkMul: .85, flank: 1.4, spread: .9, pause: { hunt: 1.1, butcher: 1.2, ambush: 1.0, horde: .8, stew: 1.4 } },

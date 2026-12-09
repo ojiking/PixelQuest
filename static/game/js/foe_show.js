@@ -3,13 +3,13 @@
 //  → "B랑 A부터 무기방에서 시험해보자"
 //  A 등장 연출: 웨이브 테마마다 '작전 개시' 장면 (걸어 들어오는 동안 + 무리 전체가 잠깐 멈춰 한 장면) — 맞거나 주인공이 다가오면 바로 싸움
 //  B 기다리는 몸짓: 공격 차례가 없어 맴도는 적이 역할 몸짓 (AI·움직임은 그대로, 자세만 덧씌움 → 난이도 그대로)
-//  판정·피해 없음. 지금은 무기방에서만 (showOn — FOE_SHOW.main이 false면 본 게임은 꺼짐), 무기방 Shift+V로 켜고 끔
+//  판정·피해 없음. 본 게임 챕터 3 + 무기방 (showOn — FOE_SHOW.main), 무기방 Shift+V로 켜고 끔
 import { FOE_SHOW as S, FACTORY_FOES as F, LANE } from './config.js';
 import { clamp, rand } from './math.js';
 import { leashClaim, pigAttackers } from './factory_foes.js';
 
 const log = (g, k) => { g.foeLog ??= {}; g.foeLog[k] = (g.foeLog[k] || 0) + 1; };
-export const showOn = g => g.run?.lab ? g.foeShow !== false : !!(S.main && g.run?.factory);
+export const showOn = g => g.run?.lab ? g.foeShow !== false : !!(S.main && g.run?.factory && g.foeShow !== false);   // 본 게임: 챕터 3 육포 공장 (무기방 Shift+V로 끄면 본 게임도 끔 — 비교용)
 const blend = (P, k, v, f) => { if (P[k]?.alive) P[k].rz += (v - P[k].rz) * f; };
 const FOES = ['humanpig', 'cannibal', 'skinner', 'handler'];
 
