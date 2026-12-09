@@ -299,7 +299,7 @@ export class Actor {
     const g = this.game;
     if (this.impaled) { this.vx = this.vy = this.vz = 0; return; }   // 꼬챙이에 꿰뚫려 걸려 있음 (육포 공장)
     // 컨베이어(육포 공장): 바닥에 붙어 있는 모두를 밂 — 시체도 실려 감
-    const belt = this.grounded ? (g.stage.beltAt?.(this.x, this.z) ?? 0) : 0;
+    const belt = this.grounded && this.state !== 'ko' ? (g.stage.beltAt?.(this.x, this.z) ?? 0) : 0;   // [pitwall] 구조를 기다리며 쓰러진(ko) 주인공·펄리수는 안 실려 감
     if (belt && !g.wallAt(this.x + belt * dt, this.z, this.y)) this.x += belt * dt;
     // 좌우 이동 (벽에 막힘. 날아가던 몸은 벽에 튕김)
     const wade = this.grounded ? (g.stage.wadeAt?.(this.x, this.z) ?? 1) : 1;   // [cavern] 물웅덩이 속은 느림

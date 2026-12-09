@@ -108,6 +108,7 @@ function pageBot(opt) {
       if (a === g.player && !this.god) {
         const d = { t: now(), by: 'FALL', chapter: this.run.chapter, stage: this.run.stage, zone: this.zoneIdx, lock: !!this.lock, x: +a.x.toFixed(1) };
         PT.deaths.push(d); zrec().deaths.push('FALL'); ev('fall', d);
+        if ((PT.fallTraces ??= []).length < 16) PT.fallTraces.push({ d, rescue: !!(this.stats.bot.rescue && !this.run.rescueUsed && this.bot?.alive), tr: (PT._tr ?? []).slice(-150).filter((_, i, A) => i % 3 === 0 || i > A.length - 20) });   // [falltrace]
         // 같은 자리 반복 추락(되살린 '마지막 안전한 자리'에서 또 떨어짐) 진단 + 3번째부터 앞쪽 안전한 자리로 옮김
         const fl3 = PT.deaths.filter(q => q.by === 'FALL' && d.t - q.t < 10 && Math.abs(q.x - d.x) < 4).length;
         if (opt.revive && fl3 >= 3) {
@@ -132,6 +133,7 @@ function pageBot(opt) {
         r = up.call(this, dt);
         if (k < opt.speed - 1) inp.just.clear();
         if (!this.player) break;
+        { const q = this.player, ls = this.lastSafe; (PT._tr ??= []).push([+now().toFixed(2), +q.x.toFixed(2), +q.z.toFixed(2), +q.y.toFixed(2), +this.floorAt(q.x, q.z).toFixed(2), q.grounded ? 1 : 0, q.state, +(this.stage.beltAt?.(q.x, q.z) ?? 0).toFixed(1), ls ? [+ls.x.toFixed(1), +ls.z.toFixed(1), +ls.y.toFixed(2)] : null, this.rescuePending ? 1 : 0, +(q.groundY ?? 0).toFixed(2), +q.vx.toFixed(1), +q.vz.toFixed(1), +q.vy.toFixed(1), q.hitBy ?? null]); if (PT._tr.length > 240) PT._tr.splice(0, 60); }   // [falltrace] 추락 직전 기록
         const z = zrec();
         const dmg = Math.max(0, hp0 + step.heal + step.revive - P.hp), other = Math.max(0, P.hp - step.revive - step.heal - hp0);
         const B = bossOf();

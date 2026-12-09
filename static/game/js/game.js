@@ -570,7 +570,7 @@ export class Game {
       this.run.hintSeen ??= new Set();
       if (SEG_HINTS[seg.type] && !this.run.hintSeen.has(seg.type)) { this.run.hintSeen.add(seg.type); this.banner(SEG_HINTS[seg.type], 1.6); }
     }
-    if (P.grounded && P.floor > -90 && P.state !== 'ko' && [-.4, .4].every(d => this.floorAt(P.x + d, P.z) > -90 && this.floorAt(P.x, P.z + d * .7) > -90) && !this.stage.voidAt?.(P.x, P.z) && !this.traps.some(t => t.inBand && P.x >= t.a - .5 && P.x <= t.b + .5)) {   // 움직이는 엘리베이터 위·옆은 빼고   // [balance1] 지하(음수 바닥)도 안전한 자리로 셈 — 예전엔 0 이상만이라 대공동 승강로에서 위층으로 되돌아가 다시 떨어짐
+    if (P.grounded && P.floor > -90 && P.state !== 'ko' && [-.4, .4].every(d => this.floorAt(P.x + d, P.z) > -90 && this.floorAt(P.x, P.z + d * .7) > -90) && !this.stage.voidAt?.(P.x, P.z) && !this.stage.beltAt?.(P.x, P.z) && !this.traps.some(t => t.inBand && P.x >= t.a - .5 && P.x <= t.b + .5)) {   // 움직이는 엘리베이터 위·옆은 빼고   // [pitwall] 컨베이어 위도 빼고 (구조 프로토콜로 되살아나 쓰러져 있는 동안 컨베이어가 구덩이로 실어 가 또 떨어짐)   // [balance1] 지하(음수 바닥)도 안전한 자리로 셈 — 예전엔 0 이상만이라 대공동 승강로에서 위층으로 되돌아가 다시 떨어짐
       this.lastSafe = { x: P.x, z: P.z, y: P.floor };
     }
     this.separate();
@@ -723,11 +723,23 @@ export class Game {
       const c = this.lock ? this.lock.cx : this.camX, m = O.heroMargin;
       if (this.lock && (this.zoomK ?? 1) < 1) { const hk = h * this.zoomK; return [c - hk + m, c + hk - m]; }   // [tgdzoom] 카메라가 뒤로 빠져도 싸우는 구역은 평소 넓이 그대로
       if (a === this.player && !this.lock) return this.run?.lab ? null : [c - h + m, Infinity];   // 자유 스크롤: 카메라가 주인공을 따라감 (뒤로는 못 감)
-      return [c - h + m, c + h - m];
+      return this.lock ? this.pitSafeBounds(c - h + m, c + h - m) : [c - h + m, c + h - m];
     }
     if (!a.entered) return null;
     const m = O.foeMargin + (a.radius ?? .35);
     return [this.camX - h + m, this.camX + h - m];
+  }
+  // [pitwall] 잠긴 구역 끝 보이지 않는 벽이 구덩이(낭떠러지·꼬챙이 구덩이) 위에 걸리면 벽을 구덩이 앞 가장자리로 당김
+  //  (예전: 구덩이 쪽으로 뛰면 벽에 막혀 그 위에서 떨어짐 — 육포 공장 추락 대부분, QA 2026-12-09). 길 폭 절반 이상이 빈 x만 구덩이로 봄
+  pitSafeBounds(lo, hi) {
+    const O = ONSCREEN, st = this.stage, memo = (this.lock.pitMemo ??= new Map()), key = Math.round(lo * 5) + ',' + Math.round(hi * 5);
+    if (memo.has(key)) return memo.get(key);
+    const hole = x => { if (st.spikePit?.(x)) return true; let n = 0, k = 0; for (let z = LANE.zMin + .3; z <= LANE.zMax - .3; z += .5, k++) if (st.heightAt(x, z) <= -90) n++; return n * 2 >= k; };
+    let a = lo, b = hi;
+    for (let x = hi + .3; x >= hi - O.pitScan; x -= .1) if (hole(x)) b = Math.min(b, x - O.pitGap);   // 오른쪽 벽: 가장 안쪽 구덩이 가장자리
+    for (let x = lo - .3; x <= lo + O.pitScan; x += .1) if (hole(x)) a = Math.max(a, x + O.pitGap);
+    const r = b - a > 4 ? [a, b] : [lo, hi];   // 너무 좁아지면 예전 그대로
+    memo.set(key, r); return r;
   }
   // 물리(actor.physics)에서 다음 x를 받아 벽에 막거나 튕김. 날아가던 몸(넘어짐·경직)은 수평 속도를 거꾸로 × bounce + 흙먼지·쿵
   screenWall(a, nx) {
