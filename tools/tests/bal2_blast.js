@@ -1,6 +1,5 @@
-// [bal2] 밸런스 시험 스위치 '폭발 정리' 확인 (config.js BAL2, bal2.js)
-// 켬: 적을 맞힌 주먹은 옆 드럼통을 안 건드림 (도화선·예고 고리는 본 게임 [fusewarn][fuselong]) (폭죽 꼬마는 본 게임 규칙 — bomber_fuse.js)
-// 끔: 적을 맞힌 주먹이 옆 드럼통도 침
+// [bal2] '폭발 정리' 확인 (config.js BAL2, bal2.js — 2026-12-09 본 게임 반영, 스위치 없음)
+// 적을 맞힌 주먹은 옆 드럼통을 안 건드림 (도화선·예고 고리는 본 게임 [fusewarn][fuselong]) (폭죽 꼬마는 본 게임 규칙 — bomber_fuse.js)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -8,7 +7,7 @@ const OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const browser = await chromium.launch(); const fails = []; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails.push(m); };
   const run = async on => {
-    console.log(`\n[스위치 ${on ? '켬' : '끔'}]`);
+    console.log('\n[본 게임]');
     const page = await browser.newPage({ viewport: { width: 960, height: 540 } }); const errs = [];
     page.on('pageerror', e => errs.push(e.message));
     await page.route('http://game.test/**', route => { const rel = new URL(route.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); route.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(rel)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
@@ -51,12 +50,13 @@ const OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive: true });
     await page.keyboard.press('j'); await step(.35);
     const nr = await page.evaluate(() => ({ fuse: window.__game.__pr.fuse, enemyHit: window.__game.__g.hp < 999 }));
     console.log('   적 맞음', nr.enemyHit, '드럼통 도화선', nr.fuse);
-    if (nr.enemyHit) ok(on ? nr.fuse < 0 : nr.fuse >= 0, on ? '켬: 적을 맞힌 주먹은 옆 드럼통에 불을 안 붙임' : '끔: 적을 맞힌 주먹이 옆 드럼통에도 불을 붙임');
+    if (nr.enemyHit) ok(nr.fuse < 0, '적을 맞힌 주먹은 옆 드럼통에 불을 안 붙임');
     else ok(false, '주먹이 적을 맞히지 못함 (시험 배치 확인)');
     console.log('   errors', errs.length ? errs : 'none'); if (errs.length) fails.push('errors');
     await page.close();
   };
-  await run(true); await run(false);
+  await run(true);   // 예전 스위치 저장(pq_bal2)이 있든 없든 같아야 함
+  await run(false);
   console.log(fails.length ? `\nFAIL ${fails.length}: ${fails.join(' / ')}` : '\nALL OK');
   await browser.close(); process.exit(fails.length ? 1 : 0);
 })();
