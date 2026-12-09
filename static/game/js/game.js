@@ -46,6 +46,7 @@ import { makeBot, installScorpMate } from './scorp_mate.js';
 import { updateBfg, fillBfg } from './scorp_bfg.js';   // [ending] 전갈 BFG 플라즈마탄   // [scorpmate] 동료 전갈 로봇 (펄리수 대신)
 import { installBeast, updateBeast, fillBeast, labSpawnBeast } from './scrap_beast.js';
 import { installTgd, updateTgd, fillTgd, drawTgdFx, labSpawnTgd } from './boss_dragon.js';   // [tgdragon] 최종 보스 트리플 골든 드래곤   // [beast] 고철 짐승 (중립 중장갑 — 주인공 편·적 가리지 않음)
+import { installShow, fillShow, newShowGroup, startEntry } from './foe_show.js';   // [foeshow] 육포 공장 적 작전 연기 (무기방 시험)
 import { installLz, updateLzFoes, fillLzFoes, labSpawnLzFoes, labLzNext } from './lizard_foes.js';   // [lizard] 황금 리자드맨 (트리플 골든 드래곤의 부하)
 import { installRp, updateRpFoes, drawRpFoes, labSpawnRpFoes, labEmptyScorpion, labRpNext } from './robotpark_foes.js';   // [rpfoes] 뮤턴트 로봇 공장 적 (기름 고어·전갈 탑승·하반신 파괴)
 
@@ -1079,6 +1080,7 @@ export class Game {
         const hunt = L.theme === 'hunt' && (type === 'handler' || type === 'humanpig');
         const se = this.spawnEnemy(type, ENEMIES[type].boss ? 1 : hunt ? L.side : (Math.random() < 0.5 ? -1 : 1));
         if (hunt && se) se.hunt = true;   // [foevar] 조련사가 사슬에 묶을 돼지 (factory_foes.js handler)
+        if (se && L.theme) { if (!L.showGrp || L.showGrp.wave !== L.wave) { L.showGrp = newShowGroup(this, L.theme); if (L.showGrp) L.showGrp.wave = L.wave; } startEntry(this, se, L.showGrp, !L.showGrp?.members.length); }   // [foeshow] 웨이브 테마 등장 연출 (FOE_SHOW.main이 false면 본 게임은 꺼짐)
         if (ENEMIES[type].boss) this.hooks.onBossSpawn?.(type);   // 보스 등장 소개 화면 (main.js)
       }
       return;
@@ -2591,6 +2593,7 @@ export class Game {
       let rn = 0;
       for (const a of this.actors) rn = a.fillRope(this.ropeBuf, rn, 1200);
       rn = fillFoeShots(this, this.ropeBuf, rn, 1200);   // [foes] 갈고리 사슬·조련사 휩쓸기 사슬
+      rn = fillShow(this, this.ropeBuf, rn, 1200);   // [foeshow] 해체꾼 머리 위 갈고리 돌리기
       rn = fillBeast(this, this.ropeBuf, rn, 1200);
       rn = fillBfg(this, this.ropeBuf, rn, 1200);   // [ending] 플라즈마탄
       rn = fillTgd(this, this.ropeBuf, rn, 1200);   // [tgdragon] 예고·불길·불덩이·황금 폭포·드럼통·그림자   // [beast] 예고 점선·미사일 고리·탄
@@ -2734,6 +2737,7 @@ export class Game {
 }
 
 installRp(Game, Enemy, Player);
+installShow(Enemy);   // [foeshow]
 installLz(Enemy, Game);
 installBeast(Game, Enemy);
 installTgd(Game, Enemy);   // [tgdragon] 트리플 골든 드래곤 AI·피해 규칙 (boss_dragon.js)   // [beast] 고철 짐승 AI·자세·연료통·적의 원한 (scrap_beast.js)   // [lizard] 황금 리자드맨 AI·자세 (lizard_foes.js)

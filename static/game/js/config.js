@@ -2006,6 +2006,17 @@ export const SFX3 = {
 
 // ---------------- 육포 공장 적 개성 (2026-12-01 사용자: '적들의 공격 패턴에 개성이 없다') — 동작 js/factory_foes.js, 공격 수치 ATTACKS.e*(foe)
 // 무기방 V 키 = 공장 적 소환 순환 (인간돼지 무리 → 도살꾼 → 해체꾼 → 조련사+인간돼지 → 섞인 무리)
+// [foeshow] 2026-12-09 육포 공장 적 '작전 연기' (기획 docs/plans/factory_foes_showcase.md — 사용자 "B랑 A부터 무기방에서 시험해보자"):
+//  원래 공격하지 않던 시간에만 전략적으로 움직이는 척 (판정·피해 없음, 맞으면 바로 그만둠). 지금은 무기방에서만 (Shift+V 켜기/끄기)
+export const FOE_SHOW = {
+  main: false,   // 본 게임에도 켤지 (사용자가 "넣자" 하기 전엔 false)
+  // A 등장 연출: 화면 끝에서 걸어 들어옴(walkMul배 빠르기) → 화면 안 inset(m)까지 들어오거나 maxWalk초가 지나면 무리 전체가 pause초 동안 테마 장면
+  //  near(m) 안으로 주인공이 오거나 무리 누가 맞으면 무리 전체가 바로 그만두고 싸움. flank: 도살 반이 양옆으로 갈라서는 라인 차(m), spread: 무리가 한 점에 뭉치지 않게 라인 앞뒤로 벌리는 간격(m)
+  entry: { inset: 2.6, maxWalk: 4, near: 2.4, walkMul: .85, flank: 1.4, spread: .9, pause: { hunt: 1.1, butcher: 1.2, ambush: 1.0, horde: .8, stew: 1.4 } },
+  // B 기다리는 몸짓: 공격 차례가 없어 맴도는 적이 cd초마다 time초 동안 역할 몸짓 (still m/s보다 느리게 서 있을 때 또렷, fade = 자세가 섞이는 빠르기)
+  gest: { cd: [.8, 2.5], time: [1.3, 2.2], still: 1.0, fade: 30 },
+  whirl: { r: .65, h: .6, speed: 11, links: 8, link: .09, hook: .2 },   // 해체꾼 머리 위 갈고리 돌리기: 반지름·손 위 높이(m)·빠르기(rad/s)·사슬 고리 수·고리 크기·갈고리 크기
+};
 export const FACTORY_FOES = {
   pig: {
     // 무리: 한 마리가 주인공을 알아채면 radius(m) 안의 인간돼지도 함께 미쳐 날뜀 — 각자 delay(초) 만큼 늦게 출발해 파도처럼 몰려옴

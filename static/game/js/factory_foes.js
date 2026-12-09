@@ -12,6 +12,7 @@ import { clamp, rand, sign, mat4 } from './math.js';
 import { applyHit, tryHits } from './combat.js';
 import { getModel } from './models.js';
 import { Item } from './props.js';
+import { labEntry, showOn } from './foe_show.js';   // [foeshow] 무기방 테마 묶음 = 화면 끝에서 등장 연출
 
 const M = mat4.create();
 const log = (g, k) => { g.foeLog ??= {}; g.foeLog[k] = (g.foeLog[k] || 0) + 1; };   // 테스트·확인용 횟수 (tools/tests/factory_enemies.js)
@@ -264,7 +265,7 @@ export const FOE_AI = {
 };
 
 // 지금 목표에게 덤비는(덮치기·박치기 중인) 인간돼지 수 — 인간 적의 공격 차례(game.requestToken)와 따로 셈
-function pigAttackers(g, t, self) {
+export function pigAttackers(g, t, self) {
   let n = 0;
   for (const e of g.enemies) if (e !== self && e.type === 'humanpig' && !e.dead && e.state === 'attack' && e.target === t) n++;
   return n;
@@ -273,7 +274,7 @@ function pigAttackers(g, t, self) {
 // ---- 돼지 사냥: 조련사가 사슬로 묶어 끌고 옴
 export const leashed = h => g_pigs(h.game).filter(e => e.leash === h);
 const g_pigs = g => g.enemies.filter(e => e.type === 'humanpig' && !e.dead && e.alive);
-function leashClaim(h, dt) {   // 등장 뒤 잠깐 동안 근처 사냥 돼지(e.hunt)를 묶음
+export function leashClaim(h, dt) {   // 등장 뒤 잠깐 동안 근처 사냥 돼지(e.hunt)를 묶음
   const L = F.handler.leash;
   h.leashClaimT = (h.leashClaimT ?? L.claimT) - dt;
   if (h.leashClaimT <= 0 || !h.hasArms()) return;
@@ -691,10 +692,12 @@ export const LAB_FOE_SETS = [
   { name: '조련사 + 인간돼지', list: ['handler', 'humanpig', 'humanpig', 'humanpig'] },
   { name: '섞인 무리', list: ['handler', 'cannibal', 'skinner', 'humanpig', 'humanpig'] },
   // [foevar] 2026-12-09 테마 웨이브·협공·시체 먹기
-  { name: '돼지 사냥 — 사슬에 묶인 돼지 → 호루라기 일렬 돌격', list: ['handler', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig'], hunt: true },
-  { name: '도살 반 — 도약 내려찍기(주황 고리)', list: ['cannibal', 'cannibal', 'cannibal', 'humanpig', 'humanpig'] },
-  { name: '갈고리 매복 — 끌려오면 도살꾼이 달려듦', list: ['skinner', 'skinner', 'cannibal', 'humanpig', 'humanpig'] },
+  { name: '돼지 사냥 — 사슬에 묶인 돼지 → 호루라기 일렬 돌격', list: ['handler', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig'], hunt: true, theme: 'hunt' },
+  { name: '도살 반 — 도약 내려찍기(주황 고리)', list: ['cannibal', 'cannibal', 'cannibal', 'humanpig', 'humanpig'], theme: 'butcher' },
+  { name: '갈고리 매복 — 끌려오면 도살꾼이 달려듦', list: ['skinner', 'skinner', 'cannibal', 'humanpig', 'humanpig'], theme: 'ambush' },
   { name: '매달린 돼지 + 도살꾼 도약', list: ['humanpig', 'humanpig', 'humanpig', 'cannibal', 'cannibal'] },
+  { name: '떼거리 — 냄새 맡다 일제히 고개를 홱 (작전 연기)', list: ['humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig', 'humanpig'], theme: 'horde' },   // [foeshow]
+  { name: '잡탕 — 조련사 지휘 (작전 연기)', list: ['handler', 'cannibal', 'skinner', 'humanpig', 'humanpig', 'humanpig'], theme: 'stew' },
   { name: '시체 뜯어먹는 돼지 (때리면 골드)', list: ['humanpig', 'humanpig', 'humanpig'], corpses: ['grunt', 'grunt', 'cannibal'] },
 ];
 export function labSpawnFoes(g) {
@@ -708,6 +711,7 @@ export function labSpawnFoes(g) {
     const fy = g.floorAt(e.x, e.z); if (fy > -90) { e.y = fy; e.groundY = fy; }
     applyHit(g, e, { attacker: p, dmg: e.hp + 1, knock: .5, dir: 1, zone: 'mid', hitstop: 0, shake: 0 });   // 큰 피해는 몸이 산산조각 나서 시체가 안 남음
   });
+  if (set.theme && showOn(g)) { labEntry(g, set.list, set.theme); g.banner(`무기방: ${set.name} (V — 다음 묶음 · Shift+V 작전 연기 끄기)`, 1.6); return set.name; }   // [foeshow] 실제 웨이브처럼 화면 끝에서 등장
   set.list.forEach((type, k) => {
     const side = set.hunt ? 1 : k % 2 ? -1 : 1, e = g.spawnEnemy(type, side);
     e.x = p.x + side * (set.hunt ? 8 + (k ? .8 + (k % 2) * .5 : 0) : set.corpses ? 7 + k * .8 : 5 + k * .7); e.z = clamp(p.z + (k % 3 - 1) * .8, LANE.zMin + .3, LANE.zMax - .3);

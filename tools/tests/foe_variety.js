@@ -27,7 +27,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       set(name) { const L = g.lab, S = FF.LAB_FOE_SETS, i = S.findIndex(s => s.name.startsWith(name)); L.foeSet = i - 1; window.__T.clear(); return FF.labSpawnFoes(g); },
       async wait(sec, cond, each) { const t0 = g.time; while (g.time - t0 < sec) { if (each) each(); if (cond && cond()) return true; await new Promise(r => setTimeout(r, 25)); } return cond ? !!cond() : true; },
     };
-    g.bot.x = -60; g.bot.hidden = true; g.bot.koT = 1e9; g.bot.setState('ko');
+    g.foeShow = false; g.bot.x = -60; g.bot.hidden = true; g.bot.koT = 1e9; g.bot.setState('ko');
   });
   const snap = async name => { await ev(() => { window.__game.running = false; }); await page.waitForTimeout(200); await page.screenshot({ path: `${SP}/foevar_${name}.png` }); await ev(() => { window.__game.running = true; }); };
 

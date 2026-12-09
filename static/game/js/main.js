@@ -363,7 +363,7 @@ function renderLabUI() {
     ['조정', [B('hitstop', `히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)`),
       B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('hitassist', `공격 판정: <b>${HIT_ASSIST.on ? '너그럽게' : '예전'}</b> (Shift+])`), B('mortal', `주인공 무적: <b>${game.lab?.mortal ? '끔 — 실제처럼 다침' : '켬'}</b> (Shift+\\)`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`), B('gfx2', `그래픽 V2 (재질·가독성): <b>${gfx2Label()}</b> (F9)`), B('bal2', `밸런스 시험 '폭발 정리': <b>${bal2.on ? '켜짐' : '꺼짐'}</b> (F10)`)]],   // [ps5vis-r]
     ['육포 공장', [B('trial', '육포 공장 시험 플레이 — 무작위 배치 (G)'), B('floors', `층 시험장: <b>${L.floors ? '켬' : '끔'}</b> (F)`),
-      B('foes', `공장 적 소환: <b>${LAB_FOE_SETS[((L.foeSet ?? -1) + 1) % LAB_FOE_SETS.length].name}</b> (V)`),   // [foevar] 묶음 이름은 factory_foes.js
+      B('foes', `공장 적 소환: <b>${LAB_FOE_SETS[((L.foeSet ?? -1) + 1) % LAB_FOE_SETS.length].name}</b> (V)`), B('foeshow', `공장 적 작전 연기: <b>${game.foeShow === false ? '끔' : '켬'}</b> (Shift+V)`),   // [foeshow]   // [foevar] 묶음 이름은 factory_foes.js
       B('traps', `공장 함정 세우기: <b>${['분쇄기 해치', '고기 압착기', '바닥 원형 톱'][((L.trapI ?? -1) + 1) % 3]}</b> (U)`),
       B('ch3', '본 게임 챕터 3(육포 공장)부터 시작 — 기록은 남음')]],
     ['나이트클럽', [B('club', '지옥 나이트클럽 시험 플레이 — 무작위 방 조립 (O)'), B('clubMood', `조명 분위기: <b>${({ party: '파티', alarm: '경보', boss: '보스' })[game.stage?.nightclub?.forced] ?? '자동'}</b>`),   // [nightclub]
@@ -435,6 +435,7 @@ function labOption(k) {
   }
   if (k === 'floors') game.labFloors();
   if (k === 'traps') game.labTraps();   // [traps] 육포 공장 함정 세우기 순환: 분쇄기 해치 → 고기 압착기 → 바닥 원형 톱 (주인공 앞)
+  if (k === 'foeshow') { game.foeShow = game.foeShow === false; showBanner(`육포 공장 적 작전 연기: ${game.foeShow ? '켬' : '끔 (예전)'}`, 1.2); }   // [foeshow] 등장 연출·기다리는 몸짓 비교 (무기방에서만)
   if (k === 'foes') game.labFoes();   // [foes] 육포 공장 적 소환 순환: 인간돼지 무리 → 도살꾼 → 해체꾼 → 조련사+돼지 → 섞인 무리 (적 공격 자동 켬)
   if (k === 'rpark') { game.labRobotPark(); L.open = false; }
   if (k === 'tutlevel') { game.labTutorial(IS_MOBILE); L.open = false; }   // [tutlevel] 튜토리얼 레벨 시험판
@@ -1131,7 +1132,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyH') labOption('tutlevel');   // [tutlevel] 튜토리얼 레벨 시험판
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'End') labOption(e.shiftKey ? 'cvshock' : 'cavern');   // [cavern] End = 대공동 시험장(안에서는 다음 장치) · Shift+End = 웅덩이 감전 시험   // [robotpark] 뮤턴트 로봇 공장 시험 플레이
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyO') labOption('club');   // [nightclub] 지옥 나이트클럽 시험 플레이
-  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption('foes');   // [foes] 공장 적 소환
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyV') labOption(e.shiftKey ? 'foeshow' : 'foes');   // [foeshow] Shift+V = 적 작전 연기 켜기/끄기   // [foes] 공장 적 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && !e.shiftKey) labOption('ncfoes');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyZ') labOption(e.shiftKey ? 'mateReset' : 'mate');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyC' && e.shiftKey) labOption('chcuts');   // [chcuts] 챕터 시작 컷신
