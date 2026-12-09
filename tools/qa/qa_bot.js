@@ -134,6 +134,7 @@ function pageBot(opt) {
         if (k < opt.speed - 1) inp.just.clear();
         if (!this.player) break;
         { const q = this.player, ls = this.lastSafe; (PT._tr ??= []).push([+now().toFixed(2), +q.x.toFixed(2), +q.z.toFixed(2), +q.y.toFixed(2), +this.floorAt(q.x, q.z).toFixed(2), q.grounded ? 1 : 0, q.state, +(this.stage.beltAt?.(q.x, q.z) ?? 0).toFixed(1), ls ? [+ls.x.toFixed(1), +ls.z.toFixed(1), +ls.y.toFixed(2)] : null, this.rescuePending ? 1 : 0, +(q.groundY ?? 0).toFixed(2), +q.vx.toFixed(1), +q.vz.toFixed(1), +q.vy.toFixed(1), q.hitBy ?? null]); if (PT._tr.length > 240) PT._tr.splice(0, 60); }   // [falltrace] 추락 직전 기록
+        for (const e of this.enemies) { const at = e.attack; if (at && at !== e._qaAt && !e.dead) { const k = e.type + '/' + (at.key || at.def?.anim || '?'); PT.atkCensus ??= {}; PT.atkCensus[k] = (PT.atkCensus[k] || 0) + 1; } e._qaAt = at; }   // [atkcensus] 적이 실제로 쓴 공격 종류
         const z = zrec();
         const dmg = Math.max(0, hp0 + step.heal + step.revive - P.hp), other = Math.max(0, P.hp - step.revive - step.heal - hp0);
         const B = bossOf();
@@ -444,7 +445,7 @@ function pageBot(opt) {
 const RESULT = () => {
   const g = window.__game, PT = window.__pt, P = g.player;
   return { ...PT, events: PT.events.slice(-300), killTimes: undefined, nKills: PT.killTimes.length, endChapter: g.run.chapter, endLoop: g.run.loop || 1, endStage: g.run.stage, endZone: g.zoneIdx, nZones: g.stage?.zones?.length, endX: +P.x.toFixed(1), L: g.stage?.L, hpOut: Math.round(P.hp), maxHpOut: P.maxHp,
-    gameSec: +(g.time - (PT.t0 ?? g.time)).toFixed(0), kills: g.run.kills, scrap: Math.round(g.run.scrap), banked: g.run.banked || 0, perksEnd: [...g.run.perks], tgLog: g.tgLog ? { ...g.tgLog } : null,
+    gameSec: +(g.time - (PT.t0 ?? g.time)).toFixed(0), kills: g.run.kills, scrap: Math.round(g.run.scrap), banked: g.run.banked || 0, perksEnd: [...g.run.perks], tgLog: g.tgLog ? { ...g.tgLog } : null, atkCensus: PT.atkCensus || null, foeLog: g.foeLog ? { ...g.foeLog } : null,
     bossNow: (() => { const d = g.enemies.find(e => e.isBoss && !e.dead); return d ? { type: d.type, hp: +(d.hp / d.maxHp).toFixed(2), ph: d.tg?.ph ?? d.rpPhase ?? null } : null; })(),
     meta: (() => { try { const m = JSON.parse(localStorage.getItem('pixelquest_meta_v1')); return { scrap: m.scrap, up: m.up || m.upgrades, bestChapter: m.bestChapter, runs: m.runs, wins: m.wins }; } catch { return null; } })() };
 };
