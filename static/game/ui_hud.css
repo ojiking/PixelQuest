@@ -182,3 +182,6 @@
 .mobile #aibox .ai-name { display: none; }
 .mobile #aibox .ai-text { font-size: 12px; line-height: 1.35; }
 .mobile #aibox .ai-hint { font-size: 10.5px; }
+
+/* [bonusskip] 한 번 깬 미니게임 넘기기 버튼: 화면 위 가운데 (휴대폰 터치 층 위) */
+.bonusskip { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 20; pointer-events: auto; }

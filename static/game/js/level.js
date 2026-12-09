@@ -3,7 +3,7 @@ import { initBikeStage } from './bike_climb.js';   // [bikeclimb]
 import { initTutRoom } from './tut_room.js';   // [tutroom]
 import { RPBOSS, TUT_LEVEL } from './config.js';   // [tutlevel] TUT_LEVEL   // [rpboss] 뮤턴트 두목 보스 구역 웨이브
 import { FACTORY_BIOME, NIGHTCLUB_BIOME } from './config.js';   // [devch] NIGHTCLUB_BIOME   // 챕터 3 육포 공장
-import { CHARGER_LIMIT } from './config.js';   // [chargerlim] 돌격 헬멧 수 제한
+import { CHARGER_LIMIT, WAVE_MAX } from './config.js';   // [chargerlim] 돌격 헬멧 수 제한
 import { BIOMES, ENEMY_CURVE, WAVE_CURVE, ENEMIES, LANE, TRAPS, PARKED_CAR, FACTORY, FACTORY_FINALE, HARBOR } from './config.js';
 import { hash3, hexToRgb, FACES, MeshBuilder, faceAO } from './voxel.js';
 import { rand, randi, weightedPick } from './math.js';
@@ -372,7 +372,8 @@ export class Stage {
     const lim = (run.loop || 1) === 1 ? CHARGER_LIMIT[run.chapter || 1]?.[this.index] : null;
     if (lim && this.chargerLeft == null) this.chargerLeft = lim.max ? randi(lim.max[0], lim.max[1]) : Infinity;
     const W = WAVE_CURVE;
-    const nWaves = Math.round(W.waves[0] + (W.waves[1] - W.waves[0]) * t) + (lastOfStage && t < .5 ? 1 : 0);
+    const wmax = (run.loop || 1) === 1 ? WAVE_MAX[run.chapter || 1] ?? Infinity : Infinity;   // [wavecap]
+    const nWaves = Math.min(wmax, Math.round(W.waves[0] + (W.waves[1] - W.waves[0]) * t) + (lastOfStage && t < .5 ? 1 : 0));
     const waves = [];
     for (let wv = 0; wv < nWaves; wv++) {
       const size = Math.round(W.size[0] + (W.size[1] - W.size[0]) * t + wv * 0.4);

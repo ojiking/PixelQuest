@@ -16,16 +16,16 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     const out = {};
     const N = 40;
     for (const ch of [1, 2]) for (let si = 0; si < STAGE_COUNT; si++) {
-      let sum = 0, max = 0;
+      let sum = 0, max = 0, wmax = 0;
       for (let k = 0; k < N; k++) {
         g.run.chapter = ch; g.run.loop = 1; g.run.stage = si;
         g.run.introduced = new Set(); if (ch > 1) Object.keys(C.ENEMY_CURVE).forEach(t => g.run.introduced.add(t));   // 챕터 2는 이미 다 소개됨
         if (ch === 1) for (let p = 0; p < si; p++) new Stage(g, p, 'city');   // 앞 스테이지에서 소개된 적
         const st = new Stage(g, si, 'city');
         const n = st.zones.flatMap(z => z.waves.flat()).filter(t => t === 'charger').length;
-        sum += n; max = Math.max(max, n);
+        sum += n; max = Math.max(max, n); wmax = Math.max(wmax, ...st.zones.filter(z => !z.boss).map(z => z.waves.length));
       }
-      out[`ch${ch} stage${si + 1}`] = { avg: +(sum / N).toFixed(2), max };
+      out[`ch${ch} stage${si + 1}`] = { avg: +(sum / N).toFixed(2), max, wmax };
     }
     return out;
   });
@@ -34,6 +34,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   if (res['ch1 stage1'].max || res['ch1 stage2'].max) fails.push('챕터 1에 돌격 헬멧');
   if (res['ch2 stage1'].max > 2 || res['ch2 stage1'].avg < 1) fails.push('챕터 2 스테이지 1은 1~2마리');
   if (!(res['ch2 stage2'].avg > 2 && res['ch2 stage2'].avg < 6.5)) fails.push('챕터 2 스테이지 2는 예전(약 9)의 절반쯤');
+  if (Object.values(res).some(r => r.wmax > 2)) fails.push('[wavecap] 챕터 1·2 구역 웨이브가 2번 넘음');
   console.log('FAILS:', fails.length ? fails : 'none'); console.log('ERRORS:', errs.length ? errs : 'none');
   await browser.close();
 })();

@@ -107,7 +107,7 @@ const game = new Game(renderer, input, texts, {
   onBossZone: type => { if (!game.run?.lab || game.lab?.trial) playMusic(MUSIC.boss[type] ?? MUSIC.boss.boss); },   // 보스 구역에 들어서면 보스 곡
   onBossSpawn: type => showBossIntro(type),   // 보스가 나타나는 순간: 일러스트 + 큰 이름
   onBonusStart: () => { if (!game.run?.lab) playMusic('bonus'); else stopMusic(); },   // 보너스 스테이지 '캐딜락 돌진' (무기방에서 시험할 땐 조용히)
-  onBonusResult: (r, next) => showBonusResult(r, next),
+  onBonusResult: (r, next) => { if (!r.wreck && !game.run?.lab) { (meta.bonusClear ??= {})[r.kind || 'road'] = true; saveMeta(meta); } showBonusResult(r, next); },   // [bonusskip] 끝까지 간 미니게임 기록
   onBonusDone: () => { setScreen(''); mode = 'run'; hud.classList.remove('hidden'); game.afterBonus(); },   // 챕터 2 시작 보너스가 끝남 → 챕터 첫 스테이지   // 보너스 스테이지 결과 화면 (GOOD JOB!! / 얌전한 정리)
   onStageClear: final => showStageClear(final, () => (final ? finishChapter() : showPerks())),   // 결과 화면(STAGE CLEAR!!) → 특성 고르기 / 챕터 결과   // final = 챕터 끝 (보스 처치)
   onMidPerk: () => { if (mode === 'run' && PERKS.some(p => !game.run.perks.has(p.id))) showPerks(true); },   // [midperk] 긴 스테이지 중간: 구역 정리 뒤 특성 고르기 (다 가졌으면 건너뜀)
@@ -157,7 +157,7 @@ function preview() {
 // ------------------------------------------------------------ 화면들
 function setScreen(html, cls = '') {
   if (IS_MOBILE) html = html.replace(/ \((Enter|Esc|1·2·3)\)/g, ''); // 모바일에선 키보드 안내 숨김
-  screen.className = 'overlay ' + cls;
+  screen.className = 'overlay ' + cls; screen.dataset.panel = '';   // [hubscroll] 다른 화면이 뜨면 기억한 창 지움
   screen.innerHTML = html;
   screen.classList.toggle('hidden', !html);
 }
@@ -313,8 +313,13 @@ function showHub(msg = '') {
   if (IS_MOBILE) hubUI.innerHTML = hubUI.innerHTML.replace(/ \((Enter|Esc)\)/g, '');
   hubUI.classList.remove('hidden');
   hubUI.classList.toggle('paneled', !!panel);   // [uipulp] 창이 열리면 뒤의 정비소 버튼은 숨김 (창 버튼과 겹쳐 눌리지 않게)
-  if (panel) setScreen(panelHtml(panel, msg), 'wide hubpanel');
-  else setScreen('');
+  if (panel) {
+    // [hubscroll] 같은 창을 다시 그릴 때(업그레이드 버튼 등) 스크롤 자리를 그대로 (예전: 누를 때마다 맨 위로 올라감)
+    //  안내 줄(업그레이드 완료! 등)이 생겨 목록이 아래로 밀리면 그만큼 더 내려 항목이 화면의 같은 자리에 있게
+    const SC = '.hbody, .panel', keep = screen.dataset.panel === panel && !screen.classList.contains('hidden') ? [...screen.querySelectorAll(SC)].map(e => [e.scrollTop, e.getBoundingClientRect().top]) : null;
+    setScreen(panelHtml(panel, msg), 'wide hubpanel'); screen.dataset.panel = panel;
+    if (keep) screen.querySelectorAll(SC).forEach((e, i) => { const [st, top] = keep[i] ?? [0, 0]; e.scrollTop = st + (e.getBoundingClientRect().top - top); });
+  } else { setScreen(''); screen.dataset.panel = ''; }
 }
 function openPanel(kind, msg = '') { panel = kind; showHub(msg); }
 function leaveHub() { panel = null; hubUI.classList.add('hidden'); }
@@ -739,6 +744,11 @@ $('stage').appendChild(helpBar);
 const bikeFade = document.createElement('div');   // [bikeclimb] 보너스 '대공동으로' 끝 암전 (구멍 안은 보여 주지 않음)
 bikeFade.style.cssText = 'position:absolute;inset:0;background:#000;pointer-events:none;display:none;opacity:0;z-index:5';
 $('stage').appendChild(bikeFade);
+// [bonusskip] 한 번 깬 미니게임(보너스 스테이지)을 다시 할 때 화면 위 가운데 '넘기기' 버튼 (사용자 2026-12-09 "한번 깬 미니게임을 다시 할때는 상단에 미니게임 그냥 넘기기 버튼을 넣어줘")
+const bonusSkip = document.createElement('button');
+bonusSkip.className = 'btn small bonusskip'; bonusSkip.textContent = '미니게임 넘기기 ▶▶'; bonusSkip.style.display = 'none';
+bonusSkip.addEventListener('click', e => { e.stopPropagation(); if (game.bonus && !game.bonus.done && mode === 'run') { playSfx('ui'); game.bonus.skip(); } });
+document.body.appendChild(bonusSkip);
 
 let midPick = false;   // [midperk] 스테이지 중간 특성 고르기 (고르면 그 자리에서 이어서)
 function showPerks(mid = false) {
@@ -1178,6 +1188,7 @@ function updateHud(dt) {
   { const f = game.bonus && !game.bonus.done ? (game.bonus.fade || 0) : 0; if (bikeFade.dataset.f !== String(f)) { bikeFade.dataset.f = String(f); bikeFade.style.opacity = String(f); bikeFade.style.display = f > 0 ? '' : 'none'; } }   // [bikeclimb] 꼭대기에서 튀어 오르며 암전
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').classList.add('hidden'); }
   const bonus = game.bonus && !game.bonus.done ? game.bonus : null;
+  { const on = !!bonus && mode === 'run' && !game.run?.lab && !bonus.reason && !!meta.bonusClear?.[bonus.kind || 'road']; if (bonusSkip.dataset.on !== String(on)) { bonusSkip.dataset.on = String(on); bonusSkip.style.display = on ? '' : 'none'; } }   // [bonusskip]
   hud.classList.toggle('bonus', !!bonus);
   hud.classList.toggle('lab', !!game.run?.lab);   // [uipulp] 무기방: 휴대폰에선 정보 줄·보스 바 자리를 옮김 (ui_hud.css)
   $('bonus-hud').classList.toggle('hidden', !bonus || (mode !== 'run' && mode !== 'pause'));
