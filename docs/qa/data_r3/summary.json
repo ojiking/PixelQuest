@@ -9,15 +9,35 @@
   "sec": 274.5,
   "gold": 267.5
  },
+ "2:novice": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 3.5,
+  "bossDowns": 1,
+  "dmg": 613,
+  "sec": 331.5,
+  "gold": 484
+ },
  "3:novice": {
-  "n": 1,
-  "clr": 1,
+  "n": 2,
+  "clr": 2,
   "zero": 0,
   "downs": 4,
+  "bossDowns": 3.5,
+  "dmg": 702,
+  "sec": 337,
+  "gold": 480
+ },
+ "4:novice": {
+  "n": 2,
+  "clr": 2,
+  "zero": 0,
+  "downs": 6,
   "bossDowns": 3,
-  "dmg": 685,
-  "sec": 336,
-  "gold": 412
+  "dmg": 909.5,
+  "sec": 367,
+  "gold": 312
  },
  "5:novice": {
   "n": 2,
@@ -28,5 +48,15 @@
   "dmg": 765.5,
   "sec": 338,
   "gold": 365.5
+ },
+ "6:novice": {
+  "n": 2,
+  "clr": 0,
+  "zero": 0,
+  "downs": 67.5,
+  "bossDowns": 58.5,
+  "dmg": 7407.5,
+  "sec": 1595.5,
+  "gold": 1229
  }
 }
