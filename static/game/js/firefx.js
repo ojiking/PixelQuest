@@ -6,7 +6,7 @@
 //  · 그을음: 바닥에 납작한 검은 큐브, 몇 초에 걸쳐 옅어짐
 //  · 폭발 = 섬광 → 불덩이 → 버섯 연기 → 불씨·검은 파편 → 바닥 흙먼지 고리 → 그을음 + 남은 불길 (boom)
 // 판정·피해·범위는 손대지 않음 (game.explode가 그대로 계산하고 보이는 것만 이걸로)
-import { rand, clamp } from './math.js';
+import { rand, clamp, mat4 } from './math.js';
 import { FIREFX } from './config.js';
 
 const RAMP = [[1, 1, .86], [1, .9, .45], [1, .62, .16], [.92, .3, .07], [.5, .11, .04], [.22, .05, .03]];   // 식는 색 (0 → 1)
@@ -15,6 +15,9 @@ function ramp(t, out) {
   out[0] = a[0] + (b[0] - a[0]) * f; out[1] = a[1] + (b[1] - a[1]) * f; out[2] = a[2] + (b[2] - a[2]) * f;
 }
 const C = [0, 0, 0];
+// 불붙은 몸: 부위 관절에서 살 쪽으로 옮긴 자리 (모델 단위 — 관절은 위 끝이라 팔다리는 아래로, 머리·몸통은 위로)
+const PART_OFF = { head: .2, torso: .32, armF: -.18, armB: -.18, handF: -.14, handB: -.14, legF: -.2, legB: -.2, shinF: -.18, shinB: -.18 };
+const RM = mat4.create(), PM = mat4.create(), PT = [0, 0, 0];
 
 // 입자 묶음 하나 (불·연기 공용 자료 배열)
 class Pool {
@@ -44,6 +47,7 @@ export class FireFx {
     this.fbuf = new Float32Array(FIREFX.cap.fire * 7);
     this.sbuf = [0, 1, 2, 3].map(() => new Float32Array(FIREFX.cap.smoke * 7));
     this.lite = false;   // 가벼운 화면: 개수 절반
+    this.charTime = FIREFX.char.time;
   }
   clear() { this.fireP.n = 0; this.smokeP.n = 0; this.burners.length = 0; }
   cnt(n) { return Math.max(1, Math.round(n * (this.lite ? FIREFX.liteMul : 1))); }
@@ -100,6 +104,67 @@ export class FireFx {
       this.smoke(px, pf - sz * .49, pz, 0, 0, 0, sz, R(...F.scorch.life), [k, k * .9, k * .8], K_SCORCH);
     }
     for (let i = 0; i < F.linger.n; i++) { const a = R(0, Math.PI * 2), rr = R(.2, .8) * S; this.burners.push({ x: x + Math.cos(a) * rr, z: z + Math.sin(a) * rr * .7, y, t: R(...F.linger.time), k: R(.6, 1) }); }
+  }
+
+  // ---------------------------------------------------------------- [firefx C] 불: 몸 · 숯 시체 · 불바다 · 화염방사기 · 브레스 불줄기
+  // n개를 dt에 맞게 (소수 부분은 확률로)
+  many(rate, dt) { const v = rate * dt * (this.lite ? FIREFX.liteMul : 1); return (v | 0) + (Math.random() < v % 1 ? 1 : 0); }
+  partPoint(a, out) {   // 살아 있는 부위 하나를 골라 그 살 가운데 월드 자리
+    const ks = a._fxParts ??= Object.keys(a.parts).filter(k => k in PART_OFF);
+    for (let tries = 3; tries--;) {
+      const k = ks[(Math.random() * ks.length) | 0];
+      if (!k || !a.parts[k]?.alive) continue;
+      a.partMatrix(k, a.rootMatrix(RM), PM);
+      return mat4.point(out, PM, rand(-.06, .06), PART_OFF[k] * rand(.5, 1.4), rand(-.06, .06));
+    }
+    out[0] = a.x; out[1] = a.y + rand(.3, 1.5) * a.scale; out[2] = a.z; return out;
+  }
+  // 불붙은 몸: 부위마다 불 혀(뛰면 뒤에 남아 꼬리가 됨 · 몸 속에 묻히지 않게 카메라 쪽 +z로 조금 내놓음) · 머리 위 검은 연기 기둥 · 불씨
+  body(a, dt, panic) {
+    const B = FIREFX.body, sc = a.scale ?? 1;
+    for (let i = this.many(panic ? B.panic : B.rate, dt); i--;) {
+      const p = this.partPoint(a, PT);
+      this.fire(p[0] + rand(-.12, .12) * sc, p[1], p[2] + rand(.12, .3) * sc, rand(-.3, .3) - (a.vx ?? 0) * .15, rand(...B.up), rand(-.2, .2), B.size * sc * rand(.7, 1.3), rand(...B.life), B.lift, 1.6, rand(.16, .36));
+    }
+    for (let i = this.many(panic ? B.smoke * 1.8 : B.smoke, dt); i--;) {
+      const g = rand(.1, .18), hy = a.dead ? .5 : 1.75;
+      this.smoke(a.x + rand(-.15, .15), a.y + hy * sc, a.z + rand(-.1, .1), rand(-.2, .2), rand(...B.smokeUp), rand(-.1, .1), B.smokeSize * sc * rand(.8, 1.2), rand(...B.smokeLife), [g, g * .94, g * .88]);
+    }
+    for (let i = this.many(B.ember, dt); i--;) { const p = this.partPoint(a, PT); this.fire(p[0], p[1], p[2], rand(-1.5, 1.5), rand(2, 4.5), rand(-.8, .8), .06, rand(.6, 1.1), -1, .3, rand(.2, .35), 0, K_EMBER); }
+  }
+  // 숯이 된 시체: 몇 초 동안 연기 줄기 + 가끔 불씨 + 잦아드는 잉걸 (k = 남은 세기 0~1)
+  smolder(a, dt, k) {
+    const S = FIREFX.char, sc = a.scale ?? 1;
+    for (let i = this.many(S.smoke * k, dt); i--;) { const g = rand(.16, .26); this.smoke(a.x + rand(-.5, .5) * sc, a.y + .3, a.z + rand(-.15, .15), rand(-.15, .15), rand(.6, 1.2), rand(-.08, .08), S.size * sc * rand(.7, 1.2) * (.5 + k * .5), rand(1.2, 2), [g, g * .95, g * .9]); }
+    for (let i = this.many(S.glow * k, dt); i--;) this.fire(a.x + rand(-.5, .5) * sc, a.y + .25, a.z + rand(-.15, .15), rand(-.1, .1), rand(.3, .8), rand(-.1, .1), .07 * sc * rand(.8, 1.4), rand(.3, .6), 1.5, 2, rand(.3, .45));
+    for (let i = this.many(S.ember * k, dt); i--;) this.fire(a.x + rand(-.4, .4) * sc, a.y + .3, a.z, rand(-1, 1), rand(1.5, 3.5), rand(-.5, .5), .05, rand(.6, 1), -1, .3, rand(.25, .4), 0, K_EMBER);
+  }
+  // 불바다(바닥 불): 둥근 판 안에서 불 혀가 너울너울 + 가는 연기 (z는 .7배로 눌린 원 — 판정과 같은 모양). gold = 녹은 황금(불꽃만 노랗게)
+  pool(x, y, z, r, k, dt, gold = false) {
+    const P = FIREFX.pool;
+    for (let i = this.many(P.rate * r * r * k, dt); i--;) {
+      const an = rand(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * r, edge = rr / r;
+      this.fire(x + Math.cos(an) * rr, y + .05, z + Math.sin(an) * rr * .7, rand(-.2, .2), rand(...P.up) * (1.2 - edge * .5), rand(-.15, .15), P.size * rand(.7, 1.3) * (1.15 - edge * .4) * (.6 + k * .4), rand(...P.life), P.lift, 1.8, gold ? rand(.04, .12) : rand(.16, .36));
+    }
+    if (!gold) for (let i = this.many(P.smoke * r * k, dt); i--;) { const g = rand(.14, .22); this.smoke(x + rand(-r, r) * .6, y + .9, z + rand(-r, r) * .4, rand(-.2, .2), rand(.8, 1.4), rand(-.1, .1), P.smokeSize * rand(.8, 1.2), rand(1.2, 2), [g, g * .94, g * .88]); }
+  }
+  // 화염방사기: 노즐에서 앞으로 뻗는 불줄기 — 나갈수록 굵어지고 식으며 위로 말려 올라감, 끝에서 검은 연기
+  spray(tip, dir, dt) {
+    const F = FIREFX.spray, [x, y, z] = tip;
+    for (let i = this.many(F.rate, dt); i--;) {
+      const sp = rand(...F.speed);
+      this.fire(x, y, z, dir * sp, rand(-.4, .9), rand(-1.2, 1.2), F.size * rand(.6, 1.3), rand(...F.life), F.lift, F.drag, rand(.1, .26));
+    }
+    for (let i = this.many(F.smoke, dt); i--;) { const g = rand(.12, .2); this.smoke(x + dir * rand(2.2, 3.2), y + rand(.2, .6), z + rand(-.3, .3), dir * rand(.5, 1.5), rand(.8, 1.6), rand(-.2, .2), F.smokeSize * rand(.8, 1.2), rand(.9, 1.5), [g, g * .94, g * .88]); }
+  }
+  // 브레스 불줄기: 입(x0..)에서 바닥 앞끝(..x1)까지 굵어지는 줄기 + 바닥에 닿은 자리 불 튐
+  stream(x0, y0, z0, x1, y1, z1, dt) {
+    const F = FIREFX.stream;
+    for (let i = this.many(F.rate, dt); i--;) {
+      const s = Math.pow(Math.random(), .8), w = (.08 + s * .3);
+      this.fire(x0 + (x1 - x0) * s + rand(-w, w), y0 + (y1 - y0) * s + rand(-w, w), z0 + (z1 - z0) * s + rand(-w, w) * .7, (x1 - x0) * .6 + rand(-1, 1), (y1 - y0) * .3 + rand(.3, 1.5), (z1 - z0) * .6 + rand(-.5, .5), F.size * (.5 + s * 1.2) * rand(.7, 1.2), rand(...F.life), 3, 3, .1 + s * .2);
+    }
+    for (let i = this.many(F.splash, dt); i--;) this.fire(x1 + rand(-.3, .3), y1 + .1, z1 + rand(-.3, .3), rand(-2.5, 2.5), rand(1.5, 3.5), rand(-1.5, 1.5), F.size * rand(.8, 1.4), rand(.3, .55), 3, 2.5, rand(.1, .25));
   }
 
   // ---------------------------------------------------------------- 갱신

@@ -290,12 +290,13 @@ export function updateLzFoes(g, dt) {
   for (const f of R.fires) {
     f.t -= dt; if (f.t <= 0) { f.dead = true; continue; }
     const k = Math.min(1, f.t / .6);
-    const n = Math.ceil(dt * 70 * f.r * k);
+    const n = g.firefx ? 0 : Math.ceil(dt * 70 * f.r * k);
+    if (g.firefx) g.fireFx.pool(f.x, f.y, f.z, f.r, k, dt);   // [firefx C]
     for (let i = 0; i < n; i++) {
       const an = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * f.r, c = FIRE[(Math.random() * 4) | 0];
       g.debris.spawn(f.x + Math.cos(an) * rr, f.y + .05, f.z + Math.sin(an) * rr * .7, rand(-.2, .2), rand(1.2, 2.8), rand(-.2, .2), c[0], c[1], c[2], .09 + Math.random() * .12, .3 + Math.random() * .3, -.45);
     }
-    if (Math.random() < dt * 6) g.debris.spawn(f.x + rand(-f.r, f.r) * .6, f.y + .5, f.z, 0, 1.2, 0, ...SMOKE, .2, .9, -.3);
+    if (!g.firefx && Math.random() < dt * 6) g.debris.spawn(f.x + rand(-f.r, f.r) * .6, f.y + .5, f.z, 0, 1.2, 0, ...SMOKE, .2, .9, -.3);
     if ((f.lt -= dt) <= 0) { f.lt = .12; g.flashLight?.(f.x, f.y + .5, f.z, { r: 3.2 * k, k: .9 * k, life: .16 }); }
     for (const v of g.actors) {
       if (!live(v) || v.hidden || v.def?.lz === 'spitter' || v.y > f.y + .5) continue;

@@ -120,13 +120,18 @@ function tgActive(e, a, dt) {
       while (a.fireAt <= front) { const x = a.x0 + f * a.fireAt; if (!g.wallAt(x, a.aimZ, e.y)) addFire(g, e, x, a.aimZ, Bb.burnR, Bb.burn, Bb.burnDmg, Bb.burnTick); a.fireAt += Bb.gap; }
       a.front = front;
       tickArea(g, e, a, Bb.tick, v => { const ax = (v.x - a.x0) * f; return ax > -.3 && ax < front && Math.abs(v.z - a.aimZ) < Bb.w + (v.radius ?? .3) * .5; }, { dmg: Bb.dmg, ignite: Bb.ignite, knock: 1, zone: 'mid', hitstun: .2, log: 'breath' });
-      if (Math.random() < dt * 30) g.debris.spawn(a.x0 + f * front, floorY(g, a.x0 + f * front, a.aimZ) + .1, a.aimZ, rand(-1, 1), rand(1, 3), rand(-1, 1), ...FIRE[(Math.random() * 4) | 0], .16, .5, -.4);
+      if (g.firefx) { const fy = floorY(g, a.x0 + f * front, a.aimZ) + .1; for (const k of ['mouthF', 'mouthB']) if (e.parts[TGD_POINTS[k][0]]?.alive) { const m = pt(e, k); g.fireFx.stream(m[0], m[1], m[2], a.x0 + f * front, fy, a.aimZ, dt * .5); } }   // [firefx C]
+      else if (Math.random() < dt * 30) g.debris.spawn(a.x0 + f * front, floorY(g, a.x0 + f * front, a.aimZ) + .1, a.aimZ, rand(-1, 1), rand(1, 3), rand(-1, 1), ...FIRE[(Math.random() * 4) | 0], .16, .5, -.4);
       if ((a.lt = (a.lt ?? 0) - dt) <= 0) { a.lt = .1; g.flashLight?.(a.x0 + f * front, floorY(g, e.x, a.aimZ) + .6, a.aimZ, { r: 4, k: 1.1, life: .14 }); }
       if (!a.sfx) { a.sfx = true; g.fileSfx?.('flame') || g.sfx?.('swing'); }
       return true;
     }
     case 'fan': {   // 땅 브레스: 세 입에서 앞 부채꼴로
       const F = B.fan;
+      if (g.firefx) for (const k of ['mouthF', 'mouthB', 'mouthC']) if (e.parts[TGD_POINTS[k][0]]?.alive) {   // [firefx C] 세 입에서 부채꼴로 흔들리는 불줄기
+        const m = pt(e, k), an = Math.sin(g.time * 6 + m[2]) * F.ang, L = F.len * rand(.75, 1), fy = floorY(g, e.x, e.z) + .3;
+        g.fireFx.stream(m[0], m[1], m[2], m[0] + f * L * Math.cos(an), fy, m[2] + L * Math.sin(an), dt * .4);
+      }
       tickArea(g, e, a, F.tick, v => { const ax = (v.x - e.x) * f; return ax > e.radius * .4 && ax < F.len && Math.abs(v.z - e.z) < ax * Math.tan(F.ang) + .4 && v.y < floorY(g, v.x, v.z) + 1.6; }, { dmg: F.dmg, ignite: B.breath.ignite, knock: 1.4, zone: 'mid', hitstun: .2, log: 'fan' });
       if (!a.burnt && u > .5) { a.burnt = true; for (let i = 0; i < 4; i++) { const x = e.x + f * rand(e.radius, F.len - .5), z = laneZ(e.z + rand(-2.2, 2.2)); addFire(g, e, x, z, B.breath.burnR, B.breath.burn * .7, B.breath.burnDmg, B.breath.burnTick); } }
       if (!a.sfx) { a.sfx = true; g.fileSfx?.('flame') || g.sfx?.('swing'); }
@@ -260,7 +265,8 @@ export function updateTgd(g, dt) {
   // 불덩이
   for (const b of R.balls) {
     b.t += dt; b.vy -= 14 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
-    if (Math.random() < .8) g.debris.spawn(b.x, b.y, b.z, rand(-.3, .3), rand(.2, .8), rand(-.3, .3), ...FIRE[(Math.random() * 4) | 0], .14, .35, -.3);
+    if (g.firefx) { for (let i = 0; i < 3; i++) g.fireFx.fire(b.x + rand(-.15, .15), b.y + rand(-.15, .15), b.z + rand(-.1, .1), rand(-.4, .4), rand(.3, 1), rand(-.3, .3), rand(.18, .3), rand(.25, .45), 2, 2, rand(0, .2)); if (Math.random() < .3) { const c = rand(.14, .2); g.fireFx.smoke(b.x, b.y, b.z, 0, .6, 0, .22, rand(.8, 1.2), [c, c, c]); } }   // [firefx C] 불덩이 꼬리
+    else if (Math.random() < .8) g.debris.spawn(b.x, b.y, b.z, rand(-.3, .3), rand(.2, .8), rand(-.3, .3), ...FIRE[(Math.random() * 4) | 0], .14, .35, -.3);
     if (b.t >= b.T || b.y <= b.ty) {
       b.dead = true;
       g.explode(b.tx, b.tz, B.fireball.r, B.fireball.dmg * (b.owner.power ?? 1), b.owner);
@@ -302,7 +308,8 @@ export function updateTgd(g, dt) {
   for (const f of R.fires) {
     f.t -= dt; if (f.t <= 0) { f.dead = true; continue; }
     const k = Math.min(1, f.t / .6), C = f.gold ? GOLDC : FIRE;
-    if (Math.random() < dt * 30 * f.r * k) { const an = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * f.r, c = C[(Math.random() * 4) | 0]; g.debris.spawn(f.x + Math.cos(an) * rr, f.y + .05, f.z + Math.sin(an) * rr * .7, rand(-.2, .2), rand(1, 2.4), rand(-.2, .2), c[0], c[1], c[2], .09 + Math.random() * .1, .3 + Math.random() * .3, -.45); }
+    if (g.firefx) g.fireFx.pool(f.x, f.y, f.z, f.r, k, dt, f.gold);   // [firefx C]
+    else if (Math.random() < dt * 30 * f.r * k) { const an = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * f.r, c = C[(Math.random() * 4) | 0]; g.debris.spawn(f.x + Math.cos(an) * rr, f.y + .05, f.z + Math.sin(an) * rr * .7, rand(-.2, .2), rand(1, 2.4), rand(-.2, .2), c[0], c[1], c[2], .09 + Math.random() * .1, .3 + Math.random() * .3, -.45); }
     for (const v of g.actors) {
       if (!live(v) || v.hidden || isTg(v) || v.y > f.y + .5) continue;
       if (Math.hypot(v.x - f.x, (v.z - f.z) / .7) > f.r + (v.radius ?? .3) * .5) continue;
@@ -422,7 +429,7 @@ export function fillTgd(g, buf, n, cap) {
         for (const sd of [-1, 1]) wline(x0, z + sd * W, x0 + f * L, z + sd * W, y, c, 40); wline(x0 + f * L, z - W, x0 + f * L, z + W, y, c, 6);
         for (let i = 1; i < 20; i++) put(x0 + f * L * i / 20, y, z, S0 * (c === Wn.warn ? 1.1 : .8), c);
         const cx = x0 + f * L * (1 - u); wline(cx, z - W, cx, z + W, y + .005, Wn.warn, 6, S0); }
-      else if (ph === 'active' && at.front != null) {   // 입 → 불길 앞끝까지 불줄기 + 바닥 불길
+      else if (ph === 'active' && at.front != null && !g.firefx) {   // 입 → 불길 앞끝까지 불줄기 + 바닥 불길
         const fx = x0 + f * at.front;
         for (const m of mouths.slice(0, 2)) for (let i = 0; i < 18; i++) { const s = i / 18, w = Math.sin(g.time * 30 + i) * .08; put(m[0] + (fx - m[0]) * s, m[1] + (y - m[1]) * s + w, m[2] + (z - m[2]) * s, .1 + s * .18, FIRE[(i + tick) % 4], 1.3); }
         for (let i = 0; i < 26; i++) { const s = i / 26, x = x0 + f * at.front * s; put(x, y + .15 + Math.abs(Math.sin(g.time * 17 + i)) * .5, z + Math.sin(i * 1.7 + g.time * 9) * B.breath.w * .7, .16, FIRE[(i + tick) % 4], 1.2); }
@@ -434,7 +441,7 @@ export function fillTgd(g, buf, n, cap) {
         for (const sd of [-1, 1]) wline(e.x + f * .8, e.z + sd * .8 * tA, e.x + f * L, e.z + sd * L * tA, y, c, 24);
         wline(e.x + f * L, e.z - L * tA, e.x + f * L, e.z + L * tA, y, c, 14);
         const r = .8 + (L - .8) * (1 - u); wline(e.x + f * r, e.z - r * tA, e.x + f * r, e.z + r * tA, y + .005, Wn.warn, 10, S0); }
-      else if (ph === 'active') for (const m of mouths) for (let i = 0; i < 16; i++) { const s = i / 16, an = Math.sin(g.time * 6 + i * .9 + m[2]) * A, x = m[0] + f * L * s * Math.cos(an), zz = m[2] + L * s * Math.sin(an); put(x, m[1] + (y + .3 - m[1]) * s, zz, .12 + s * .22, FIRE[(i + tick) % 4], 1.3); }
+      else if (ph === 'active' && !g.firefx) for (const m of mouths) for (let i = 0; i < 16; i++) { const s = i / 16, an = Math.sin(g.time * 6 + i * .9 + m[2]) * A, x = m[0] + f * L * s * Math.cos(an), zz = m[2] + L * s * Math.sin(an); put(x, m[1] + (y + .3 - m[1]) * s, zz, .12 + s * .22, FIRE[(i + tick) % 4], 1.3); }
     }
     if (d.tg === 'swoop' && ph === 'startup') { const u = clamp(at.t / d.startup, 0, 1), c = wc(u), z = laneZ(at.aimZ ?? e.z), y = floorY(g, e.x, z) + .04, W = B.swoop.w * .5;   // [tgwarn] 쓸고 갈 줄(몸 폭)
       for (const sd of [-1, 1]) wline(e.x, z + sd * W, e.x + f * 16, z + sd * W, y, c, 50);

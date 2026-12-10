@@ -266,12 +266,17 @@ export class Actor {
   // 불붙은 상태: 지속 피해(상한 있음, BURN) + 몸에서 불길. 꺼지면 잠깐 다시 옮아붙지 않음
   updateBurn(dt) {
     if (this.burnCd > 0) this.burnCd -= dt;
-    if (!(this.burnT > 0) || this.remove) return;
     const g = this.game;
+    if (this.charred && this.dead && !this.remove && g.firefx && !(this.burnT > 0)) {   // [firefx C] 숯이 된 시체: 몇 초 동안 연기·잉걸
+      this.charT = (this.charT ?? g.fireFx.charTime) - dt;
+      if (this.charT > 0) g.fireFx.smolder(this, dt, this.charT / g.fireFx.charTime);
+    }
+    if (!(this.burnT > 0) || this.remove) return;
     this.burnT -= dt;
     if (this.burnT <= 0) { this.burnCd = FIRE.immune; return; }
-    if (Math.random() < dt * (this.state === 'panic' ? 45 : 25)) g.debris.puff(this.x + (Math.random() - .5) * .4, this.y + 0.4 + Math.random() * 1.3 * this.scale, this.z, [0xffe14a, 0xff8a1f, 0xd94a2a], 2, .6, .13, .4, -0.6);
-    if (this.state === 'panic' && Math.random() < dt * 6) g.debris.puff(this.x, this.y + 1.6 * this.scale, this.z, [0x3a3632, 0x55504a], 1, .5, .16, .9, -0.4);   // 검은 연기
+    if (g.firefx) g.fireFx.body(this, dt, this.state === 'panic');   // [firefx C] 새 불 (무기방 F8)
+    else if (Math.random() < dt * (this.state === 'panic' ? 45 : 25)) g.debris.puff(this.x + (Math.random() - .5) * .4, this.y + 0.4 + Math.random() * 1.3 * this.scale, this.z, [0xffe14a, 0xff8a1f, 0xd94a2a], 2, .6, .13, .4, -0.6);
+    if (!g.firefx && this.state === 'panic' && Math.random() < dt * 6) g.debris.puff(this.x, this.y + 1.6 * this.scale, this.z, [0x3a3632, 0x55504a], 1, .5, .16, .9, -0.4);   // 검은 연기
     this.burnTick = (this.burnTick ?? FIRE.tick) - dt;
     if (this.burnTick > 0 || this.dead) return;
     this.burnTick = FIRE.tick;

@@ -1009,6 +1009,12 @@ export const FIREFX = {
     linger: { n: 3, time: [1.2, 2.2] },                                // 남은 불길: 개수 · 타는 시간
   },
   linger: { rate: 22, size: .2, smoke: 3 },   // 남은 불길: 초당 불 혀 · 크기 · 초당 연기
+  // [firefx C] 불 (초당 개수 — 가벼운 화면은 liteMul배)
+  body: { rate: 55, panic: 90, size: .25, up: [1, 2.2], life: [.3, .55], lift: 3.5, smoke: 4, smokeUp: [1, 1.8], smokeSize: .26, smokeLife: [1.2, 2], ember: 3 },   // 불붙은 몸 (panic = 불 패닉으로 뛸 때)
+  char: { time: 4, size: .2, smoke: 5, glow: 10, ember: 1.5 },   // 숯이 된 시체: time초 동안 잦아들며 연기·잉걸
+  pool: { rate: 40, size: .25, up: [1, 2.4], life: [.3, .6], lift: 3, smoke: 1.6, smokeSize: .28 },   // 불바다 (rate × 반경²)
+  spray: { rate: 200, speed: [6.5, 10], size: .22, life: [.32, .5], lift: 4, drag: 2, smoke: 6, smokeSize: .24 },   // 화염방사기
+  stream: { rate: 200, size: .24, life: [.18, .34], splash: 40 },   // 용 브레스 불줄기 (입 → 바닥)
 };
 export const LIGHT = {
   sky: [.46, .5, .58],         // 하늘 쪽 환경광 (위를 향한 면, 살짝 차가운 잿빛)

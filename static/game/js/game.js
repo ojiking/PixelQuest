@@ -2059,6 +2059,7 @@ export class Game {
 
   // 화염 분사 입자 (위로 피어오르는 불길)
   flameSpray(tip, dir, dt) {
+    if (this.firefx) { this.fireFx.spray(tip, dir, dt); return; }   // [firefx C] 새 불 (무기방 F8)
     const [x, y, z] = tip;
     const n = Math.ceil(dt * 240);
     for (let i = 0; i < n; i++) {
