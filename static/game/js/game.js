@@ -1,7 +1,7 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
 import { CH_EASE } from './config.js';   // [ch2ease]
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BIKE_CLIMB, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, SUPPLY, PERK_PICK } from './config.js';
+import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BIKE_CLIMB, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, SUPPLY, PERK_PICK, FIREFX } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { BikeClimb } from './bike_climb.js';   // [bikeclimb] 챕터 6 앞 보너스 스테이지 '대공동으로'
 import { assembleFactory, factoryFixedLayout } from './factory.js';
@@ -48,6 +48,7 @@ import { installBeast, updateBeast, fillBeast, labSpawnBeast } from './scrap_bea
 import { installTgd, updateTgd, fillTgd, drawTgdFx, labSpawnTgd } from './boss_dragon.js';   // [tgdragon] 최종 보스 트리플 골든 드래곤   // [beast] 고철 짐승 (중립 중장갑 — 주인공 편·적 가리지 않음)
 import { installShow, fillShow, newShowGroup, startEntry } from './foe_show.js';   // [foeshow] 육포 공장 적 작전 연기 (본 게임 챕터 3)
 import { installLz, updateLzFoes, fillLzFoes, labSpawnLzFoes, labLzNext } from './lizard_foes.js';   // [lizard] 황금 리자드맨 (트리플 골든 드래곤의 부하)
+import { FireFx } from './firefx.js';   // [firefx] 불·폭발 이펙트 (무기방 시제품)
 import { installRp, updateRpFoes, drawRpFoes, labSpawnRpFoes, labEmptyScorpion, labRpNext } from './robotpark_foes.js';   // [rpfoes] 뮤턴트 로봇 공장 적 (기름 고어·전갈 탑승·하반신 파괴)
 
 export const PART_NAME = { head: '머리', armF: '팔', armB: '팔', handF: '아래팔', handB: '아래팔', legF: '다리', legB: '다리', shinF: '정강이', shinB: '정강이', torso: '몸통', upper: '상반신', lower: '하반신' };
@@ -99,6 +100,7 @@ export class Game {
   constructor(renderer, input, texts, hooks) {
     this.r = renderer; this.input = input; this.texts = texts; this.hooks = hooks;
     this.debris = new Debris();
+    this.fireFx = new FireFx(); this.firefx = 0;   // [firefx] 새 불·폭발 이펙트 (1 = 켬 — 지금은 무기방에서만, F8)
     this.stains = new Stains(renderer);
     // 피 입자가 닿았을 때: 캐릭터 부위에 묻히거나 배경에 자국을 남김
     this.bloodHooks = {
@@ -495,7 +497,7 @@ export class Game {
     if (fd) this.stains.setBase(fd.paint);   // [floor]
     this.props = this.stage.props; this.traps = this.stage.traps; this.items = this.stage.items;
     this.projectiles = []; this.foeShots = []; this.ncShots = []; this.ncThrown = []; this.enemies = []; this.tokens.clear();
-    this.debris.clear(); this.gibs.clear(); this.texts.clear();
+    this.debris.clear(); this.fireFx.clear(); this.gibs.clear(); this.texts.clear();
     for (const h of [this.player, this.bot]) {
       h.vx = h.vy = h.vz = 0; h.y = 0; h.groundY = 0; h.impaled = false; h.grounded = true; h.fellOut = false; h.hidden = false; h.facing = 1; h.attack = null; h.weapon = h === this.player ? h.weapon : null;
       h.latchers = []; h.latchMash = 0; h.latchFace = null;   // [foes] 매달린 인간돼지 풀기
@@ -530,7 +532,7 @@ export class Game {
     this.stains.init(this.stage.L, BB.stainWindow, BB.stainH);   // 긴 코스: 핏자국 맵은 창만 만들고 차를 따라 밂
     this.props = this.stage.props; this.traps = []; this.items = [];
     this.projectiles = []; this.foeShots = []; this.ncShots = []; this.ncThrown = []; this.enemies = []; this.tokens.clear(); this.flashes = [];
-    this.debris.clear(); this.gibs.clear(); this.texts.clear();
+    this.debris.clear(); this.fireFx.clear(); this.gibs.clear(); this.texts.clear();
     this.lock = null; this.zoneIdx = 0; this.curSeg = null; this.endTimer = -1; this.rescuePending = false;
     this.tauntQ = null; this.lastTaunt = -99;
     this.slowT = 0; this.bannerLater = null; this.hitstopT = 0; this.hsEaseT = 0; this.hsHeat = 0; this.camK = [0, 0]; this.camKV = [0, 0]; this.hfSnap = []; this.combo = 0; this.goT = 0; this.midPerkT = 0;
@@ -619,6 +621,7 @@ export class Game {
       b.setState('repair'); this.say(b, '구조 프로토콜 가동!');
     }
     this.debris.update(dt, (x, z) => this.floorAt(x, z), this.bloodHooks);
+    this.fireFx.update(dt, (x, z) => this.floorAt(x, z));   // [firefx]
     for (const a of this.actors) { a.updateBlood(dt); a.updateSettle(dt); }
     this.updateLHint();
     this.gibs.update(dt);
@@ -1696,9 +1699,14 @@ export class Game {
   }
 
   // ff: 이 폭발을 일으킨 보스 (졸개도 휘말리되 보스 자신은 안 다침, 죽은 졸개는 보충 — config.js BOSS_FF)
+  // [firefx] 무기방 시험: 주인공 앞에 드럼통(2.5 m)·오토바이(3.2 m)·차(4.5 m) 크기 폭발을 0.9초 간격으로 (피해 없음)
+  labFxDemo() {
+    const p = this.player, f = p.facing || 1, list = [[4, 2.5], [8, 3.2], [13, 4.5]];
+    list.forEach(([d, r], i) => setTimeout(() => { if (this.run?.lab) this.explode(p.x + f * d, clamp(p.z, LANE.zMin + .5, LANE.zMax - .5), r, 0, null, 'hero'); }, i * 900));
+  }
   explode(x, z, radius, dmg, source, spareTeam = null, ff = null, heroK = 1) {   // heroK: 주인공 편이 받는 피해 추가 배율 ([carblast] 차 폭발)
     const y0 = this.stage.elev ? this.stage.floorBase(x) : 0;   // [bossfix] 층(육포 공장)이 있으면 그 자리 바닥 높이에서 터짐 (예전: 늘 y 0 — 시체 방 y -36에선 하늘에서 터짐)
-    this.flashLight(x, y0 + 1.2, z, LIGHT.blast);                    // 폭발 순간 주변이 번쩍
+    this.flashLight(x, y0 + 1.2, z, this.firefx ? { ...LIGHT.blast, k: LIGHT.blast.k * FIREFX.light } : LIGHT.blast);   // 폭발 순간 주변이 번쩍 ([firefx] 새 이펙트면 더 세게)
     if (this.stats?.player.fx?.has('pyro')) radius *= 1.25;
     if (source && source.type === 'bomber') {
       source.exploded = true;
@@ -1706,7 +1714,10 @@ export class Game {
       this.releaseToken(source);
       source.shatter();
     }
-    this.debris.puff(x, y0 + 0.8, z, [0xffe14a, 0xff8a1f, 0xd94a2a, 0x555555, 0x8a8a8a], 70, 5.5, .26, .8, 0.15);
+    if (this.firefx) {   // [firefx] 섬광 → 불덩이 → 버섯 연기 → 불씨 → 흙먼지 고리 → 그을음·남은 불길 + 검게 탄 파편 몇 개
+      this.fireFx.boom(x, y0, z, radius, (fx, fz) => this.floorAt(fx, fz));
+      this.debris.puff(x, y0 + 0.6, z, [0x2a2622, 0x3a342e, 0x1c1a18], 7, 5, .11, 1.2, 1);
+    } else this.debris.puff(x, y0 + 0.8, z, [0xffe14a, 0xff8a1f, 0xd94a2a, 0x555555, 0x8a8a8a], 70, 5.5, .26, .8, 0.15);
     if (!this.fileSfx?.('explode')) this.sfx?.('boom');   // 폭발: 사용자가 준 녹음 (아직 못 불러왔으면 합성음)
     this.shake(0.45);
     this.hitstop(0.07);
@@ -2618,6 +2629,7 @@ export class Game {
       rn = fillBombers(this, this.ropeBuf, rn, 1200);   // [bomberfuse][fusewarn] 폭발 예정 둘레 깜빡이는 고리 (폭죽 꼬마·드럼통·오토바이·차)   // [ncfoes] 폭탄 착지 예고 고리·감아 당기는 채찍·조련 대장 사슬·챔피언 가시 갑옷
       r.drawInstances(this.ropeBuf, rn);
       r.drawInstances(this.debris.inst, this.debris.fill());
+      this.fireFx.lite = !!r.software; this.fireFx.draw(r);   // [firefx] 연기(반투명) → 불(더하기 혼합)
       this.stage.nightclub?.drawPost(r, this);   // [nightclub] 반투명 빛줄기·레이저·불꽃·오르간 빛살·안개막
 
       // 발밑 그림자 (라인 깊이를 읽게 해주는 핵심 장치)
