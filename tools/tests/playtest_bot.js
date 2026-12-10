@@ -159,7 +159,7 @@ function pageBot(opt) {
     let mx = 0, mz = 0;
     const hpR = P.hp / P.maxHp;
     // 0) [tgplan] 트리플 골든 드래곤 공략 — 하늘: 떨어진 폭탄 드럼통을 L로 줍고, 용 쪽을 보고 K 점프 중 L로 던짐(aimBarrel이 조준) → 날개 wingHits번이면 추락·멍함
-    //    땅: 용 앞(고간 머리가 맞는 쪽)에 붙어 J 연타 · 브레스/부채꼴 예고면 옆 라인으로 비킴 · 바닥 불은 피함
+    //    땅: 용 앞(아래 머리가 맞는 쪽)에 붙어 J 연타 · 브레스/부채꼴 예고면 옆 라인으로 비킴 · 바닥 불은 피함
     const tgd = g.enemies.find(e => e.def?.tgd && e.tg && !e.dead && !e.remove);   // 하늘의 용은 화면 밖(옆)에 떠 있을 때가 많아 foes(화면 안)에서 찾지 않음
     if (tgd) { PT.tgSeen = (PT.tgSeen || 0) + 1; const r = dragonPlan(tgd); if (r) return; }
     function dragonPlan(D) {
@@ -196,7 +196,7 @@ function pageBot(opt) {
         const tx = D.x - D.facing * 3; move(Math.abs(tx - P.x) > 1 ? Math.sign(tx - P.x) : 0, 0); return true;
       }
       if (P.carry && (P.carry.kind === 'barrel' || P.carry.kind === 'moto')) { const s = Math.sign(D.x - P.x) || 1; if (P.facing !== s) { move(s, 0); return true; } tap('KeyL'); PT.throws++; return true; }
-      // 땅: 앞쪽(용이 보는 쪽)에서 고간 머리를 침 — 멍함(down)·주저앉음(collapse)·휘청(stagger)이면 더 붙음
+      // 땅: 앞쪽(용이 보는 쪽)에서 아래 머리를 침 — 멍함(down)·주저앉음(collapse)·휘청(stagger)이면 더 붙음
       const f = D.facing || 1, open = ph === 'down' || ph === 'collapse' || ph === 'stagger';
       const tx = D.x + f * (open ? 1.6 : 2.2), tz = D.z;
       const dx = tx - P.x, dz = tz - P.z;

@@ -1,8 +1,8 @@
 // [tgdragon] 최종 보스 '트리플 골든 드래곤' 모델 (2026-12-05 사용자: "보스 트리플 골든 드래곤 만들어줘")
-//  원화 docs/art/chapter6/ch6_boss4.webp: 머리 셋 황금용 — 둘은 어깨 위 긴 목, 하나는 고간에서 짧고 굵은 목으로 살짝 내밂(약점),
+//  원화 docs/art/chapter6/ch6_boss4.webp: 머리 셋 황금용 — 둘은 어깨 위 긴 목, 하나는 아래(몸통 앞 아래)에서 짧고 굵은 목으로 살짝 내밂(약점),
 //  찢어진 막 날개 둘, 굵은 뒷다리, 갈고리 앞발톱, 바닥까지 늘어진 꼬리, 피 묻은 비늘. 빛나는 눈·입 속 불.
 //  뼈대 (부위 이름은 사람과 같게 — 판정·절단·자세 코드를 그대로 씀):
-//   torso = 몸통·앞발톱·꼬리·등 가시 (구워 넣음) · armF/armB = 어깨 위 목 둘 · handF/handB = 위 머리 둘 · head = 고간 머리 · legF/legB + shinF/shinB = 뒷다리
+//   torso = 몸통·앞발톱·꼬리·등 가시 (구워 넣음) · armF/armB = 어깨 위 목 둘 · handF/handB = 위 머리 둘 · head = 아래 머리 · legF/legB + shinF/shinB = 뒷다리
 //   날개는 부위가 아니라 따로 그리는 메시 (dragonWings — boss_dragon.js가 몸통 행렬에 붙여 퍼덕임)
 //  목·위 머리 격자는 '팔처럼' 아래(-y)로 뻗게 만듦: 목을 앞으로 들면(rz ≈ 1.6) 격자의 +x가 위 → 머리 윗면(눈·뿔)은 +x 쪽, 아래턱은 -x 쪽
 //  잘린 면은 붉은 살 (로봇의 기름 색이 아님)
@@ -43,7 +43,7 @@ function tube(g, a, b, r0, r1, f) {
 }
 function line(g, a, b, f) { const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), Math.abs(b[2] - a[2])) + 1; for (let i = 0; i <= n; i++) { const t = i / n; g.set(Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t), typeof f === 'function' ? f(i, n) : f); } }
 
-// 치수 (복셀): 허벅지 LU · 정강이+발 LL (엉덩이 높이 = LU+LL) · 어깨 높이(엉덩이 기준) shY · 목 길이 AU · 머리 길이 AL · 목 사이 shZ · 엉덩이 너비 hipZ · 고간 머리 위치 headX/headY
+// 치수 (복셀): 허벅지 LU · 정강이+발 LL (엉덩이 높이 = LU+LL) · 어깨 높이(엉덩이 기준) shY · 목 길이 AU · 머리 길이 AL · 목 사이 shZ · 엉덩이 너비 hipZ · 아래 머리 위치 headX/headY
 export const TGD_DIM = { LU: 11, LL: 11, AU: 17, AL: 18, shY: 25, shZ: 7, hipZ: 10, headX: 9, headY: -3 };
 const D = TGD_DIM;
 
@@ -112,7 +112,7 @@ function upperHead(side) {
   for (let y = -17; y >= -21; y--) h.set(-3, y, side, y % 2 ? BLOOD : BLOOD_D);       // 턱에서 떨어지는 피
   return P;
 }
-// ---------------------------------------------------------------- 고간 머리 (약점): 엉덩이 앞 아래에서 짧고 굵은 목으로 앞으로 내밂, +x = 앞
+// ---------------------------------------------------------------- 아래 머리 (약점): 엉덩이 앞 아래에서 짧고 굵은 목으로 앞으로 내밂, +x = 앞
 function crotchHead() {
   const P = pg(26, 20, 16, 3, 10, 8), h = P.s;
   ell(h, 2, 0, 0, 5, 5.5, 5.5, scale);                                  // 짧고 굵은 목

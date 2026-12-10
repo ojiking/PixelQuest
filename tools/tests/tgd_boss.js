@@ -1,6 +1,6 @@
 // [tgdragon] 최종 보스 트리플 골든 드래곤 (2026-12-05, js/boss_dragon.js): 무기방에서 단계별 확인
 //  등장 → 하늘(브레스·불덩이·급강하, 몸은 거의 안 다침) → 떨어지는 폭탄 드럼통을 던져 날개 맞힘 → 추락·멍함(크게 다침)
-//  → 땅 싸움(몸통 armor배, 고간 머리 고통 → 휘청·주저앉음) → 격노(포효·리자드맨·다시 날아오름·황금 폭포) → 죽음
+//  → 땅 싸움(몸통 armor배, 아래 머리 고통 → 휘청·주저앉음) → 격노(포효·리자드맨·다시 날아오름·황금 폭포) → 죽음
 //  스크린샷 out/tgd_*.jpg (HQ=1 이면 고품질 화면)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game'), SP = path.join(__dirname, 'out'); fs.mkdirSync(SP, { recursive: true });
@@ -78,7 +78,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   r = await ev(async () => { const g = window.__game, C = await import('/js/combat.js'), d = window.__T.drg(), h0 = d.hp; C.applyHit(g, d, { attacker: g.player, dmg: 20, knock: 3, dir: 1, zone: 'mid' }); return { lost: h0 - d.hp, state: d.state }; });
   check(r.lost > 25, `멍할 때는 크게 들어감 (20 → ${r.lost.toFixed(1)})`);
 
-  console.log('\n[땅 싸움 · 고간 머리]');
+  console.log('\n[땅 싸움 · 아래 머리]');
   r = await ev(async () => { const g = window.__game, T = window.__T, d = T.drg(); await T.wait(8, () => d.tg.ph === 'ground', () => { g.player.hp = g.player.maxHp; }); return d.tg.ph; });
   check(r === 'ground', `일어나 땅 싸움 (${r})`);
   r = await ev(async () => { const g = window.__game, T = window.__T, C = await import('/js/combat.js'), d = T.drg(), p = g.player;
@@ -91,7 +91,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   });
   console.log(JSON.stringify(r));
   check(r.far < 8, `뒤·멀리서는 비늘에 막힘 (20 → ${r.far.toFixed(1)})`);
-  check(r.near >= 18, `고간 머리는 다 들어감 (20 → ${r.near.toFixed(1)})`);
+  check(r.near >= 18, `아래 머리는 다 들어감 (20 → ${r.near.toFixed(1)})`);
   check(r.st !== 'hurt' && r.st !== 'ko', `슈퍼아머 (${r.st})`);
   check(r.ph === 'stagger' || r.ph === 'collapse', `고통이 쌓이면 휘청 (${r.ph})`);
   await shot('stagger', "d && (d.tg.ph === 'stagger' || d.tg.ph === 'collapse')", 2);

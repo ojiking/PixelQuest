@@ -510,7 +510,7 @@ function startLab() {
   setSoundSet(2);   // 무기방은 강화2 타격음(SOUNDS3, 시험 중)으로 시작 ([ 키로 예전 → 강화 → 강화2 순환 비교)
   game.aggro = 1;   // 무기방은 적 공격성 새 방식으로 시작 (. 키로 예전과 비교)
   game.hitfeel = 1;   // 무기방은 타격감 새 방식으로 시작 (] 키로 예전 방식과 비교)
-  game.firefx = 1;   // [firefx] 무기방은 새 불·폭발 이펙트로 시작 (F8로 예전과 비교, 본 게임은 아직 예전)
+  game.firefx = 1;   // [firefx] 무기방도 새 불·폭발 이펙트로 시작 (F8로 예전과 비교)
   setScreamOn(true);   // 무기방은 비명 장치를 켜고 시작 (; 키로 끔·켬 비교, 저장 안 함)
   labGunElec();   // [gunsfx][elecsfx] 무기방은 저장된 총소리·전기 소리, 없으면 시험 후보(labDefault)
   labWhip();   // [whipsfx] 무기방은 저장된 채찍 소리, 없으면 시험 후보(WHIP_SFX.labDefault)로 시작 (저장 안 함)
@@ -530,7 +530,7 @@ function leaveLab() {
   restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 강화2 타격음 SOUNDS3)으로
   game.aggro = game.savedAggro();
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
-  game.firefx = 0;   // [firefx] 본 게임은 아직 예전 이펙트 (사용자가 "넣자" 하기 전)
+  game.firefx = 1;   // [firefx] 본 게임도 새 불·폭발 이펙트 (무기방에서 F8로 바꿔 놓았어도 되돌림)
   HIT_ASSIST.on = true;   // [hitassist] 본 게임은 늘 너그러운 판정
   restoreScream();
   restoreFvoice();   // [fvoice]

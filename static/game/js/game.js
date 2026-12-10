@@ -100,7 +100,7 @@ export class Game {
   constructor(renderer, input, texts, hooks) {
     this.r = renderer; this.input = input; this.texts = texts; this.hooks = hooks;
     this.debris = new Debris();
-    this.fireFx = new FireFx(); this.firefx = 0;   // [firefx] 새 불·폭발 이펙트 (1 = 켬 — 지금은 무기방에서만, F8)
+    this.fireFx = new FireFx(); this.firefx = 1;   // [firefx] 새 불·폭발 이펙트 (2026-12-10 사용자 "이펙트는 넣도록 하고" — 본 게임 켬, 무기방 F8 = 예전과 비교)
     this.stains = new Stains(renderer);
     // 피 입자가 닿았을 때: 캐릭터 부위에 묻히거나 배경에 자국을 남김
     this.bloodHooks = {

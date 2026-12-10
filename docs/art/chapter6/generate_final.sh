@@ -10,7 +10,7 @@ gen() { name=$1; p=$2
 [ -n "$1" ] || gen ch6_boss "Dynamic boss splash, extreme low angle: an original colossal three-headed golden dragon of molten gold scales and ragged wings, two long-necked heads rising from its shoulders roaring, and a third grotesque smaller head growing from its groin snapping its jaws, flying over the ruins of a buried city inside a gigantic cavern, breathing a torrent of golden fire down across toppled skyscrapers, waterfalls and explosions behind, a tiny brawler silhouette below for scale. Strong backlight, deep shadows, glowing gold and blood." &
 wait
 
-# 2026-12-05 사용자: "트리플 골든 드래곤은 고간부의 머리가 좀더 튀어 나왔으면 하다" — 고간 머리를 긴 목으로 앞으로 크게 내민 시안 둘
+# 2026-12-05 사용자: "트리플 골든 드래곤은 고간부의 머리가 좀더 튀어 나왔으면 하다" — 아래 머리를 긴 목으로 앞으로 크게 내민 시안 둘
 if [ "$1" = groin ]; then
 B="an original colossal three-headed golden dragon of molten gold scales and ragged wings: two long-necked heads rising from its shoulders, and a THIRD head growing from its groin on its own thick serpentine neck that thrusts far forward and outward, clearly jutting out well in front of the belly and legs toward the viewer, as large as the other heads, jaws wide open, the most prominent thing in the silhouette"
 gen ch6_boss2 "Dynamic boss splash, low three-quarter side angle so the groin neck reads in profile: $B. The dragon hovers over the ruins of a buried city inside a gigantic cavern, the two upper heads breathing golden fire, the groin head lunging down at a tiny brawler silhouette on a broken ledge. Waterfalls and explosions behind, strong backlight, deep shadows." &
@@ -18,7 +18,7 @@ gen ch6_boss3 "Dynamic boss splash, the dragon has landed on toppled skyscrapers
 wait
 fi
 
-# 2026-12-05 사용자: "이번에는 고간의 용의 머리가 너무 길다. 첫번째 시안에서 조금만 길게" — 첫 시안(ch6_boss) 구도 + 고간 머리를 짧고 굵은 목으로 살짝만 내민 시안
+# 2026-12-05 사용자: "이번에는 고간의 용의 머리가 너무 길다. 첫번째 시안에서 조금만 길게" — 첫 시안(ch6_boss) 구도 + 아래 머리를 짧고 굵은 목으로 살짝만 내민 시안
 if [ "$1" = groin2 ]; then
 gen ch6_boss4 "Dynamic boss splash, extreme low angle: an original colossal three-headed golden dragon of molten gold scales and ragged wings, two long-necked heads rising from its shoulders roaring, and a third smaller head growing from its groin on a SHORT thick neck that pokes out just a little in front of the belly, clearly visible in the silhouette but staying close to the body, much shorter than the upper necks, jaws snapping. It flies over the ruins of a buried city inside a gigantic cavern, breathing a torrent of golden fire down across toppled skyscrapers, waterfalls and explosions behind, a tiny brawler silhouette below for scale. Strong backlight, deep shadows, glowing gold and blood."
 fi

@@ -1,11 +1,11 @@
 // [tgdragon] 최종 보스 '트리플 골든 드래곤' AI (2026-12-05 사용자: "보스 트리플 골든 드래곤 만들어줘")
-//  레벨 기획서(챕터 6): 하늘 → 폭발물 드럼으로 떨어뜨려 착지 · 고간 머리만 제대로 다침 → 격노 · 녹는 황금 · 천장 폭포
+//  레벨 기획서(챕터 6): 하늘 → 폭발물 드럼으로 떨어뜨려 착지 · 아래 머리만 제대로 다침 → 격노 · 녹는 황금 · 천장 폭포
 //  단계 (e.tg.ph):
 //   intro  위에서 날갯짓하며 내려옴
 //   sky    길 뒤 하늘에 떠서 브레스(바닥을 훑는 불길) · 불덩이 · 급강하. 몸은 거의 안 다침 — 천장에서 떨어지는 폭탄 드럼통을 들어 던져 맞혀야 함 (B.sky.wingHits번)
 //   fall   추락 → down 멍함 (어디를 때려도 크게 들어감) → rise
-//   ground 땅 싸움: 위 머리 물기 · 세 머리 부채꼴 브레스 · 고간 머리 물기 · 꼬리 휩쓸기 · 발 구르기 · 불덩이.
-//          몸통·다리는 armor배만, 고간 머리(앞에서 가까이·낮게)는 다 들어가고 '고통'이 쌓이면 크게 휘청(stagger), 몇 번째마다 주저앉음(collapse)
+//   ground 땅 싸움: 위 머리 물기 · 세 머리 부채꼴 브레스 · 아래 머리 물기 · 꼬리 휩쓸기 · 발 구르기 · 불덩이.
+//          몸통·다리는 armor배만, 아래 머리(앞에서 가까이·낮게)는 다 들어가고 '고통'이 쌓이면 크게 휘청(stagger), 몇 번째마다 주저앉음(collapse)
 //   격노(체력 rage.at 아래): 포효 + 리자드맨 호출 → sky2 (다시 날아오름 · 천장에서 녹은 황금 폭포) → fall → rage (빨라진 땅 싸움 + 황금 폭포)
 //  붙이는 법: game.js 맨 아래 installTgd(Game, Enemy) · 매 프레임 updateTgd · 그리기 fillTgd(예고·불·황금) / drawTgdFx(날개) · 무기방 Delete / Shift+Delete
 //  수치 config.js TGD · ATTACKS.tg* · ENEMIES.tg_dragon, 모델 chars_dragon.js
@@ -166,7 +166,7 @@ function tgActive(e, a, dt) {
       for (const v of victims(g, e)) { const ax = (v.x - e.x) * f; if (ax < Bt.reach[0] || ax > Bt.reach[1] || Math.abs(v.z - e.z) > Bt.w + .4) continue; hit(g, e, v, { dmg: Bt.dmg * (e.power ?? 1), knock: Bt.knock, dir: f, zone: 'high', knockdown: true, launch: 3, sever: 1.2, mode: 'cut', hitstop: .1, shake: .25, log: 'bite' }); }
       g.shake?.(.25); g.sfx?.('crush'); return true;
     }
-    case 'snap': {   // 고간 머리 물기
+    case 'snap': {   // 아래 머리 물기
       if (a.done) return true; a.done = true; e.vx = f * 3;
       for (const v of victims(g, e)) { const ax = (v.x - e.x) * f; if (ax < 0 || ax > B.snap.reach || Math.abs(v.z - e.z) > B.snap.w || v.y > floorY(g, v.x, v.z) + 1.4) continue; hit(g, e, v, { dmg: B.snap.dmg * (e.power ?? 1), knock: B.snap.knock, dir: f, zone: 'low', knockdown: true, sever: 1, mode: 'cut', hitstop: .08, shake: .15, log: 'snap' }); }
       g.sfx?.('cut'); return true;
@@ -383,7 +383,7 @@ function skyHint(g, e, dt) {
   if (c && !T.carryTip) { T.carryTip = true; g.texts.add(p.x, p.y + 2.6, p.z, IS_MOBILE ? '용 쪽을 보고 [공격] = 던지기' : '용 쪽을 보고 J = 던지기', 'item'); }
   if (!c) T.carryTip = false;
 }
-// [tgghint] 땅 단계 안내: 처음 땅에 내려오면 first초 뒤부터 every초마다 한 줄씩 (한 판에 한 번씩) · 이미 고간 머리를 잘 때리면 첫 줄은 건너뜀
+// [tgghint] 땅 단계 안내: 처음 땅에 내려오면 first초 뒤부터 every초마다 한 줄씩 (한 판에 한 번씩) · 이미 아래 머리를 잘 때리면 첫 줄은 건너뜀
 function groundHint(g, e, dt) {
   const T = e.tg, H = B.groundHint;
   if (T.gTip == null) { T.gTip = 0; T.gTipT = H.first; }
@@ -454,7 +454,7 @@ export function fillTgd(g, buf, n, cap) {
       for (const sd of [-1, 1]) wline(e.x + f * r0, e.z + sd * W, e.x + f * r1, e.z + sd * W, y, c, 18);
       for (const r of [r0, r1]) wline(e.x + f * r, e.z - W, e.x + f * r, e.z + W, y, c, 8);
       const cx = e.x + f * (r1 - (r1 - r0) * u); wline(cx, e.z - W, cx, e.z + W, y + .005, Wn.warn, 8, S0); }
-    if (ph === 'startup' && d.tg === 'snap') {   // [snapwarn][tgwarn] 물릴 범위(앞 reach × 깊이 ±w)를 채움 + 먼 끝에서 조여 오는 줄 + 고간 머리 입에 청록 불꽃
+    if (ph === 'startup' && d.tg === 'snap') {   // [snapwarn][tgwarn] 물릴 범위(앞 reach × 깊이 ±w)를 채움 + 먼 끝에서 조여 오는 줄 + 아래 머리 입에 청록 불꽃
       const u = clamp(at.t / d.startup, 0, 1), c = wc(u), L = B.snap.reach, W = B.snap.w, y = fy + .04, x0 = e.x + f * .6, x1 = e.x + f * L;
       for (const sd of [-1, 1]) wline(x0, e.z + sd * W, x1, e.z + sd * W, y, c, 24);
       for (const x of [x0, x1]) wline(x, e.z - W, x, e.z + W, y, c, 12);
@@ -513,7 +513,7 @@ function tgPose(e, dt) {
   const t = g.time, at = e.attack, d = at?.def, ph = e.attackPhase?.(), su = d ? clamp(at.t / d.startup, 0, 1) : 0;
   const fly = FLY.has(T.ph) || T.ph === 'fall';
   const sway = Math.sin(t * 1.3), sway2 = Math.sin(t * 1.1 + 1.7);
-  // 기본: 목 둘을 위·앞으로 세우고 머리는 앞을 봄, 고간 머리는 살짝 끄덕
+  // 기본: 목 둘을 위·앞으로 세우고 머리는 앞을 봄, 아래 머리는 살짝 끄덕
   const W = { armF: 2.1 + sway * .08, armB: 1.6 + sway2 * .08, handF: -.85 + sway2 * .1, handB: -.5 + sway * .1, head: .05 + Math.sin(t * 2.2) * .06, torso: 0 };
   if (fly) Object.assign(W, { legF: -.7, legB: -.55, shinF: 1.1, shinB: 1.2, torso: -.08 });
   if (d?.foe === 'tg') {
@@ -522,7 +522,7 @@ function tgPose(e, dt) {
       case 'fireball': { const k = Math.floor((at.n ?? 0)) % 3; Object.assign(W, { armF: k === 1 ? 1.7 : 2.5, armB: k === 2 ? 1.7 : 2.5, handF: -.6, handB: -.6 }); break; }
       case 'swoop': Object.assign(W, { torso: -.3, armF: 1.7, armB: 1.6, handF: -.25, handB: -.2, legF: ph === 'active' ? .9 : -.6, legB: ph === 'active' ? .7 : -.5, shinF: ph === 'active' ? -.3 : 1.1, shinB: ph === 'active' ? -.2 : 1.1 }); break;
       case 'bite': if (ph === 'startup') Object.assign(W, { armF: 2.85 + Math.sin(t * 40) * .03, handF: -.3 }); else Object.assign(W, { armF: 1.25, handF: -.15 }); break;
-      case 'snap': Object.assign(W, { head: ph === 'startup' ? .55 * su + Math.sin(t * 34) * .05 * su : -.25, torso: ph === 'startup' ? .1 * su : -.08 }); break;   // [snapwarn] 고간 머리를 뒤로 크게 젖히며 부르르 떪
+      case 'snap': Object.assign(W, { head: ph === 'startup' ? .55 * su + Math.sin(t * 34) * .05 * su : -.25, torso: ph === 'startup' ? .1 * su : -.08 }); break;   // [snapwarn] 아래 머리를 뒤로 크게 젖히며 부르르 떪
       case 'tail': Object.assign(W, { torso: -.08, armF: 2.5, armB: 2.5 }); break;
       case 'stomp': if (ph === 'startup') Object.assign(W, { legF: 1.0 * su, shinF: -1.2 * su, torso: .14 * su, armF: 2.6, armB: 2.6 }); else Object.assign(W, { legF: .1, shinF: 0, torso: -.12 }); break;
       case 'roar': Object.assign(W, { armF: 2.95 + Math.sin(t * 25) * .05, armB: 2.9 + Math.cos(t * 23) * .05, handF: .15, handB: .1, head: .5, torso: .1 }); break;
@@ -601,7 +601,7 @@ export function installTgd(Game, Enemy) {
   const sp = G.spawnProjectile;
   G.spawnProjectile = function (o) { const r = sp.call(this, o); if (this.tgd) aimBarrel(this, this.projectiles[this.projectiles.length - 1]); return r; };
   G.onDamage = function (v, dmg, h, back) { if (isTg(v) && h.attacker !== v) dmg = tgDamage(this, v, dmg, h); return od.call(this, v, dmg, h, back); };
-  // 부위 절단: 위 머리 둘(handF·handB)만 잘림 — 목·다리·고간 머리는 버팀 (고간 머리는 끝까지 약점으로 남음)
+  // 부위 절단: 위 머리 둘(handF·handB)만 잘림 — 목·다리·아래 머리는 버팀 (아래 머리는 끝까지 약점으로 남음)
   G.severPart = function (v, k, dir, h) {
     if (isTg(v) && !(k === 'handF' || k === 'handB')) { const p = v.parts[k]; if (p) p.hp = p.max; return; }
     const r = sv.call(this, v, k, dir, h);

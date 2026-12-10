@@ -3599,11 +3599,11 @@ Object.assign(ENEMIES, {
 BURN.noPanic.push('scrap_beast');
 
 // ================= [tgdragon] 최종 보스 '트리플 골든 드래곤' (boss_dragon.js · 모델 chars_dragon.js) =================
-// 2026-12-05 사용자: "보스 트리플 골든 드래곤 만들어줘" — 기획(DESIGN.md 챕터 6): 머리 셋 황금용(둘은 어깨 위, 하나는 고간 — 약점), 날아다니며 브레스,
-//  레벨 기획서: 하늘 → 폭발물 드럼으로 떨어뜨려 착지 · 고간 머리만 제대로 다침 → 격노 · 녹는 황금 · 천장 폭포
-//  단계: intro(위에서 내려옴) → sky(날며 브레스·불덩이·급강하, 드럼통을 맞혀 떨어뜨림) → fall(추락·멍함 — 어디를 때려도 크게) → ground(땅에서 물기·브레스·꼬리·발 구르기·고간 머리 물기)
+// 2026-12-05 사용자: "보스 트리플 골든 드래곤 만들어줘" — 기획(DESIGN.md 챕터 6): 머리 셋 황금용(둘은 어깨 위, 하나는 아래 — 약점), 날아다니며 브레스,
+//  레벨 기획서: 하늘 → 폭발물 드럼으로 떨어뜨려 착지 · 아래 머리만 제대로 다침 → 격노 · 녹는 황금 · 천장 폭포
+//  단계: intro(위에서 내려옴) → sky(날며 브레스·불덩이·급강하, 드럼통을 맞혀 떨어뜨림) → fall(추락·멍함 — 어디를 때려도 크게) → ground(땅에서 물기·브레스·꼬리·발 구르기·아래 머리 물기)
 //   → 체력 rage.at 아래: 포효(리자드맨 호출) → sky2(다시 날아오름, 천장에서 녹은 황금이 쏟아짐, 드럼통 rage.wingHits번) → fall → rage(빨라진 땅 싸움 + 황금 폭포 계속)
-//  피해 규칙: 땅에 있을 때 몸통·다리·꼬리는 armor배만 들어감, 고간 머리(앞에서 가까이·낮게)는 다 들어가고 '고통'이 쌓임 → 크게 고통스러워하며 휘청(stagger), pain.collapseAt번째마다 주저앉음
+//  피해 규칙: 땅에 있을 때 몸통·다리·꼬리는 armor배만 들어감, 아래 머리(앞에서 가까이·낮게)는 다 들어가고 '고통'이 쌓임 → 크게 고통스러워하며 휘청(stagger), pain.collapseAt번째마다 주저앉음
 export const TGD = {
   lab: { hpMul: 2 },
   // [tgdzoom] 2026-12-05 사용자: "차라리 카메라를 줌 아웃하고. 트리플 골든 드래곤을 최대한 거대하게 표현해" — 배율 1.3 → 2.8, 거리 수치도 몸에 맞춰 약 1.8배
@@ -3615,16 +3615,16 @@ export const TGD = {
   drums: { max: 2, every: [4.5, 7], warn: 1.1, h: 8.5, dmg: 16, r: 1.0, first: 1.5 },   // 폭탄 드럼통: 하늘 단계 동안 천장에서 떨어짐 — 동시에 최대 · 간격(초) · 그림자 예고(초) · 떨어지는 높이 · 깔리면 피해 · 깔리는 반경 · 첫 드럼통까지
   // [tghint] 2026-12-06 사용자: "용은 드럼통을 집어서 용을 맞춰야 한다는 힌트를 줘야 할거같아" — 하늘 단계가 시작되면 안내, 아직 한 번도 못 맞혔으면 every초마다 다시 (최대 max번) · 드럼통을 들면 머리 위 작은 글씨
   hint: { first: 1.2, every: 13, max: 4, dur: 3.4 },   // 안내: 하늘 단계 시작 뒤 첫 안내(초) · 다시 알려 주는 간격(초) · 최대 횟수 · 글씨 보이는 시간(초)
-  // [tgghint] 2026-12-10 사용자 "1번 해라" (초보 QA r3 — 땅 단계에서 발 구르기·고간 물기에 많이 쓰러지고 8~10분 걸림): 땅 단계 안내 — 처음 땅에 내려오면 first초 뒤부터 every초마다 한 줄씩, 한 판에 한 번씩만 · crotchSkip번 넘게 고간 머리를 맞혔으면 첫 줄은 건너뜀
+  // [tgghint] 2026-12-10 사용자 "1번 해라" (초보 QA r3 — 땅 단계에서 발 구르기·아래 머리 물기에 많이 쓰러지고 8~10분 걸림): 땅 단계 안내 — 처음 땅에 내려오면 first초 뒤부터 every초마다 한 줄씩, 한 판에 한 번씩만 · crotchSkip번 넘게 아래 머리를 맞혔으면 첫 줄은 건너뜀
   groundHint: { first: 1.5, every: 9, dur: 3.6, crotchSkip: 3, tips: [
-    ['용 앞쪽 아래, 가운데 머리(고간 머리)를 때려야 제대로 들어간다', '용 앞쪽 아래, 가운데 머리(고간 머리)를 때려야 제대로 들어간다'],
+    ['용 앞쪽 아래, 가운데 머리(아래 머리)를 때려야 제대로 들어간다', '용 앞쪽 아래, 가운데 머리(아래 머리)를 때려야 제대로 들어간다'],
     ['주황 고리(발 구르기)는 점프(K)로 넘어라', '주황 고리(발 구르기)는 [점프]로 넘어라'],
-    ['바닥에 빨간 띠(고간 물기)가 깔리면 위·아래로 비켜라', '바닥에 빨간 띠(고간 물기)가 깔리면 위·아래로 비켜라'],
+    ['바닥에 청록 띠(아래 머리 물기)가 깔리면 위·아래로 비켜라', '바닥에 청록 띠(아래 머리 물기)가 깔리면 위·아래로 비켜라'],
   ] },
   fall: { stun: 4.2, mul: 1.6, dmg: 26, r: 5.0, rise: 1.0 },   // 추락: 멍한 시간(초) · 그동안 받는 피해 배수(어디든) · 떨어진 자리 아래 피해·반경 · 일어나는 시간
-  armor: .2,                               // 땅에서 고간 머리 말고 다른 곳을 맞으면 받는 피해 배수
-  crotch: { reach: 6.2, y: 1.6, mul: 1.0 }, // 고간 머리 판정: 공격자가 앞쪽 이 거리 안·이 높이 아래면 고간 머리를 맞힌 것 · 피해 배수
-  pain: { th: .05, win: 2.2, stagger: 1.4, collapseAt: 3, collapse: 3.4, collapseMul: 1.5 },   // 고통: win초 안에 최대 체력의 th만큼 고간 머리를 맞으면 휘청(초) · 몇 번째마다 주저앉음 · 주저앉은 시간 · 그동안 피해 배수
+  armor: .2,                               // 땅에서 아래 머리 말고 다른 곳을 맞으면 받는 피해 배수
+  crotch: { reach: 6.2, y: 1.6, mul: 1.0 }, // 아래 머리 판정: 공격자가 앞쪽 이 거리 안·이 높이 아래면 아래 머리를 맞힌 것 · 피해 배수
+  pain: { th: .05, win: 2.2, stagger: 1.4, collapseAt: 3, collapse: 3.4, collapseMul: 1.5 },   // 고통: win초 안에 최대 체력의 th만큼 아래 머리를 맞으면 휘청(초) · 몇 번째마다 주저앉음 · 주저앉은 시간 · 그동안 피해 배수
   rage: { at: .5, wingHits: 2, cd: .65, speed: 1.3, summon: ['lz_warrior', 'lz_spear'] },   // 격노: 체력 비율 · 다시 떨어뜨리는 데 필요한 드럼통 · 공격 간격 배수 · 걸음 배수 · 포효로 부르는 리자드맨
   cool: [.55, 1.1],                        // 공격 사이 쉬는 시간(초)
   keep: [4.4, 8.0],                        // 땅에서 상대와 두려는 거리(m)
@@ -3634,12 +3634,12 @@ export const TGD = {
   fireball: { n: 6, gap: .2, flight: 1.05, r: 2.0, dmg: 15, up: 5 },   // 불덩이: 개수 · 간격 · 날아가는 시간 · 폭발 반경·피해 · 솟는 속도
   swoop: { y: .5, speed: 15, dmg: 22, knock: 8, w: 1.8 },   // 급강하: 바닥 위 높이 · 빠르기 · 피해 · 넉백 · 몸 폭(z)
   bite: { reach: [3.0, 9.0], dmg: 24, knock: 6, w: 1.3 },     // 위 머리 물기: 앞 거리 범위 · 피해 · 넉백 · 깊이 폭
-  snap: { reach: 5.6, dmg: 14, knock: 4, w: 1.5 },           // 고간 머리 물기 (가까이 앞) · 깊이 반폭(m) — [snapwarn] 이 범위가 바닥에 보임
+  snap: { reach: 5.6, dmg: 14, knock: 4, w: 1.5 },           // 아래 머리 물기 (가까이 앞) · 깊이 반폭(m) — [snapwarn] 이 범위가 바닥에 보임
   tail: { r: 8.5, dmg: 18, knock: 7 },                       // 꼬리 휩쓸기 (뒤쪽 반원)
   stomp: { r: 7.0, dmg: 20, knock: 6, launch: 4 },           // 발 구르기 충격파 (점프로 피함)
   goldfall: { every: [1.3, 2.1], warn: 1.25, dur: 2.2, r: 1.4, dmg: 8, tick: .25, ignite: 2, pool: 4, poolR: 1.6, poolDmg: 4, near: 6 },   // 천장 황금 폭포: 간격 · 예고 · 쏟아지는 시간 · 반경 · 피해·간격·불붙이기 · 남는 녹은 황금 웅덩이(초·반경·피해) · 주인공 둘레 어디에
   death: { coins: 46 },                    // 쓰러지면 쏟아지는 금화 (골드)
-  // [tgwarn] 2026-12-10 사용자 "앞서 다른 보스들도 공격전에 다 예고를 줬으니 같은 방식을 써라" · "그래라 일관성이 있어야지": 용의 모든 공격 바닥 예고(브레스·땅 브레스·급강하·위 머리 물기·고간 물기·꼬리·발 구르기·불덩이 떨어질 자리·황금 폭포)를
+  // [tgwarn] 2026-12-10 사용자 "앞서 다른 보스들도 공격전에 다 예고를 줬으니 같은 방식을 써라" · "그래라 일관성이 있어야지": 용의 모든 공격 바닥 예고(브레스·땅 브레스·급강하·위 머리 물기·아래 머리 물기·꼬리·발 구르기·불덩이 떨어질 자리·황금 폭포)를
   //  도살자·여왕·뮤턴트 두목과 같은 틀로 — 청록·검정 깜빡(때가 가까울수록 빨리 — 초당 blink[0] + 진행 × blink[1]) · 바깥 검은 테 · 조여 오는 줄/고리 = 남은 시간. 실제 불길·불바다는 그대로 불빛. 천장 폭탄 드럼통 그림자(주황)는 폭발물 공통 예고라 그대로
   warn: { warn: [.5, .95, 1], dark: [.04, .03, .03], blink: [5, 14], size: .13 },   // 예고 색 · 검은 테 색 · 깜빡임 · 점 크기
 };
@@ -3649,16 +3649,16 @@ Object.assign(ATTACKS, {
   tgSwoop:    { startup: .9, active: 1.7, recovery: .4, anim: 'tgswoop', telegraph: true, foe: 'tg', tg: 'swoop' },       // 급강하: 바닥에 그림자 줄 → 낮게 가로질러 날며 발톱으로 쓸어 감
   tgBite:     { startup: .75, active: .22, recovery: .7, anim: 'tgbite', telegraph: true, foe: 'tg', tg: 'bite' },        // 위 머리 물기 (목을 뒤로 젖혔다 내리꽂음)
   tgFan:      { startup: .9, active: 1.4, recovery: .6, anim: 'tgfan', telegraph: true, foe: 'tg', tg: 'fan' },           // 땅 브레스: 세 머리가 앞 부채꼴에 불
-  tgSnap:     { startup: .8, active: .15, recovery: .45, anim: 'tgsnap', telegraph: true, foe: 'tg', tg: 'snap' },       // 고간 머리 물기 — [snapwarn] 2026-12-10 사용자 "예고를 알아차릴수 있게 뭔가를 하고 시간도 더 넉넉하게": 준비 .38 → .8초(발 구르기와 같음), 바닥 빨간 띠가 차오르고 고간 머리 입이 붉게 달아오름
+  tgSnap:     { startup: .8, active: .15, recovery: .45, anim: 'tgsnap', telegraph: true, foe: 'tg', tg: 'snap' },       // 아래 머리 물기 — [snapwarn] 2026-12-10 사용자 "예고를 알아차릴수 있게 뭔가를 하고 시간도 더 넉넉하게": 준비 .38 → .8초(발 구르기와 같음), 바닥 빨간 띠가 차오르고 아래 머리 입이 붉게 달아오름
   tgTail:     { startup: .8, active: .3, recovery: .7, anim: 'tgtail', telegraph: true, foe: 'tg', tg: 'tail' },          // 꼬리 휩쓸기 (뒤쪽)
   tgStomp:    { startup: .8, active: .12, recovery: .6, anim: 'tgstomp', telegraph: true, foe: 'tg', tg: 'stomp' },       // 발 구르기 충격파
   tgRoar:     { startup: .3, active: 1.6, recovery: .3, anim: 'tgroar', foe: 'tg', tg: 'roar' },                          // 격노 포효 (리자드맨 호출 → 다시 날아오름)
 });
 Object.assign(ENEMIES, {
-  tg_dragon: { name: '트리플 골든 드래곤', model: 'tg_dragon', hp: 1100, speed: 2.3, scale: 2.8, ai: 'tgd', tgd: true, boss: true, noGrab: true, attacks: ['tgBreath', 'tgFireball', 'tgSwoop', 'tgBite', 'tgFan', 'tgSnap', 'tgTail', 'tgStomp'], scrap: [60, 80], poise: 999 },   // hp 1100 × 챕터 6 배율 2 ≈ 2200 (땅에서는 고간 머리만 제대로 들어감) · 배율 2.8 — 싸우는 동안 카메라가 뒤로 빠짐(TGD.cam)
+  tg_dragon: { name: '트리플 골든 드래곤', model: 'tg_dragon', hp: 1100, speed: 2.3, scale: 2.8, ai: 'tgd', tgd: true, boss: true, noGrab: true, attacks: ['tgBreath', 'tgFireball', 'tgSwoop', 'tgBite', 'tgFan', 'tgSnap', 'tgTail', 'tgStomp'], scrap: [60, 80], poise: 999 },   // hp 1100 × 챕터 6 배율 2 ≈ 2200 (땅에서는 아래 머리만 제대로 들어감) · 배율 2.8 — 싸우는 동안 카메라가 뒤로 빠짐(TGD.cam)
 });
 BURN.noPanic.push('tg_dragon');
-BOSS_INTRO.tg_dragon = { img: 'img/boss/tg_dragon.webp', tag: '세계를 무너뜨린 최흉의 병기 — 하늘을 나는 머리 셋 황금용, 고간의 머리가 약점' };   // 원화 docs/art/chapter6/ch6_boss4.webp
+BOSS_INTRO.tg_dragon = { img: 'img/boss/tg_dragon.webp', tag: '세계를 무너뜨린 최흉의 병기 — 하늘을 나는 머리 셋 황금용, 아래 머리가 약점' };   // 원화 docs/art/chapter6/ch6_boss4.webp
 GORE_BONUS.tgDrop = { label: '용 추락', v: 6 };   // 드럼통으로 용을 떨어뜨림
 
 // [uipulp] 전투 HUD 체력바 '방금 깎인 양'(뼈색 조각): 맞은 뒤 잠깐 멈췄다가 줄어듦 — main.js updateHud
