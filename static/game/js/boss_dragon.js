@@ -402,6 +402,11 @@ export function fillTgd(g, buf, n, cap) {
   const put = (x, y, z, size, c, k = 1) => { if (n >= cap) return; const o = n * 7; buf[o] = x; buf[o + 1] = y; buf[o + 2] = z; buf[o + 3] = size; buf[o + 4] = c[0] * k; buf[o + 5] = c[1] * k; buf[o + 6] = c[2] * k; n++; };
   const blink = Math.floor(g.time * 12) % 2 ? 1.2 : .6, tick = Math.floor(g.time * 12);
   const ring = (x, y, z, r, c, k = blink, step = 24) => { for (let i = 0; i < step; i++) { if ((i + tick) % 3 === 0) continue; const an = i / step * Math.PI * 2; put(x + Math.cos(an) * r, y, z + Math.sin(an) * r * .75, .07, c, k); } };
+  // [tgwarn] 다른 보스와 같은 예고: wc(진행) = 청록·검정 깜빡(때가 가까울수록 빨리) · wline = 검은 테 두른 줄 · wring = 검은 테 두른 고리(호) — 깊이(z)는 .75배
+  const Wn = B.warn, S0 = Wn.size;
+  const wc = u => Math.floor(g.time * (Wn.blink[0] + u * Wn.blink[1])) % 2 === 0 ? Wn.warn : Wn.dark;
+  const wline = (x0, z0, x1, z1, y, c, n, sz = S0 * 1.3) => { for (let i = 0; i <= n; i++) { const s = i / n, x = x0 + (x1 - x0) * s, z = z0 + (z1 - z0) * s; put(x, y - .01, z, sz * 1.25, Wn.dark); put(x, y, z, sz, c); } };
+  const wring = (x, y, z, r, c, a0 = 0, a1 = Math.PI * 2, n = 48, sz = S0 * 1.3) => { for (let i = 0; i <= n; i++) { const an = a0 + (a1 - a0) * i / n, cx = Math.cos(an), sn = Math.sin(an) * .75; put(x + cx * (r + .1), y - .01, z + sn * (r + .1), sz * 1.1, Wn.dark); put(x + cx * r, y, z + sn * r, sz, c); } };
   for (const e of g.enemies) {
     if (!isTg(e) || e.dead || !e.tg) continue;
     const T = e.tg, fy = floorY(g, e.x, laneZ(e.z)), at = e.attack, d = at?.def, ph = at ? e.attackPhase() : null, f = e.facing;
@@ -413,7 +418,10 @@ export function fillTgd(g, buf, n, cap) {
     const mouths = ['mouthF', 'mouthB', 'mouthC'].filter(k => e.parts[TGD_POINTS[k][0]]?.alive).map(k => [...pt(e, k)]);
     if (d.tg === 'breath') {
       const x0 = at.x0 ?? e.x + f * e.radius * .5, z = at.aimZ ?? e.z, y = floorY(g, x0, z) + .04;
-      if (ph === 'startup') for (let i = 0; i < 40; i++) { if ((i + tick) % 3 === 0) continue; const x = x0 + f * i * B.breath.len / 40; put(x, y, z, .08, ORANGE, blink); put(x, y, z + B.breath.w, .05, ORANGE, blink * .7); put(x, y, z - B.breath.w, .05, ORANGE, blink * .7); }
+      if (ph === 'startup') { const u = clamp(at.t / d.startup, 0, 1), c = wc(u), L = B.breath.len, W = B.breath.w;   // [tgwarn] 불길이 훑을 띠 + 먼 끝에서 조여 오는 줄
+        for (const sd of [-1, 1]) wline(x0, z + sd * W, x0 + f * L, z + sd * W, y, c, 40); wline(x0 + f * L, z - W, x0 + f * L, z + W, y, c, 6);
+        for (let i = 1; i < 20; i++) put(x0 + f * L * i / 20, y, z, S0 * (c === Wn.warn ? 1.1 : .8), c);
+        const cx = x0 + f * L * (1 - u); wline(cx, z - W, cx, z + W, y + .005, Wn.warn, 6, S0); }
       else if (ph === 'active' && at.front != null) {   // 입 → 불길 앞끝까지 불줄기 + 바닥 불길
         const fx = x0 + f * at.front;
         for (const m of mouths.slice(0, 2)) for (let i = 0; i < 18; i++) { const s = i / 18, w = Math.sin(g.time * 30 + i) * .08; put(m[0] + (fx - m[0]) * s, m[1] + (y - m[1]) * s + w, m[2] + (z - m[2]) * s, .1 + s * .18, FIRE[(i + tick) % 4], 1.3); }
@@ -422,26 +430,35 @@ export function fillTgd(g, buf, n, cap) {
     }
     if (d.tg === 'fan') {
       const L = B.fan.len, A = B.fan.ang, y = fy + .04;
-      if (ph === 'startup') { for (let i = 0; i < 24; i++) { if ((i + tick) % 3 === 0) continue; const s = .8 + (L - .8) * i / 24; for (const sd of [-1, 1]) put(e.x + f * s, y, e.z + sd * s * Math.tan(A), .07, ORANGE, blink); } for (let i = -6; i <= 6; i++) put(e.x + f * L, y, e.z + i / 6 * L * Math.tan(A), .07, ORANGE, blink); }
+      if (ph === 'startup') { const u = clamp(at.t / d.startup, 0, 1), c = wc(u), tA = Math.tan(A);   // [tgwarn] 부채꼴 테두리 + 바깥에서 조여 오는 호
+        for (const sd of [-1, 1]) wline(e.x + f * .8, e.z + sd * .8 * tA, e.x + f * L, e.z + sd * L * tA, y, c, 24);
+        wline(e.x + f * L, e.z - L * tA, e.x + f * L, e.z + L * tA, y, c, 14);
+        const r = .8 + (L - .8) * (1 - u); wline(e.x + f * r, e.z - r * tA, e.x + f * r, e.z + r * tA, y + .005, Wn.warn, 10, S0); }
       else if (ph === 'active') for (const m of mouths) for (let i = 0; i < 16; i++) { const s = i / 16, an = Math.sin(g.time * 6 + i * .9 + m[2]) * A, x = m[0] + f * L * s * Math.cos(an), zz = m[2] + L * s * Math.sin(an); put(x, m[1] + (y + .3 - m[1]) * s, zz, .12 + s * .22, FIRE[(i + tick) % 4], 1.3); }
     }
-    if (d.tg === 'swoop' && ph === 'startup') { const z = laneZ(at.aimZ ?? e.z), y = floorY(g, e.x, z) + .04; for (let i = -40; i <= 40; i++) { if ((i + tick) % 3 === 0) continue; put(e.x + f * (i + 40) * .2, y, z, .09, RED, blink); } }
-    if (ph === 'startup' && (d.tg === 'stomp')) ring(e.x + f * e.radius * .4, fy + .04, e.z, B.stomp.r, ORANGE, blink, 40);
-    if (ph === 'startup' && d.tg === 'tail') for (let i = 0; i < 30; i++) { if ((i + tick) % 3 === 0) continue; const an = Math.PI / 2 + i / 29 * Math.PI; put(e.x + Math.cos(an) * B.tail.r * f * -1 * -1 * (Math.cos(an) < 0 ? 1 : 1), fy + .04, e.z + Math.sin(an) * B.tail.r * .75, .07, ORANGE, blink); }
-    if (ph === 'startup' && d.tg === 'bite') for (let i = 0; i < 14; i++) { if ((i + tick) % 3 === 0) continue; const x = e.x + f * (B.bite.reach[0] + (B.bite.reach[1] - B.bite.reach[0]) * i / 13); for (const sd of [-1, 1]) put(x, fy + .04, e.z + sd * (B.bite.w + .3), .06, ORANGE, blink); }
-    if (ph === 'startup' && d.tg === 'snap') {   // [snapwarn] 다른 보스와 같은 예고(boss_mutant.js 발 구르기 틀): 물릴 범위(앞 reach × 깊이 ±w)를 청록·검정 깜빡으로 채움(물 때가 가까울수록 빨리) · 먼 끝에서 조여 오는 줄 = 남은 시간 · 바깥 검은 테 · 고간 머리 입에 청록 불꽃
-      const Wn = B.snap.warn, su = clamp(at.t / d.startup, 0, 1), L = B.snap.reach, W = B.snap.w, y = fy + .04, x0 = e.x + f * .6, len = L - .6;
-      const on = Math.floor(g.time * (Wn.blink[0] + su * Wn.blink[1])) % 2 === 0, cC = on ? Wn.warn : Wn.dark;
-      for (let i = 0; i <= 24; i++) { const x = x0 + f * len * i / 24; for (const sd of [-1, 1]) { put(x, y - .01, e.z + sd * (W + .12), Wn.size * 1.15, Wn.dark); put(x, y, e.z + sd * W, Wn.size * 1.4, cC); } }
-      for (let j = -8; j <= 8; j++) { put(x0, y, e.z + j / 8 * W, Wn.size * 1.4, cC); put(x0 + f * len, y, e.z + j / 8 * W, Wn.size * 1.4, cC); }
-      for (let i = 1; i < 12; i++) for (let j = -4; j <= 4; j++) put(x0 + f * len * i / 12, y, e.z + j / 5 * W, Wn.size * (on ? 1.1 : .8), cC);   // 물리는 곳 채움
-      const cx = x0 + f * len * (1 - su); for (let j = -8; j <= 8; j++) put(cx, y + .005, e.z + j / 8 * W, Wn.size * 1.2, Wn.warn);   // 조여 오는 줄 = 남은 시간
-      if (e.parts.head?.alive) { const m = pt(e, 'mouthC'); for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2 + g.time * 5; put(m[0] + Math.cos(an) * .45, m[1] + Math.sin(an) * .45, m[2] + Math.sin(an * 1.3) * .3, .2, Wn.warn, on ? 1.2 : .7); } }
+    if (d.tg === 'swoop' && ph === 'startup') { const u = clamp(at.t / d.startup, 0, 1), c = wc(u), z = laneZ(at.aimZ ?? e.z), y = floorY(g, e.x, z) + .04, W = B.swoop.w * .5;   // [tgwarn] 쓸고 갈 줄(몸 폭)
+      for (const sd of [-1, 1]) wline(e.x, z + sd * W, e.x + f * 16, z + sd * W, y, c, 50);
+      for (let i = 1; i < 32; i++) put(e.x + f * 16 * i / 32, y, z, S0 * (c === Wn.warn ? 1.1 : .8), c); }
+    if (ph === 'startup' && d.tg === 'stomp') { const u = clamp(at.t / d.startup, 0, 1), c = wc(u), cx = e.x + f * e.radius * .4;   // [tgwarn] 충격파가 닿는 끝(점프로 넘음) + 안에서 조여 오는 고리 = 남은 시간 (뮤턴트 두목 발 구르기와 같은 틀)
+      wring(cx, fy + .04, e.z, B.stomp.r, c, 0, Math.PI * 2, 72, S0 * 1.5); wring(cx, fy + .045, e.z, B.stomp.r * (1 - u) + .3, Wn.warn, 0, Math.PI * 2, 40, S0); }
+    if (ph === 'startup' && d.tg === 'tail') { const u = clamp(at.t / d.startup, 0, 1), c = wc(u), a0 = f > 0 ? Math.PI / 2 : -Math.PI / 2;   // [tgwarn] 뒤쪽 반원 + 조여 오는 호
+      wring(e.x, fy + .04, e.z, B.tail.r, c, a0, a0 + Math.PI, 40); wring(e.x, fy + .045, e.z, B.tail.r * (1 - u) + .4, Wn.warn, a0, a0 + Math.PI, 24, S0); }
+    if (ph === 'startup' && d.tg === 'bite') { const u = clamp(at.t / d.startup, 0, 1), c = wc(u), [r0, r1] = B.bite.reach, W = B.bite.w + .3, y = fy + .04;   // [tgwarn] 머리가 꽂힐 띠 + 조여 오는 줄
+      for (const sd of [-1, 1]) wline(e.x + f * r0, e.z + sd * W, e.x + f * r1, e.z + sd * W, y, c, 18);
+      for (const r of [r0, r1]) wline(e.x + f * r, e.z - W, e.x + f * r, e.z + W, y, c, 8);
+      const cx = e.x + f * (r1 - (r1 - r0) * u); wline(cx, e.z - W, cx, e.z + W, y + .005, Wn.warn, 8, S0); }
+    if (ph === 'startup' && d.tg === 'snap') {   // [snapwarn][tgwarn] 물릴 범위(앞 reach × 깊이 ±w)를 채움 + 먼 끝에서 조여 오는 줄 + 고간 머리 입에 청록 불꽃
+      const u = clamp(at.t / d.startup, 0, 1), c = wc(u), L = B.snap.reach, W = B.snap.w, y = fy + .04, x0 = e.x + f * .6, x1 = e.x + f * L;
+      for (const sd of [-1, 1]) wline(x0, e.z + sd * W, x1, e.z + sd * W, y, c, 24);
+      for (const x of [x0, x1]) wline(x, e.z - W, x, e.z + W, y, c, 12);
+      for (let i = 1; i < 12; i++) for (let j = -4; j <= 4; j++) put(x0 + (x1 - x0) * i / 12, y, e.z + j / 5 * W, S0 * (c === Wn.warn ? 1.1 : .8), c);   // 물리는 곳 채움
+      const cx = x1 + (x0 - x1) * u; wline(cx, e.z - W, cx, e.z + W, y + .005, Wn.warn, 12, S0);
+      if (e.parts.head?.alive) { const m = pt(e, 'mouthC'), on = c === Wn.warn; for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2 + g.time * 5; put(m[0] + Math.cos(an) * .45, m[1] + Math.sin(an) * .45, m[2] + Math.sin(an * 1.3) * .3, .2, Wn.warn, on ? 1.2 : .7); } }
     }
   }
   for (const b of R.balls) {   // 불덩이 + 떨어질 자리 고리
     for (let i = 0; i < 4; i++) put(b.x - b.vx * i * .02, b.y - b.vy * i * .02, b.z - b.vz * i * .02, .22 - i * .04, FIRE[i], 1.4);
-    ring(b.tx, b.ty + .04, b.tz, B.fireball.r * .8, RED); put(b.tx, b.ty + .05, b.tz, .14, RED, blink);
+    { const u = clamp(b.t / b.T, 0, 1); wring(b.tx, b.ty + .04, b.tz, B.fireball.r * .8, wc(u), 0, Math.PI * 2, 32); wring(b.tx, b.ty + .045, b.tz, B.fireball.r * .8 * (1 - u) + .15, Wn.warn, 0, Math.PI * 2, 16, S0); }   // [tgwarn] 떨어질 자리 + 조여 오는 고리
   }
   for (const d of R.drums) {   // 떨어지는 드럼통: 바닥 그림자 + 떨어지는 통
     const k = d.t / B.drums.warn, y = d.fy + B.drums.h * (1 - k * k);
@@ -451,7 +468,8 @@ export function fillTgd(g, buf, n, cap) {
   }
   for (const f of R.falls) {   // 황금 폭포: 예고(바닥 고리 + 천장에서 떨어지는 방울) → 쏟아지는 황금 기둥
     const G = B.goldfall, warn = f.t < G.warn, on = !warn && f.t < G.warn + G.dur;
-    ring(f.x, f.fy + .04, f.z, G.r, GOLDC[0], warn ? blink : .9, 22);
+    if (warn) { const u = clamp(f.t / G.warn, 0, 1); wring(f.x, f.fy + .04, f.z, G.r, wc(u), 0, Math.PI * 2, 28); wring(f.x, f.fy + .045, f.z, G.r * (1 - u) + .15, Wn.warn, 0, Math.PI * 2, 16, S0); }   // [tgwarn] 쏟아질 자리 + 조여 오는 고리
+    else ring(f.x, f.fy + .04, f.z, G.r, GOLDC[0], .9, 22);
     if (warn) for (let i = 0; i < 6; i++) { const yy = f.fy + 8 - ((g.time * 9 + i * 1.4) % 8); put(f.x + Math.sin(i * 2.1) * .3, yy, f.z + Math.cos(i * 1.7) * .2, .07, GOLDC[i % 4], 1.2); }
     if (on) for (let y = 0; y < 34; y++) for (let j = 0; j < 3; j++) { const an = j * 2.1 + g.time * 6 + y * .4, rr = G.r * .55 * (y < 2 ? 1.5 : 1); put(f.x + Math.cos(an) * rr * .6, f.fy + y * .26, f.z + Math.sin(an) * rr * .45, .2, GOLDC[(y + j + tick) % 4], 1.25); }
   }
