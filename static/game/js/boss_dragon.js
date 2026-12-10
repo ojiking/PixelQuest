@@ -429,12 +429,14 @@ export function fillTgd(g, buf, n, cap) {
     if (ph === 'startup' && (d.tg === 'stomp')) ring(e.x + f * e.radius * .4, fy + .04, e.z, B.stomp.r, ORANGE, blink, 40);
     if (ph === 'startup' && d.tg === 'tail') for (let i = 0; i < 30; i++) { if ((i + tick) % 3 === 0) continue; const an = Math.PI / 2 + i / 29 * Math.PI; put(e.x + Math.cos(an) * B.tail.r * f * -1 * -1 * (Math.cos(an) < 0 ? 1 : 1), fy + .04, e.z + Math.sin(an) * B.tail.r * .75, .07, ORANGE, blink); }
     if (ph === 'startup' && d.tg === 'bite') for (let i = 0; i < 14; i++) { if ((i + tick) % 3 === 0) continue; const x = e.x + f * (B.bite.reach[0] + (B.bite.reach[1] - B.bite.reach[0]) * i / 13); for (const sd of [-1, 1]) put(x, fy + .04, e.z + sd * (B.bite.w + .3), .06, ORANGE, blink); }
-    if (ph === 'startup' && d.tg === 'snap') {   // [snapwarn] 물릴 범위(앞 reach × 깊이 ±w)를 바닥 빨간 띠로 — 준비가 진행될수록 안쪽이 앞에서부터 차오름 · 테두리는 깜빡임 · 고간 머리 입이 붉게 달아오름
-      const su = clamp(at.t / d.startup, 0, 1), L = B.snap.reach, W = B.snap.w, y = fy + .04, x0 = e.x + f * .6, len = L - .6;
-      for (let i = 0; i <= 24; i++) { const x = x0 + f * len * i / 24; put(x, y, e.z - W, .14, RED, blink); put(x, y, e.z + W, .14, RED, blink); }
-      for (let j = -8; j <= 8; j++) { put(x0, y, e.z + j / 8 * W, .14, RED, blink); put(x0 + f * len, y, e.z + j / 8 * W, .14, RED, blink); }
-      for (let i = 0; i < 16; i++) { const s = (i + .5) / 16; if (s > su) break; for (let j = -5; j <= 5; j++) put(x0 + f * len * s, y, e.z + j / 6 * W, .2, RED, .45 + su * .6); }
-      if (e.parts.head?.alive) { const m = pt(e, 'mouthC'), k = 1 + su * 1.2 + Math.sin(g.time * 40) * .25; for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2 + g.time * 5; put(m[0] + Math.cos(an) * .5, m[1] + Math.sin(an) * .5, m[2] + Math.sin(an * 1.3) * .35, .24, i % 2 ? RED : ORANGE, k); } }
+    if (ph === 'startup' && d.tg === 'snap') {   // [snapwarn] 다른 보스와 같은 예고(boss_mutant.js 발 구르기 틀): 물릴 범위(앞 reach × 깊이 ±w)를 청록·검정 깜빡으로 채움(물 때가 가까울수록 빨리) · 먼 끝에서 조여 오는 줄 = 남은 시간 · 바깥 검은 테 · 고간 머리 입에 청록 불꽃
+      const Wn = B.snap.warn, su = clamp(at.t / d.startup, 0, 1), L = B.snap.reach, W = B.snap.w, y = fy + .04, x0 = e.x + f * .6, len = L - .6;
+      const on = Math.floor(g.time * (Wn.blink[0] + su * Wn.blink[1])) % 2 === 0, cC = on ? Wn.warn : Wn.dark;
+      for (let i = 0; i <= 24; i++) { const x = x0 + f * len * i / 24; for (const sd of [-1, 1]) { put(x, y - .01, e.z + sd * (W + .12), Wn.size * 1.15, Wn.dark); put(x, y, e.z + sd * W, Wn.size * 1.4, cC); } }
+      for (let j = -8; j <= 8; j++) { put(x0, y, e.z + j / 8 * W, Wn.size * 1.4, cC); put(x0 + f * len, y, e.z + j / 8 * W, Wn.size * 1.4, cC); }
+      for (let i = 1; i < 12; i++) for (let j = -4; j <= 4; j++) put(x0 + f * len * i / 12, y, e.z + j / 5 * W, Wn.size * (on ? 1.1 : .8), cC);   // 물리는 곳 채움
+      const cx = x0 + f * len * (1 - su); for (let j = -8; j <= 8; j++) put(cx, y + .005, e.z + j / 8 * W, Wn.size * 1.2, Wn.warn);   // 조여 오는 줄 = 남은 시간
+      if (e.parts.head?.alive) { const m = pt(e, 'mouthC'); for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2 + g.time * 5; put(m[0] + Math.cos(an) * .45, m[1] + Math.sin(an) * .45, m[2] + Math.sin(an * 1.3) * .3, .2, Wn.warn, on ? 1.2 : .7); } }
     }
   }
   for (const b of R.balls) {   // 불덩이 + 떨어질 자리 고리
