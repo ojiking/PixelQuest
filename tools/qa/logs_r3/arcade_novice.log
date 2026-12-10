@@ -40,3 +40,56 @@
 [novice charc#0] 13.2분 c3 s0 z2/6 x137/280 hp179/190 쓰러짐3
 [novice charc#0] 특성: 무기 숙련자(r)
 [novice charc#0] 13.7분 c3 s0 z3/6 x155/280 hp190/190 쓰러짐3
+[novice charc#0] 14.2분 c3 s0 z3/6 x163/280 hp190/190 쓰러짐3
+[novice charc#0] 14.7분 c3 s0 z4/6 x199/280 hp160/190 쓰러짐3
+[novice charc#0] 15.2분 c3 s0 z4/6 x204/280 hp100/190 쓰러짐3
+[novice charc#0] 15.7분 c3 s0 z5/6 x272/280 hp160/190 쓰러짐3
+[novice charc#0] 16.2분 c3 s0 z5/6 x261/280 hp12/190 쓰러짐3
+[novice arc#0] 쓰러짐 c3 (시도 6)
+[novice arc#0] 구매: p_wpow,p_regen,p_dash,p_dash,p_otg
+[novice charc#0] 16.7분 c3 s0 z0/6 x14/271 hp145/190 쓰러짐4
+[novice charc#0] 17.2분 c3 s0 z1/6 x68/271 hp161/190 쓰러짐4
+[novice charc#0] 17.7분 c3 s0 z2/6 x97/271 hp190/190 쓰러짐4
+[novice charc#0] 18.2분 c3 s0 z2/6 x127/271 hp166/190 쓰러짐4
+[novice arc#0] 쓰러짐 c3 (시도 7)
+[novice arc#0] 구매: p_dash,p_combo,p_wspd,p_wspd
+[novice charc#0] 18.7분 c3 s0 z0/6 x36/298 hp145/190 쓰러짐5
+[novice charc#0] 19.2분 c3 s0 z1/6 x60/298 hp156/190 쓰러짐5
+[novice charc#0] 19.7분 c3 s0 z2/6 x91/298 hp190/190 쓰러짐5
+[novice charc#0] 특성: 강인함(c)
+[novice charc#0] 20.2분 c3 s0 z3/6 x172/298 hp215/215 쓰러짐5
+[novice charc#0] 20.7분 c3 s0 z3/6 x181/298 hp198/215 쓰러짐5
+[novice charc#0] 21.2분 c3 s0 z4/6 x221/298 hp209/215 쓰러짐5
+[novice charc#0] 21.7분 c3 s0 z5/6 x270/298 hp215/215 쓰러짐5
+[novice charc#0] 22.2분 c3 s0 z5/6 x288/298 hp117/215 쓰러짐5
+[novice charc#0] 22.8분 c3 s0 z5/6 x291/298 hp37/215 쓰러짐5
+[novice arc#0] 클리어 c3 (시도 8)
+[novice arc#0] 구매: p_wspd,p_wspd,p_back,p_back,p_back,p_back,p_speed
+[novice charc#0] 23.3분 c4 s0 z0/6 x24/231 hp134/215 쓰러짐5
+[novice charc#0] 23.8분 c4 s0 z1/6 x69/231 hp215/215 쓰러짐5
+[novice charc#0] 24.3분 c4 s0 z2/6 x95/231 hp170/215 쓰러짐5
+[novice charc#0] 특성: 고물상(c)
+[novice charc#0] 24.8분 c4 s0 z3/6 x143/231 hp113/215 쓰러짐5
+[novice charc#0] 25.3분 c4 s0 z4/6 x181/231 hp121/215 쓰러짐5
+[novice charc#0] 25.8분 c4 s0 z5/6 x219/231 hp129/215 쓰러짐5
+[novice arc#0] 클리어 c4 (시도 9)
+[novice arc#0] 구매: p_speed,p_speed,p_speed,p_speed,b_rescue
+[novice charc#0] 26.6분 c5 s0 z0/9 x18/192 hp215/215 쓰러짐5
+[novice charc#0] 특성: 맨주먹 대장(r)
+[novice charc#0] 27.1분 c5 s0 z3/9 x70/192 hp215/215 쓰러짐5
+[novice charc#0] 특성: 전투 식량(c)
+[novice charc#0] 27.6분 c5 s0 z6/9 x136/192 hp215/215 쓰러짐5
+[novice charc#0] 28.1분 c5 s0 z8/9 x185/192 hp215/215 쓰러짐5
+[novice charc#0] 28.7분 c5 s0 z8/9 x171/192 hp207/215 쓰러짐5
+[novice arc#0] 클리어 c5 (시도 10)
+[novice arc#0] 구매: p_speed
+[novice charc#0] 29.2분 c6 s0 z0/0 x206/456 hp215/215 쓰러짐5 보너스
+[novice charc#0] 29.7분 c6 s0 z1/11 x51/290 hp213/215 쓰러짐5
+[novice charc#0] 30.2분 c6 s0 z2/11 x75/290 hp215/215 쓰러짐5
+[novice charc#0] 특성: 튼튼한 손잡이(c)
+[novice charc#0] 30.7분 c6 s0 z3/11 x99/290 hp202/215 쓰러짐5
+[novice charc#0] 31.2분 c6 s0 z4/11 x121/290 hp194/215 쓰러짐5
+[novice charc#0] 31.7분 c6 s0 z5/11 x141/290 hp199/215 쓰러짐5
+[novice charc#0] 특성: 시체 폭탄(l)
+[novice charc#0] 32.2분 c6 s0 z6/11 x176/290 hp215/215 쓰러짐5
+[novice charc#0] 32.7분 c6 s0 z7/11 x202/290 hp198/215 쓰러짐5

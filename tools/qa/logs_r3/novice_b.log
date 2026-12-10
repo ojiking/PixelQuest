@@ -43,3 +43,15 @@
 == [novice] ch4#0 clear | 4.3분 게임 316초 | 진행 c4 s0 z6/6 x227.1/232 | 쓰러짐 3 | 음식 10(+240) | 처치 63 | 골드 0+323 | queen/qnButt:124 nc_shocker:60 nc_tamer/ncHeavy:51 nc_bob/ncPunish:43 nc_pig/ncRam:40 nc_pig/ncChomp:33
 [novice ch4#1] 0.1분 c4 s0 z0/6 x16/232 hp100/100 쓰러짐0
 [novice ch4#1] 0.6분 c4 s0 z0/6 x29/232 hp51/100 쓰러짐0
+[novice ch4#1] 1.1분 c4 s0 z1/6 x56/232 hp83/100 쓰러짐0
+[novice ch4#1] 1.6분 c4 s0 z2/6 x109/232 hp17/100 쓰러짐0
+[novice ch4#1] 특성: 튼튼한 손잡이(c)
+[novice ch4#1] 2.1분 c4 s0 z3/6 x146/232 hp64/100 쓰러짐1
+[novice ch4#1] 2.6분 c4 s0 z3/6 x140/232 hp25/100 쓰러짐1
+[novice ch4#1] 3.1분 c4 s0 z4/6 x184/232 hp64/100 쓰러짐2
+[novice ch4#1] 3.6분 c4 s0 z4/6 x184/232 hp4/100 쓰러짐3
+  [막힘] {"lock":true,"q":0,"P":{"x":184.2,"y":20,"z":-0.5,"st":"attack","w":"nc_whip"},"keys":["KeyD"],"foes":["nc_tamer@186.0,20.0,-0.4 hurt hp72 enemy"],"traps":1}
+[novice ch4#1] 4.1분 c4 s0 z5/6 x225/232 hp100/100 쓰러짐5
+[novice ch4#1] 4.6분 c4 s0 z5/6 x223/232 hp55/100 쓰러짐6
+[novice ch4#1] 5.1분 c4 s0 z5/6 x218/232 hp28/100 쓰러짐8
+== [novice] ch4#1 clear | 5.4분 게임 418초 | 진행 c4 s0 z6/6 x227.2/232 | 쓰러짐 9 | 음식 9(+226) | 처치 65 | 골드 0+301 | queen/qnButt:362 nc_shocker:192 queen/qnSwing:135 nc_dreads/ncHeavy:130 nc_tamer/ncHeavy:64 queen/qnSlam:57

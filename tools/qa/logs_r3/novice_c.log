@@ -44,3 +44,46 @@
 [novice ch6#0] 10.2분 c6 s0 z10/11 x287/290 hp2/100 쓰러짐12
 [novice ch6#0] 10.7분 c6 s0 z10/11 x280/290 hp22/100 쓰러짐15
 [novice ch6#0] 11.2분 c6 s0 z10/11 x279/290 hp30/100 쓰러짐18
+[novice ch6#0] 11.7분 c6 s0 z10/11 x273/290 hp100/100 쓰러짐22
+[novice ch6#0] 12.2분 c6 s0 z10/11 x272/290 hp56/100 쓰러짐26
+[novice ch6#0] 12.7분 c6 s0 z10/11 x281/290 hp100/100 쓰러짐29
+[novice ch6#0] 13.2분 c6 s0 z10/11 x281/290 hp64/100 쓰러짐32
+[novice ch6#0] 13.7분 c6 s0 z10/11 x270/290 hp92/100 쓰러짐36
+[novice ch6#0] 14.2분 c6 s0 z10/11 x277/290 hp18/100 쓰러짐42
+[novice ch6#0] 14.7분 c6 s0 z10/11 x283/290 hp100/100 쓰러짐48
+[novice ch6#0] 15.2분 c6 s0 z10/11 x276/290 hp8/100 쓰러짐54
+[novice ch6#0] 15.7분 c6 s0 z10/11 x277/290 hp83/100 쓰러짐61
+== [novice] ch6#0 timeout | 16분 게임 1540초 | 진행 c6 s0 z10/11 x280/290 | 쓰러짐 65 | 음식 25(+749) | 처치 162 | 골드 1290+0 | tg_dragon/tgStomp:2022 tg_dragon/tgSnap:1438 trap:other:1011 tg_dragon:646 tg_dragon/tgBite:373 tg_dragon/tgTail:307
+[novice ch6#1] 0.1분 c6 s0 z0/0 x34/456 hp100/100 쓰러짐0 보너스
+[novice ch6#1] 0.6분 c6 s0 z0/11 x19/290 hp82/100 쓰러짐0
+[novice ch6#1] 1.1분 c6 s0 z1/11 x61/290 hp39/100 쓰러짐0
+[novice ch6#1] 1.6분 c6 s0 z2/11 x72/290 hp87/100 쓰러짐1
+[novice ch6#1] 특성: 두꺼운 가죽 재킷(c)
+[novice ch6#1] 2.1분 c6 s0 z3/11 x103/290 hp100/100 쓰러짐1
+[novice ch6#1] 2.6분 c6 s0 z3/11 x107/290 hp46/100 쓰러짐1
+[novice ch6#1] 3.1분 c6 s0 z4/11 x119/290 hp49/100 쓰러짐2
+[novice ch6#1] 3.6분 c6 s0 z5/11 x145/290 hp76/100 쓰러짐3
+[novice ch6#1] 특성: 피 묻은 돈(c)
+[novice ch6#1] 4.1분 c6 s0 z6/11 x182/290 hp87/100 쓰러짐3
+[novice ch6#1] 4.6분 c6 s0 z7/11 x200/290 hp71/100 쓰러짐4
+[novice ch6#1] 5.1분 c6 s0 z7/11 x207/290 hp79/100 쓰러짐5
+[novice ch6#1] 5.6분 c6 s0 z8/11 x223/290 hp59/100 쓰러짐6
+[novice ch6#1] 특성: 전투 식량(c)
+[novice ch6#1] 6.1분 c6 s0 z9/11 x225/290 hp99/100 쓰러짐7
+[novice ch6#1] 6.6분 c6 s0 z9/11 x242/290 hp88/100 쓰러짐8
+[novice ch6#1] 7.1분 c6 s0 z9/11 x230/290 hp31/100 쓰러짐8
+[novice ch6#1] 7.6분 c6 s0 z9/11 x234/290 hp87/100 쓰러짐10
+[novice ch6#1] 8.2분 c6 s0 z9/11 x242/290 hp36/100 쓰러짐11
+[novice ch6#1] 8.7분 c6 s0 z10/11 x282/290 hp82/100 쓰러짐12
+[novice ch6#1] 9.2분 c6 s0 z10/11 x287/290 hp100/100 쓰러짐15
+[novice ch6#1] 9.7분 c6 s0 z10/11 x283/290 hp82/100 쓰러짐18
+[novice ch6#1] 10.2분 c6 s0 z10/11 x276/290 hp2/100 쓰러짐20
+[novice ch6#1] 10.7분 c6 s0 z10/11 x278/290 hp23/100 쓰러짐23
+  [막힘] {"lock":true,"q":0,"P":{"x":279.7,"y":-81.6,"z":-0.4,"st":"jump"},"keys":["KeyD"],"foes":["tg_dragon@282.2,-82.0,-0.4 attack hp1741 enemy"],"traps":0}
+[novice ch6#1] 11.2분 c6 s0 z10/11 x288/290 hp59/100 쓰러짐26
+[novice ch6#1] 11.7분 c6 s0 z10/11 x271/290 hp53/100 쓰러짐29
+[novice ch6#1] 12.2분 c6 s0 z10/11 x287/290 hp56/100 쓰러짐33
+[novice ch6#1] 12.7분 c6 s0 z10/11 x282/290 hp56/100 쓰러짐36
+[novice ch6#1] 13.2분 c6 s0 z10/11 x283/290 hp7/100 쓰러짐38
+[novice ch6#1] 13.7분 c6 s0 z10/11 x271/290 hp38/100 쓰러짐41
+[novice ch6#1] 14.2분 c6 s0 z10/11 x281/290 hp69/100 쓰러짐45
