@@ -163,7 +163,7 @@ function tgActive(e, a, dt) {
     }
     case 'snap': {   // 고간 머리 물기
       if (a.done) return true; a.done = true; e.vx = f * 3;
-      for (const v of victims(g, e)) { const ax = (v.x - e.x) * f; if (ax < 0 || ax > B.snap.reach || Math.abs(v.z - e.z) > 1.5 || v.y > floorY(g, v.x, v.z) + 1.4) continue; hit(g, e, v, { dmg: B.snap.dmg * (e.power ?? 1), knock: B.snap.knock, dir: f, zone: 'low', knockdown: true, sever: 1, mode: 'cut', hitstop: .08, shake: .15, log: 'snap' }); }
+      for (const v of victims(g, e)) { const ax = (v.x - e.x) * f; if (ax < 0 || ax > B.snap.reach || Math.abs(v.z - e.z) > B.snap.w || v.y > floorY(g, v.x, v.z) + 1.4) continue; hit(g, e, v, { dmg: B.snap.dmg * (e.power ?? 1), knock: B.snap.knock, dir: f, zone: 'low', knockdown: true, sever: 1, mode: 'cut', hitstop: .08, shake: .15, log: 'snap' }); }
       g.sfx?.('cut'); return true;
     }
     case 'tail': {   // 꼬리 휩쓸기: 몸을 한 바퀴 돌림 · 뒤쪽 반원 (점프로 피함)
@@ -225,6 +225,7 @@ export function updateTgd(g, dt) {
     if (T.ph === 'stagger' && T.t > B.pain.stagger) setPh(e, T.raged ? 'rage' : 'ground');
     if ((T.ph === 'down' && T.t > B.fall.stun) || (T.ph === 'collapse' && T.t > B.pain.collapse)) setPh(e, 'rise');
     if (T.ph === 'rise' && T.t > B.fall.rise) setPh(e, T.raged ? 'rage' : 'ground');
+    if (GROUND.has(T.ph)) groundHint(g, e, dt);
     if (T.ph === 'intro') {
       const k = clamp(T.t / B.intro.dur, 0, 1), ty = fy + B.sky.y[1];
       e.y = T.y0 + (ty - T.y0) * (1 - (1 - k) ** 3); e.vy = 0; e.vx = 0; e.z = B.sky.z;
@@ -375,6 +376,17 @@ function skyHint(g, e, dt) {
   if (c && !T.carryTip) { T.carryTip = true; g.texts.add(p.x, p.y + 2.6, p.z, IS_MOBILE ? '용 쪽을 보고 [공격] = 던지기' : '용 쪽을 보고 J = 던지기', 'item'); }
   if (!c) T.carryTip = false;
 }
+// [tgghint] 땅 단계 안내: 처음 땅에 내려오면 first초 뒤부터 every초마다 한 줄씩 (한 판에 한 번씩) · 이미 고간 머리를 잘 때리면 첫 줄은 건너뜀
+function groundHint(g, e, dt) {
+  const T = e.tg, H = B.groundHint;
+  if (T.gTip == null) { T.gTip = 0; T.gTipT = H.first; }
+  if (T.gTip >= H.tips.length || (T.gTipT -= dt) > 0) return;
+  if (T.gTip === 0 && (T.crotchN ?? 0) >= H.crotchSkip) T.gTip++;
+  const tip = H.tips[T.gTip++];
+  g.banner(tip[IS_MOBILE ? 1 : 0], H.dur);
+  T.gTipT = H.every;
+  log(g, 'ghint');
+}
 function goldFalls(g, e, dt) {
   const T = e.tg, G = B.goldfall, R = S(g);
   if ((T.goldT -= dt) > 0) return;
@@ -417,7 +429,13 @@ export function fillTgd(g, buf, n, cap) {
     if (ph === 'startup' && (d.tg === 'stomp')) ring(e.x + f * e.radius * .4, fy + .04, e.z, B.stomp.r, ORANGE, blink, 40);
     if (ph === 'startup' && d.tg === 'tail') for (let i = 0; i < 30; i++) { if ((i + tick) % 3 === 0) continue; const an = Math.PI / 2 + i / 29 * Math.PI; put(e.x + Math.cos(an) * B.tail.r * f * -1 * -1 * (Math.cos(an) < 0 ? 1 : 1), fy + .04, e.z + Math.sin(an) * B.tail.r * .75, .07, ORANGE, blink); }
     if (ph === 'startup' && d.tg === 'bite') for (let i = 0; i < 14; i++) { if ((i + tick) % 3 === 0) continue; const x = e.x + f * (B.bite.reach[0] + (B.bite.reach[1] - B.bite.reach[0]) * i / 13); for (const sd of [-1, 1]) put(x, fy + .04, e.z + sd * (B.bite.w + .3), .06, ORANGE, blink); }
-    if (ph === 'startup' && d.tg === 'snap') for (let i = 0; i < 8; i++) put(e.x + f * (.6 + i * .35), fy + .04, e.z, .07, RED, blink);
+    if (ph === 'startup' && d.tg === 'snap') {   // [snapwarn] 물릴 범위(앞 reach × 깊이 ±w)를 바닥 빨간 띠로 — 준비가 진행될수록 안쪽이 앞에서부터 차오름 · 테두리는 깜빡임 · 고간 머리 입이 붉게 달아오름
+      const su = clamp(at.t / d.startup, 0, 1), L = B.snap.reach, W = B.snap.w, y = fy + .04, x0 = e.x + f * .6, len = L - .6;
+      for (let i = 0; i <= 24; i++) { const x = x0 + f * len * i / 24; put(x, y, e.z - W, .14, RED, blink); put(x, y, e.z + W, .14, RED, blink); }
+      for (let j = -8; j <= 8; j++) { put(x0, y, e.z + j / 8 * W, .14, RED, blink); put(x0 + f * len, y, e.z + j / 8 * W, .14, RED, blink); }
+      for (let i = 0; i < 16; i++) { const s = (i + .5) / 16; if (s > su) break; for (let j = -5; j <= 5; j++) put(x0 + f * len * s, y, e.z + j / 6 * W, .2, RED, .45 + su * .6); }
+      if (e.parts.head?.alive) { const m = pt(e, 'mouthC'), k = 1 + su * 1.2 + Math.sin(g.time * 40) * .25; for (let i = 0; i < 10; i++) { const an = i / 10 * Math.PI * 2 + g.time * 5; put(m[0] + Math.cos(an) * .5, m[1] + Math.sin(an) * .5, m[2] + Math.sin(an * 1.3) * .35, .24, i % 2 ? RED : ORANGE, k); } }
+    }
   }
   for (const b of R.balls) {   // 불덩이 + 떨어질 자리 고리
     for (let i = 0; i < 4; i++) put(b.x - b.vx * i * .02, b.y - b.vy * i * .02, b.z - b.vz * i * .02, .22 - i * .04, FIRE[i], 1.4);
@@ -477,7 +495,7 @@ function tgPose(e, dt) {
       case 'fireball': { const k = Math.floor((at.n ?? 0)) % 3; Object.assign(W, { armF: k === 1 ? 1.7 : 2.5, armB: k === 2 ? 1.7 : 2.5, handF: -.6, handB: -.6 }); break; }
       case 'swoop': Object.assign(W, { torso: -.3, armF: 1.7, armB: 1.6, handF: -.25, handB: -.2, legF: ph === 'active' ? .9 : -.6, legB: ph === 'active' ? .7 : -.5, shinF: ph === 'active' ? -.3 : 1.1, shinB: ph === 'active' ? -.2 : 1.1 }); break;
       case 'bite': if (ph === 'startup') Object.assign(W, { armF: 2.85 + Math.sin(t * 40) * .03, handF: -.3 }); else Object.assign(W, { armF: 1.25, handF: -.15 }); break;
-      case 'snap': Object.assign(W, { head: ph === 'startup' ? .45 * su : -.25, torso: ph === 'startup' ? .06 : -.08 }); break;
+      case 'snap': Object.assign(W, { head: ph === 'startup' ? .55 * su + Math.sin(t * 34) * .05 * su : -.25, torso: ph === 'startup' ? .1 * su : -.08 }); break;   // [snapwarn] 고간 머리를 뒤로 크게 젖히며 부르르 떪
       case 'tail': Object.assign(W, { torso: -.08, armF: 2.5, armB: 2.5 }); break;
       case 'stomp': if (ph === 'startup') Object.assign(W, { legF: 1.0 * su, shinF: -1.2 * su, torso: .14 * su, armF: 2.6, armB: 2.6 }); else Object.assign(W, { legF: .1, shinF: 0, torso: -.12 }); break;
       case 'roar': Object.assign(W, { armF: 2.95 + Math.sin(t * 25) * .05, armB: 2.9 + Math.cos(t * 23) * .05, handF: .15, handB: .1, head: .5, torso: .1 }); break;
@@ -514,7 +532,7 @@ function tgDamage(g, v, dmg, h) {
   const out = dmg * mul;
   v.hp += dmg - out;
   if (crotch) {
-    log(g, 'crotch');
+    log(g, 'crotch'); T.crotchN = (T.crotchN ?? 0) + 1;
     const p = pt(v, 'mouthC'); g.bleed?.(p[0], p[1], p[2], sign(p[0] - h.attacker.x) || 1, 25);
     if (g.time - T.painT0 > B.pain.win) { T.painAcc = 0; T.painT0 = g.time; }
     T.painAcc += out;

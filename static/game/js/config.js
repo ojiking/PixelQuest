@@ -3589,6 +3589,12 @@ export const TGD = {
   drums: { max: 2, every: [4.5, 7], warn: 1.1, h: 8.5, dmg: 16, r: 1.0, first: 1.5 },   // 폭탄 드럼통: 하늘 단계 동안 천장에서 떨어짐 — 동시에 최대 · 간격(초) · 그림자 예고(초) · 떨어지는 높이 · 깔리면 피해 · 깔리는 반경 · 첫 드럼통까지
   // [tghint] 2026-12-06 사용자: "용은 드럼통을 집어서 용을 맞춰야 한다는 힌트를 줘야 할거같아" — 하늘 단계가 시작되면 안내, 아직 한 번도 못 맞혔으면 every초마다 다시 (최대 max번) · 드럼통을 들면 머리 위 작은 글씨
   hint: { first: 1.2, every: 13, max: 4, dur: 3.4 },   // 안내: 하늘 단계 시작 뒤 첫 안내(초) · 다시 알려 주는 간격(초) · 최대 횟수 · 글씨 보이는 시간(초)
+  // [tgghint] 2026-12-10 사용자 "1번 해라" (초보 QA r3 — 땅 단계에서 발 구르기·고간 물기에 많이 쓰러지고 8~10분 걸림): 땅 단계 안내 — 처음 땅에 내려오면 first초 뒤부터 every초마다 한 줄씩, 한 판에 한 번씩만 · crotchSkip번 넘게 고간 머리를 맞혔으면 첫 줄은 건너뜀
+  groundHint: { first: 1.5, every: 9, dur: 3.6, crotchSkip: 3, tips: [
+    ['용 앞쪽 아래, 가운데 머리(고간 머리)를 때려야 제대로 들어간다', '용 앞쪽 아래, 가운데 머리(고간 머리)를 때려야 제대로 들어간다'],
+    ['주황 고리(발 구르기)는 점프(K)로 넘어라', '주황 고리(발 구르기)는 [점프]로 넘어라'],
+    ['바닥에 빨간 띠(고간 물기)가 깔리면 위·아래로 비켜라', '바닥에 빨간 띠(고간 물기)가 깔리면 위·아래로 비켜라'],
+  ] },
   fall: { stun: 4.2, mul: 1.6, dmg: 26, r: 5.0, rise: 1.0 },   // 추락: 멍한 시간(초) · 그동안 받는 피해 배수(어디든) · 떨어진 자리 아래 피해·반경 · 일어나는 시간
   armor: .2,                               // 땅에서 고간 머리 말고 다른 곳을 맞으면 받는 피해 배수
   crotch: { reach: 6.2, y: 1.6, mul: 1.0 }, // 고간 머리 판정: 공격자가 앞쪽 이 거리 안·이 높이 아래면 고간 머리를 맞힌 것 · 피해 배수
@@ -3602,7 +3608,7 @@ export const TGD = {
   fireball: { n: 6, gap: .2, flight: 1.05, r: 2.0, dmg: 15, up: 5 },   // 불덩이: 개수 · 간격 · 날아가는 시간 · 폭발 반경·피해 · 솟는 속도
   swoop: { y: .5, speed: 15, dmg: 22, knock: 8, w: 1.8 },   // 급강하: 바닥 위 높이 · 빠르기 · 피해 · 넉백 · 몸 폭(z)
   bite: { reach: [3.0, 9.0], dmg: 24, knock: 6, w: 1.3 },     // 위 머리 물기: 앞 거리 범위 · 피해 · 넉백 · 깊이 폭
-  snap: { reach: 5.6, dmg: 14, knock: 4 },                   // 고간 머리 물기 (가까이 앞)
+  snap: { reach: 5.6, dmg: 14, knock: 4, w: 1.5 },           // 고간 머리 물기 (가까이 앞) · 깊이 반폭(m) — [snapwarn] 이 범위가 바닥 빨간 띠로 보임
   tail: { r: 8.5, dmg: 18, knock: 7 },                       // 꼬리 휩쓸기 (뒤쪽 반원)
   stomp: { r: 7.0, dmg: 20, knock: 6, launch: 4 },           // 발 구르기 충격파 (점프로 피함)
   goldfall: { every: [1.3, 2.1], warn: 1.25, dur: 2.2, r: 1.4, dmg: 8, tick: .25, ignite: 2, pool: 4, poolR: 1.6, poolDmg: 4, near: 6 },   // 천장 황금 폭포: 간격 · 예고 · 쏟아지는 시간 · 반경 · 피해·간격·불붙이기 · 남는 녹은 황금 웅덩이(초·반경·피해) · 주인공 둘레 어디에
@@ -3614,7 +3620,7 @@ Object.assign(ATTACKS, {
   tgSwoop:    { startup: .9, active: 1.7, recovery: .4, anim: 'tgswoop', telegraph: true, foe: 'tg', tg: 'swoop' },       // 급강하: 바닥에 그림자 줄 → 낮게 가로질러 날며 발톱으로 쓸어 감
   tgBite:     { startup: .75, active: .22, recovery: .7, anim: 'tgbite', telegraph: true, foe: 'tg', tg: 'bite' },        // 위 머리 물기 (목을 뒤로 젖혔다 내리꽂음)
   tgFan:      { startup: .9, active: 1.4, recovery: .6, anim: 'tgfan', telegraph: true, foe: 'tg', tg: 'fan' },           // 땅 브레스: 세 머리가 앞 부채꼴에 불
-  tgSnap:     { startup: .38, active: .15, recovery: .45, anim: 'tgsnap', telegraph: true, foe: 'tg', tg: 'snap' },       // 고간 머리 물기
+  tgSnap:     { startup: .8, active: .15, recovery: .45, anim: 'tgsnap', telegraph: true, foe: 'tg', tg: 'snap' },       // 고간 머리 물기 — [snapwarn] 2026-12-10 사용자 "예고를 알아차릴수 있게 뭔가를 하고 시간도 더 넉넉하게": 준비 .38 → .8초(발 구르기와 같음), 바닥 빨간 띠가 차오르고 고간 머리 입이 붉게 달아오름
   tgTail:     { startup: .8, active: .3, recovery: .7, anim: 'tgtail', telegraph: true, foe: 'tg', tg: 'tail' },          // 꼬리 휩쓸기 (뒤쪽)
   tgStomp:    { startup: .8, active: .12, recovery: .6, anim: 'tgstomp', telegraph: true, foe: 'tg', tg: 'stomp' },       // 발 구르기 충격파
   tgRoar:     { startup: .3, active: 1.6, recovery: .3, anim: 'tgroar', foe: 'tg', tg: 'roar' },                          // 격노 포효 (리자드맨 호출 → 다시 날아오름)
