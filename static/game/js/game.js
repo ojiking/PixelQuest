@@ -37,7 +37,7 @@ import { ROBOTPARK_CHAPTER, ROBOTPARK } from './config.js';   // [robotpark] 뮤
 import { assembleRobotPark } from './robotpark.js';   // [robotpark]
 import { cavernLayout, CAVERN_SPOTS } from './cavern.js';   // [cavern] 챕터 6 대공동 길 연출 시험장
 import { rainAt } from './cavern_weather.js';   // [ps5vis-r] 젖은 바닥 세기 (그래픽 V2)
-import { CAVERN, CAVERN_CHAPTER } from './config.js';   // [cavern]
+import { CAVERN, CAVERN_CHAPTER, MIDSAVE } from './config.js';   // [cavern] · [midsave] 챕터 6 중간 저장 자리
 import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
 import { drawRpBossFx } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목: 빈 로봇·잔해·떨어진 부위·바닥 예고·예광탄·충격파
@@ -157,6 +157,7 @@ export class Game {
       chapter: Math.max(0, (s.chapter | 0) - 1), loop: Math.max(1, s.loop | 0), stat: {}, stage: 0, scrap: 0,
       kills: s.kills || 0, severs: s.severs || 0, maxCombo: s.maxCombo || 0, time: s.time || 0, banked: s.banked || 0,
       perks: new Set(s.perks || []), biomes: [], boss: s.boss || 'boss', introduced: new Set(s.introduced || []), seen: new Set(s.seen || []), rescueUsed: false, resumed: true,
+      resumeCp: s.cpX || 0, resumeName: s.cpX ? s.cpName : null,   // [midsave] 챕터 6 중간 저장 자리 — continueRun이 그 자리로 출발
     };
     this.player = new Player(this, stats.player);
     this.player.hp = Math.max(1, Math.round(this.player.maxHp * Math.min(1, Math.max(.2, s.hp ?? 1))));
@@ -329,6 +330,16 @@ export class Game {
     for (const h of [this.player, this.bot]) { h.vx = h.vy = h.vz = 0; h.y = h.groundY = this.floorAt(h.x, h.z); h.grounded = true; }
     this.camY = this.player.y; if (this.lab) this.lab.cvCheck = x; st.cvMoodInit = false;   // [cvmood] 순간이동하면 조명도 바로 그 자리 것으로
   }
+  // [midsave] 챕터 6 중간 저장: 앞 구역을 다 정리하고 저장 자리를 지나 땅에 서면 hooks.onMidSave (저장은 main.js — 아케이드 판만)
+  checkMidSave() {
+    const r = this.run, st = this.stage, p = this.player;
+    if (!r || r.lab || r.tutorial || this.bonus || !st?.cavern || this.lock || !p?.alive || !p.grounded) return;
+    for (const [x, name] of MIDSAVE.cavern) {
+      if (x <= (r.cpX || 0) || p.x < x) continue;
+      if (this.zoneIdx < st.zones.filter(z => z.trigger < x).length) break;
+      r.cpX = x; r.cpName = name; this.hooks.onMidSave?.(x, name);
+    }
+  }
   labCavernNext() {   // End 키 (시험장 안): 다음 장치 앞으로
     if (!this.stage?.cavern) return this.labCavern();
     const L = this.lab, i = L.cvSpot = ((L.cvSpot ?? -1) + 1) % CAVERN_SPOTS.length, [x, name] = CAVERN_SPOTS[i];
@@ -409,6 +420,7 @@ export class Game {
     this.heat = stats.heat || 0;
     const r = this.run;
     const bosses = U.bosses.length > 1 ? U.bosses.filter(b => b !== r.boss) : U.bosses;
+    const cp = r.resumeCp || 0; r.resumeCp = 0; r.resumeName = null;   // [midsave] 중간 저장에서 이어서 (그 챕터를 다시 — 아래 nextChapter가 같은 챕터를 줌)
     const nx = nextChapter(r);   // [loop] 챕터 6 다음은 챕터 1 (회차 +1)
     Object.assign(r, { chapter: nx.chapter, loop: nx.loop, stage: 0, scrap: 0, biomes: chapterBiomes(nx.chapter, U), boss: bossFor(nx.chapter, bosses), rescueUsed: false, fallSaved: false, resumed: false });   // [continue] 되살린 판 표시는 출발하면 끔
     r.devWeapon = force.devWeapon || null;   // [devch] 개발자 챕터 선택 시작 무기 (다음 챕터부터는 없음)
@@ -420,6 +432,7 @@ export class Game {
     if (r.robotpark) { r.biomes = ['robotpark']; r.boss = ROBOTPARK_CHAPTER.boss; }
     r.cavern = r.chapter === CAVERN_CHAPTER.chapter;   // [ch6main] 챕터 6 = 대공동 → 둥지의 트리플 골든 드래곤 (2026-12-06 사용자 "챕터 6을 본 게임에 연결해줘" — 예전엔 개발자 챕터 선택으로만, 보통 판은 무작위 지역). 7 이후는 다시 무작위
     if (r.cavern) { r.biomes = ['cavern']; r.boss = 'tg_dragon'; }
+    r.cpX = 0; r.cpName = null;   // [midsave] 이번 챕터에서 지난 중간 저장 자리
     this.player = new Player(this, stats.player);
     this.bot = makeBot(this, stats.bot);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
     this.applyPerks();
@@ -427,6 +440,9 @@ export class Game {
     this.giveStartWeapon();
     this.rescuePending = false;
     this.endTimer = -1;
+    // [midsave] 중간 저장에서 이어서: 보너스 스테이지 없이 그 자리로 (앞 구역은 끝난 것으로, 엘리베이터는 내려간 상태)
+    const spot = cp && r.cavern ? MIDSAVE.cavern.find(m => m[0] === cp) : null;
+    if (spot) { this.loadStage(0); this.cavernGo(cp); r.cpX = cp; r.cpName = spot[1]; this.banner(`${chapterLabel(r)} — ${spot[1]}부터`, 2.6); return; }
     // 두 번째 회차(챕터 2) 시작: 첫 스테이지 전에 보너스 스테이지 '캐딜락 돌진' → 끝나면 afterBonus()로 챕터 첫 스테이지
     if (BONUS_ROAD.enabled && BONUS_ROAD.chapters.includes(r.chapter)) { this.startBonus('chapter'); return; }
     // [bikeclimb] 챕터 6(대공동) 시작: 보너스 스테이지 '대공동으로' (개발자 챕터 선택 6으로 시작해도 나옴 — 캐딜락과 같음)
@@ -614,7 +630,7 @@ export class Game {
     this.props = this.props.filter(p => !p.broken);
 
     if (this.god && !this.run.lab) this.player.hp = this.player.maxHp;   // [godmode] 개발자 모드 무적: 체력을 늘 채움
-    if (this.bonus) { /* 보너스: 차·장애물은 bonus.update */ } else if (this.run.lab && this.lab?.trial) this.updateTrial(dt); else if (this.run.lab) this.updateLab(dt); else if (this.run.tutorial) { if (this.tut?.update(dt) === 'end') { const sk = this.tut.skipped; this.tut = null; this.running = false; this.hooks.onTutorialEnd?.(sk); return true; } }   /* [tutmain] 본 게임 튜토리얼 (테스트 룸 — 구역 없음) */ else this.updateZones(dt);
+    if (this.bonus) { /* 보너스: 차·장애물은 bonus.update */ } else if (this.run.lab && this.lab?.trial) this.updateTrial(dt); else if (this.run.lab) this.updateLab(dt); else if (this.run.tutorial) { if (this.tut?.update(dt) === 'end') { const sk = this.tut.skipped; this.tut = null; this.running = false; this.hooks.onTutorialEnd?.(sk); return true; } }   /* [tutmain] 본 게임 튜토리얼 (테스트 룸 — 구역 없음) */ else { this.updateZones(dt); this.checkMidSave(); }
     this.updateCamera(dt);
     if (!this.run.lab || this.bonus) this.cullBehind(dt);
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }

@@ -2715,6 +2715,10 @@ export const CAVERN_CHAPTER = { chapter: 6, chMul: 4 };
 //  trigger 이 x에 오면 화면 잠김 · cx 잠긴 화면 가운데 x · waves 웨이브(앞 웨이브를 다 잡으면 다음) · lift 엘리베이터 전투(웨이브는 CAVERN.lift.cargo)
 //  enter 웨이브마다 등장 방식: null 화면 양 끝에서 걸어 들어옴 · 'left'/'right' 그쪽 끝에서만 · 'drop' 화면 안 위에서 뛰어내림 · 'water' 웅덩이 물속에서 일어남
 //  '@beast' = 마개조 중장갑 '고철 짐승'(scrap_beast.js, [beast] 2026-12-05) — CAVERN_ZONES_BEAST로 바꿔 넣음 — [beastonce] 2026-12-06 사용자 "고철짐승이 한번만 나오는게 아니고 중간에 여러번 나오네?" → 구역 10에 한 번만 (예전: 구역 5에 하나 · 9에 둘 · 10에 하나)
+// [midsave] 아케이드 챕터 6 중간 이어하기 (2026-12-10 사용자 "1번은 바로 반영해. 안그래도 중간에 이어하게 하고 싶었어" — QA 3차: 초보 아케이드가 챕터 6 구역 10·용에서 지면 대공동 처음부터 약 10분을 다시 함)
+//  [x(m), 이름] — 앞 구역을 모두 정리하고 이 x를 지나 땅에 서면 저장 → 지면 '여기서 이어서'(아지트를 거쳐, 체력·특성 그대로 + 출발 회복) 또는 '챕터 처음부터'
+//  대공동은 배치가 고정이라 x로 바로 되돌아감(cavernGo). 챕터 3~5는 매번 무작위 조립이라 아직 없음
+export const MIDSAVE = { cavern: [[108, '지하 상가 홀'], [229, '지붕 위 (총동원 앞)'], [267, '용의 둥지 앞']] };
 export const CAVERN_ZONES_BEAST = 'scrap_beast';
 export const CAVERN_ZONES = [
   { id: 1, name: '균열 거리', trigger: 16, cx: 22, waves: [['grunt', 'grunt', 'grunt', 'grunt'], ['grunt', 'grunt', 'thrower', 'thrower', 'bomber', 'bomber']] },

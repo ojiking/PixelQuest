@@ -74,17 +74,18 @@ const SAVE_KEY = 'pq_arcade_save_v1';
 const isArcade = r => !!r && !r.picked && !r.dev && !r.lab && !r.tutorial;
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && s.chapter >= 1 ? s : null; } catch { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
-function writeSave(r) {
-  const nx = nextChapter(r), p = game.player;
-  const s = { v: 1, chapter: nx.chapter, loop: nx.loop, perks: [...(r.perks || [])], hp: p ? +(p.hp / p.maxHp).toFixed(3) : 1, boss: r.boss,
+function writeSave(r, cp = null) {   // [midsave] cp = { x, name } — 챕터 6 중간 저장 (그 챕터를 그 자리부터). 없으면 다음 챕터 시작 직전
+  const nx = cp ? { chapter: r.chapter, loop: r.loop } : nextChapter(r), p = game.player;
+  const s = { v: 1, chapter: nx.chapter, loop: nx.loop, ...(cp ? { cpX: cp.x, cpName: cp.name } : {}), perks: [...(r.perks || [])], hp: p ? +(p.hp / p.maxHp).toFixed(3) : 1, boss: r.boss,
     kills: r.kills || 0, severs: r.severs || 0, maxCombo: r.maxCombo || 0, time: Math.round(r.time || 0), banked: r.banked || 0,
     introduced: [...(r.introduced || [])], seen: [...(r.seen || [])], at: Date.now() };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {}
 }
-const saveLabel = s => chapterLabel(null, s.chapter, s.loop);
+const saveLabel = s => chapterLabel(null, s.chapter, s.loop) + (s.cpX ? ` · ${s.cpName}` : '');   // [midsave] 중간 저장이면 자리 이름도
 // 저장된 판을 되살려 아지트 '다음 스테이지로' 상태로 (거기서 Enter = 그 챕터 출발)
-function continueSaved() {
-  const s = loadSave(); if (!s) return false;
+function continueSaved(fromStart = false) {   // [midsave] fromStart = 중간 저장은 버리고 그 챕터 처음부터
+  let s = loadSave(); if (!s) return false;
+  if (fromStart && s.cpX) { s = { ...s }; delete s.cpX; delete s.cpName; }
   stopMusic(); setScreen(''); panel = null;
   game.restoreRun(computeStats(meta), s);
   aiCtx = { kind: 'cont' };   // [aichat]
@@ -112,6 +113,7 @@ const game = new Game(renderer, input, texts, {
   onStageClear: final => showStageClear(final, () => (final ? finishChapter() : showPerks())),   // 결과 화면(STAGE CLEAR!!) → 특성 고르기 / 챕터 결과   // final = 챕터 끝 (보스 처치)
   onMidPerk: () => { if (mode === 'run' && PERKS.some(p => !game.run.perks.has(p.id))) showPerks(true); },   // [midperk] 긴 스테이지 중간: 구역 정리 뒤 특성 고르기 (다 가졌으면 건너뜀)
   onRunEnd: () => finishRun(false),
+  onMidSave: (x, name) => { if (isArcade(game.run)) { writeSave(game.run, { x, name }); showBanner(`중간 저장 — ${name}`, 1.8); } },   // [midsave] 챕터 6 중간 저장 (지면 여기서 이어서)
   onScorpUnlock: () => unlockScorpMate(meta),   // [scorpmate] 빈 전갈에 처음 올라탐 → 동료 전갈 영구 해금 (새로 해금이면 true)
   onBonusEnd: r => { startLab(); showBanner(`보너스 결과 — ${bonusLine(r)}`, 3.2); },   // 무기방에서 시험한 보너스 스테이지 → 무기방으로
 });
@@ -302,7 +304,7 @@ function showHub(msg = '') {
   const ch = game.run?.chapter || 1, sv = hubCont ? null : loadSave();   // [continue]
   hubUI.innerHTML = `
     <div class="hinfo"><div class="hbank pp-plate"><span class="hcap">정비소</span><b><i class="gc"></i>${Math.floor(meta.scrap)}</b><span class="hst">출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span></div>
-      ${hubCont ? `<div class="hcont">${game.run?.resumed ? `이어서 하기 — ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}부터. 업그레이드 후 출발` : `${chapterLabel(game.run)} 클리어! 업그레이드 후 다음 챕터로`}</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
+      ${hubCont ? `<div class="hcont">${game.run?.resumed ? `이어서 하기 — ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}${game.run.resumeName ? ` · ${game.run.resumeName}` : ''}부터. 업그레이드 후 출발` : `${chapterLabel(game.run)} 클리어! 업그레이드 후 다음 챕터로`}</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
     <button class="hbtn" data-open="hero" data-anchor="hero"><span class="hl pp-plate"><i class="hg"></i>주인공 단련</span></button>
     <button class="hbtn" data-open="bot" data-anchor="bot"><span class="hl pp-plate"><i class="hg"></i>${meta.unlocks?.scorpionMate ? '동료 선택 · 업그레이드' : '펄리수 업그레이드'}</span></button>
     <button class="hbtn" data-open="diff" data-anchor="wanted"><span class="hl pp-plate"><i class="hg"></i>난이도 선택${meta.heat ? ` <span class="hheat">${meta.heat}</span>` : ''}</span></button>
@@ -974,7 +976,7 @@ function finishRun(win) {
       </div>
       ${trophyLine(got)}
       <p class="dim">죽어도 골드는 남습니다. ${cont ? `아지트에서 강화하고 ${saveLabel(cont)}부터 이어서, 또는 처음부터.` : '아지트에서 슈퍼 맥스와 펄리수를 강화하고 처음부터 다시.'}</p>
-      <div class="row rbtns">${cont ? `<button class="btn primary" data-act="cont">${saveLabel(cont)}부터 이어서 (Enter)</button> <button class="btn ghost" data-act="fresh">처음부터 하기</button> <button class="btn ghost" data-act="hub">아지트로</button>` : '<button class="btn primary" data-act="hub">아지트로 (Enter)</button>'}${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked} 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}</div>
+      <div class="row rbtns">${cont ? `<button class="btn primary" data-act="cont">${saveLabel(cont)}부터 이어서 (Enter)</button>${cont.cpX ? ` <button class="btn ghost" data-act="cont0">${chapterLabel(null, cont.chapter, cont.loop)} 처음부터</button>` : ''} <button class="btn ghost" data-act="fresh">처음부터 하기</button> <button class="btn ghost" data-act="hub">아지트로</button>` : '<button class="btn primary" data-act="hub">아지트로 (Enter)</button>'}${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked} 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}</div>
     </div>`);
 }
 
@@ -1049,6 +1051,7 @@ function act(a) {
   if (a === 'stagesel') { showStageSelect(mode === 'hub' ? 'hub' : 'title'); return; }   // [stagesel]
   if (a === 'stageback') { stageBack(); return; }
   if (a === 'cont') { if (!continueSaved()) showHub(); return; }   // [continue] 이어서 하기
+  if (a === 'cont0') { if (!continueSaved(true)) showHub(); return; }   // [midsave] 중간 저장을 두고 그 챕터 처음부터
   if (a === 'fresh') { startFresh(); return; }   // [continue] 처음부터 하기 (저장 지움)   // [chselect] 깬 챕터 고르기
   if (a === 'tutagain') { startTutorialRun('hub'); return; }   // [tutmain] 아지트 '튜토리얼 다시 하기'
   if (a === 'pickretry') { startPickChapter(game.run?.picked ?? 1); return; }   // [chselect] 쓰러짐 화면 '이 챕터부터 다시'
@@ -1058,7 +1061,7 @@ function act(a) {
     case 'close': panel = null; showHub(); break;
     case 'lab': if (DEV) startLab(); break;
     case 'start':
-      if (mode === 'hub' && hubCont && game.run) { leaveHub(); setScreen(''); hubCont = false; chapterCuts(nextChapter(game.run).chapter, () => { mode = 'run'; game.continueRun(computeStats(meta)); hud.classList.remove('hidden'); }); }   // [chcuts] 다음 챕터 컷신 → 이어서
+      if (mode === 'hub' && hubCont && game.run) { leaveHub(); setScreen(''); hubCont = false; const go = () => { mode = 'run'; game.continueRun(computeStats(meta)); hud.classList.remove('hidden'); }; if (game.run.resumeCp) go(); else chapterCuts(nextChapter(game.run).chapter, go); }   // [chcuts] 다음 챕터 컷신 → 이어서 · [midsave] 중간 저장에서 이어서면 컷신 없이
       else if (mode === 'title') startFromTitle();
       else startRun();
       break;
