@@ -364,7 +364,7 @@ function renderLabUI() {
       B('fire', '불 번짐 시험: 적 무리에 불붙이기 (\\)'), B('taunt', "갱스터 도발 시험 (')"),
       B('goldaxe', `황금 대도끼 해금(엔딩 뒤 보상): <b>${goldAxeOpen(meta) ? '해금됨' : '잠김'}</b> (PgUp)`)]],   // [goldaxe] 본 게임 해금만 켬/끔 — 진열대에는 늘 있음
     ['조정', [B('hitstop', `히트스톱: <b>${['끔', '보통', '강하게'][game.hitstopMode ?? 1]}</b> (-)`),
-      B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('hitassist', `공격 판정: <b>${HIT_ASSIST.on ? '너그럽게' : '예전'}</b> (Shift+])`), B('mortal', `주인공 무적: <b>${game.lab?.mortal ? '끔 — 실제처럼 다침' : '켬'}</b> (Shift+\\)`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`), B('gfx2', `고사양 그래픽: <b>${gfx2Label()}</b> (F9)`), B('firefx', `불·폭발 이펙트: <b>${game.firefx ? '새 방식' : '예전'}</b> (F8)`), B('fxdemo', '　└ 크기별 폭발 시험 (Shift+F8)')]],   // [ps5vis-r]
+      B('hitfeel', `타격감: <b>${game.hitfeel ? '새 방식' : '예전'}</b> (])`), B('hitassist', `공격 판정: <b>${HIT_ASSIST.on ? '너그럽게' : '예전'}</b> (Shift+])`), B('mortal', `주인공 무적: <b>${game.lab?.mortal ? '끔 — 실제처럼 다침' : '켬'}</b> (Shift+\\)`), B('aggro', `적 조정(깡패·방패병): <b>${game.aggro ? '새 방식' : '예전'}</b> (.)`), B('gfx2', `고사양 그래픽: <b>${gfx2Label()}</b> (F9)`), B('firefx', `불·폭발 이펙트: <b>${game.firefx ? '새 방식' : '예전'}</b> (F8)`), B('herovis', `주인공 표시: <b>${game.herovis ? '켬' : '끔'}</b> (F7)`), B('fxdemo', '　└ 크기별 폭발 시험 (Shift+F8)')]],   // [ps5vis-r]
     ['육포 공장', [B('trial', '육포 공장 시험 플레이 — 무작위 배치 (G)'), B('floors', `층 시험장: <b>${L.floors ? '켬' : '끔'}</b> (F)`),
       B('foes', `공장 적 소환: <b>${LAB_FOE_SETS[((L.foeSet ?? -1) + 1) % LAB_FOE_SETS.length].name}</b> (V)`), B('foeshow', `공장 적 작전 연기: <b>${game.foeShow === false ? '끔' : '켬'}</b> (Shift+V)`),   // [foeshow]   // [foevar] 묶음 이름은 factory_foes.js
       B('traps', `공장 함정 세우기: <b>${['분쇄기 해치', '고기 압착기', '바닥 원형 톱'][((L.trapI ?? -1) + 1) % 3]}</b> (U)`),
@@ -471,6 +471,7 @@ function labOption(k) {
   if (k === 'aggro') { game.aggro = game.aggro ? 0 : 1; try { localStorage.setItem('pq_aggro', String(game.aggro)); } catch {} }   // 적 공격성 예전/새 방식 (저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
   if (k === 'mortal' && game.lab) { game.lab.mortal = !game.lab.mortal; game.player.hp = game.player.maxHp; }   // [labmortal] 무기방 무적 끄기 — 실제 피해를 느껴 봄 (쓰러지면 체력만 다시 채움)
   if (k === 'hitassist') HIT_ASSIST.on = !HIT_ASSIST.on;   // [hitassist] 주인공 편 공격 판정 너그럽게/예전 비교 (본 게임은 늘 너그럽게)
+  if (k === 'herovis') { game.herovis = game.herovis ? 0 : 1; game.banner?.(`주인공 표시: ${game.herovis ? '켬 (발밑 고리·비쳐 보이기·흰금 맥박)' : '끔 (예전)'}`, 1.4); }   // [herovis] 무기방에서만 비교 (저장 안 함)
   if (k === 'firefx') { game.firefx = game.firefx ? 0 : 1; game.banner?.(`불·폭발 이펙트: ${game.firefx ? '새 방식' : '예전'}`, 1.4); }   // [firefx] 무기방에서만 비교 (저장 안 함)
   if (k === 'fxdemo') game.labFxDemo();   // [firefx] 드럼통·오토바이·차 크기 폭발을 차례로
   if (k === 'hitfeel') { game.hitfeel = game.hitfeel ? 0 : 1; try { localStorage.setItem('pq_hitfeel2', String(game.hitfeel)); } catch {} }   // 타격감 예전/새 방식 (고른 값은 저장 → 본 게임에도 적용, 저장값 없으면 새 방식)
@@ -519,6 +520,7 @@ function startLab() {
   setSoundSet(2);   // 무기방은 강화2 타격음(SOUNDS3, 시험 중)으로 시작 ([ 키로 예전 → 강화 → 강화2 순환 비교)
   game.aggro = 1;   // 무기방은 적 공격성 새 방식으로 시작 (. 키로 예전과 비교)
   game.hitfeel = 1;   // 무기방은 타격감 새 방식으로 시작 (] 키로 예전 방식과 비교)
+  game.herovis = 1;   // [herovis] 무기방은 주인공 표시를 켜고 시작 (F7로 예전과 비교)
   game.firefx = 1;   // [firefx] 무기방도 새 불·폭발 이펙트로 시작 (F8로 예전과 비교)
   setScreamOn(true);   // 무기방은 비명 장치를 켜고 시작 (; 키로 끔·켬 비교, 저장 안 함)
   labGunElec();   // [gunsfx][elecsfx] 무기방은 저장된 총소리·전기 소리, 없으면 시험 후보(labDefault)
@@ -539,6 +541,7 @@ function leaveLab() {
   restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 강화2 타격음 SOUNDS3)으로
   game.aggro = game.savedAggro();
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
+  game.herovis = 0;   // [herovis] 본 게임은 아직 끔 (사용자가 '넣자' 하면 1)
   game.firefx = 1;   // [firefx] 본 게임도 새 불·폭발 이펙트 (무기방에서 F8로 바꿔 놓았어도 되돌림)
   HIT_ASSIST.on = true;   // [hitassist] 본 게임은 늘 너그러운 판정
   restoreScream();
@@ -1121,6 +1124,7 @@ addEventListener('keydown', e => {
   if (mode === 'perk' && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) choosePerk(+e.code.slice(5) - 1);
   if (mode === 'run' && game.run?.lab && e.code === 'Minus') labOption('hitstop');
   if (mode === 'run' && game.run?.lab && e.code === 'BracketLeft') labOption('punchy');
+  if (mode === 'run' && game.run?.lab && e.code === 'F7') { e.preventDefault(); labOption('herovis'); }   // [herovis] F7 = 주인공 표시 켬/끔
   if (mode === 'run' && game.run?.lab && e.code === 'F8') { e.preventDefault(); labOption(e.shiftKey ? 'fxdemo' : 'firefx'); }   // [firefx] F8 = 새/예전 불·폭발 이펙트 · Shift+F8 = 크기별 폭발 시험
   if (mode === 'run' && game.run?.lab && e.code === 'BracketRight') labOption(e.shiftKey ? 'hitassist' : 'hitfeel');
   if (mode === 'run' && game.run?.lab && e.code === 'Backslash') labOption(e.shiftKey ? 'mortal' : 'fire');

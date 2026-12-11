@@ -1004,7 +1004,7 @@ function ortho(o, l, r, b, t, n, f) {
 
 export class Renderer {
   constructor(canvas) {
-    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, stencil: true });   // [herovis] 가벼운 화면(후처리 없음)도 주인공 비쳐 보이기에 스텐실을 씀
     if (!gl) throw new Error('이 브라우저는 WebGL2를 지원하지 않습니다.');
     this.gl = gl;
     this.max3D = gl.getParameter(gl.MAX_3D_TEXTURE_SIZE) || 2048;   // [carpet] 3D 텍스처 한 변 최대 (핏자국 맵이 이보다 길면 창 모드 — fx.js Stains.init)
@@ -1031,7 +1031,7 @@ export class Renderer {
     this.v1P = { mesh: this.mesh, inst: this.inst, comp: this.pComp };
     this._def = def; this.v2P = null; this.v2Fail = false;
     try { this._v2 = localStorage.getItem('pq_gfx2') === '1'; } catch { this._v2 = false; }
-    this.mat = 0; this.dead = false; this.live = false;   // [ps5vis-r] 다음에 그리는 것의 재질 비트(1 황금 · 2 맨 쇠 · 4 칠 광택 · 8 배경 쇠 · 16 앞에 읽혀야 할 것 = 무기·동전 — 배경 배율 bg 안 받음) · 시체·파편 · 살아 있는 캐릭터 (그래픽 V2에서만 쓰임)
+    this.mat = 0; this.dead = false; this.live = false; this.hv = 0; this.xray = null;   // [herovis] hv: 다음에 그리는 것이 주인공(비쳐 보이기 대상) · xray: [r, g, b, 알파] 이번 장면의 비쳐 보이기 색 (null = 끔)   // [ps5vis-r] 다음에 그리는 것의 재질 비트(1 황금 · 2 맨 쇠 · 4 칠 광택 · 8 배경 쇠 · 16 앞에 읽혀야 할 것 = 무기·동전 — 배경 배율 bg 안 받음) · 시체·파편 · 살아 있는 캐릭터 (그래픽 V2에서만 쓰임)
     this.emptyVao = gl.createVertexArray();
     this.lightMode = 1;    // 1 = 새 조명(환경광·불빛·윤곽 빛·그림자), 0 = 예전 조명
     this.hq ??= 1;
@@ -1308,7 +1308,7 @@ export class Renderer {
     if (!this.recording) return;
     let mm = Float32Array.from(model);
     if (this.mirror) { const MY = this.mirrorY0 ? Float32Array.from(MIRROR_Y) : MIRROR_Y; if (this.mirrorY0) MY[13] = 2 * this.mirrorY0; mm = mul(new Float32Array(16), MY, mm); }   // 반사: 바닥(y=0, [cvpuddle] 대공동은 웅덩이 높이 mirrorY0)을 기준으로 위아래 뒤집음
-    this.cmds.push({ k: 0, mesh, model: mm, tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim, mat: this.mat | 0, dead: !!this.dead, live: !!this.live, act: this.act || null, ns: !!this.noShadowDraw, pass: this.pass || null, blend: this.blend, beam: this.beam ? Float32Array.from(this.beam) : null });   // [clublight] blend·beam
+    this.cmds.push({ k: 0, mesh, model: mm, tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim, mat: this.mat | 0, dead: !!this.dead, live: !!this.live, hv: !!this.hv, act: this.act || null, ns: !!this.noShadowDraw, pass: this.pass || null, blend: this.blend, beam: this.beam ? Float32Array.from(this.beam) : null });   // [clublight] blend·beam
   }
 
   // data: [x,y,z,size,r,g,b] * count
@@ -1449,13 +1449,28 @@ export class Renderer {
     gl.viewport(0, 0, W, H);
     gl.clearColor(env.sky[0], env.sky[1], env.sky[2], 1);
     gl.clearStencil(0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | (post ? gl.STENCIL_BUFFER_BIT : 0));
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);   // [herovis] 가벼운 화면도 스텐실을 씀
     this._frameUniforms(this.mesh, shadowOn);
     this._frameUniforms(this.inst, shadowOn);
     if (v2) { gl.useProgram(this.mesh.p); this._p3Uniforms(this.mesh.u, env); gl.useProgram(this.inst.p); this._p3Uniforms(this.inst.u, env); }   // [ps5vis-r]
     this.current = null;
     for (const c of this.cmds) {
       if (c.k === 0) this._drawMesh(c); else this._drawInst(c);
+    }
+    // [herovis] B. 주인공이 다른 것에 가려진 부분만 금빛 실루엣으로 (깊이가 뒤인 곳 · 주인공이 보인 자리(스텐실 4)는 빼고 · 한 픽셀에 한 번)
+    const XR = this.xray;
+    if (XR) {
+      const xt = Float32Array.of(XR[0], XR[1], XR[2], 1);
+      const hc = this.cmds.filter(c => c.k === 0 && c.hv && c.alpha >= 1 && !c.pass && !c.blend && !c.beam).map(c => ({ ...c, tint: xt, alpha: XR[3], rim: 0, splat: NO_SPLAT, stained: false, mat: 0, dead: false, live: false, hv: false, act: null, xr: true }));
+      gl.enable(gl.STENCIL_TEST); gl.stencilMask(4); gl.depthMask(false);
+      // ① 장면이 다 그려진 뒤 주인공이 실제로 보이는 자리(깊이가 같음)만 비트 4 — 색은 안 씀
+      gl.stencilFunc(gl.ALWAYS, 4, 4); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false); gl.depthFunc(gl.LEQUAL);
+      for (const c of hc) this._drawMesh(c);
+      gl.colorMask(true, true, true, true);
+      // ② 깊이가 뒤인 자리(가려짐) 중 비트 4가 아닌 곳에 금빛 — 칠한 곳도 비트 4로 막아 한 번만
+      gl.stencilFunc(gl.NOTEQUAL, 4, 4); gl.enable(gl.BLEND); gl.depthFunc(gl.GREATER);
+      for (const c of hc) this._drawMesh(c);
+      gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); gl.stencilMask(0xff); gl.disable(gl.STENCIL_TEST);
     }
 
     // 3) 후처리
@@ -1584,11 +1599,12 @@ export class Renderer {
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.BLEND); gl.depthMask(true);
       return;
     }
+    if (c.xr) { gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0); return; }   // [herovis] 비쳐 보이기 (상태는 end()가 맞춰 둠)
     if (c.alpha < 1) { gl.enable(gl.BLEND); gl.depthMask(false); }   // 반투명(알파 포그 등): 뒤가 비치게, 깊이는 안 씀
-    const st = this.p3live && c.live && c.alpha >= 1;   // [ps5vis-r] 살아 있는 캐릭터: 스텐실 비트 2 (윤곽선 위계)
-    if (st) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 2, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.stencilMask(2); }
+    const sb = this.p3live && c.live && c.alpha >= 1 ? 2 : 0;   // [ps5vis-r] 살아 있는 캐릭터: 스텐실 비트 2 (윤곽선 위계)
+    if (sb) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, sb, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.stencilMask(sb); }
     gl.drawElements(gl.TRIANGLES, c.mesh.count, gl.UNSIGNED_INT, 0);
-    if (st) { gl.stencilMask(0xff); gl.disable(gl.STENCIL_TEST); }
+    if (sb) { gl.stencilMask(0xff); gl.disable(gl.STENCIL_TEST); }
     if (c.alpha < 1) { gl.disable(gl.BLEND); gl.depthMask(true); }
   }
 

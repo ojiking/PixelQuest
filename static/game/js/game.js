@@ -38,7 +38,7 @@ import { assembleRobotPark } from './robotpark.js';   // [robotpark]
 import { cavernLayout, CAVERN_SPOTS } from './cavern.js';   // [cavern] 챕터 6 대공동 길 연출 시험장
 import { rainAt } from './cavern_weather.js';   // [ps5vis-r] 젖은 바닥 세기 (그래픽 V2)
 import { CAVERN, CAVERN_CHAPTER, MIDSAVE } from './config.js';   // [cavern] · [midsave] 챕터 6 중간 저장 자리
-import { ONSCREEN, WEAPON_PICK } from './config.js';   // [weaponpick]   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
+import { ONSCREEN, WEAPON_PICK, HERO_VIS } from './config.js';   // [weaponpick]   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
 import { drawRpBossFx } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목: 빈 로봇·잔해·떨어진 부위·바닥 예고·예광탄·충격파
 import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
@@ -126,6 +126,7 @@ export class Game {
     this.running = false;
     this.combo = 0; this.comboT = 0;
     this.goT = 0;
+    this.herovis = 0;   // [herovis] 주인공 발밑 고리·가려지면 비쳐 보이기·맞음 맥박·흰금 연기 (config.js HERO_VIS — 지금은 무기방만 켬, F7)
   }
 
   // ------------------------------------------------ 런 / 스테이지
@@ -1080,7 +1081,7 @@ export class Game {
       if (z && (!z.after || this.stage.factory?.finale?.st.landed) && this.player.x >= z.trigger) {   // [finale] after 'landed': 떨어진 뒤 걸어서 시체 방 한가운데(trigger)에 와야 잠김
         this.lock = { cx: z.cx ?? z.trigger + this.viewHalf * 0.35, zone: z, wave: -1, queue: [], spawnT: 0, nextT: 0.4 };
         if (z.boss) this.hooks.onBossZone?.(this.run.boss ?? 'boss');
-        if (z.boss && this.player.alive && this.player.hp < this.player.maxHp * SUPPLY.bossRoomHp) { const p = this.player, hv = Math.round(p.maxHp * SUPPLY.bossRoomHp) - p.hp; p.hp += hv; this.texts.add(p.x, p.y + 2.4, p.z, `+${hv}`, 'heal'); this.debris.puff(p.x, p.y + 1, p.z, [0x7af08f, 0xc8ffd0], 14, 1.6, .1, .6, -0.6); }   // [balance1] 보스방 앞 정비: 체력을 60%까지   // 보스 구역: 보스 곡으로 (main.js)
+        if (z.boss && this.player.alive && this.player.hp < this.player.maxHp * SUPPLY.bossRoomHp) { const p = this.player, hv = Math.round(p.maxHp * SUPPLY.bossRoomHp) - p.hp; p.hp += hv; this.texts.add(p.x, p.y + 2.4, p.z, `+${hv}`, 'heal'); this.debris.puff(p.x, p.y + 1, p.z, this.herovis ? HERO_VIS.puff.heal : [0x7af08f, 0xc8ffd0], 14, 1.6, .1, .6, -0.6); }   // [balance1] 보스방 앞 정비: 체력을 60%까지   // 보스 구역: 보스 곡으로 (main.js)
         this.queueTaunt('zone');   // 무리가 나타나면 가끔 하나가 비웃음
       }
       return;
@@ -1434,6 +1435,25 @@ export class Game {
     const v = this.hfLastV;
     if (v && !v.remove && !v.hidden) this.shakeActor(v, h?.dir || v.hfDir || 1, F.shakeKill, Math.max(t, F.shakeMinT), true);
     if (h?.dir) this.kick(h.dir, m === 2 ? F.kickKillStrong : F.kickKill, true);
+  }
+
+  // [herovis] A. 주인공 발밑 고리: 촘촘한 흰금 두 겹 + 바라보는 쪽 쐐기, 숨 쉬듯 밝아지고 적에게 둘러싸이면 더 밝게 (바닥 무기 고리 = 크림 점선과 모양이 다름)
+  fillHeroRing(buf, n, cap) {
+    const p = this.player, R = HERO_VIS.ring, C = HERO_VIS.col;
+    if (!p || p.hidden || !p.alive || this.bonus) return n;
+    const y = (this.floorAt?.(p.x, p.z) ?? 0) + R.y;
+    if (p.y - y > 3) return n;   // 높이 떠 있으면(낭떠러지·탈것 점프) 그리지 않음
+    let near = 0;
+    for (const e of this.enemies) if (e.alive && Math.abs(e.x - p.x) < R.crowd.r && Math.abs(e.z - p.z) < R.crowd.r * .6) near++;
+    const k = (R.k[0] + (R.k[1] - R.k[0]) * (.5 + .5 * Math.sin(this.time * 4))) * (near >= R.crowd.n ? R.crowd.k : 1);
+    const put = (x, z, sz, kk) => { if (n >= cap) return; const o = n * 7; buf[o] = x; buf[o + 1] = y; buf[o + 2] = z; buf[o + 3] = sz; buf[o + 4] = C[0] * kk; buf[o + 5] = C[1] * kk; buf[o + 6] = C[2] * kk; n++; };
+    for (const [rr, kk] of [[R.r, k], [R.r2, k * R.inner]]) {
+      const m = Math.ceil(Math.PI * 2 * rr / R.step);
+      for (let i = 0; i < m; i++) { const a = i / m * Math.PI * 2; put(p.x + Math.cos(a) * rr, p.z + Math.sin(a) * rr * R.squash, R.size, kk); }
+    }
+    const f = p.facing || 1, W = R.wedge;
+    for (let i = 0; i < W.n; i++) { const t = i / (W.n - 1); put(p.x + f * (R.r + .06 + t * W.len), p.z, R.size * (1.5 - t * .8), k * W.k); }
+    return n;
   }
 
   heroDown(v, h) {
@@ -1865,7 +1885,7 @@ export class Game {
     this.lastEat = { model: it.model ?? 'food', heal, t: this.time };   // 자동 테스트 확인용
     p.hp += heal;
     this.texts.add(p.x, p.y + 2.3, p.z, `+${heal}`, 'heal');
-    this.debris.puff(p.x, p.y + 1, p.z, [0x7af08f, 0xc8ffd0], 10, 1.4, .1, .5, -0.6);
+    this.debris.puff(p.x, p.y + 1, p.z, this.herovis && (p === this.player) ? HERO_VIS.puff.heal : [0x7af08f, 0xc8ffd0], 10, 1.4, .1, .5, -0.6);   // [herovis] 주인공 회복은 흰금
     this.sfx?.('pickup');
   }
 
@@ -2566,6 +2586,7 @@ export class Game {
     mat4.multiply(this.vp, this.proj, this.view);
     const b = this.stage.biome;
     r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: (b.fogNear ?? 34) / (this.zoomK ?? 1), fogFar: (b.fogFar ?? 80) / (this.zoomK ?? 1),   /* [tgdzoom] 카메라가 뒤로 빠지면 안개도 그만큼 멀리 */ hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: b.far ?? 140, focus: bv?.focus ?? [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: this.stage.deepY ? this.stage.deepY(cy, this.camX) : Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post, look: this.lookKey(), wet: this.stage.cavern ? rainAt(this.camX) : 0, blobs: this.blobList() });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리
+    { const p = this.player, X = HERO_VIS.xray; r.xray = this.herovis && p && !p.hidden && !this.bonus ? [...X.col, X.alpha] : null; }   // [herovis] B. 가려지면 금빛으로 비침
     this.stains.flush();
     for (const off of this.periodOffsets()) r.drawMesh(this.stage.terrain, off ? this.offM(off) : IDENT, null, 8, 1, null, true);
     for (const b of this.stage.beltMeshes ?? []) {   // 육포 공장: 컨베이어 줄무늬가 벨트 속도로 흐름 (1m 간격이라 1m마다 제자리)
@@ -2599,8 +2620,10 @@ export class Game {
       for (const a of this.actors) {
         if (ncl) r.act = ncl.actorLight(a, r); r.noShadowDraw = !!(a.neutral && NC_MOB(r));   // [clubopt] 휴대폰: 관객은 그림자 맵에 안 그림
         r.dead = !!a.dead; r.live = !a.dead && !a.neutral; r.mat = a.def?.lz || a.def?.tgd ? 1 | 4 : a.def?.robot || a.scorpMate || (a === this.bot && !a.android) ? 2 | 4 : 0;   // [ps5vis-r] 그래픽 V2: 시체 어둡게 · 살아 있는 캐릭터 윤곽선 · 황금(리자드맨·용)·맨 쇠(로봇·로봇 펄리수) 재질 (그림만)
+        r.hv = a === this.player || (a === this.bot && HERO_VIS.xray.bot) ? 1 : 0;   // [herovis] 비쳐 보이기 대상
         a.draw(r);
       }
+      r.hv = 0;
       r.dead = r.live = false; r.mat = 0;
       r.noShadowDraw = false;
       r.act = null;
@@ -2634,6 +2657,7 @@ export class Game {
       rn = fillBombers(this, this.ropeBuf, rn, 1200);   // [bomberfuse][fusewarn] 폭발 예정 둘레 깜빡이는 고리 (폭죽 꼬마·드럼통·오토바이·차)   // [ncfoes] 폭탄 착지 예고 고리·감아 당기는 채찍·조련 대장 사슬·챔피언 가시 갑옷
       rn = fillWeaponRings(this, this.ropeBuf, rn, 1200);   // [weaponpick] 바닥 무기 고리 (예고 고리들 다음 — 칸이 모자라면 이게 먼저 빠짐)
       r.drawInstances(this.ropeBuf, rn);
+      if (this.herovis) { this.hvBuf ??= new Float32Array(120 * 7); const hn = this.fillHeroRing(this.hvBuf, 0, 120); r.drawInstances(this.hvBuf, hn, 1, true); }   // [herovis] A. 주인공 발밑 흰금 고리 (빛 계산 없이 — 늘 같은 밝기)
       r.drawInstances(this.debris.inst, this.debris.fill());
       this.fireFx.lite = !!r.software; this.fireFx.draw(r);   // [firefx] 연기(반투명) → 불(더하기 혼합)
       this.stage.nightclub?.drawPost(r, this);   // [nightclub] 반투명 빛줄기·레이저·불꽃·오르간 빛살·안개막

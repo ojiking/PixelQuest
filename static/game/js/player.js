@@ -1,6 +1,6 @@
 import { Actor } from './actor.js';
 import { heroModelKey } from './models.js';
-import { PLAYER, WEAPONS, LIMB_WEAPONS, BERSERK, FOOTPRINT, LIFT, KIAI } from './config.js';
+import { PLAYER, WEAPONS, LIMB_WEAPONS, BERSERK, FOOTPRINT, LIFT, KIAI, HERO_VIS } from './config.js';   // [herovis] 광폭 연기 흰금
 import { heroLatch } from './factory_foes.js';   // [foes]
 
 const FIST_COMBO = ['jab', 'cross', 'kick'];
@@ -78,7 +78,7 @@ export class Player extends Actor {
     for (const k in this.parts) if (this.parts[k].alive) super.addBlood(k, 1);   // 진입 순간 온몸이 피로 물듦
     g.sfx?.('rage'); g.kiai?.('rage'); g.shake(.35);   // 광폭화: 합성 굉음 + 포효 (Barrett)
     g.texts.add(this.x, this.y + 2.5, this.z, '광폭화', 'rage');
-    g.debris.puff(this.x, this.y + 1.2, this.z, [0xffffff, 0xd8d8d8, 0xbfbfbf], 26, 2.4, .14, .8, -0.7);
+    g.debris.puff(this.x, this.y + 1.2, this.z, (g.herovis ? HERO_VIS.puff.rage : [0xffffff, 0xd8d8d8, 0xbfbfbf]), 26, 2.4, .14, .8, -0.7);
     g.stat?.('berserk');
   }
   updateBerserk(dt) {
@@ -87,7 +87,7 @@ export class Player extends Actor {
       this.berserkT -= dt; this.berserkMax -= dt;
       if (this.berserkT <= 0 || this.berserkMax <= 0 || this.dead) {
         this.berserk = false; this.rage = 0; this.rageCd = BERSERK.cooldown;
-        g.debris.puff(this.x, this.y + 1.2, this.z, [0xbfbfbf, 0x8f8f8f], 10, 1.2, .12, .6, -0.5);
+        g.debris.puff(this.x, this.y + 1.2, this.z, (g.herovis ? HERO_VIS.puff.rageEnd : [0xbfbfbf, 0x8f8f8f]), 10, 1.2, .12, .6, -0.5);
       }
     } else {
       this.rageCd = Math.max(0, (this.rageCd || 0) - dt);
@@ -101,7 +101,7 @@ export class Player extends Actor {
       this.steamT -= dt;
       if (this.steamT <= 0 && !this.hidden) {           // 몸에서 하얀 김이 피어오름
         this.steamT = 0.07;
-        g.debris.puff(this.x + (Math.random() - .5) * .5, this.y + 0.9 + Math.random() * 0.9, this.z, [0xffffff, 0xe6e6e6, 0xcfcfcf], 2, .5, .1, .7, -1.2);
+        g.debris.puff(this.x + (Math.random() - .5) * .5, this.y + 0.9 + Math.random() * 0.9, this.z, (g.herovis ? HERO_VIS.puff.steam : [0xffffff, 0xe6e6e6, 0xcfcfcf]), 2, .5, .1, .7, -1.2);
       }
     }
   }

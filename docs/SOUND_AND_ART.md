@@ -159,6 +159,7 @@
 | [ | 타격음 합성 세트 예전/강화/강화2 | `pq_punchy` |
 | ] | 타격감 예전/새 방식 | `pq_hitfeel2` |
 | / | **타격음 녹음** 켬/끔 | `pq_rechits2` |
+| F7 | **[herovis] 주인공 표시** 켬/끔 (발밑 고리·비쳐 보이기·흰금 맥박, 무기방 기본 켬) | 저장 안 함 |
 | (소리 탭 버튼) | **[herovo] 죽음 비명 · GO 외침** 무작위/1~7번/끔 + 들어 보기 | `pq_vo_death`·`pq_vo_gogo` |
 | , | **주인공 기합 목소리** 끔/Knox/Barrett/Grady/Desmond | `pq_kiai2` |
 | ; | 비명 장치 켬/끔 | `pq_scream2` |

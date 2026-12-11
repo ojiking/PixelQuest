@@ -2,7 +2,7 @@
 import { fuseBlink } from './bomber.js';   // [bomberfuse]
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { FACTORY_FOES, BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE, WALL_BODY } from './config.js';
+import { HERO_VIS, FACTORY_FOES, BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE, WALL_BODY } from './config.js';
 const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -1032,6 +1032,10 @@ export class Actor {
   }
 
   tint() {
+    if (this.invuln > 0 && this.team === 'hero' && this.game.herovis && !this.dead && this.flash <= 0) {   // [herovis] E. 맞은 뒤 무적: 몸은 그대로, 흰금빛 맥박
+      const B = HERO_VIS.blink, w = .5 + .5 * Math.sin(this.game.time * B.hz * Math.PI * 2);
+      this.hvTint ??= [...HERO_VIS.col, 0]; this.hvTint[3] = B.k[0] + (B.k[1] - B.k[0]) * w; return this.hvTint;
+    }
     if (this.flash > 0) return this.game.stage?.nightclub ? NIGHTCLUB.clublight.actor.flash : FLASH;   // [ncread] 나이트클럽: 반만 하얗게 (자세가 보이게)
     if (this.charred) return CHAR;
     if (this.dead && this.settleT > 0) {
@@ -1049,7 +1053,7 @@ export class Actor {
 
   draw(r) {
     if (this.hidden) return;
-    if (this.invuln > 0 && this.team === 'hero' && Math.floor(this.game.time * 20) % 2) return;
+    if (this.invuln > 0 && this.team === 'hero' && !this.game.herovis && Math.floor(this.game.time * 20) % 2) return;   // [herovis] 켜면 숨기지 않고 흰금빛 맥박 (tint)
     // 숄더 태클: 뒤로 늘어지는 잔상 — 주인공은 '골드러쉬'라 금빛, 뒤로 갈수록 반투명하게 사라짐 (수치 config.js GOLD_RUSH) / 다른 캐릭터는 예전 청백색
     if (this.attack?.def.anim === 'dashAtk' && this.attack.t < this.attack.def.startup + this.attack.def.active) {
       const x0 = this.x, gold = this === this.game.player, G = GOLD_RUSH;
