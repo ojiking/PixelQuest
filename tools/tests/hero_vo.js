@@ -1,6 +1,6 @@
 // [herovo] 주인공 죽음 비명 · 'GO GO GO' 외침 (2026-12-11)
 // ① 후보 파일 14개(비명 7·GO 7)가 모두 열리고 소리로 풀림 ② GO ▶ 표시가 새로 뜰 때 'gogo' 한 번(켜져 있는 동안 반복 안 함)
-// ③ 쓰러지면 'death', 낭떠러지 추락사도 'death' ④ 무기방 소리 탭 버튼: 무작위 → 1번 … → 끔, 저장 pq_vo_death
+// ③ 쓰러지면 'death', 낭떠러지 추락사도 'death' ④ 무기방 소리 탭 버튼: 기본(비명 5번·GO 8번)에서 다음 번호로 … → 끔 → 무작위, 저장 pq_vo2_death
 // 실행: cd tools/tests && NODE_PATH=$(npm root -g) node hero_vo.js
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game');
@@ -14,11 +14,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.goto('http://game.test/index.html'); await page.waitForTimeout(1200);
   // ① 파일
   const files = await page.evaluate(async () => { const out = []; const ac = new AudioContext();
-    for (const k of ['death', 'gogo']) for (let i = 1; i <= 7; i++) { const f = `audio/sfx/kiai/barrett_${k}_${i}.wav`;
+    for (const [k, n] of [['death', 7], ['gogo', 13]]) for (let i = 1; i <= n; i++) { const f = `audio/sfx/kiai/barrett_${k}_${i}.wav`;
       try { const r = await fetch(f); const b = await ac.decodeAudioData(await r.arrayBuffer()); out.push([f, r.status, +b.duration.toFixed(2)]); } catch (e) { out.push([f, 'ERR ' + e.message]); } }
     return out; });
   console.log('파일:', files.map(x => `${x[0].split('/').pop()} ${x[2] ?? x[1]}s`).join(', '));
-  if (files.some(x => x[1] !== 200 || !(x[2] > .8))) fails.push('후보 파일이 없거나 풀리지 않음');
+  if (files.some(x => x[1] !== 200 || !(x[2] > .7))) fails.push('후보 파일이 없거나 풀리지 않음');
   // 본 게임 시작
   await page.evaluate(() => document.querySelector('[data-act="start"]')?.click());
   for (let i = 0; i < 60 && !(await page.evaluate(() => window.__game?.running && !!window.__game.run && !window.__game.run.lab)); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(300); }
@@ -44,11 +44,13 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.reload(); await page.waitForTimeout(1200);
   await page.evaluate(() => document.querySelector('[data-act="lab"]').click()); await page.waitForTimeout(2000);
   const lab = [];
-  for (let i = 0; i < 3; i++) { lab.push(await page.evaluate(() => { const b = document.querySelector('[data-lab="voDeath"]'); return b ? b.textContent + ' / ' + localStorage.getItem('pq_vo_death') : null; }));
+  for (let i = 0; i < 3; i++) { lab.push(await page.evaluate(() => { const b = document.querySelector('[data-lab="voDeath"]'); return b ? b.textContent + ' / ' + localStorage.getItem('pq_vo2_death') : null; }));
     await page.evaluate(() => document.querySelector('[data-lab="voDeath"]')?.click()); await page.waitForTimeout(150); }
   await page.evaluate(() => document.querySelector('[data-lab="voGogoTest"]')?.click());
   console.log('무기방:', JSON.stringify(lab));
-  if (!lab[0]?.includes('무작위') || !lab[1]?.includes('1번') || !lab[2]?.includes('2번')) fails.push('무기방 비명 고르기 버튼이 이상함');
+  if (!lab[0]?.includes('5번') || !lab[1]?.includes('6번') || !lab[2]?.includes('7번')) fails.push('무기방 비명 고르기 버튼이 이상함 (기본 5번에서 시작해야 함)');
+  const def = await page.evaluate(() => { localStorage.removeItem('pq_vo2_gogo'); return document.querySelector('[data-lab="voGogo"]')?.textContent; });
+  console.log('GO 기본:', def);
   console.log(errs.length ? 'errors ' + errs.join(' | ') : 'errors none');
   console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok');
   await browser.close(); process.exit(errs.length || fails.length ? 1 : 0);

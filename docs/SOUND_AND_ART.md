@@ -67,8 +67,10 @@
 | `taunt/laugh_1~3` | `taunt_laugh_kling` | 3개로 자름 | 갱스터 도발 · `TAUNT` (여전사 웃음 녹음이 없을 때 1.55배로 높여 대신 씀) |
 | `laugh/queen_laugh.mp3` | (Seed Audio 1.5 생성, 2026-12-03) | -16 LUFS로 맞춤, 약 2.2초 | 여왕 보스 웃음 · `QUEEN.laugh` (사용자 승인) |
 | `laugh/laugh_1~6.mp3` | (생성 후보, 2026-12-03) | -16 LUFS로 맞춤, 1.5~2.6초 | 채찍 여전사 웃음 '오호호호호!!' · `NIGHTCLUB_FOES.laugh` — **기본 1번 × 1.3배**(사용자 승인), 나머지는 무기방에서 비교용 |
-| `kiai/barrett_death_1~7.wav` | `vo_death_a_barrett`(1~4: `[screaming in agony] AAAAAAAARRRGGGHHHH! ... NOOOOOAAAAAAHHHHH! ... [agonized death scream] ... GAAAAAAAAHHHHHHHH!`) · `vo_death_b_barrett`(5~7: `[horrified scream] AAAAAAHHHHHH-GGHHHKK! ... [screaming in unbearable agony] ...`) — ElevenLabs v4 Barrett, 2026-12-11 | 무음에서 자름(가운데 작은 신음 하나 버림), 80Hz 아래 깎음, -16 LUFS(최대 -1dB), 1.2~1.9초 | **[herovo] 주인공 죽음 비명** · `HERO_VO.kinds.death` → `FILE_SFX.vo_death`(무작위)·`vo_death_N` — 본 게임 기본 무작위(승인 대기) |
-| `kiai/barrett_gogo_1~7.wav` | `vo_gogo_a_barrett`(1~4: `[shouting] Go! Go! Go! ... GO! GO! GO! ... [shouting energetically] Go, go, go!`) · `vo_gogo_b_barrett`(5~7: `[yelling like an arcade announcer] GO! GO! GO! ...`) — ElevenLabs v4 Barrett | 같은 방법, 1.3~1.8초 | **[herovo] GO ▶ 표시가 뜰 때 외침** · `HERO_VO.kinds.gogo` — 본 게임 기본 무작위(승인 대기) |
+| `kiai/barrett_death_1~7.wav` | `vo_death_a_barrett`(1~4: `[screaming in agony] AAAAAAAARRRGGGHHHH! ... NOOOOOAAAAAAHHHHH! ... [agonized death scream] ... GAAAAAAAAHHHHHHHH!`) · `vo_death_b_barrett`(5~7: `[horrified scream] AAAAAAHHHHHH-GGHHHKK! ... [screaming in unbearable agony] ...`) — ElevenLabs v4 Barrett, 2026-12-11 | 무음에서 자름(가운데 작은 신음 하나 버림), 80Hz 아래 깎음, -16 LUFS(최대 -1dB), 1.2~1.9초 | **[herovo] 주인공 죽음 비명** · `HERO_VO.kinds.death` → `FILE_SFX.vo_death`(무작위)·`vo_death_N` — **본 게임 기본 = 5번**(2026-12-11 사용자 "비명 5번") |
+| `kiai/barrett_gogo_1~7.wav` | `vo_gogo_a_barrett`(1~4: `[shouting] Go! Go! Go! ... GO! GO! GO! ... [shouting energetically] Go, go, go!`) · `vo_gogo_b_barrett`(5~7: `[yelling like an arcade announcer] GO! GO! GO! ...`) — ElevenLabs v4 Barrett | 같은 방법, 1.3~1.8초 | **[herovo] GO ▶ 표시가 뜰 때 외침** · `HERO_VO.kinds.gogo` — 후보 1~7 (사용자가 4번을 고름) |
+| `kiai/barrett_gogo_8·9.wav` | `barrett_gogo_4` | 4번을 더 다급하게: 8 = 음높이·빠르기 ×1.06 + 빠르기 ×1.08, 9 = ×1.1 + ×1.14, 둘 다 가벼운 압축, -15 LUFS | **GO 외침 본 게임 기본 = 8번** (2026-12-11 사용자 "4번째 고고고 음성은 조금 더 절박했으면 해") |
+| `kiai/barrett_gogo_10~13.wav` | `vo_gogo_c_barrett`(`[desperately shouting, out of breath] Go! Go! Go! ... [urgent panicked yell] GO! GO! GO! ... [desperate shouting] Go, go, go, GO! ... [yelling urgently] GO! GO! GO!`) — ElevenLabs v4 Barrett | 같은 방법, -15 LUFS | GO 외침 다급한 새 후보 |
 | `whip/swing_1.mp3` | Seed Audio 1.0: "Single isolated sound effect: one fast whoosh of a leather bullwhip swung through the air, sharp airy swish, under half a second. Dry foley, no crack, no music, no voice, no background noise, no room tone, silence after." | 0.10초부터 0.5초, 끝 0.1초 페이드, 최대 -3dB (바닥 잡음 -56dB) | 채찍 후보1·(휘두름) · `WHIP_SFX.sets.s1` (**본 게임 기본**) |
 | `whip/swing_2.mp3` | Seed Audio 1.0: "…a thin leather whip whipping through the air, a fast high whistling swish, very short. Dry foley, no crack, no music, no voice, no background noise, no room tone, silence after." | 0.38초부터 0.5초, 최대 -3dB(+8.7dB 키움) | 후보4 휘두름 · `s4` (시험 중) |
 | `whip/swing_3.mp3` | Mirelo(1초): "…one fast whoosh of a long leather bullwhip swung through the air, a sharp airy swish. Dry close studio recording, no crack, no music, no voice, no background noise, no room tone, silence after." | 0.22초부터 0.45초, 최대 -3dB (바닥 잡음 -45dB) | 후보5 휘두름(굵음) · `s5` (시험 중) |
@@ -160,7 +162,7 @@
 | ] | 타격감 예전/새 방식 | `pq_hitfeel2` |
 | / | **타격음 녹음** 켬/끔 | `pq_rechits2` |
 | F7 | **[herovis] 주인공 표시** 켬/끔 (발밑 고리·비쳐 보이기·흰금 맥박, 본 게임·무기방 기본 켬) | 저장 안 함 |
-| (소리 탭 버튼) | **[herovo] 죽음 비명 · GO 외침** 무작위/1~7번/끔 + 들어 보기 | `pq_vo_death`·`pq_vo_gogo` |
+| (소리 탭 버튼) | **[herovo] 죽음 비명 · GO 외침** 번호(비명 1~7·GO 1~13)/끔/무작위 + 들어 보기, 기본 비명 5·GO 8 | `pq_vo2_death`·`pq_vo2_gogo` |
 | , | **주인공 기합 목소리** 끔/Knox/Barrett/Grady/Desmond | `pq_kiai2` |
 | ; | 비명 장치 켬/끔 | `pq_scream2` |
 | Shift+; | 여전사 웃음 목소리 순환: 후보 1~6번 → 무작위 → 끔 (고르면 바로 한 번 들려줌). 기본 = 1번 | `pq_laugh2` |

@@ -87,8 +87,8 @@ export function kiaiVoice() { return kiaiV; }
 export function setKiaiVoice(v, save = false) { kiaiV = v || null; if (save) try { localStorage.setItem(KIAI_KEY, kiaiV || ''); } catch { /* 저장 불가 */ } }
 export function restoreKiai() { kiaiV = savedKiai(); }
 export function kiai(kind, volMul = 1) { return !!kiaiV && fileSfx(`kiai_${kiaiV}_${kind}`, volMul); }
-// [herovo] 주인공 죽음 비명·GO 외침 (config.js HERO_VO): 고른 값 'rand' | 1~n | 'off', 저장 pq_vo_<종류>
-const voKey = k => `pq_vo_${k}`;
+// [herovo] 주인공 죽음 비명·GO 외침 (config.js HERO_VO): 고른 값 'rand' | 1~n | 'off', 저장 pq_vo2_<종류>
+const voKey = k => `pq_vo2_${k}`;   // 2026-12-11 사용자가 번호를 고른 뒤 키를 바꿈 (예전 시험 저장값 무시)
 const voSaved = k => { try { const v = localStorage.getItem(voKey(k)); return v == null ? HERO_VO.defaults[k] : (v === 'rand' || v === 'off' ? v : +v); } catch { return HERO_VO.defaults[k]; } };
 export function heroVoMode(k) { return voSaved(k); }
 export function setHeroVoMode(k, v) { try { localStorage.setItem(voKey(k), String(v)); } catch { /* 저장 불가 */ } }
