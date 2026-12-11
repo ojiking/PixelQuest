@@ -67,6 +67,8 @@
 | `taunt/laugh_1~3` | `taunt_laugh_kling` | 3개로 자름 | 갱스터 도발 · `TAUNT` (여전사 웃음 녹음이 없을 때 1.55배로 높여 대신 씀) |
 | `laugh/queen_laugh.mp3` | (Seed Audio 1.5 생성, 2026-12-03) | -16 LUFS로 맞춤, 약 2.2초 | 여왕 보스 웃음 · `QUEEN.laugh` (사용자 승인) |
 | `laugh/laugh_1~6.mp3` | (생성 후보, 2026-12-03) | -16 LUFS로 맞춤, 1.5~2.6초 | 채찍 여전사 웃음 '오호호호호!!' · `NIGHTCLUB_FOES.laugh` — **기본 1번 × 1.3배**(사용자 승인), 나머지는 무기방에서 비교용 |
+| `kiai/barrett_death_1~7.wav` | `vo_death_a_barrett`(1~4: `[screaming in agony] AAAAAAAARRRGGGHHHH! ... NOOOOOAAAAAAHHHHH! ... [agonized death scream] ... GAAAAAAAAHHHHHHHH!`) · `vo_death_b_barrett`(5~7: `[horrified scream] AAAAAAHHHHHH-GGHHHKK! ... [screaming in unbearable agony] ...`) — ElevenLabs v4 Barrett, 2026-12-11 | 무음에서 자름(가운데 작은 신음 하나 버림), 80Hz 아래 깎음, -16 LUFS(최대 -1dB), 1.2~1.9초 | **[herovo] 주인공 죽음 비명** · `HERO_VO.kinds.death` → `FILE_SFX.vo_death`(무작위)·`vo_death_N` — 본 게임 기본 무작위(승인 대기) |
+| `kiai/barrett_gogo_1~7.wav` | `vo_gogo_a_barrett`(1~4: `[shouting] Go! Go! Go! ... GO! GO! GO! ... [shouting energetically] Go, go, go!`) · `vo_gogo_b_barrett`(5~7: `[yelling like an arcade announcer] GO! GO! GO! ...`) — ElevenLabs v4 Barrett | 같은 방법, 1.3~1.8초 | **[herovo] GO ▶ 표시가 뜰 때 외침** · `HERO_VO.kinds.gogo` — 본 게임 기본 무작위(승인 대기) |
 | `whip/swing_1.mp3` | Seed Audio 1.0: "Single isolated sound effect: one fast whoosh of a leather bullwhip swung through the air, sharp airy swish, under half a second. Dry foley, no crack, no music, no voice, no background noise, no room tone, silence after." | 0.10초부터 0.5초, 끝 0.1초 페이드, 최대 -3dB (바닥 잡음 -56dB) | 채찍 후보1·(휘두름) · `WHIP_SFX.sets.s1` (**본 게임 기본**) |
 | `whip/swing_2.mp3` | Seed Audio 1.0: "…a thin leather whip whipping through the air, a fast high whistling swish, very short. Dry foley, no crack, no music, no voice, no background noise, no room tone, silence after." | 0.38초부터 0.5초, 최대 -3dB(+8.7dB 키움) | 후보4 휘두름 · `s4` (시험 중) |
 | `whip/swing_3.mp3` | Mirelo(1초): "…one fast whoosh of a long leather bullwhip swung through the air, a sharp airy swish. Dry close studio recording, no crack, no music, no voice, no background noise, no room tone, silence after." | 0.22초부터 0.45초, 최대 -3dB (바닥 잡음 -45dB) | 후보5 휘두름(굵음) · `s5` (시험 중) |
@@ -157,6 +159,7 @@
 | [ | 타격음 합성 세트 예전/강화/강화2 | `pq_punchy` |
 | ] | 타격감 예전/새 방식 | `pq_hitfeel2` |
 | / | **타격음 녹음** 켬/끔 | `pq_rechits2` |
+| (소리 탭 버튼) | **[herovo] 죽음 비명 · GO 외침** 무작위/1~7번/끔 + 들어 보기 | `pq_vo_death`·`pq_vo_gogo` |
 | , | **주인공 기합 목소리** 끔/Knox/Barrett/Grady/Desmond | `pq_kiai2` |
 | ; | 비명 장치 켬/끔 | `pq_scream2` |
 | Shift+; | 여전사 웃음 목소리 순환: 후보 1~6번 → 무작위 → 끔 (고르면 바로 한 번 들려줌). 기본 = 1번 | `pq_laugh2` |
@@ -203,7 +206,7 @@
 저장 키 이름 끝의 숫자(`2`)는 "사용자 승인으로 기본값이 바뀌어 예전 시험 값을 무시하려고 이름을 바꾼 것".
 
 ## 6. 확인 테스트 (소리·연출)
-`gun_sfx.js`(총소리·전기 소리 전부, 실제 웹 주소 구조) · `elec_sfx.js`(전기만) · `rechits.js`(타격 녹음 전부) · `kiai.js` · `scream.js` · `fvoice.js`(여성 목소리) · `taunt.js` · `explode_sfx.js` · `flame_sfx.js` · `punchy_lab.js`(합성음) · `music_title.js` · `intro.js` · `boss_intro.js` · `burn_spread.js` — 그리고 늘 `full_run.js`.
+`gun_sfx.js`(총소리·전기 소리 전부, 실제 웹 주소 구조) · `elec_sfx.js`(전기만) · `rechits.js`(타격 녹음 전부) · `kiai.js` · `hero_vo.js`(죽음 비명·GO 외침) · `scream.js` · `fvoice.js`(여성 목소리) · `taunt.js` · `explode_sfx.js` · `flame_sfx.js` · `punchy_lab.js`(합성음) · `music_title.js` · `intro.js` · `boss_intro.js` · `burn_spread.js` — 그리고 늘 `full_run.js`.
 
 ### 사용자 검사용 파일 (2026-12-04 사용자 "소리는 이곳에서 검사받아라")
 대화창에서 직접 들어 보고 고르게, 후보마다 게임 속 장면을 그대로 미리 렌더한 mp3(160kbps, 최대 -1dB, 앞뒤 무음 0.2초)를 저장소 밖 작업 폴더 `sound_review/`에 둠: `gun_rivet_N`·`gun_minigun_N`·`gun_cannon_N`·`gun_impact_N`·`elec_floor_N`·`elec_bomb_N`·`hero_shock_N`·`elec_flail_N` (+ `_synth` 합성, `_current` 지금 게임 소리). 렌더는 `gunsfx.js` `renderPreview(장면, 후보)`(OfflineAudioContext — 게임과 같은 코드·간격), 지금 소리는 `sfx.js` `renderSfx`.

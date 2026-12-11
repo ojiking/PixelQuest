@@ -637,6 +637,8 @@ export class Game {
     this.updateCamera(dt);
     if (!this.run.lab || this.bonus) this.cullBehind(dt);
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
+    if (this.goT > 0 && !this.goWas && this.player.alive && !this.bonus) this.heroVo?.('gogo');   // [herovo] GO ▶ 표시가 새로 뜰 때 'Go! Go! Go!'
+    this.goWas = this.goT > 0;
     if (this.goT > 0) this.goT -= dt;
     if (this.midPerkT > 0 && (this.midPerkT -= dt) <= 0 && this.player.alive) this.hooks.onMidPerk?.();   // [midperk]
     if (!this.run.lab) for (const e of this.enemies) if (e.isBoss && e.alive && !e.halfFed && e.hp < e.maxHp * .5) { e.halfFed = true; this.supplyDrop(SUPPLY.bossHalfFood); }   // [balance1] 보스 체력 절반: 음식 보급
@@ -1450,7 +1452,7 @@ export class Game {
     if (v === this.bot) {
       v.koT = v.koTime ?? BOT.koTime; this.sample?.('robotDown');   // [scorpmate] 동료 전갈은 SCORP_MATE.koTime
       this.say(v, '펄리수 다운… 자가 수리 중');
-      if (this.rescuePending) { this.explodeHero(this.player, h.dir || 1); this.endTimer = 2.6; }
+      if (this.rescuePending) { this.heroVo?.('death'); this.explodeHero(this.player, h.dir || 1); this.endTimer = 2.6; }   // [herovo]
       return;
     }
     if (this.stats.bot.rescue && !this.run.rescueUsed && this.bot.alive) {
@@ -1458,6 +1460,7 @@ export class Game {
       this.rescuePending = true;
       this.say(this.bot, '버텨! 지금 간다!');
     } else {
+      if (v === this.player) this.heroVo?.('death');   // [herovo] 처참한 죽음 비명
       this.explodeHero(v, h.dir || 1, h.spike);
       this.endTimer = 2.6;
     }
@@ -1681,6 +1684,7 @@ export class Game {
       a.x = safe.x; a.z = safe.z; a.y = safe.y; a.vy = 0; a.fellOut = false;
       this.say(this.bot, '붙잡았다! 버텨!');
     } else {
+      this.heroVo?.('death');   // [herovo] 낭떠러지 추락사도 비명
       a.hidden = true;
       this.endTimer = 1.6;
     }

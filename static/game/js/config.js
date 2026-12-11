@@ -1527,6 +1527,23 @@ FILE_SFX.kiai_barrett_hurt = { files: Array.from({ length: 10 }, (_, i) => `kiai
 FILE_SFX.kiai_barrett_rage = { files: [1, 2].map(n => `kiai/barrett_rage_${n}.wav`), vol: 1, pitch: .02, gap: 1 };
 FILE_SFX.kiai_barrett_dash = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_dash_${n}.wav`), vol: 1, pitch: .02, gap: .4 };
 
+// [herovo] 주인공 죽음 비명 · 'GO GO GO' 외침 (2026-12-11 사용자 "주인공이 죽을때 처참한 비명소리를 지르면서 죽게하고",
+// "go go go 하고 진행 안내 아이콘이 뜰때도 박력있는 목소리로 고 고 고 하고 외치는 소리가 나오게해 (옛날 캡콤 밸트스크롤 게임처럼)")
+// 힉스필드 ElevenLabs v4 Barrett(주인공 목소리). 후보 7개씩 — 무기방 소리 탭에서 무작위/1~7/끔 고르기·들어 보기 (저장 pq_vo_death·pq_vo_gogo → 본 게임에도)
+// 승인 전이지만 사용자가 직접 넣어 달라고 한 것이라 본 게임 기본 = 무작위([fvoice] 선례). 고르면 defaults를 그 번호로
+export const HERO_VO = {
+  kinds: {
+    death: { n: 7, vol: 1, gap: 2, name: '죽음 비명' },     // heroDown·낭떠러지 추락사에서 (펄리수 구조 대기 중엔 안 냄)
+    gogo: { n: 7, vol: .95, gap: 4, name: 'GO 외침' },      // 화면의 GO ▶ 표시가 새로 뜰 때 (gap초 안에 또 뜨면 한 번만)
+  },
+  defaults: { death: 'rand', gogo: 'rand' },
+};
+for (const [k, d] of Object.entries(HERO_VO.kinds)) {
+  const files = Array.from({ length: d.n }, (_, i) => `kiai/barrett_${k}_${i + 1}.wav`);
+  FILE_SFX[`vo_${k}`] = { files, vol: d.vol, pitch: .02, gap: d.gap };
+  files.forEach((f, i) => { FILE_SFX[`vo_${k}_${i + 1}`] = { files: [f], vol: d.vol, pitch: .02, gap: .3 }; });
+}
+
 // [whipsfx] 채찍 소리 후보 (2026-12-03 사용자 '채찍 휘두르는 소리가 너무 심심해') — js/sfx.js whip(), 파일 audio/sfx/whip/
 // 채찍 여전사·층 주인(쌍채찍 포함)의 휘두름 '휙'(예고 끝 직전) + '딱'(채찍 끝이 뻗는 순간, 맞든 안 맞든), 여왕 철구 휘두르기의 '휙'.
 // 무기방 소리 탭에서 고름: 예전(합성 'swing') → 후보 1~5 → 합성 채찍. 고른 값은 저장(pq_whip) → 본 게임에도. 저장값이 없으면 본 게임 = gameDefault(후보1), 무기방 = labDefault

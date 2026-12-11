@@ -1,5 +1,5 @@
 // 합성 효과음 (WebAudio로 생성) + 녹음·생성 효과음 파일(audio/sfx/, config.js SFX_SAMPLES — 무기방에서 켜고 끔)
-import { SFX_SAMPLES, SFX3, FILE_SFX, KIAI, WHIP_SFX, PROP_SFX } from './config.js';   // [whipsfx] WHIP_SFX
+import { SFX_SAMPLES, SFX3, FILE_SFX, KIAI, WHIP_SFX, PROP_SFX, HERO_VO } from './config.js';   // [herovo] HERO_VO   // [whipsfx] WHIP_SFX
 let ctx = null, master = null, noiseBuf = null, sawNodes = null, engNodes = null, hitBus = null, bus3 = null, out3 = null;
 let muted = false;
 try { muted = localStorage.getItem('pixelquest_mute') === '1'; } catch { /* 저장 불가 */ }
@@ -87,6 +87,16 @@ export function kiaiVoice() { return kiaiV; }
 export function setKiaiVoice(v, save = false) { kiaiV = v || null; if (save) try { localStorage.setItem(KIAI_KEY, kiaiV || ''); } catch { /* 저장 불가 */ } }
 export function restoreKiai() { kiaiV = savedKiai(); }
 export function kiai(kind, volMul = 1) { return !!kiaiV && fileSfx(`kiai_${kiaiV}_${kind}`, volMul); }
+// [herovo] 주인공 죽음 비명·GO 외침 (config.js HERO_VO): 고른 값 'rand' | 1~n | 'off', 저장 pq_vo_<종류>
+const voKey = k => `pq_vo_${k}`;
+const voSaved = k => { try { const v = localStorage.getItem(voKey(k)); return v == null ? HERO_VO.defaults[k] : (v === 'rand' || v === 'off' ? v : +v); } catch { return HERO_VO.defaults[k]; } };
+export function heroVoMode(k) { return voSaved(k); }
+export function setHeroVoMode(k, v) { try { localStorage.setItem(voKey(k), String(v)); } catch { /* 저장 불가 */ } }
+export function heroVo(k, volMul = 1, force) {
+  const m = force ?? voSaved(k);
+  if (m === 'off' || !HERO_VO.kinds[k]) return false;
+  return fileSfx(m === 'rand' ? `vo_${k}` : `vo_${k}_${m}`, volMul);
+}
 // 냈으면 true (아직 못 불러왔거나 소리가 꺼져 있으면 false → 부른 쪽이 합성음으로 대신)
 export function fileSfx(name, volMul = 1) {
   const d = FILE_SFX[name];

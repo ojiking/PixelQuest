@@ -5,7 +5,7 @@ import { Input } from './input.js';
 import { Texts } from './fx.js';
 import { Game, pickPerks, nextChapter, chapterLabel } from './game.js';   // [loop] 회차
 import { PERKS, PERK_PICK, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, WHIP_SFX, BOSS_INTRO, BONUS_ROAD, AI_CHAT } from './config.js';   // [whipsfx] WHIP_SFX
-import { BUTCHER, HIT_ASSIST } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
+import { BUTCHER, HIT_ASSIST, HERO_VO } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
 import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
 import { TUT_LEVEL } from './config.js';   // [tutmain] 튜토리얼 이름
 import { ENDING, NC_FUND } from './config.js';   // [ending] 엔딩·나이트클럽 발전 기금
@@ -23,7 +23,7 @@ import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
 import { setupFullscreen, toggleFull, fullLabel, FS_OK } from './fullscreen.js';   // [fullscreen] 휴대폰 전체 화면
 import { Tutorial } from './tutorial.js';   // [tutorial] 첫 스테이지 튜토리얼
-import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop, whip, whipOn, whipMode, setWhipMode, whipLabel, restoreWhip, labWhip, whipTest } from './sfx.js';   // [whipsfx] 채찍 소리
+import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop, whip, whipOn, whipMode, setWhipMode, whipLabel, restoreWhip, labWhip, whipTest, heroVo, heroVoMode, setHeroVoMode } from './sfx.js';   // [herovo] 죽음 비명·GO 외침   // [whipsfx] 채찍 소리
 import { gunSfx, gunOn, elecSfx, gunElecTick, cycleMode as cycleGunElec, modeLabel as gunElecLabel, auditionGun, auditionElec, labGunElec, restoreGunElec } from './gunsfx.js';   // [gunsfx][elecsfx] 총소리·전기 소리
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 import { playIntro } from './intro.js';
@@ -137,6 +137,7 @@ game.sfx = playSfx;
 game.sample = playSample;
 game.fileSfx = (name, k) => fileSfx(name, k);
 game.recHit = (name, k) => recHit(name, k);
+game.heroVo = (kind, k) => heroVo(kind, k);   // [herovo] 주인공 죽음 비명·GO 외침 (config.js HERO_VO)
 game.kiai = (kind, k) => kiai(kind, k);   // 주인공 기합 (config.js KIAI, 무기방 , 키)   // 타격음 녹음 (시험 중, 무기방 / 키)   // 파일 효과음 (config.js FILE_SFX, 예: 폭발)
 game.whip = (kind, opt) => whip(kind, opt);   // [whipsfx] 채찍 '휙'·'딱' (config.js WHIP_SFX, 무기방 소리 탭 Shift+/) — 예전 모드면 false
 game.whipOn = () => whipOn();   // [whipsfx]
@@ -345,6 +346,7 @@ const labTags = document.createElement('div');
 labTags.id = 'labtags'; labTags.className = 'hidden';
 $('stage').appendChild(labTags);
 
+const voLabel = k => { const m = heroVoMode(k); return m === 'rand' ? '무작위' : m === 'off' ? '끔' : `${m}번`; };   // [herovo]
 function renderLabUI() {
   const L = game.lab;
   // 휴대폰: 화면 위쪽 가운데에 [옵션] 버튼만 두고 눌러서 펼침 (조이스틱·공격 버튼을 가리지 않게)
@@ -381,6 +383,7 @@ function renderLabUI() {
       B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `슈퍼 맥스 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
     ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('laugh', `여전사 웃음: <b>${laughLabel()}</b> (Shift+;)`), B('laughRate', `웃음 속도: <b>${getLaughRate()}배</b>`),   // [ncfoes] B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
       B('rechits', `타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)`), B('punchy', `타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)`),
+      B('voDeath', `죽음 비명: <b>${voLabel('death')}</b>`), B('voDeathTest', '죽음 비명 들어 보기'), B('voGogo', `GO 외침: <b>${voLabel('gogo')}</b>`), B('voGogoTest', 'GO 외침 들어 보기'),   // [herovo]
       B('whip', `채찍 소리: <b>${whipLabel()}</b> (Shift+/)`), B('whipTest', `채찍 소리 들어 보기 (Shift+')`),   // [whipsfx]
       B('fvoice', `여성 목소리: <b>${fvoiceOn() ? '켬' : '끔'}</b> (Shift+,)`), B('fvoiceTest', '여성 목소리 들어 보기 (Shift+.)'),   // [fvoice]
       ...GUNSFX_KEYS.map(([k, which, kind], i) => B(k, `${which === 'gun' ? '총소리' : '전기'} ${({ rivet: '리벳총', mg: '해골 기관총', cannon: '보스 회전포', impact: '탄 맞음', floor: '전기 바닥', bomb: '전류 폭탄', hero: '주인공 감전', flail: '여왕 철구' })[kind]}: <b>${gunElecLabel(which, kind)}</b> (Shift+${i < 4 ? i + 1 : i + 2})`)),   // [gunsfx][elecsfx]
@@ -403,6 +406,12 @@ function renderLabUI() {
 const GUNSFX_KEYS = [['gunRivet', 'gun', 'rivet'], ['gunMg', 'gun', 'mg'], ['gunCannon', 'gun', 'cannon'], ['gunImpact', 'gun', 'impact'],
   ['elecFloor', 'elec', 'floor'], ['elecBomb', 'elec', 'bomb'], ['elecHero', 'elec', 'hero'], ['elecFlail', 'elec', 'flail']];
 function labOption(k) {
+  if (k === 'voDeath' || k === 'voGogo') {   // [herovo] 무작위 → 1~n → 끔 → 무작위 (저장 → 본 게임에도), 바꾸면 바로 들려줌
+    const kind = k === 'voDeath' ? 'death' : 'gogo', n = HERO_VO.kinds[kind].n, list = ['rand', ...Array.from({ length: n }, (_, i) => i + 1), 'off'];
+    const m = list[(list.indexOf(heroVoMode(kind)) + 1) % list.length];
+    setHeroVoMode(kind, m); if (m !== 'off') heroVo(kind, 1, m); renderLabUI(); return;
+  }
+  if (k === 'voDeathTest' || k === 'voGogoTest') { heroVo(k === 'voDeathTest' ? 'death' : 'gogo', 1, heroVoMode(k === 'voDeathTest' ? 'death' : 'gogo') === 'off' ? 'rand' : undefined); return; }
   const L = game.lab;
   if (!game.run?.lab || !L) return;
   if (/^tab\d$/.test(k)) { L.tab = +k.slice(3); try { localStorage.setItem('pq_lab_tab', String(L.tab)); } catch {} renderLabUI(); return; }   // 옵션 탭 고르기 (브라우저에 저장)
