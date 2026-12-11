@@ -1551,13 +1551,13 @@ FILE_SFX.kiai_barrett_dash = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_das
 // [herovo] 주인공 죽음 비명 · 'GO GO GO' 외침 (2026-12-11 사용자 "주인공이 죽을때 처참한 비명소리를 지르면서 죽게하고",
 // "go go go 하고 진행 안내 아이콘이 뜰때도 박력있는 목소리로 고 고 고 하고 외치는 소리가 나오게해 (옛날 캡콤 밸트스크롤 게임처럼)")
 // 힉스필드 ElevenLabs v4 Barrett(주인공 목소리). 후보 7개씩 — 무기방 소리 탭에서 무작위/1~7/끔 고르기·들어 보기 (저장 pq_vo_death·pq_vo_gogo → 본 게임에도)
-// 고른 값 저장 키는 pq_vo2_<종류> (처음 시험 때 저장된 값은 무시하고 사용자가 고른 번호로 시작)
+// 고른 값 저장 키는 pq_vo3_<종류> (처음 시험 때 저장된 값은 무시하고 사용자가 고른 번호로 시작)
 export const HERO_VO = {
   kinds: {
     death: { n: 7, vol: 1, gap: 2, name: '죽음 비명' },     // heroDown·낭떠러지 추락사에서 (펄리수 구조 대기 중엔 안 냄)
     gogo: { n: 13, vol: .95, gap: 4, name: 'GO 외침' },     // 화면의 GO ▶ 표시가 새로 뜰 때 (gap초 안에 또 뜨면 한 번만) · 8·9 = 4번을 더 다급하게(음높이·빠르기 올림) · 10~13 = 다급하게 새로 뽑음
   },
-  defaults: { death: 5, gogo: 8 },   // 2026-12-11 사용자 "비명 5번, gogogo 4번째 고고고 음성은 조금 더 절박했으면 해" → 비명 5번 · GO = 4번을 더 다급하게 만든 8번 (9~13도 후보)
+  defaults: { death: 5, gogo: 9 },   // 2026-12-11 사용자 "gogo는 9번으로 해줘" ·   // 2026-12-11 사용자 "비명 5번, gogogo 4번째 고고고 음성은 조금 더 절박했으면 해" → 비명 5번 · GO = 4번을 더 다급하게 만든 8번 (9~13도 후보)
 };
 for (const [k, d] of Object.entries(HERO_VO.kinds)) {
   const files = Array.from({ length: d.n }, (_, i) => `kiai/barrett_${k}_${i + 1}.wav`);
