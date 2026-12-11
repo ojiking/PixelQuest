@@ -1031,7 +1031,7 @@ export class Renderer {
     this.v1P = { mesh: this.mesh, inst: this.inst, comp: this.pComp };
     this._def = def; this.v2P = null; this.v2Fail = false;
     try { this._v2 = localStorage.getItem('pq_gfx2') === '1'; } catch { this._v2 = false; }
-    this.mat = 0; this.dead = false; this.live = false; this.hv = 0; this.xray = null;   // [herovis] hv: 다음에 그리는 것이 주인공(비쳐 보이기 대상) · xray: [r, g, b, 알파] 이번 장면의 비쳐 보이기 색 (null = 끔)   // [ps5vis-r] 다음에 그리는 것의 재질 비트(1 황금 · 2 맨 쇠 · 4 칠 광택 · 8 배경 쇠 · 16 앞에 읽혀야 할 것 = 무기·동전 — 배경 배율 bg 안 받음) · 시체·파편 · 살아 있는 캐릭터 (그래픽 V2에서만 쓰임)
+    this.mat = 0; this.dead = false; this.live = false; this.hv = 0; this.xray = null; this.xrayW = null; this.seeThru = 0;   // [herovis] hv: 다음에 그리는 것이 주인공(비쳐 보이기 대상) · xray: [r, g, b, 알파] 이번 장면의 비쳐 보이기 색 (null = 끔)   // [ps5vis-r] 다음에 그리는 것의 재질 비트(1 황금 · 2 맨 쇠 · 4 칠 광택 · 8 배경 쇠 · 16 앞에 읽혀야 할 것 = 무기·동전 — 배경 배율 bg 안 받음) · 시체·파편 · 살아 있는 캐릭터 (그래픽 V2에서만 쓰임)
     this.emptyVao = gl.createVertexArray();
     this.lightMode = 1;    // 1 = 새 조명(환경광·불빛·윤곽 빛·그림자), 0 = 예전 조명
     this.hq ??= 1;
@@ -1308,7 +1308,7 @@ export class Renderer {
     if (!this.recording) return;
     let mm = Float32Array.from(model);
     if (this.mirror) { const MY = this.mirrorY0 ? Float32Array.from(MIRROR_Y) : MIRROR_Y; if (this.mirrorY0) MY[13] = 2 * this.mirrorY0; mm = mul(new Float32Array(16), MY, mm); }   // 반사: 바닥(y=0, [cvpuddle] 대공동은 웅덩이 높이 mirrorY0)을 기준으로 위아래 뒤집음
-    this.cmds.push({ k: 0, mesh, model: mm, tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim, mat: this.mat | 0, dead: !!this.dead, live: !!this.live, hv: !!this.hv, act: this.act || null, ns: !!this.noShadowDraw, pass: this.pass || null, blend: this.blend, beam: this.beam ? Float32Array.from(this.beam) : null });   // [clublight] blend·beam
+    this.cmds.push({ k: 0, mesh, model: mm, tint: tint ? Float32Array.from(tint) : NO_TINT, tex, alpha, splat: splat ? Float32Array.from(splat) : NO_SPLAT, stained, rim: this.rim, mat: this.mat | 0, dead: !!this.dead, live: !!this.live, hv: this.hv | 0, act: this.act || null, ns: !!this.noShadowDraw, pass: this.pass || null, blend: this.blend, beam: this.beam ? Float32Array.from(this.beam) : null });   // [clublight] blend·beam
   }
 
   // data: [x,y,z,size,r,g,b] * count
@@ -1321,7 +1321,7 @@ export class Renderer {
       a.set(this.arena.subarray(0, this.arenaN)); this.arena = a;   // 명령은 위치(off)만 기억하므로 그대로 유효
     }
     this.arena.set(data.subarray ? data.subarray(0, n) : data.slice(0, n), this.arenaN);
-    this.cmds.push({ k: 1, off: this.arenaN, count, alpha, flat, blend: this.blend });   // [clublight] blend
+    this.cmds.push({ k: 1, off: this.arenaN, count, alpha, flat, blend: this.blend, see: this.seeThru || 0 });   // [wpsee] see: 가려진 부분도 이 알파로 비쳐 보임   // [clublight] blend
     this.arenaN += n;
   }
 
@@ -1458,19 +1458,28 @@ export class Renderer {
       if (c.k === 0) this._drawMesh(c); else this._drawInst(c);
     }
     // [herovis] B. 주인공이 다른 것에 가려진 부분만 금빛 실루엣으로 (깊이가 뒤인 곳 · 주인공이 보인 자리(스텐실 4)는 빼고 · 한 픽셀에 한 번)
-    const XR = this.xray;
-    if (XR) {
+    // [wpsee] 바닥 무기(hv 2)도 같은 방법으로 크림빛 실루엣 — 시체 더미에 묻혀도 보이게
+    for (const [hvK, XR] of [[1, this.xray], [2, this.xrayW]]) {
+      if (!XR) continue;
       const xt = Float32Array.of(XR[0], XR[1], XR[2], 1);
-      const hc = this.cmds.filter(c => c.k === 0 && c.hv && c.alpha >= 1 && !c.pass && !c.blend && !c.beam).map(c => ({ ...c, tint: xt, alpha: XR[3], rim: 0, splat: NO_SPLAT, stained: false, mat: 0, dead: false, live: false, hv: false, act: null, xr: true }));
+      const hc = this.cmds.filter(c => c.k === 0 && c.hv === hvK && c.alpha >= 1 && !c.pass && !c.blend && !c.beam).map(c => ({ ...c, tint: xt, alpha: XR[3], rim: 0, splat: NO_SPLAT, stained: false, mat: 0, dead: false, live: false, hv: 0, act: null, xr: true }));
+      if (!hc.length) continue;
       gl.enable(gl.STENCIL_TEST); gl.stencilMask(4); gl.depthMask(false);
-      // ① 장면이 다 그려진 뒤 주인공이 실제로 보이는 자리(깊이가 같음)만 비트 4 — 색은 안 씀
+      // ① 장면이 다 그려진 뒤 실제로 보이는 자리(깊이가 같음)만 비트 4 — 색은 안 씀
       gl.stencilFunc(gl.ALWAYS, 4, 4); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false); gl.depthFunc(gl.LEQUAL);
       for (const c of hc) this._drawMesh(c);
       gl.colorMask(true, true, true, true);
-      // ② 깊이가 뒤인 자리(가려짐) 중 비트 4가 아닌 곳에 금빛 — 칠한 곳도 비트 4로 막아 한 번만
+      // ② 깊이가 뒤인 자리(가려짐) 중 비트 4가 아닌 곳에 색 — 칠한 곳도 비트 4로 막아 한 번만
       gl.stencilFunc(gl.NOTEQUAL, 4, 4); gl.enable(gl.BLEND); gl.depthFunc(gl.GREATER);
       for (const c of hc) this._drawMesh(c);
       gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); gl.stencilMask(0xff); gl.disable(gl.STENCIL_TEST);
+    }
+    // [wpsee] 가려진 고리(바닥 무기 고리)도 비쳐 보이게: 깊이가 뒤인 곳만 반투명으로 한 번 더
+    for (const c of this.cmds) {
+      if (c.k !== 1 || !c.see) continue;
+      gl.depthFunc(gl.GREATER);
+      this._drawInst({ ...c, alpha: c.alpha * c.see, blend: null });
+      gl.depthFunc(gl.LESS);
     }
 
     // 3) 후처리

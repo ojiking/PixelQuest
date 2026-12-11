@@ -1288,7 +1288,8 @@ export const HERO_VIS = {
     steam: [0xffffff, 0xfff4d6, 0xffe3a0],
   },
 };
-export const WEAPON_PICK = { dx: 1.35, dz: .9, hover: .32, bob: .06, spin: .9, every: 1.3, glint: .16, ring: { r: .55, size: .1, k: [.9, 1.6], near: 1.8, col: [1, .93, .72] } };
+export const WEAPON_PICK = { dx: 1.35, dz: .9, hover: .32, bob: .06, spin: .9, every: 1.3, glint: .16, ring: { r: .55, size: .1, k: [.9, 1.6], near: 1.8, col: [1, .93, .72] },
+  see: { on: true, col: [1.05, .95, .74], alpha: .7, ring: .75 } };   // [wpsee] 시체 더미에 가려진 무기·고리가 비쳐 보임 — col·alpha 무기 실루엣 색·진하기, ring 가려진 고리 진하기
 export const GIB_THROW = { dmg: 4, knock: 1.6, speed: 10, hitstun: .18 };
 
 // ---------------- 함정/오브젝트 ----------------

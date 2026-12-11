@@ -2586,7 +2586,8 @@ export class Game {
     mat4.multiply(this.vp, this.proj, this.view);
     const b = this.stage.biome;
     r.begin(this.vp, eye, { sky: b.sky, fog: b.fog, fogNear: (b.fogNear ?? 34) / (this.zoomK ?? 1), fogFar: (b.fogFar ?? 80) / (this.zoomK ?? 1),   /* [tgdzoom] 카메라가 뒤로 빠지면 안개도 그만큼 멀리 */ hfog: b.hfog, light: b.light ?? LIGHT, lights: this.collectLights(), near: 0.3, far: b.far ?? 140, focus: bv?.focus ?? [this.camX, cy, -1.5], blood: b.blood, vigCenter: this.heroScreenUV(), deepY: this.stage.deepY ? this.stage.deepY(cy, this.camX) : Math.min(0, cy), club: this.stage.nightclub?.shaderEnv(this, eye), post: this.stage.nightclub?.post, look: this.lookKey(), wet: this.stage.cavern ? rainAt(this.camX) : 0, blobs: this.blobList() });   // [clublight] 나이트클럽 스포트라이트·바닥 반사·후처리
-    { const p = this.player, X = HERO_VIS.xray; r.xray = this.herovis && p && !p.hidden && !this.bonus ? [...X.col, X.alpha] : null; }   // [herovis] B. 가려지면 금빛으로 비침
+    { const p = this.player, X = HERO_VIS.xray; r.xray = this.herovis && p && !p.hidden && !this.bonus ? [...X.col, X.alpha] : null; }
+    { const S = WEAPON_PICK.see; r.xrayW = S.on && !this.bonus ? [...S.col, S.alpha] : null; }   // [wpsee] 바닥 무기가 시체에 묻히면 크림빛으로 비침   // [herovis] B. 가려지면 금빛으로 비침
     this.stains.flush();
     for (const off of this.periodOffsets()) r.drawMesh(this.stage.terrain, off ? this.offM(off) : IDENT, null, 8, 1, null, true);
     for (const b of this.stage.beltMeshes ?? []) {   // 육포 공장: 컨베이어 줄무늬가 벨트 속도로 흐름 (1m 간격이라 1m마다 제자리)
@@ -2610,7 +2611,7 @@ export class Game {
     r.mat = 0;
     for (const p of this.props) { r.mat = p.kind === 'barrel' ? 4 : p.kind === 'moto' ? 2 | 4 : 0; p.draw(r, this); }   // [ps5vis-r] 드럼통 = 칠 광택 · 오토바이 = 칠 + 크롬 · 상자·건조대 = 무광
     r.mat = 0;
-    for (const it of this.items) { r.mat = it.kind === 'scrap' ? 1 | 16 : it.kind === 'weapon' ? (it.type === 'goldaxe' ? 3 : 2) | 16 : 0; it.draw(r, this); }   // [ps5vis-r] 동전 = 황금 · 무기 = 맨 쇠
+    for (const it of this.items) { r.mat = it.kind === 'scrap' ? 1 | 16 : it.kind === 'weapon' ? (it.type === 'goldaxe' ? 3 : 2) | 16 : 0; r.hv = it.kind === 'weapon' ? 2 : 0; it.draw(r, this); } r.hv = 0;   // [wpsee] 무기 = 비쳐 보이기 대상 2   // [ps5vis-r] 동전 = 황금 · 무기 = 맨 쇠
     r.mat = 0;
     if (this.bonus) this.bonus.draw(r);                   // 캐딜락 (+ 날아가는 오토바이)
     r.rim = LIGHT.rim;                                    // 캐릭터만 윤곽 빛
@@ -2655,8 +2656,8 @@ export class Game {
       rn = fillLzFoes(this, this.ropeBuf, rn, 1200);   // [lizard] 투창·불침·예고 고리·불바다 불씨
       rn = fillNcFoes(this, this.ropeBuf, rn, 1200);
       rn = fillBombers(this, this.ropeBuf, rn, 1200);   // [bomberfuse][fusewarn] 폭발 예정 둘레 깜빡이는 고리 (폭죽 꼬마·드럼통·오토바이·차)   // [ncfoes] 폭탄 착지 예고 고리·감아 당기는 채찍·조련 대장 사슬·챔피언 가시 갑옷
-      rn = fillWeaponRings(this, this.ropeBuf, rn, 1200);   // [weaponpick] 바닥 무기 고리 (예고 고리들 다음 — 칸이 모자라면 이게 먼저 빠짐)
-      r.drawInstances(this.ropeBuf, rn);
+            r.drawInstances(this.ropeBuf, rn);
+      { this.wpBuf ??= new Float32Array(400 * 7); const wn = fillWeaponRings(this, this.wpBuf, 0, 400); r.seeThru = WEAPON_PICK.see.on ? WEAPON_PICK.see.ring : 0; r.drawInstances(this.wpBuf, wn); r.seeThru = 0; }   // [weaponpick] 바닥 무기 고리 · [wpsee] 시체에 가려져도 비쳐 보임
       if (this.herovis) { this.hvBuf ??= new Float32Array(120 * 7); const hn = this.fillHeroRing(this.hvBuf, 0, 120); r.drawInstances(this.hvBuf, hn, 1, true); }   // [herovis] A. 주인공 발밑 흰금 고리 (빛 계산 없이 — 늘 같은 밝기)
       r.drawInstances(this.debris.inst, this.debris.fill());
       this.fireFx.lite = !!r.software; this.fireFx.draw(r);   // [firefx] 연기(반투명) → 불(더하기 혼합)
