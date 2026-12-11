@@ -541,7 +541,7 @@ function leaveLab() {
   restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 강화2 타격음 SOUNDS3)으로
   game.aggro = game.savedAggro();
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
-  game.herovis = 0;   // [herovis] 본 게임은 아직 끔 (사용자가 '넣자' 하면 1)
+  game.herovis = 1;   // [herovis] 본 게임도 켬 (2026-12-11 사용자 '넣자' — 무기방 F7로 바꿔 놓았어도 되돌림)
   game.firefx = 1;   // [firefx] 본 게임도 새 불·폭발 이펙트 (무기방에서 F8로 바꿔 놓았어도 되돌림)
   HIT_ASSIST.on = true;   // [hitassist] 본 게임은 늘 너그러운 판정
   restoreScream();

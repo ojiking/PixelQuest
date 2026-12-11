@@ -126,7 +126,7 @@ export class Game {
     this.running = false;
     this.combo = 0; this.comboT = 0;
     this.goT = 0;
-    this.herovis = 0;   // [herovis] 주인공 발밑 고리·가려지면 비쳐 보이기·맞음 맥박·흰금 연기 (config.js HERO_VIS — 지금은 무기방만 켬, F7)
+    this.herovis = 1;   // [herovis] 주인공 발밑 고리·가려지면 비쳐 보이기·맞음 맥박·흰금 연기 (config.js HERO_VIS — 본 게임 기본 켬, 무기방 F7 = 예전과 비교)
   }
 
   // ------------------------------------------------ 런 / 스테이지

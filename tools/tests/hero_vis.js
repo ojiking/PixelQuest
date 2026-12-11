@@ -1,5 +1,5 @@
 // [herovis] 주인공 위치 표시 (A 발밑 고리 · B 가려지면 금빛 비침 · E 맞음 흰금 맥박) — 무기방 F7 켬/끔
-// 같은 장면을 끔/켬으로 찍어 나란히 (HQ=1이면 고품질 화면). 확인: 켜면 주인공 둘레 화면에 금빛 픽셀이 늘고, 무적 동안 몸이 사라지지 않음, 본 게임은 꺼져 있음
+// 같은 장면을 끔/켬으로 찍어 나란히 (HQ=1이면 고품질 화면). 확인: 무적 동안 몸이 사라지지 않음, 본 게임도 켜져 있음(2026-12-11 '넣자')
 // 실행: cd tools/tests && NODE_PATH=$(npm root -g) node hero_vis.js   (HQ=1 node hero_vis.js)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../../static/game'), SP = path.join(__dirname, 'out'); fs.mkdirSync(SP, { recursive: true });
@@ -42,8 +42,15 @@ const HQ = !!process.env.HQ;
     p.invuln = 0; return { onMiss: miss, offMiss: window.__offMiss }; });
   console.log('무적 중 안 그린 프레임 (끔/켬):', JSON.stringify(hide));
   if (hide.onMiss !== 0) fails.push('켬인데 무적 동안 몸이 사라짐');
-  // 본 게임은 꺼져 있어야 함
-  await page.evaluate(() => document.querySelector('[data-lab="exit"], [data-act="leave"]')?.click());
+  // 본 게임도 켜져 있어야 함 (2026-12-11 사용자 '넣자') — 무기방에서 꺼 놓아도 본 게임은 켬
+  await page.evaluate(() => { window.__game.herovis = 0; });
+  await page.reload(); await page.waitForTimeout(1200);
+  await page.evaluate(() => document.querySelector('[data-act="start"]')?.click());
+  for (let i = 0; i < 60 && !(await page.evaluate(() => window.__game?.running && !!window.__game.run && !window.__game.run.lab)); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(300); }
+  await page.waitForTimeout(500);
+  const main = await page.evaluate(() => ({ on: window.__game.herovis, xray: !!window.__game.r.xray }));
+  console.log('본 게임:', JSON.stringify(main));
+  if (main.on !== 1 || !main.xray) fails.push('본 게임에서 주인공 표시가 꺼져 있음');
   console.log('스크린샷:', f0, f1, f2);
   console.log(errs.length ? 'errors ' + errs.join(' | ') : 'errors none');
   console.log(fails.length ? 'FAIL: ' + fails.join(' / ') : 'checks: all ok');
