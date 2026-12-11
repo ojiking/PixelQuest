@@ -210,6 +210,7 @@ export function applyHit(game, v, h) {
   let knockdown = h.knockdown;
   if (v.isBoss && knockdown && dmg < 20 && !h.explosion) knockdown = false;
   if (armored) return true;
+  if (h.noStun && !knockdown) return true;   // [firelock] 이어지는 불 피해: 체력만 깎고 움찔하지 않음 (빠져나갈 수 있게)
   if (v.hitGuard?.(dmg, h)) return true;   // [bossfix] 도살자: 움찔 간격·연타 응징 (boss_butcher.js butcherGuard)
 
   if (v.mounted && v.isBoss) return true;   // 보스 오토바이: 슈퍼아머 (체력이 깎이면 스스로 내림)

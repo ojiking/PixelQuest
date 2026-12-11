@@ -49,6 +49,26 @@ function arena(g) {   // [tgdzoom] 보이는 화면(카메라) 안 + 잠긴 구�
 }
 const laneZ = z => clamp(z, LANE.zMin + .3, LANE.zMax - .6);
 function hit(g, e, v, h) { const ok = applyHit(g, v, { attacker: e, ...h }); if (ok) log(g, h.log || 'hit'); return ok; }
+// [firelock] 2026-12-11 사용자 "드래곤 브레스에 한번 맞기만 하면 사실상 움직이도 못하고 에너지가 계속 줄어들어",
+//  "바닥에 깔리는 브레스에 한번 닿기만 하면 사실상 에너지의 2/3이 날아가버리기 때문이고 운 나쁘면 한방에 죽기 때문":
+//  불 피해 간격(.12~.3초)이 움찔 시간(.15~.2초)보다 짧아 불길 안에서 계속 움찔 → 못 빠져나가고 체력이 녹음 (챕터 6 측정: 체력 100 기준 180~230).
+//  주인공 편이 용의 불(브레스·땅 브레스·불바다)에 맞을 때만:
+//   ① 움찔한 뒤 gap초 안의 불 피해는 움찔 없이 체력만 → 걸어서 빠져나갈 수 있음
+//   ② 한 번 데이는 동안(불에서 나와 reset초 · 길어도 window초가 지나면 새로) 깎이는 양 상한 cap(× 용 공격력) — 큰 한 방 정도
+//   ③ 몸에 붙는 불은 burn초까지만 (불길 밖으로 나오면 금방 꺼짐). 판정·적이 받는 불은 그대로
+function heroFire(g, e, v, h) {
+  const L = B.fireLock;
+  if (!L.on || v.team !== 'hero') return h;
+  if (g.time - (v.tgFireLast ?? -99) > L.reset || g.time - (v.tgFire0 ?? -99) > L.window) { v.tgFireSum = 0; v.tgFire0 = g.time; }
+  const left = L.cap * (e?.power ?? 1) - (v.tgFireSum ?? 0);
+  v.tgFireLast = g.time;   // 불 속에 있는 동안은 계속 '데이는 중' (불에서 나와 reset초 지나야 다시 셈 · 길어도 window초마다 다시 셈)
+  if (left <= 0) return null;   // 이번에 데일 만큼 다 데임: 더 깎지 않고 불도 다시 붙이지 않음
+  const dmg = Math.min(h.dmg, left);
+  v.tgFireSum = (v.tgFireSum ?? 0) + dmg; v.tgFireLast = g.time;
+  const out = { ...h, dmg, ignite: h.ignite ? Math.min(h.ignite, L.burn) : h.ignite };
+  if (g.time - (v.tgFireT ?? -99) < L.gap) out.noStun = true; else v.tgFireT = g.time;
+  return out;
+}
 
 // ================================================================ 단계
 function setPh(e, ph) {
@@ -202,7 +222,9 @@ function tickArea(g, e, a, tick, inside, h) {
   for (const v of victims(g, e)) {
     if ((a.next.get(v) ?? -1) > g.time || !inside(v)) continue;
     a.next.set(v, g.time + tick);
-    hit(g, e, v, { dmg: h.dmg * (e.power ?? 1), knock: h.knock, dir: sign(v.x - e.x) || e.facing, zone: h.zone, ignite: h.ignite, hitstun: h.hitstun, hitstop: .02, shake: .03, log: h.log });
+    const hh = { dmg: h.dmg * (e.power ?? 1), knock: h.knock, dir: sign(v.x - e.x) || e.facing, zone: h.zone, ignite: h.ignite, hitstun: h.hitstun, hitstop: .02, shake: .03, log: h.log };
+    const hf = h.ignite ? heroFire(g, e, v, hh) : hh; if (!hf) continue;
+    hit(g, e, v, hf);   // [firelock] 불 공격은 heroFire를 거침
   }
 }
 function addFire(g, e, x, z, r, t, dmg, tick, gold = false) { S(g).fires.push({ x, z, y: floorY(g, x, z), r, t, T: t, dmg, tick, next: new Map(), owner: e, gold, lt: 0 }); }
@@ -315,7 +337,8 @@ export function updateTgd(g, dt) {
       if (Math.hypot(v.x - f.x, (v.z - f.z) / .7) > f.r + (v.radius ?? .3) * .5) continue;
       if ((f.next.get(v) ?? -1) > g.time) continue;
       f.next.set(v, g.time + f.tick);
-      applyHit(g, v, { attacker: f.owner, dmg: f.dmg, knock: .5, dir: sign(v.x - f.x) || 1, zone: 'low', ignite: B.breath.ignite, hitstun: .15, hitstop: .01, shake: .02 });
+      const hf = heroFire(g, f.owner, v, { attacker: f.owner, dmg: f.dmg, knock: .5, dir: sign(v.x - f.x) || 1, zone: 'low', ignite: B.breath.ignite, hitstun: .15, hitstop: .01, shake: .02 }); if (!hf) continue;
+      applyHit(g, v, hf);   // [firelock]
       log(g, 'burn');
     }
   }
