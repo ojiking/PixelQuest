@@ -24,7 +24,7 @@ import { NIGHTCLUB_CHAPTER, DEV_CHAPTERS, PERKS } from './config.js';   // [devc
 import { chunkVisible } from './env.js';
 import { drawFactoryVista } from './factory_vista.js';   // [vista] 육포 공장 먼 풍경
 import { drawFactoryFloor } from './factory_floor.js';   // [floor] 육포 공장 바닥 장식
-import { Item, Prop } from './props.js';
+import { Item, Prop, fillWeaponRings } from './props.js';
 const CAR_FLASH = [1, 1, 1, .6], CAR_ALARM = [1, .85, .3, .18];
 import { applyHit } from './combat.js';
 import { updateFoeShots, fillFoeShots, drawFoeShots, labSpawnFoes, pigTrickle, pigSpawnGap, eatHit } from './factory_foes.js';   // [foes] 육포 공장 적: 갈고리·사슬·식칼·인간돼지 떼
@@ -38,7 +38,7 @@ import { assembleRobotPark } from './robotpark.js';   // [robotpark]
 import { cavernLayout, CAVERN_SPOTS } from './cavern.js';   // [cavern] 챕터 6 대공동 길 연출 시험장
 import { rainAt } from './cavern_weather.js';   // [ps5vis-r] 젖은 바닥 세기 (그래픽 V2)
 import { CAVERN, CAVERN_CHAPTER, MIDSAVE } from './config.js';   // [cavern] · [midsave] 챕터 6 중간 저장 자리
-import { ONSCREEN } from './config.js';   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
+import { ONSCREEN, WEAPON_PICK } from './config.js';   // [weaponpick]   // [onscreen] 화면 안에서 싸우기·보이지 않는 벽
 import { drawQueenFx } from './boss_queen.js';   // [queen] 여왕 철구·사슬 + 바닥 예고
 import { drawRpBossFx } from './boss_mutant.js';   // [rpboss] 뮤턴트 두목: 빈 로봇·잔해·떨어진 부위·바닥 예고·예광탄·충격파
 import { drawButcherFx } from './boss_butcher.js';   // [bossfix] 도살자 회전 베기 바닥 고리·칼끝 궤적
@@ -1838,7 +1838,7 @@ export class Game {
     for (const it of noLoot ? [] : this.items) {
       if (it.kind === 'scrap' || it.kind === 'food') continue;   // 음식은 닿으면 자동으로 먹음
       const dx = Math.abs(it.x - p.x), dz = Math.abs(it.z - p.z);
-      if (dx < 0.9 && dz < 0.6 && dx + dz < bd) { best = it; bd = dx + dz; }
+      if (dx < WEAPON_PICK.dx && dz < WEAPON_PICK.dz && dx + dz < bd) { best = it; bd = dx + dz; }   // [weaponpick] 무기는 넓게 · 시체·조각·잡기보다 늘 먼저
     }
     if (best) return { type: 'item', obj: best, x: best.x, y: 0.7, z: best.z, verb: '줍기', label: best.kind === 'food' ? '음식' : WEAPONS[best.type].name };
     if (p.carry) return { type: 'throwCarry' };
@@ -2628,6 +2628,7 @@ export class Game {
       rn = fillLzFoes(this, this.ropeBuf, rn, 1200);   // [lizard] 투창·불침·예고 고리·불바다 불씨
       rn = fillNcFoes(this, this.ropeBuf, rn, 1200);
       rn = fillBombers(this, this.ropeBuf, rn, 1200);   // [bomberfuse][fusewarn] 폭발 예정 둘레 깜빡이는 고리 (폭죽 꼬마·드럼통·오토바이·차)   // [ncfoes] 폭탄 착지 예고 고리·감아 당기는 채찍·조련 대장 사슬·챔피언 가시 갑옷
+      rn = fillWeaponRings(this, this.ropeBuf, rn, 1200);   // [weaponpick] 바닥 무기 고리 (예고 고리들 다음 — 칸이 모자라면 이게 먼저 빠짐)
       r.drawInstances(this.ropeBuf, rn);
       r.drawInstances(this.debris.inst, this.debris.fill());
       this.fireFx.lite = !!r.software; this.fireFx.draw(r);   // [firefx] 연기(반투명) → 불(더하기 혼합)

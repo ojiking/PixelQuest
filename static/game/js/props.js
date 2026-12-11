@@ -1,6 +1,6 @@
 // 부술 수 있는 오브젝트, 함정, 바닥 아이템
 import { mat4, sign } from './math.js';
-import { TRAPS, WEAPONS, FACTORY_PROPS } from './config.js';
+import { TRAPS, WEAPONS, FACTORY_PROPS, WEAPON_PICK } from './config.js';
 import { getModel, WEAPON_MODEL } from './models.js';
 import { applyHit } from './combat.js';
 import { fuseOf } from './bal2.js';   // [bal2] 도화선 시간
@@ -9,6 +9,7 @@ import { fuseBlink, FUSE_TINT } from './bomber.js';   // [fusewarn]
 const M = mat4.create();
 const FLASH = [1, 1, 1, .7];
 const COIN_GLINT = [1, 1, .8, .6];
+const WEAPON_GLINT = [1, 1, .92, .7];   // [weaponpick] 바닥 무기 번쩍임
 
 export class Prop {
   // y: 놓인 바닥 높이 (육포 공장 2층 등 — stage.floorBase(x)). 보통 스테이지는 0
@@ -97,6 +98,24 @@ export class SpikeTrap {
   }
 }
 
+// [weaponpick] 바닥 무기 아래 연한 크림색 고리 (rope 인스턴스 버퍼에 채움 — game.render)
+export function fillWeaponRings(g, buf, n, cap) {
+  const R = WEAPON_PICK.ring, p = g.player;
+  for (const it of g.items) {
+    if (it.kind !== 'weapon' || it.remove || (it.life < 3 && Math.floor(g.time * 8) % 2)) continue;
+    const y = (g.floorAt?.(it.x, it.z) ?? it.y) + .03, near = p && Math.hypot(p.x - it.x, p.z - it.z) < R.near;
+    const k = near ? R.k[1] : R.k[0] + (R.k[1] - R.k[0]) * .5 * (1 + Math.sin(g.time * 3.2 + it.x));
+    const m = Math.ceil(Math.PI * 2 * R.r / .2);
+    for (let i = 0; i < m; i++) {
+      if (n >= cap) return n;
+      const an = i / m * Math.PI * 2 + g.time * .8, o = n * 7;
+      buf[o] = it.x + Math.cos(an) * R.r; buf[o + 1] = y; buf[o + 2] = it.z + Math.sin(an) * R.r * .7; buf[o + 3] = R.size;
+      buf[o + 4] = R.col[0] * k; buf[o + 5] = R.col[1] * k; buf[o + 6] = R.col[2] * k; n++;
+    }
+  }
+  return n;
+}
+
 export class Item {
   constructor(kind, type, x, z, o = {}) {
     this.kind = kind; this.type = type; this.x = x; this.z = z;
@@ -141,11 +160,14 @@ export class Item {
   draw(r, game) {
     if (this.life < 3 && Math.floor(game.time * 8) % 2) return;
     mat4.identity(M);
-    const bob = this.kind === 'weapon' ? 0.05 : 0.12 + Math.sin(game.time * 4 + this.x) * 0.06;
+    const W = WEAPON_PICK, wpn = this.kind === 'weapon';
+    // [weaponpick] 무기: 시체 더미 위로 떠서 천천히 돌며 번쩍임 (손에 쥘 수 있는 물건이 한눈에 보이게)
+    const bob = wpn ? W.hover + Math.sin(game.time * 3 + this.x) * W.bob : 0.12 + Math.sin(game.time * 4 + this.x) * 0.06;
     mat4.translate(M, this.x, this.y + bob, this.z);
-    mat4.rotateY(M, this.kind === 'weapon' ? 0.4 : game.time * (this.kind === 'scrap' ? 5 : 2) + this.x);
+    mat4.rotateY(M, wpn ? game.time * W.spin + this.x : game.time * (this.kind === 'scrap' ? 5 : 2) + this.x);
     // 동전: 주기적으로 번쩍여서 눈에 띄게
-    const glint = this.kind === 'scrap' && ((game.time * 1.7 + this.x * .37) % 1) < 0.12 ? COIN_GLINT : null;
+    const glint = this.kind === 'scrap' && ((game.time * 1.7 + this.x * .37) % 1) < 0.12 ? COIN_GLINT
+      : wpn && ((game.time / W.every + this.x * .29) % 1) < W.glint ? WEAPON_GLINT : null;
     r.drawMesh(getModel(r, this.modelKey).mesh, M, glint);
   }
 }

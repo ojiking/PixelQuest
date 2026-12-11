@@ -1264,6 +1264,10 @@ export function limbKind(part) {
 //  예전엔 바닥에 완전히 멈춘 조각만 집힘. 누가 던져서 날아가는 조각(thrown)은 그대로 못 집음
 //  up/down = 주인공 발 높이에서 위·아래로 이만큼 안이면 손이 닿음(m), dx/dz = 움직이는 조각은 멈춘 것(0.9·0.6)보다 조금 넓게
 export const GIB_PICK = { up: 2.4, down: 1.0, dx: 1.2, dz: .8 };
+// [weaponpick] 2026-12-11 사용자 "시체 더미에서 무기를 찾고 줍기가 상당히 어려운데 무기는 특별히 더 눈에 잘띄게 하고 시체보다 무조건 우선 순위로 줍게 해줬으면 해"
+//  · 줍기: 이 범위(앞뒤 dx·깊이 dz, m) 안에 무기가 있으면 L은 무조건 무기 (시체·조각·적 잡기보다 먼저 — 예전엔 0.9·0.6로 조각과 같았음)
+//  · 보이기: 바닥에서 hover만큼 떠서 천천히 돌고(bob 출렁임·spin 돌기), every초마다 하얗게 번쩍(glint), 바닥에 연한 크림색 고리(ring — 숨 쉬듯 밝아졌다 어두워짐, 가까이 가면 더 밝게)
+export const WEAPON_PICK = { dx: 1.35, dz: .9, hover: .32, bob: .06, spin: .9, every: 1.3, glint: .16, ring: { r: .55, size: .1, k: [.9, 1.6], near: 1.8, col: [1, .93, .72] } };
 export const GIB_THROW = { dmg: 4, knock: 1.6, speed: 10, hitstun: .18 };
 
 // ---------------- 함정/오브젝트 ----------------
