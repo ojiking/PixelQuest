@@ -121,12 +121,12 @@ export class FireFx {
   }
   // 불붙은 몸: 부위마다 불 혀(뛰면 뒤에 남아 꼬리가 됨 · 몸 속에 묻히지 않게 카메라 쪽 +z로 조금 내놓음) · 머리 위 검은 연기 기둥 · 불씨
   body(a, dt, panic) {
-    const B = FIREFX.body, sc = a.scale ?? 1;
-    for (let i = this.many(panic ? B.panic : B.rate, dt); i--;) {
+    const B = FIREFX.body, sc = a.scale ?? 1, hk = a.team === 'hero' ? B.hero : 1;   // [firefxread] 주인공 편은 불을 적게 (자기 자리가 보이게)
+    for (let i = this.many((panic ? B.panic : B.rate) * hk, dt); i--;) {
       const p = this.partPoint(a, PT);
       this.fire(p[0] + rand(-.12, .12) * sc, p[1], p[2] + rand(.12, .3) * sc, rand(-.3, .3) - (a.vx ?? 0) * .15, rand(...B.up), rand(-.2, .2), B.size * sc * rand(.7, 1.3), rand(...B.life), B.lift, 1.6, rand(.16, .36));
     }
-    for (let i = this.many(panic ? B.smoke * 1.8 : B.smoke, dt); i--;) {
+    for (let i = this.many((panic ? B.smoke * 1.8 : B.smoke) * hk, dt); i--;) {
       const g = rand(.1, .18), hy = a.dead ? .5 : 1.75;
       this.smoke(a.x + rand(-.15, .15), a.y + hy * sc, a.z + rand(-.1, .1), rand(-.2, .2), rand(...B.smokeUp), rand(-.1, .1), B.smokeSize * sc * rand(.8, 1.2), rand(...B.smokeLife), [g, g * .94, g * .88]);
     }
@@ -144,7 +144,7 @@ export class FireFx {
     const P = FIREFX.pool;
     for (let i = this.many(P.rate * r * r * k, dt); i--;) {
       const an = rand(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * r, edge = rr / r;
-      this.fire(x + Math.cos(an) * rr, y + .05, z + Math.sin(an) * rr * .7, rand(-.2, .2), rand(...P.up) * (1.2 - edge * .5), rand(-.15, .15), P.size * rand(.7, 1.3) * (1.15 - edge * .4) * (.6 + k * .4), rand(...P.life), P.lift, 1.8, gold ? rand(.04, .12) : rand(.16, .36));
+      this.fire(x + Math.cos(an) * rr, y + .05, z + Math.sin(an) * rr * .7, rand(-.2, .2), rand(...P.up) * (1.2 - edge * .5), rand(-.15, .15), P.size * rand(.7, 1.3) * (1.15 - edge * .4) * (.6 + k * .4), rand(...P.life), P.lift, 1.8, gold ? rand(.04, .12) : rand(...P.heat));
     }
     if (!gold) for (let i = this.many(P.smoke * r * k, dt); i--;) { const g = rand(.14, .22); this.smoke(x + rand(-r, r) * .6, y + .9, z + rand(-r, r) * .4, rand(-.2, .2), rand(.8, 1.4), rand(-.1, .1), P.smokeSize * rand(.8, 1.2), rand(1.2, 2), [g, g * .94, g * .88]); }
   }

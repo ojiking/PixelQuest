@@ -1010,9 +1010,9 @@ export const FIREFX = {
   },
   linger: { rate: 22, size: .2, smoke: 3 },   // 남은 불길: 초당 불 혀 · 크기 · 초당 연기
   // [firefx C] 불 (초당 개수 — 가벼운 화면은 liteMul배)
-  body: { rate: 55, panic: 90, size: .25, up: [1, 2.2], life: [.3, .55], lift: 3.5, smoke: 4, smokeUp: [1, 1.8], smokeSize: .26, smokeLife: [1.2, 2], ember: 3 },   // 불붙은 몸 (panic = 불 패닉으로 뛸 때)
+  body: { hero: .35, rate: 55, panic: 90, size: .25, up: [1, 2.2], life: [.3, .55], lift: 3.5, smoke: 4, smokeUp: [1, 1.8], smokeSize: .26, smokeLife: [1.2, 2], ember: 3 },   // 불붙은 몸 (panic = 불 패닉으로 뛸 때 · hero = 주인공 편은 이 배만 — [firefxread] 불에 싸여 자기 자리를 못 알아봄)
   char: { time: 4, size: .2, smoke: 5, glow: 10, ember: 1.5 },   // 숯이 된 시체: time초 동안 잦아들며 연기·잉걸
-  pool: { rate: 40, size: .25, up: [1, 2.4], life: [.3, .6], lift: 3, smoke: 1.6, smokeSize: .28 },   // 불바다 (rate × 반경²)
+  pool: { rate: 18, size: .17, up: [.5, 1.3], life: [.25, .5], lift: 2, heat: [.28, .5], smoke: .6, smokeSize: .24 },   // 불바다 (rate × 반경²) — [firefxread] 2026-12-11 사용자 "막판 보스가 더 어려워 진거 같은데": 바닥 불이 하얗게 높이 솟아 청록 예고·발밑을 가림 → 낮고 듬성듬성·주황빛(heat = 시작 색, 클수록 붉음)
   spray: { rate: 200, speed: [6.5, 10], size: .22, life: [.32, .5], lift: 4, drag: 2, smoke: 6, smokeSize: .24 },   // 화염방사기
   stream: { rate: 200, size: .24, life: [.18, .34], splash: 40 },   // 용 브레스 불줄기 (입 → 바닥)
 };
