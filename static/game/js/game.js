@@ -427,7 +427,8 @@ export class Game {
     const bosses = U.bosses.length > 1 ? U.bosses.filter(b => b !== r.boss) : U.bosses;
     const cp = r.resumeCp || 0; r.resumeCp = 0; r.resumeName = null;   // [midsave] 중간 저장에서 이어서 (그 챕터를 다시 — 아래 nextChapter가 같은 챕터를 줌)
     const nx = nextChapter(r);   // [loop] 챕터 6 다음은 챕터 1 (회차 +1)
-    Object.assign(r, { chapter: nx.chapter, loop: nx.loop, stage: 0, scrap: 0, biomes: chapterBiomes(nx.chapter, U), boss: bossFor(nx.chapter, bosses), rescueUsed: false, fallSaved: false, resumed: false });   // [continue] 되살린 판 표시는 출발하면 끔
+    Object.assign(r, { chapter: nx.chapter, loop: nx.loop, stage: 0, scrap: 0, biomes: chapterBiomes(nx.chapter, U), boss: bossFor(nx.chapter, bosses), rescueUsed: false, fallSaved: false, resumed: false });
+    r.endingPlayed = false; r.endingBranch = null; r.endingFirst = false; r.a3End = null;   // [loopend] 엔딩 표시는 그 챕터에서만 — 2회차 챕터 6에서 엔딩·회차 기록(진 엔딩 판정)이 다시 돌게, 다음 챕터 결과에 해금 줄이 남지 않게   // [continue] 되살린 판 표시는 출발하면 끔
     r.devWeapon = force.devWeapon || null;   // [devch] 개발자 챕터 선택 시작 무기 (다음 챕터부터는 없음)
     r.factory = r.chapter === FACTORY_CHAPTER.chapter && !!(U.factory || force.factory);   // [nounlock] 처음부터 켜짐 (BASE_UNLOCKS.factory)   // 챕터 3: 육포 공장 (긴 스테이지 하나 + 강철 가면 도살자)
     if (r.factory) { r.biomes = ['factory']; r.boss = 'butcher'; }

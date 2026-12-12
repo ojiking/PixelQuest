@@ -124,6 +124,12 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   });
   check(dual.b2 === 'ScorpMate' && dual.scorp2 && dual.inActors && dual.dp === .75 && dual.ko === 'ko' && dual.running && !(dual.endT > 0), '⑥ 동료 둘: 펄리수 + 전갈, 둘 다 공격력 ×0.75, 둘째가 쓰러져도 판 계속', dual);
   await page.screenshot({ path: `${SP}/alpha3_dual.png` });
+  // ⑦ [loopend] 엔딩 표시는 그 챕터에서만 — 다음 챕터로 가면 지워져 2회차 챕터 6에서 엔딩·회차 기록이 다시 돎
+  const le = await page.evaluate(() => { const g = window.__game, r = g.run;
+    Object.assign(r, { endingPlayed: true, endingBranch: 'pearl', endingFirst: true, a3End: { isTrue: false } });
+    g.continueRun(g.stats);
+    return { played: r.endingPlayed, branch: r.endingBranch, a3End: r.a3End, ch: r.chapter }; });
+  check(!le.played && !le.branch && !le.a3End, '⑦ 다음 챕터로 가면 엔딩 표시가 지워짐', le);
   await page.close();
 
   await browser.close();

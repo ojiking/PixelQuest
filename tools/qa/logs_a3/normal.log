@@ -1,0 +1,176 @@
+[normal charc#0] 0.1분 c1 s0 z0/3 x19/100 hp100/100 쓰러짐0
+[normal charc#0] 0.6분 c1 s0 z2/3 x72/100 hp75/100 쓰러짐0
+[normal charc#0] 특성: 투척의 달인(r)
+[normal charc#0] 1.1분 c1 s1 z1/4 x38/106 hp93/100 쓰러짐0
+[normal charc#0] 1.6분 c1 s1 z2/4 x63/106 hp87/100 쓰러짐0
+[normal charc#0] 2.1분 c1 s1 z3/4 x97/106 hp82/100 쓰러짐0
+[normal arc#0] 클리어 c1 (시도 1)
+[normal arc#0] 구매: p_hp,p_hp,p_hp,p_hp,p_pow,p_wpow
+[normal charc#0] 2.6분 c2 s0 z0/3 x29/100 hp154/160 쓰러짐0
+[normal charc#0] 3.1분 c2 s0 z1/3 x57/100 hp79/160 쓰러짐0
+[normal charc#0] 3.6분 c2 s0 z2/3 x74/100 hp91/160 쓰러짐0
+[normal charc#0] 특성: 불꽃 주먹(l)
+[normal charc#0] 4.1분 c2 s1 z1/4 x44/106 hp103/160 쓰러짐0
+[normal charc#0] 4.6분 c2 s1 z2/4 x72/106 hp72/160 쓰러짐0
+[normal arc#0] 쓰러짐 c2 (시도 2)
+[normal arc#0] 구매: p_hp,p_hp,p_pow,p_pow,p_wpow
+[normal charc#0] 5.2분 c1 s0 z3/4 x3/106 hp156/190 쓰러짐1
+[normal charc#0] 5.7분 c2 s0 z1/3 x44/100 hp122/190 쓰러짐1
+[normal charc#0] 6.2분 c2 s0 z2/3 x71/100 hp89/190 쓰러짐1
+[normal charc#0] 특성: 불꽃 주먹(l)
+[normal charc#0] 6.7분 c2 s1 z0/4 x28/106 hp95/190 쓰러짐1
+[normal charc#0] 7.2분 c2 s1 z2/4 x64/106 hp58/190 쓰러짐1
+[normal charc#0] 7.7분 c2 s1 z3/4 x100/106 hp128/190 쓰러짐1
+[normal arc#0] 클리어 c2 (시도 3)
+[normal arc#0] 구매: p_pow,p_pow,p_pow,p_wpow,p_wpow
+[normal charc#0] 8.3분 c3 s0 z0/6 x18/278 hp76/190 쓰러짐1
+[normal charc#0] 8.8분 c3 s0 z1/6 x67/278 hp96/190 쓰러짐1
+[normal arc#0] 쓰러짐 c3 (시도 4)
+[normal arc#0] 구매: p_wpow,p_regen,p_regen,p_regen,p_dash,p_dash,p_otg,p_combo,p_dur
+[normal charc#0] 9.4분 c2 s0 z2/6 x3/278 hp38/190 쓰러짐2
+[normal charc#0] 10.0분 c3 s0 z1/7 x64/294 hp166/190 쓰러짐2
+[normal charc#0] 10.5분 c3 s0 z2/7 x108/294 hp166/190 쓰러짐2
+[normal charc#0] 특성: 영양 보충(c)
+[normal charc#0] 11.0분 c3 s0 z3/7 x145/294 hp142/190 쓰러짐2
+[normal charc#0] 11.5분 c3 s0 z4/7 x176/294 hp186/190 쓰러짐2
+[normal charc#0] 12.0분 c3 s0 z4/7 x196/294 hp94/190 쓰러짐2
+[normal charc#0] 12.5분 c3 s0 z5/7 x227/294 hp134/190 쓰러짐2
+[normal charc#0] 13.0분 c3 s0 z5/7 x218/294 hp73/190 쓰러짐2
+[normal charc#0] 13.5분 c3 s0 z6/7 x282/294 hp114/190 쓰러짐2
+[normal charc#0] 14.0분 c3 s0 z6/7 x273/294 hp100/190 쓰러짐2
+[normal arc#0] 클리어 c3 (시도 5)
+[normal arc#0] 구매: p_dash,p_wspd,p_wspd,p_wspd,p_wspd,p_back,p_back,p_back,p_speed,p_speed,p_dur
+[normal charc#0] 14.8분 c4 s0 z0/6 x29/232 hp133/190 쓰러짐2
+[normal charc#0] 15.3분 c4 s0 z1/6 x59/232 hp169/190 쓰러짐2
+[normal charc#0] 15.8분 c4 s0 z2/6 x104/232 hp159/190 쓰러짐2
+[normal charc#0] 특성: 강인함(c)
+[normal charc#0] 16.3분 c4 s0 z4/6 x143/232 hp215/215 쓰러짐2
+[normal charc#0] 16.8분 c4 s0 z5/6 x223/232 hp155/215 쓰러짐2
+[normal arc#0] 클리어 c4 (시도 6)
+[normal arc#0] 구매: p_back,p_speed,p_speed,p_speed,p_speed,p_dur,p_dur,p_dur,p_throw,p_throw,p_throw,p_throw
+[normal charc#0] 17.9분 c5 s0 z0/9 x18/192 hp215/215 쓰러짐2
+[normal charc#0] 특성: 전투 식량(c)
+[normal charc#0] 18.4분 c5 s0 z4/9 x93/192 hp184/215 쓰러짐2
+[normal charc#0] 특성: 고물상(c)
+[normal charc#0] 18.9분 c5 s0 z7/9 x141/192 hp140/215 쓰러짐2
+[normal charc#0] 19.4분 c5 s0 z8/9 x171/192 hp215/215 쓰러짐2
+[normal arc#0] 클리어 c5 (시도 7)
+[normal arc#0] 구매: p_hp,p_hp,p_hp,p_hp,p_pow,p_wpow
+[normal charc#0] 19.9분 c6 s0 z0/0 x439/456 hp275/275 쓰러짐2 보너스
+[normal charc#0] 20.4분 c6 s0 z1/11 x51/290 hp269/275 쓰러짐2
+[normal charc#0] 특성: 상자 털이(r)
+[normal charc#0] 20.9분 c6 s0 z3/11 x105/290 hp231/275 쓰러짐2
+[normal charc#0] 21.4분 c6 s0 z4/11 x109/290 hp275/275 쓰러짐2
+[normal charc#0] 특성: 펄리수 오버클럭(r)
+[normal charc#0] 21.9분 c6 s0 z6/11 x182/290 hp252/275 쓰러짐2
+[normal charc#0] 22.4분 c6 s0 z7/11 x211/290 hp133/275 쓰러짐2
+[normal charc#0] 22.9분 c6 s0 z8/11 x224/290 hp91/275 쓰러짐2
+[normal charc#0] 특성: 튼튼한 손잡이(c)
+[normal charc#0] 23.5분 c6 s0 z9/11 x231/290 hp62/275 쓰러짐2
+[normal arc#0] 쓰러짐 c6 (시도 8)
+[normal arc#0] 구매: p_pow,p_pow,p_wpow,p_wspd,a_pow
+[normal charc#0] 24.1분 c5 s0 z9/11 x3/290 hp102/250 쓰러짐3
+[normal charc#0] 24.6분 c6 s0 z9/11 x230/290 hp84/275 쓰러짐3
+[normal charc#0] 25.1분 c6 s0 z10/11 x273/290 hp204/275 쓰러짐3
+[normal arc#0] 쓰러짐 c6 (시도 9)
+[normal arc#0] 구매: p_regen,p_scrap
+[normal charc#0] 25.7분 c5 s0 z10/11 x3/290 hp186/250 쓰러짐9
+[normal arc#0] 클리어 c6 (시도 10)
+[normal arc#0] 구매: p_wspd
+[normal charc#0] 26.4분 c1L2 s0 z0/3 x30/100 hp275/275 쓰러짐9
+[normal charc#0] 26.9분 c1L2 s0 z1/3 x57/100 hp271/275 쓰러짐9
+[normal charc#0] 27.4분 c1L2 s0 z2/3 x82/100 hp266/275 쓰러짐9
+[normal charc#0] 특성: 튼튼한 손잡이(c)
+[normal charc#0] 27.9분 c1L2 s1 z0/4 x27/106 hp269/275 쓰러짐9
+[normal charc#0] 28.4분 c1L2 s1 z1/4 x46/106 hp247/275 쓰러짐9
+[normal charc#0] 28.9분 c1L2 s1 z2/4 x62/106 hp222/275 쓰러짐9
+[normal charc#0] 29.4분 c1L2 s1 z3/4 x93/106 hp208/275 쓰러짐9
+[normal arc#0] 클리어 c1 (시도 11)
+[normal arc#0] 구매: p_hp,p_pow,g_food
+[normal charc#0] 30.0분 c2L2 s0 z0/0 x67/500 hp290/290 쓰러짐9 보너스
+[normal charc#0] 30.5분 c2L2 s0 z0/3 x21/100 hp290/290 쓰러짐9
+[normal charc#0] 31.0분 c2L2 s0 z1/3 x57/100 hp290/290 쓰러짐9
+[normal charc#0] 31.5분 c2L2 s0 z2/3 x72/100 hp290/290 쓰러짐9
+[normal charc#0] 32.0분 c2L2 s0 z2/3 x78/100 hp290/290 쓰러짐9
+[normal charc#0] 특성: 단단한 그립(c)
+[normal charc#0] 32.5분 c2L2 s1 z0/4 x27/106 hp224/290 쓰러짐9
+[normal charc#0] 33.0분 c2L2 s1 z1/4 x40/106 hp254/290 쓰러짐9
+[normal charc#0] 33.5분 c2L2 s1 z2/4 x65/106 hp281/290 쓰러짐9
+[normal charc#0] 34.0분 c2L2 s1 z3/4 x95/106 hp230/290 쓰러짐9
+[normal arc#0] 클리어 c2 (시도 12)
+[normal arc#0] 구매: p_hp,p_pow,g_gore
+[normal charc#0] 34.5분 c3L2 s0 z0/7 x30/285 hp305/305 쓰러짐9
+[normal charc#0] 35.0분 c3L2 s0 z1/7 x94/285 hp305/305 쓰러짐9
+[normal arc#0] 쓰러짐 c3 (시도 13)
+[normal arc#0] 구매: p_wpow
+[normal charc#0] 35.6분 c2L2 s0 z3/7 x3/285 hp280/280 쓰러짐10
+[normal charc#0] 36.1분 c3L2 s0 z1/6 x80/270 hp305/305 쓰러짐10
+[normal charc#0] 36.6분 c3L2 s0 z2/6 x96/270 hp305/305 쓰러짐10
+[normal charc#0] 특성: 방폭 조끼(c)
+[normal charc#0] 37.1분 c3L2 s0 z3/6 x140/270 hp274/305 쓰러짐10
+[normal charc#0] 37.6분 c3L2 s0 z3/6 x152/270 hp234/305 쓰러짐10
+[normal charc#0] 38.1분 c3L2 s0 z4/6 x191/270 hp305/305 쓰러짐10
+[normal charc#0] 38.6분 c3L2 s0 z5/6 x236/270 hp305/305 쓰러짐10
+[normal charc#0] 39.1분 c3L2 s0 z5/6 x258/270 hp200/305 쓰러짐10
+[normal charc#0] 39.7분 c3L2 s0 z6/6 x265/270 hp255/305 쓰러짐10
+[normal arc#0] 클리어 c3 (시도 14)
+[normal arc#0] 구매: p_pow,p_scrap
+[normal charc#0] 40.2분 c4L2 s0 z1/5 x67/194 hp305/305 쓰러짐10
+[normal charc#0] 40.7분 c4L2 s0 z2/5 x108/194 hp284/305 쓰러짐10
+[normal charc#0] 특성: 두꺼운 가죽 재킷(c)
+[normal charc#0] 41.2분 c4L2 s0 z3/5 x144/194 hp280/305 쓰러짐10
+[normal arc#0] 클리어 c4 (시도 15)
+[normal arc#0] 구매: p_wpow,g_start
+[normal charc#0] 41.8분 c5L2 s0 z0/9 x13/192 hp305/305 쓰러짐10
+[normal charc#0] 특성: 피의 맛(r)
+[normal charc#0] 42.3분 c5L2 s0 z4/9 x81/192 hp292/305 쓰러짐10
+[normal charc#0] 특성: 무기 숙련자(r)
+[normal charc#0] 42.8분 c5L2 s0 z6/9 x133/192 hp237/305 쓰러짐10
+[normal charc#0] 43.3분 c5L2 s0 z8/9 x180/192 hp290/305 쓰러짐10
+[normal arc#0] 클리어 c5 (시도 16)
+[normal arc#0] 구매: p_wpow,g_food
+[normal charc#0] 43.9분 c6L2 s0 z0/0 x75/456 hp305/305 쓰러짐10 보너스
+[normal charc#0] 44.4분 c6L2 s0 z0/11 x14/290 hp300/305 쓰러짐10
+[normal charc#0] 44.9분 c6L2 s0 z2/11 x86/290 hp305/305 쓰러짐10
+[normal charc#0] 특성: 시체 폭탄(l)
+[normal charc#0] 45.4분 c6L2 s0 z3/11 x100/290 hp305/305 쓰러짐10
+[normal charc#0] 특성: 피 묻은 돈(c)
+[normal charc#0] 45.9분 c6L2 s0 z6/11 x177/290 hp305/305 쓰러짐10
+[normal charc#0] 46.4분 c6L2 s0 z7/11 x209/290 hp305/305 쓰러짐10
+[normal charc#0] 46.9분 c6L2 s0 z8/11 x216/290 hp231/305 쓰러짐10
+[normal charc#0] 특성: 맨주먹 대장(r)
+[normal charc#0] 47.4분 c6L2 s0 z9/11 x243/290 hp271/305 쓰러짐10
+[normal charc#0] 47.9분 c6L2 s0 z9/11 x227/290 hp225/305 쓰러짐10
+[normal charc#0] 48.4분 c6L2 s0 z10/11 x285/290 hp150/305 쓰러짐10
+[normal charc#0] 49.0분 c1L3 s0 z0/3 x19/100 hp295/305 쓰러짐10
+[normal charc#0] 49.5분 c1L3 s0 z1/3 x45/100 hp305/305 쓰러짐10
+[normal charc#0] 50.0분 c1L3 s0 z2/3 x81/100 hp305/305 쓰러짐10
+[normal charc#0] 특성: 처형자(l)
+[normal charc#0] 50.5분 c1L3 s1 z0/4 x26/106 hp305/305 쓰러짐10
+[normal charc#0] 51.0분 c1L3 s1 z1/4 x42/106 hp305/305 쓰러짐10
+[normal charc#0] 51.5분 c1L3 s1 z2/4 x78/106 hp305/305 쓰러짐10
+[normal charc#0] 52.0분 c1L3 s1 z3/4 x87/106 hp305/305 쓰러짐10
+[normal arc#0] 클리어 c1 (시도 17)
+[normal arc#0] 구매: p_hp,p_hp,p_hp,p_pow,g_supply
+[normal charc#0] 52.5분 c2L3 s0 z0/0 x168/500 hp350/350 쓰러짐10 보너스
+[normal charc#0] 53.0분 c2L3 s0 z0/3 x25/100 hp336/350 쓰러짐10
+[normal charc#0] 53.5분 c2L3 s0 z1/3 x42/100 hp350/350 쓰러짐10
+[normal charc#0] 54.0분 c2L3 s0 z3/3 x95/100 hp350/350 쓰러짐10
+[normal charc#0] 특성: 해체 전문가(r)
+[normal charc#0] 54.5분 c2L3 s1 z0/4 x16/106 hp350/350 쓰러짐10
+[normal charc#0] 55.0분 c2L3 s1 z1/4 x39/106 hp289/350 쓰러짐10
+[normal charc#0] 55.5분 c2L3 s1 z2/4 x77/106 hp350/350 쓰러짐10
+[normal charc#0] 56.0분 c2L3 s1 z3/4 x94/106 hp333/350 쓰러짐10
+[normal charc#0] 56.5분 c2L3 s1 z3/4 x95/106 hp279/350 쓰러짐10
+[normal arc#0] 클리어 c2 (시도 18)
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.waitForTimeout: Target page, context or browser has been closed
+    at shop (/home/user/pixelquest/tools/qa/qa_bot.js:480:55)
+    at async /home/user/pixelquest/tools/qa/qa_bot.js:537:19 {
+  log: []
+}
+
+Node.js v22.23.5
