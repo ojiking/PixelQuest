@@ -61,32 +61,57 @@ main = a & ~fill
 rng = np.random.default_rng(7)
 out = s.copy()
 
-# 안쪽 경계: 맞닿은 두 캐릭터 중 뒤쪽 칸에 도트
+# 선 색의 강약 (사용자 "선의 색이 다 똑같아서 어색해. 선의 색에도 강약을"):
+#   빛은 가운데 노을(위·가운데 쪽)에서 옴 → 그쪽을 향한 선은 따뜻하고 밝은 테(림),
+#   바깥·아래를 향한 선은 거의 검은 고동색. 뒤에 선 캐릭터일수록 선을 옅게(공기 원근).
+DARK = np.array([24, 11, 7])
+GLOW = np.array([235, 128, 62])                # 노을빛
+def line_col(base, w, depth):
+    """base = 바로 안쪽 색, w = 0(그늘)~1(빛), depth = 0(뒤)~5(앞)"""
+    shade = base * .22 + DARK * .78           # 그늘 쪽: 안쪽 색이 살짝 비치는 어두운 고동
+    lit = base * .62 + GLOW * .38             # 빛 쪽: 안쪽 색에 노을빛 섞은 밝은 테
+    c = shade * (1 - w) + lit * w
+    fog = (5 - depth) / 5 * .25               # 뒤쪽일수록 배경색 쪽으로
+    return c * (1 - fog) + np.array([120, 62, 42]) * fog
+
+def normals(mask):
+    ny = -nd.sobel(mask.astype(float), 0) / 4  # +면 이 칸은 위쪽 테두리 (바깥이 위)
+    nx = -nd.sobel(mask.astype(float), 1) / 4  # +면 바깥이 오른쪽
+    return np.clip(nx, -1, 1), np.clip(ny, -1, 1)
+def light(x, nx, ny):
+    face = nx if x < 240 else -nx              # 가운데를 향하면 +
+    w = .55 * max(ny, 0) + .45 * max(face, 0) - .35 * max(-ny, 0)
+    return float(np.clip(w, 0, 1))
+
+# 안쪽 경계: 맞닿은 두 캐릭터 중 뒤쪽 칸에 도트 (앞 캐릭터 쪽에서 빛을 봄)
 inner = np.zeros_like(a)
 for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
     nl = np.roll(np.roll(lab, dy, 0), dx, 1)
     nD = np.roll(np.roll(D, dy, 0), dx, 1)
     inner |= a & (nl != lab) & (nl > 0) & (nD > D)
+front = np.zeros_like(a)
+for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+    front |= np.roll(np.roll(inner, dy, 0), dx, 1) & (D > np.roll(np.roll(D, dy, 0), dx, 1))
+fnx, fny = normals(front | (D >= 3))
 for y, x in zip(*np.where(inner)):
     if rng.random() < .12 or L[y, x] < 30:     # 살짝 끊고, 이미 아주 어두운 칸은 그대로
         continue
-    k = .42 if D[y, x] == 0 else .50
-    out[y, x, :3] = rgb[y, x] * k + np.array([22, 10, 6]) * (1 - k) * .5
+    w = light(x, fnx[y, x], fny[y, x]) * .55   # 안쪽 선은 겹친 그늘이라 덜 밝게
+    out[y, x, :3] = line_col(rgb[y, x], w, D[y, x] + 1.5)
 
 # 바깥 둘레: 주요 캐릭터(F 제외) 옆의 빈칸
 p = np.pad(main, 1)
 outer = (p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]) & ~a
-gy = nd.sobel(main.astype(float), 0)
-up = np.clip(gy / 4, -1, 1)                    # 1 = 위 테두리(빛), -1 = 아래
+nx, ny = normals(main)
 k3 = np.ones((3, 3))
 cnt = np.maximum(nd.convolve(main.astype(float), k3, mode='constant'), 1)
 avg = np.stack([nd.convolve(np.where(main, rgb[:, :, c], 0), k3, mode='constant') / cnt for c in range(3)], -1)
+dav = nd.convolve(np.where(main, D, 0), k3, mode='constant') / cnt
 for y, x in zip(*np.where(outer)):
-    u = up[y, x]
-    if u > .5 and rng.random() < .4:           # 위쪽은 군데군데 끊김
+    w = light(x, nx[y, x], ny[y, x])
+    if w > .6 and rng.random() < .3:           # 아주 밝은 쪽은 군데군데 끊김
         continue
-    k = .28 + .26 * max(u, 0)                  # 아래·옆 진하게, 위 옅게
-    out[y, x, :3] = avg[y, x] * k + np.array([20, 9, 6]) * (1 - k) * .5
+    out[y, x, :3] = line_col(avg[y, x], w, dav[y, x])
     out[y, x, 3] = 255
 
 lay = Image.fromarray(out.clip(0, 255).astype(np.uint8)).resize((1920, 1080), Image.NEAREST)
