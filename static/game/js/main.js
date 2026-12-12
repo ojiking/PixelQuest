@@ -1549,4 +1549,11 @@ requestAnimationFrame(frame);
 // [bootbar] 타이틀이 뜬 뒤 쉬는 틈에 미리 만들어 둠: 뒤에 깔아 두는 첫 거리(preview — 예전엔 타이틀 전에 만들어 타이틀이 늦게 떴음) → 아지트 장면
 //  그 사이 시작을 눌렀으면 시작한 판이 거리를 만들었으므로 preview는 건너뜀
 const whenIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 300));
-whenIdle(() => { if (mode === 'title' && !game.run) preview(); whenIdle(() => hub3()); });
+whenIdle(() => {
+  if (mode === 'title' && !game.run) {
+    preview();
+    // 한 번 그려 둠(타이틀 그림에 가려 안 보임): 셰이더 준비·첫 그리기를 여기서 끝내 두면 시작을 누른 뒤 덜 기다림
+    try { game.render(); renderer.end(); } catch (e) { console.warn('warm-up', e); }
+  }
+  whenIdle(() => hub3());
+});
