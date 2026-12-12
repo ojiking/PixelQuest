@@ -113,7 +113,7 @@ const KEY = 'pixelquest_meta_v1';
     await ev(() => document.querySelector('#hubui [data-open="bot"]')?.click()); await page.waitForTimeout(500);
     const hub = await ev(() => ({ groups: [...document.querySelectorAll('.ugroup h3')].map(h => h.textContent), fund: !!document.querySelector('.fund') }));
     console.log('② 동료 창:', JSON.stringify(hub));
-    if (!hub.groups.includes('전갈 로봇 BFG') || hub.fund) fails.push('② 동료 창에 BFG 업그레이드가 없음(또는 기금이 보임): ' + JSON.stringify(hub));
+    if (!(hub.groups.includes('전갈 로봇 BFG') || hub.groups.includes('전갈 · 무기')) || hub.fund) fails.push('② 동료 창에 BFG 업그레이드가 없음(또는 기금이 보임): ' + JSON.stringify(hub));
     await ev(() => document.querySelector('[data-buy="z_charge"]')?.click()); await page.waitForTimeout(300);
     await page.screenshot({ path: `${SP}/ending_scorp_hub.png` });
     const m2 = await metaOf(page);

@@ -3177,6 +3177,7 @@ export const SCORP_MATE = {   // [scorpmate]
 // [scorpride] 주인공이 탄 전갈 대쉬 공격: 집게를 앞으로 벌려 내밀고 들이받으며 미끄러짐 (적·상자·드럼통 모두, 넘어뜨림). 판정은 공용 tryHits (dash = 미는 속도 m/s)
 ATTACKS.rpScDash = { startup: .05, active: .28, recovery: .30, range: [0, 1.7], depth: .85, dmg: 24, knock: 14, zone: 'mid', hitstop: .13, anim: 'rpscdash', knockdown: true, launch: 4.5, dash: 9.5, shake: .3 };
 ATTACKS.scTailMate = { startup: .24, active: .30, recovery: .34, anim: 'rptail', foe: 'rp', rp: 'tail' };   // [scorpmate] 동료 전갈 꼬리 휘두르기 (바닥 예고 없이 빠르게, 적만 맞음) · [scorpanim] 타이밍
+ATTACKS.scTailSpin = { startup: .20, active: .62, recovery: .40, anim: 'rptail', foe: 'rp', rp: 'tail', turns: 2, rMul: 1.3 };   // [scorpup] 꼬리 회전: 둘러싸이면 두 바퀴(두 바퀴째에 다시 맞음), 반경 ×1.3
 
 // ================= [ending] 엔딩 (2026-12-06 사용자 설정) — js/ending.js =================
 // 챕터 6에서 트리플 골든 드래곤을 쓰러뜨리면(본 게임, BOSS DOWN!! 결과 뒤) 컷신: 공통 3컷 → 데려온 동료에 따라 갈림 → 큰 영어 글씨 → 짧은 스텝롤
@@ -3771,7 +3772,7 @@ export const ALPHA3 = {
     t_hp:    [[8, 'ch5']], t_guard: [[5, 'ch5']],
     a_pow:   [[8, 'ch5'], [10, 'loop2']], a_speed: [[5, 'ch5']],
   },
-  tierText: { ch5: '챕터 5를 깨면 다음 단계', loop2: '2회차에 들어가면 다음 단계' },
+  tierText: { ch5: '챕터 5를 깨면 다음 단계', loop2: '2회차에 들어가면 다음 단계', scorp: '전갈 엔딩을 보면 다음 단계' },
   // 비용 배열이 모자란 항목에 이어 붙일 비용 (단계 순서대로)
   moreCost: {
     p_speed: [195, 245], p_regen: [140, 200], p_scrap: [210, 270], p_dur: [140, 180, 225, 275, 330], p_throw: [140, 180, 225, 275, 330],
@@ -3785,9 +3786,19 @@ export const ALPHA3 = {
     { id: 'g_supply', group: '슈퍼 맥스 · 보급', name: '고물상 연줄',   desc: '구역 정리 보급에 음식이 더 자주 하나 더 (+15%)', max: 3, cost: [220, 380, 580] },
     { id: 'g_start',  group: '슈퍼 맥스 · 보급', name: '단골 무기상',   desc: '스테이지마다 빈손이면 무기를 들고 시작 — Lv1 쇠파이프 · Lv2 마체테 · Lv3 소방 도끼', max: 3, cost: [300, 500, 800] },
     { id: 'g_food',   group: '슈퍼 맥스 · 보급', name: '튼튼한 위장',   desc: '음식 회복량 +10%',                        max: 4, cost: [150, 250, 380, 520] },
-    { id: 's_hp',     group: '전갈 로봇', name: '전갈 장갑',   desc: '동료 전갈 로봇 최대 체력 +30', max: 5, cost: [70, 110, 160, 220, 290], need: { scorpMate: true } },
-    { id: 's_pow',    group: '전갈 로봇', name: '꼬리 강화',   desc: '동료 전갈 로봇 공격력 +12%',   max: 5, cost: [80, 125, 180, 245, 320], need: { scorpMate: true } },
+    // [scorpup] 동료 전갈 한 줄 (2026-12-12 사용자 "목록합쳐" — 엔딩 전·후가 따로 놀지 않게): 갈래 몸·꼬리·탑승·무기, 엔딩이 필요한 칸은 같은 자리에 자물쇠
+    //  전갈 장갑 = 예전 전갈 장갑(+30 ×5) + BFG 중장갑(+40 ×6) · 꼬리 강화 = 예전 꼬리 강화(+12% ×5) + BFG 꼬리 연장(사거리·위력 +15% ×3) — 6단계부터는 전갈 엔딩 뒤
+    { id: 's_hp',     group: '전갈 · 몸',   name: '전갈 장갑',     desc: '최대 체력 +30 (6단계부터 +40 — 전갈 엔딩 뒤)', max: 5, cost: [70, 110, 160, 220, 290], need: { scorpMate: true } },
+    { id: 's_fix',    group: '전갈 · 몸',   name: '자가 수리 회로', desc: '쓰러진 뒤 수리 9초 → 6초 → 4초, 복귀 체력 35% → 50% → 60%', max: 2, cost: [120, 220], need: { scorpMate: true } },
+    { id: 's_pow',    group: '전갈 · 꼬리', name: '꼬리 강화',     desc: '공격력 +12% (6단계부터 꼬리 사거리·위력 +15% — 전갈 엔딩 뒤)', max: 5, cost: [80, 125, 180, 245, 320], need: { scorpMate: true } },
+    { id: 's_poison', group: '전갈 · 꼬리', name: '독침',          desc: '꼬리에 맞은 적이 3초 동안 독 (초당 피해) — 독으로 죽으면 \'독살\' 골드', max: 1, cost: [260], need: { scorpMate: true } },
+    { id: 's_spin',   group: '전갈 · 꼬리', name: '꼬리 회전',     desc: '적 둘 이상에게 둘러싸이면 꼬리로 한 바퀴 휩쓸기', max: 1, cost: [240], need: { scorpMate: true } },
+    { id: 's_saddle', group: '전갈 · 탑승', name: '강철 안장',     desc: '탔을 때 덜 떨어짐 — Lv1 두 배로 버팀 · Lv2 넘어뜨리는 공격에도 안 떨어짐 · Lv3 무슨 공격에도 안 떨어짐', max: 3, cost: [150, 260, 400], need: { scorpMate: true } },
+    { id: 's_dash',   group: '전갈 · 탑승', name: '돌진 집게',     desc: '동료 전갈도 멀리 있는 적에게 혼자 돌진해 들이받음 · 탔을 때 대쉬 공격 위력 +20%/단계 · Lv3 여러 적을 꿰뚫고 밀고 나감 · Lv4 들이받으면 플라즈마 폭발 (전갈 엔딩 뒤)', max: 3, cost: [140, 240, 360], need: { scorpMate: true } },
   ],
+  // [scorpup] 전갈 단계 늘리기 (조건 'scorp' = 전갈 엔딩) · 이어 붙일 값
+  scorpTiers: { s_hp: [[11, 'scorp']], s_pow: [[8, 'scorp']], s_dash: [[4, 'scorp']] },
+  scorpMoreCost: { s_hp: [300, 340, 390, 440, 500, 560], s_pow: [340, 400, 470], s_dash: [480] },
   // 숙련도: 무기 계열마다 처치로 경험치 (1회차부터 쌓이고, 보너스는 2회차부터)
   mastery: {
     fams: { fist: '맨손', blunt: '둔기', blade: '날붙이', saw: '전기톱·화염', gun: '총', gib: '부위·시체' },
@@ -3823,8 +3834,34 @@ if (ALPHA3_ON) {
   }
   const at = UPGRADES.findIndex(u => u.group === '슈퍼 맥스 · 기술');
   UPGRADES.splice(at, 0, ...ALPHA3.ups.filter(u => u.group.startsWith('슈퍼 맥스')).map(u => ({ ...u, need: { bestChapter: ALPHA3.gateChapter, text: '챕터 5를 깨면 열림' }, a3: true })));
-  UPGRADES.push(...ALPHA3.ups.filter(u => !u.group.startsWith('슈퍼 맥스')).map(u => ({ ...u, need: { ...u.need, bestChapter: ALPHA3.gateChapter, text: '챕터 5를 깨고 전갈 로봇을 얻으면 열림' }, a3: true })));
+  // [scorpup] 전갈 줄은 전갈을 얻으면 바로 (챕터 5 클리어를 기다리지 않음) · 엔딩 뒤 단계 이어 붙임
+  UPGRADES.push(...ALPHA3.ups.filter(u => !u.group.startsWith('슈퍼 맥스')).map(u => {
+    const t = ALPHA3.scorpTiers[u.id], o = { ...u, need: { ...u.need, text: '전갈 로봇을 얻으면 열림' }, a3: true };
+    if (t) { o.base = o.max; o.tiers = t; o.max = t.at(-1)[0]; o.cost = [...o.cost, ...ALPHA3.scorpMoreCost[u.id]]; }
+    return o;
+  }));
+  // [scorpup] 예전 'BFG' 줄: 중장갑·꼬리 연장은 위 두 칸에 합침(저장은 meta.js가 한 번 옮김) · 나머지는 같은 전갈 창의 갈래로 (엔딩 전엔 자물쇠로 보임)
+  for (const id of ['z_hp', 'z_tail']) { const i = UPGRADES.findIndex(u => u.id === id); if (i >= 0) UPGRADES.splice(i, 1); }
+  for (const u of UPGRADES) if (u.group === '전갈 로봇 BFG') {
+    u.group = u.id === 'z_armor' ? '전갈 · 몸' : '전갈 · 무기';
+    u.need = { ...u.need, text: '전갈 엔딩을 보면 BFG가 깨어남' };
+  }
+  // 갈래 순서대로 다시 묶음 (몸 → 꼬리 → 탑승 → 무기)
+  const SG = ['전갈 · 몸', '전갈 · 꼬리', '전갈 · 탑승', '전갈 · 무기'], sc = UPGRADES.filter(u => SG.includes(u.group));
+  for (const u of sc) UPGRADES.splice(UPGRADES.indexOf(u), 1);
+  UPGRADES.push(...SG.flatMap(g => [...sc.filter(u => u.group === g && u.a3), ...sc.filter(u => u.group === g && !u.a3)]));   // 갈래 안에서는 엔딩 전 칸 먼저
 }
+// [scorpup] 동료 전갈 새 업그레이드 수치 (ALPHA3.ups 's_*')
+export const SCORP_UP = {
+  fix: { koTime: [9, 6, 4], revive: [.35, .5, .6] },   // 자가 수리 회로 단계별 수리 시간(초)·복귀 체력 비율
+  poison: { time: 3, dps: 6, tick: .5, bonus: { v: 2, label: '독살' } },   // 독침: 지속(초)·초당 피해(동료 공격력 곱함)·피해 간격(초)·독으로 죽으면 골드
+  spin: { near: 2.2, count: 2, cd: 5 },   // 꼬리 회전: 이 거리(m) 안에 적이 count 이상이면 한 바퀴, 다음까지(초)
+  saddle: { mul: 2 },                      // 강철 안장 Lv1: 낙마 기준(ROBOTPARK_FOES.scorpion.heroDrop) 배율 (Lv2 넘어뜨리기 무시 · Lv3 절대 안 떨어짐)
+  dash: { pow: .2, min: 2.6, max: 7.5, cd: 4.5, speed: 11, maxT: .55,   // 돌진 집게: 단계당 대쉬 공격 위력 · 동료 혼자 돌진 거리(m) 범위 · 다음까지(초) · 돌진 속도 · 최대 돌진 시간
+    pierce: { active: .42, keep: .96 },    // Lv3 꿰뚫기: 판정 시간(초) · 들이받는 동안 속도 유지 배율(프레임마다, 예전 .8)
+    blast: { radius: 1.6, dmg: 22 } },     // Lv4 플라즈마 폭발: 반경(m)·피해 (적이 맞을 때마다 한 번)
+};
+GORE_BONUS.scPoison = SCORP_UP.poison.bonus;
 
 // [alpha3] 숨겨진 엽기 전리품·칭호 (얻기 전엔 '???' · 얻으면 작은 노란 글씨 한 줄) — 목록은 사용자가 나중에 보고 고침
 //  a3: 진열대 선반 모형 없음(칭호·기록) · kind 'title' = 호칭으로 달 수 있음. test(s)는 meta.stats 누적 기록

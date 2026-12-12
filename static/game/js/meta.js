@@ -12,6 +12,8 @@ export function loadMeta() {
   // 예전 볼트 업그레이드를 새 체계로 옮김
   const mv = { b_hp: 't_hp', b_pow: 'a_pow', b_spin: 'a_spin' };
   for (const [o, n] of Object.entries(mv)) if (m.up[o]) { m.up[n] = Math.max(m.up[n] || 0, m.up[o]); delete m.up[o]; }
+  // [scorpup] 예전 BFG 줄 중장갑·꼬리 연장 → 전갈 장갑·꼬리 강화의 엔딩 뒤 단계로 이어 붙임 (엔딩 전 5단계는 다 산 것으로 침 — 덜 산 만큼은 덤)
+  if (ALPHA3_ON) for (const [o, n] of [['z_hp', 's_hp'], ['z_tail', 's_pow']]) if (m.up[o]) { m.up[n] = Math.max(m.up[n] || 0, 5) + m.up[o]; delete m.up[o]; }
   // 최대 레벨이 줄어든 업그레이드: 넘친 레벨은 부품으로 돌려줌
   for (const u of UPGRADES) {
     const lv = m.up[u.id] || 0;
@@ -57,7 +59,7 @@ export function tierLock(meta, u) {
   if (nx <= u.base) return null;
   const t = u.tiers.find(t => nx <= t[0]);
   if (!t) return null;
-  const ok = t[1] === 'ch5' ? (meta.bestChapter || 0) >= ALPHA3.gateChapter : t[1] === 'loop2' ? (meta.bestLoop || 1) >= 2 : true;
+  const ok = t[1] === 'ch5' ? (meta.bestChapter || 0) >= ALPHA3.gateChapter : t[1] === 'loop2' ? (meta.bestLoop || 1) >= 2 : t[1] === 'scorp' ? !!meta.endings?.scorpion : true;   // [scorpup] 'scorp' = 전갈 엔딩
   return ok ? null : t[1];
 }
 export function tierMet(meta, u) { return !tierLock(meta, u); }
@@ -176,7 +178,12 @@ export function computeStats(meta) {
         bash: L('t_bash') > 0,
         dmgTaken: 1 - 0.12 * L('t_guard'),
     };
-    if (scorp && ALPHA3_ON) { b.sHp = 30 * L('s_hp'); b.sPow = 1 + .12 * L('s_pow'); }   // [alpha3] 전갈 장갑·꼬리 강화
+    if (scorp && ALPHA3_ON) {   // [alpha3] 전갈 장갑·꼬리 강화   // [scorpup] 한 줄로 합침 — 엔딩 뒤 단계(장갑 6~·꼬리 6~)는 예전 중장갑·꼬리 연장 값
+      const hp = L('s_hp'), pw = L('s_pow');
+      b.sHp = 30 * Math.min(5, hp) + 40 * Math.max(0, hp - 5); b.sPow = 1 + .12 * Math.min(5, pw);
+      b.sup = { fix: L('s_fix'), poison: L('s_poison') > 0, spin: L('s_spin') > 0, saddle: L('s_saddle'), dash: L('s_dash'), tail: 1 + .15 * Math.max(0, pw - 5) };
+      if (b.bfg) { b.bfg.maxHp = SCORP_MATE.hp; b.bfg.tail = b.sup.tail; }   // 체력·꼬리는 위 두 칸이 맡음
+    }
     if (dpow !== 1) { b.power *= dpow; b.dualPow = dpow; if (b.android) b.android.power *= dpow; if (b.bfg) b.bfg.pow *= dpow; }
     return b;
   };

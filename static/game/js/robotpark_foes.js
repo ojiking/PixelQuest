@@ -7,7 +7,7 @@
 //  하반신 파괴(공용): 사람 몸은 다리가 떨어져 나가 피를 흘리며 상반신만으로 기어다님(다시 맞으면 죽음), 다리 달린 로봇은 주저앉아 상체만 싸움
 //  붙이는 법: game.js 맨 아래 installRp(Game, Enemy, Player) — 프로토타입 메서드를 감싸서 로봇·전갈·기어가기만 다르게 처리 (다른 적은 예전 그대로)
 //  수치 config.js ROBOTPARK_FOES · ENEMIES.rp_*/rb_* · ATTACKS.rp* · RB_GORE, 무기방 T = 소환 순환 · Shift+T = 빈 전갈 + 하반신 시험
-import { ROBOTPARK_FOES as F, RB_GORE, GORE_BONUS, LANE, ONSCREEN, LIGHT, SCORP_MATE } from './config.js';   // [scorpmate] SCORP_MATE
+import { ROBOTPARK_FOES as F, RB_GORE, GORE_BONUS, LANE, ONSCREEN, LIGHT, SCORP_MATE, SCORP_UP } from './config.js';   // [scorpmate] SCORP_MATE
 import { clamp, rand, sign, mat4 } from './math.js';
 import { applyHit, tryHits } from './combat.js';
 import { RB_POINTS, SC_TAIL, scTailMats } from './chars_robotpark.js';
@@ -241,7 +241,7 @@ export function rideUpdate(s, dt) {   // [scorpmate] export
   if (!p || p.rpRide !== s) { s.rpRidden = null; emptyScorp(s); return; }
   s.physics(dt);
   if (s.updateCommon(dt)) { s.pose(dt); return; }
-  if (s.state === 'attack') { s.updateAttack(dt); s.vx *= .8; s.vz *= .8; s.pose(dt); return; }
+  if (s.state === 'attack') { s.updateAttack(dt); const kp = s.attack?.def?.keep ?? .8; s.vx *= kp; s.vz *= .8; s.pose(dt); return; }   // [scorpup] 돌진 집게 Lv3: 들이받는 동안 속도 유지
   const mx = inp.axisX(), mz = inp.axisZ(), can = s.legCount() > 0 ? 1 : 0;
   // [scorpride] 대쉬 · 대쉬 공격 · 점프 (2026-12-04 사용자 "점프 공격은 못하더라도 대쉬 공격은 가능해야해")
   s.rpDashCd = (s.rpDashCd ?? 0) - dt; s.rpDashWin = (s.rpDashWin ?? 0) - dt;
@@ -250,7 +250,7 @@ export function rideUpdate(s, dt) {   // [scorpmate] export
     s.rpDashT -= dt; s.vx = s.rpDashDir * R.dashSpeed * can; s.vz = mz * R.zspeed * .4 * can; s.walkPhase += dt * 24;
     if (Math.random() < dt * 30) g.debris.puff(s.x - s.rpDashDir * .6, s.y + .1, s.z, [0xd8d0c0, 0xb8b0a0], 1, .8, .1, .25, -0.3);
     if (s.rpDashT <= 0) s.rpDashWin = R.dashAtkWindow;
-    if (inp.pressed('KeyJ')) { s.rpDashT = 0; s.startAttack('rpScDash'); log(g, 'scDashAtk'); }
+    if (inp.pressed('KeyJ')) { s.rpDashT = 0; s.startAttack(s.dashAtk || 'rpScDash'); log(g, 'scDashAtk'); }   // [scorpup] 돌진 집게 단계별 대쉬 공격
     s.state = 'walk'; s.pose(dt); return;
   }
   const air = !s.grounded && s.y - (s.groundY ?? s.floor ?? 0) > .12;   // 실제로 떠 있을 때만 공중 (동료 전갈은 서 있어도 grounded가 잠깐 꺼질 때가 있음)
@@ -267,7 +267,7 @@ export function rideUpdate(s, dt) {   // [scorpmate] export
     g.sfx?.('dash'); g.debris.puff(s.x - s.rpDashDir * .6, s.y + .15, s.z, [0xd8d0c0, 0xb8b0a0], 8, 1.4, .12, .3, -0.3); log(g, 'scDash');
   } else if (inp.pressed('KeyK') && can) {
     s.vy = R.jump; s.grounded = false; g.sfx?.('jump'); log(g, 'scJump');
-  } else if (inp.pressed('KeyJ')) s.startAttack(s.rpDashWin > 0 ? 'rpScDash' : 'rpTailP');
+  } else if (inp.pressed('KeyJ')) s.startAttack(s.rpDashWin > 0 ? s.dashAtk || 'rpScDash' : 'rpTailP');
   const b = g.screenBounds?.(s); if (b) s.x = clamp(s.x, b[0], Math.min(b[1], g.stage.L - 1));
   s.pose(dt);
 }
@@ -514,7 +514,7 @@ export function tailSwing(a, out = SWING) {
   } else if (t < d.startup + d.active) {
     const u = (t - d.startup) / d.active, lu = sstep(clamp(u / W.drop, 0, 1)), s0 = -W.coil * .7;
     if (u < W.drop) out.spin = -W.coil * (1 - .3 * lu);   // 꼬리를 펴는 동안은 아직 감긴 채
-    else { const k = 1 - (1 - (u - W.drop) / (1 - W.drop)) ** W.ease; out.spin = s0 + (Math.PI * 2 + W.over - s0) * k; }   // 채찍처럼 '휙'
+    else { const k = 1 - (1 - (u - W.drop) / (1 - W.drop)) ** W.ease; out.spin = s0 + (Math.PI * 2 * (d.turns || 1) + W.over - s0) * k; }   // 채찍처럼 '휙'   // [scorpup] d.turns = 꼬리 회전(여러 바퀴)
     out.tail[0] = cA + (lA - cA) * lu; out.tail[1] = cB + (lB - cB) * lu; out.low = lu; out.squat = W.squat * (1 - .5 * lu);
   } else {
     const k = sstep(clamp((t - d.startup - d.active) / Math.max(.01, d.recovery), 0, 1));
@@ -538,7 +538,8 @@ export function tailActive(e, a, dt) {   // [scorpmate] export
     scTailMats(e, e.rootMatrix(M), TA, TB); const p = mat4.point(V3, TB, SC_TAIL.tip[0] * H, SC_TAIL.tip[1] * H, 0);
     g.debris.spawn(p[0], p[1], p[2], 0, 0, 0, 1, .9, .6, .08, .15, 0);
   }
-  const lo = Math.min(phi0, phi), hi = Math.max(phi0, phi), R = B.r * e.scale * (e.tailMul ?? 1);   // [ending] tailMul = 전갈 BFG '꼬리 연장'
+  const lo = Math.min(phi0, phi), hi = Math.max(phi0, phi), R = B.r * e.scale * (e.tailMul ?? 1) * (d.rMul ?? 1);   // [ending] tailMul = 전갈 BFG '꼬리 연장'   // [scorpup] rMul = 꼬리 회전 반경
+  if (d.turns > 1 && !a.rehit && a.t > d.startup + d.active * .55) { a.rehit = true; a.hit.clear(); }   // [scorpup] 꼬리 회전: 두 바퀴째에 다시 맞음
   for (const v of g.actors) {
     if (v === e || a.hit.has(v) || v.dead || v.remove || v.hidden || v === e.rpRider || v === e.rpRidden) continue;
     if (v.team === e.team && v.team !== 'neutral') continue;
@@ -553,7 +554,7 @@ export function tailActive(e, a, dt) {   // [scorpmate] export
     const hy = (v.y ?? 0) + (v.model?.height ?? 1.6) * (v.scale ?? 1) * .38;   // 허리 아래 (꼬리가 지나가는 높이)
     g.debris.sparks(v.x - dir * .15, hy, v.z + .1, 0xffd27a, 10, 3.5);
     const ok = applyHit(g, v, { attacker: hero ? g.player : e, dmg: (hero ? B.heroDmg : mate ? SCORP_MATE.dmg : B.dmg) * (hero ? 1 : e.power ?? 1) * (e.tailMul ?? 1),   /* [scorpmate] */ knock: B.knock, dir, zone: 'all', knockdown: true, launch: B.launch, sever: 0, hitstop: W.hitstop, shake: .25 });
-    if (ok || v.dead) { log(g, hero ? 'tailHitHero' : 'tailHit'); if (v.team !== 'hero') lowerBreak(g, v, dir, hero || (mate && SCORP_MATE.gold)); }   // [scorpmate] 동료 꼬리도 골드 '두 동강'
+    if (ok || v.dead) { log(g, hero ? 'tailHitHero' : 'tailHit'); if (v.team !== 'hero') lowerBreak(g, v, dir, hero || (mate && SCORP_MATE.gold)); if (v.team === 'enemy') e.onTailHit?.(v); }   // [scorpup] 독침   // [scorpmate] 동료 꼬리도 골드 '두 동강'
   }
   // [scorpride] 주인공이 탄 전갈·동료 전갈의 꼬리는 상자·드럼통·오토바이·주차된 차도 부숨 (같은 각도 판정)
   if (hero || mate) {
@@ -744,7 +745,9 @@ function rpOnDamage(g, v, dmg, h, back) {
   }
   if (v.rpRidden) {   // [scorpride] 탄 전갈이 세게 맞음 → 주인공이 굴러떨어짐 (Player.update 탑승 분기에서 처리)
     v.rpHeroAcc = (v.rpHeroAcc ?? 0) + dmg;
-    if (v.rpHeroAcc >= F.scorpion.heroDrop || h.knockdown || h.explosion) v.rpThrowOff = h.dir || -v.facing;
+    const sd = v.rpMate ? v.sup?.saddle || 0 : 0;   // [scorpup] 강철 안장 (동료 전갈): Lv1 두 배로 버팀 · Lv2 넘어뜨리기 무시 · Lv3 절대 안 떨어짐
+    if (sd < 3 && (v.rpHeroAcc >= F.scorpion.heroDrop * (sd ? SCORP_UP.saddle.mul : 1) || (h.knockdown && sd < 2) || h.explosion)) v.rpThrowOff = h.dir || -v.facing;
+    else if (sd && (h.knockdown || h.explosion || v.rpHeroAcc >= F.scorpion.heroDrop)) log(g, 'saddleHold');
   }
   if (v.rpSaddle) {
     v.rpHitAcc = (v.rpHitAcc ?? 0) + dmg;
