@@ -861,7 +861,7 @@ uniform float uKnee;       // [voxshade] 이 밝기부터 부드럽게 눌러 1�
 uniform float uOn;
 uniform vec4 uCRT;         // 레트로 브라운관: x 켜짐, y 주사선 세기, z 화면 휨, w 색 번짐
 uniform vec3 uCRT2;        // x 주사선 수(화면 높이당), y RGB 격자 세기, z 깜빡임 세기
-uniform vec4 uCRT3;        // [crt2] x 둥근 비네트 세기, y 가로 번짐(뿌옇게), z 밝은 곳 빛 번짐, w 색 번짐 바탕(가운데에서도 어긋나는 양, px)
+uniform vec4 uCRT3;        // [crt2] x 둥근 비네트 세기, y 가로 번짐(뿌옇게), z 밝은 곳 빛 번짐, w 색 번짐 바탕(가장자리에서 더 어긋나는 양, px — 가운데는 0)
 uniform float uTime;
 #ifdef MAT3
 uniform sampler2D uCMask;  // [ps5vis-r] 살아 있는 캐릭터 자리 (스텐실에서 옮김, 1 = 캐릭터)
@@ -887,7 +887,7 @@ void main() {
   vec3 crtGlow = vec3(0.0);
   if (uCRT.x > 0.5 && (uCRT.w > 0.0 || uCRT3.y > 0.0)) {
     // 색 번짐: 빨강·파랑이 살짝 어긋남 (가장자리일수록 더) + [crt2] 가로로 살짝 번져 뿌연 브라운관 느낌
-    vec2 off = (uv - 0.5) * uCRT.w * 0.012 + vec2(uPx.x * uCRT3.w, 0.0);
+    vec2 off = (uv - 0.5) * uCRT.w * 0.012 + vec2(uPx.x * uCRT3.w * smoothstep(0.35, 1.0, length(cc)), 0.0);   // [crt2] 바탕 어긋남도 가장자리에만 (가운데는 깨끗하게)
     vec2 h = vec2(uPx.x * 1.5, 0.0);
     vec3 cl = texture(uScene, uv - h).rgb, cr = texture(uScene, uv + h).rgb;
     vec3 soft = mix(c, (c * 2.0 + cl + cr) * 0.25, uCRT3.y);
