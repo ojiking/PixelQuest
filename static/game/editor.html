@@ -24,7 +24,10 @@
   <main class="vx-main">
     <canvas id="view"></canvas>
     <div class="vx-top" id="top">캐릭터를 고르고 '불러오기'를 누르세요</div>
-    <div class="vx-help">왼쪽 클릭 = 도구 · 오른쪽 끌기 = 돌리기 · 가운데(또는 Shift+오른쪽) 끌기 = 옮기기 · 휠 = 확대 · Alt+클릭 = 색 뽑기 · 1 붙이기 · 2 지우기 · 3 칠하기 · M 대칭 · [ ] 색 어둡게/밝게 · Ctrl+Z / Ctrl+Y · F = 가운데로</div>
+    <div class="vx-help">
+      <span><kbd>왼쪽 클릭</kbd> 도구 쓰기</span><span><kbd>Alt</kbd>+<kbd>클릭</kbd> <b>스포이드(색 뽑기)</b></span><span><kbd>오른쪽 끌기</kbd> 돌리기</span><span><kbd>가운데 끌기</kbd>·<kbd>Shift</kbd>+<kbd>오른쪽 끌기</kbd> 옮기기</span><span><kbd>휠</kbd> 확대</span><br>
+      <span><kbd>1</kbd> 붙이기 <kbd>2</kbd> 지우기 <kbd>3</kbd> 칠하기</span><span><kbd>M</kbd> 대칭</span><span><kbd>[</kbd> <kbd>]</kbd> 색 어둡게/밝게</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 <kbd>Ctrl</kbd>+<kbd>Y</kbd> 다시</span><span><kbd>F</kbd> 가운데로</span>
+    </div>
   </main>
 
   <aside class="vx-right pp-panel">
@@ -34,6 +37,7 @@
       <button class="vx-tool" data-tool="erase">지우기<small>2</small></button>
       <button class="vx-tool" data-tool="paint">칠하기<small>3</small></button>
     </div>
+    <div class="vx-tip"><b>스포이드</b> <kbd>Alt</kbd> 누른 채 <kbd>클릭</kbd> → 그 복셀의 색을 뽑아 옴 (어떤 도구를 쓰든 됨)</div>
     <label class="vx-check"><input type="checkbox" id="mirror" checked> 좌우 대칭 <small>M</small></label>
     <div class="vx-row"><button class="btn small ghost" id="undo">되돌리기</button><button class="btn small ghost" id="redo">다시</button></div>
 
