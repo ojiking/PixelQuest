@@ -30,3 +30,12 @@ if [ -n "$GANG_PICK" ]; then
   gen tg_pick_p2 "$P2" --image docs/art/title/tg_pick_user.png &
   wait
 fi
+
+# 2026-12-12 사용자 "갱스터들만 따로 png로 줘" — 갱스터만 남기고 나머지를 순수 초록으로 → 초록을 빼서 투명 PNG (docs/art/title/title_gang_*.png)
+if [ -n "$GANG_CUT" ]; then
+  gen tg_pick_p1_green "Edit the reference image: keep ALL the gangsters (front rows and every small gangster in the crowd behind them along the street) EXACTLY as they are — same pixels, pixel art style, outlines, colors, poses, size and position. Replace EVERYTHING else (sky, smoke, buildings, water tower, bridge, skyline, street, rubble, ground) with one perfectly flat solid pure green color #00FF00, no gradient, no shadow, no texture, no ground shadow under their feet. Keep the hard dark outlines around the gangsters." --image $D/tg_pick_p1.png
+fi
+# 사용자 "이 이미지의 갱스터들로 줘" — 도트로 다시 그린 판이 아니라 고른 원래 그림(tg_pick_user.png)의 갱스터
+if [ -n "$GANG_CUT2" ]; then
+  for n in 1 2; do gen tg_pick_user_green$n "Edit the reference image: keep ALL the gangsters (the front rows and every small gangster in the crowd behind them along the street) EXACTLY as they are — identical pixels, identical dark muted rust-orange tinted colors and brightness (do NOT brighten, recolor or saturate them), same outlines, poses, size and position. Replace EVERYTHING else (sky, smoke, buildings, water tower, bridge, skyline, street, rubble, ground, haze) with one perfectly flat solid pure green color #00FF00, no gradient, no shadow, no texture, no ground shadow under their feet." --image docs/art/title/tg_pick_user.png & done; wait
+fi
