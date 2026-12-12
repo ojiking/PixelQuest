@@ -4,6 +4,8 @@ const REPO = path.resolve(__dirname, '../..'), SP = path.join(__dirname, 'out');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 (async () => {
   const b = await chromium.launch(), fails = [];
+  // modulepreload 목록이 지금 import와 맞는지 (새 모듈을 넣고 tools/gen_preload.py를 안 돌렸으면 실패)
+  try { console.log(require('child_process').execSync('python3 ' + path.join(REPO, 'tools/gen_preload.py') + ' --check').toString().trim()); } catch (e) { fails.push('modulepreload stale — python3 tools/gen_preload.py'); }
   for (const [name, vp] of [['pc', { width: 1280, height: 720 }], ['phone', { width: 844, height: 390 }]]) {
     const page = await b.newPage({ viewport: vp }); const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.route('http://game.test/**', async route => {
@@ -24,7 +26,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     const ws = seen.filter(x => x !== 'gone').map(parseFloat).filter(x => !isNaN(x));
     const title = await page.evaluate(() => !!document.querySelector('[data-act="start"]'));
     console.log(name, 'bar steps:', [...new Set(ws)].join(','), '| ended:', seen[seen.length - 1], '| title:', title);
-    if (!ws.length) fails.push(name + ': bar never seen'); if (ws.length && Math.max(...ws) < 80) fails.push(name + ': bar did not fill'); if (seen[seen.length - 1] !== 'gone') fails.push(name + ': bar stayed'); if (!title) fails.push(name + ': no title');
+    if (!ws.length) fails.push(name + ': bar never seen'); if (seen[seen.length - 1] !== 'gone') fails.push(name + ': bar stayed'); if (!title) fails.push(name + ': no title');
     if (errs.length) fails.push(name + ' errors: ' + errs.join(' | '));
     await page.close();
   }

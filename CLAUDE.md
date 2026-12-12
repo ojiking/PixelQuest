@@ -135,6 +135,7 @@ ES 모듈이라 파일을 더블클릭하면 안 되고 **로컬 웹 서버**가
   - 테스트 브라우저는 그래픽카드가 없어 자동으로 가벼운 화면으로 돈다. 고품질 화면 확인용 스크린샷은 `page.addInitScript(() => { window.__forceHQ = true; })` (예: `char_lineup.js`, `biome_shots.js`, `nyc_stage.js`). 느리니 짧게.
 - 그래픽 기준: 목표 화면 `docs/art/target_ingame.webp` + 참고 이미지 `docs/art/ref/` 7장. 캐릭터는 실루엣만으로 구별돼야 하고, 장애물은 그 자리에 있을 이유가 보여야 한다. 카메라는 바꾸지 않는다. (예외: **보스전에서 필요하면 줌 아웃은 해도 됨** — 2026-12-05 사용자 "이곳외에도 보스전에서 필요시애는 줌아웃 정도는 해도 돼". 각도·높이 비율은 그대로 두고 뒤로 빠지는 것만. 방법은 트리플 골든 드래곤 [tgdzoom]처럼 매 프레임 `game.zoomWant`(1 = 평소, 작을수록 멀리)·`game.zoomShift`(바라보는 점을 뒤로 옮기는 정도)를 정하면 `updateCamera`가 부드럽게 따라가고, 싸우는 구역 넓이·무대 끝 제한은 평소 폭 그대로. 보스가 없으면 1로 돌려놓을 것)
 - 커밋 메시지는 영어 한 줄 요약 + 필요하면 본문.
+- **[bootbar] 새 js 모듈을 추가하거나 import를 바꾸면 `python3 tools/gen_preload.py`** (index.html의 modulepreload 목록·로딩 바 파일 수를 맞춤 — `boot_bar.js`가 확인). main.js 맨 끝의 시작 순서: 로딩 바 → 타이틀 → 쉬는 틈에 첫 거리(`preview`)·아지트(`hub3()`, 처음 쓸 때 만듦).
 - **그림·소리 경로**: CSS `url()`은 `style.css` 기준(`img/...`), HTML·JS는 `index.html` 기준. 타이틀·음악을 바꾸면 실제 웹 주소 구조로 여는 `title_screen.js`·`music_title.js`를 돌릴 것 (다른 테스트의 가상 주소는 경로 실수를 못 잡음). 반영 뒤 실제 웹(https://ojiking.github.io/PixelQuest/static/game/)을 직접 열어 확인하면 확실함.
 - 스테이지 클리어 뒤에는 결과 화면(STAGE CLEAR!!)이 있어 Enter 두 번이 필요 — 새 테스트에서 잊지 말 것 (`full_run.js`의 `passTally`).
 - 인수인계·현재 상태·다음 할 일은 `docs/HANDOFF.md`.

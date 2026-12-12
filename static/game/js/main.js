@@ -48,7 +48,7 @@ import { scream, screamOn, setScreamOn, restoreScream, laugh, laughModes, getLau
 const $ = id => document.getElementById(id);
 // [bootbar] 로딩 바(index.html #boot) 진행 알리기 — 무거운 준비 사이사이 한 번씩 화면을 그리게 잠깐 쉼. booted 전에는 키·전체 화면 이벤트를 받지 않음
 let booted = false;
-const bootStep = (v, t) => { window.__boot?.set(v, t); return new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 60); }); };
+const bootStep = (v, t) => { (window.__bootLog ??= []).push([t, Math.round(performance.now())]); window.__boot?.set(v, t); return new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 60); }); };
 import { PART_NAME as CARRY_NAME } from './game.js';
 const screen = $('screen');
 const hud = $('hud');
@@ -113,11 +113,11 @@ function continueSaved(fromStart = false) {   // [midsave] fromStart = 중간 �
 }
 function startFresh() { clearSave(); hubCont = false; if (mode === 'title') { startFromTitle(true); } else startRun(); }
 let panel = null;         // 아지트에서 열린 창: hero / bot / diff / trophy
-await bootStep(.84, '아지트 만드는 중');
-const hideout = new Hideout(renderer);
-window.__hideoutObj = hideout;   // 디버그용 (테스트 hideout_pearl.js)
+// [bootbar] 아지트 3D 장면은 처음 쓸 때 만듦 (타이틀이 뜬 뒤 쉬는 틈에 미리 만들어 둠 — 예전엔 타이틀 전에 만들어 타이틀이 늦게 떴음)
+let hideoutObj = null;
+const hub3 = () => hideoutObj ??= (window.__hideoutObj = new Hideout(renderer));   // 디버그용 window.__hideoutObj (테스트 hideout_pearl.js)
 
-await bootStep(.88, '거리 만드는 중');
+await bootStep(.88, '게임 준비 중');
 const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
   onStageStart: (i, o) => { if (o?.tutorial) { playMusic(MUSIC.tutorial ?? MUSIC.fallback); return; }   // [tutmain] 테스트 룸 = 밝은 곡
@@ -370,7 +370,7 @@ function showHub(msg = '') {
   playMusic('hideout');   // 아지트 곡 (같은 곡이 이미 나오면 그대로 이어짐)
   hud.classList.add('hidden');
   $('banner').classList.add('hidden'); bannerT = 0;
-  hideout.setState(meta, mateOf(meta) === 'scorpion' ? SCORP_MATE.model : meta.endings?.pearl ? PEARL_ANDROID.model : BOT.classes.attack.model, unlocked(meta).bosses);   // [scorpmate] 전갈을 고르면 정비소에 전갈 · [pearlvanity] 펄리수 엔딩을 봤으면 인간형 펄리수
+  hub3().setState(meta, mateOf(meta) === 'scorpion' ? SCORP_MATE.model : meta.endings?.pearl ? PEARL_ANDROID.model : BOT.classes.attack.model, unlocked(meta).bosses);   // [scorpmate] 전갈을 고르면 정비소에 전갈 · [pearlvanity] 펄리수 엔딩을 봤으면 인간형 펄리수
   const ch = game.run?.chapter || 1, sv = hubCont ? null : loadSave();   // [continue]
   hubUI.innerHTML = `
     <div class="hinfo"><div class="hbank pp-plate"><span class="hcap">정비소</span><b><i class="gc"></i>${Math.floor(meta.scrap)}</b><span class="hst">출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}${ALPHA3_ON ? ` · ${meta.bestLoop > 1 ? meta.bestLoop + '회차 · ' : ''}<b>ALPHA 3</b>` : ''}</span></div>
@@ -1455,14 +1455,14 @@ function updateAiChat() {
 }
 
 function placeHubButtons() {
-  const st = $('stage'), W = st.clientWidth, H = st.clientHeight, A = hideout.anchors();
+  const st = $('stage'), W = st.clientWidth, H = st.clientHeight, A = hub3().anchors();
   for (const b of hubUI.querySelectorAll('[data-anchor]')) {
-    let [x, y] = hideout.project(A[b.dataset.anchor], W, H);
+    let [x, y] = hub3().project(A[b.dataset.anchor], W, H);
     const hw = b.offsetWidth / 2 + 4; if (W > hw * 2) x = Math.min(Math.max(x, hw), W - hw);   // [uipulp] 좁은 화면에서 이름표가 화면 밖으로 나가지 않게
     b.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;   // [uipulp] 이름표 아래 금색 지시선 끝(점)이 물건 자리에 닿게
   }
   if (!aiChat.classList.contains('hidden')) {   // [aichat] 말풍선: 꼬리 끝이 AI 머리 위, 화면 밖으로 안 나가게
-    const [x, y] = hideout.project(A.ai, W, H), w = aiChat.offsetWidth, h = aiChat.offsetHeight;
+    const [x, y] = hub3().project(A.ai, W, H), w = aiChat.offsetWidth, h = aiChat.offsetHeight;
     let left = Math.min(Math.max(x - w * .82, 6), W - w - 6), top = Math.max(y - h, 6);
     // [hubmobile] 물건 이름표(주인공 단련·펄리수 등)와 겹치면 가장 가까운 빈자리로 비켜 감 (옆 → 위)
     const sr = st.getBoundingClientRect(), labs = [...hubUI.querySelectorAll('.hbtn .hl')].map(e => e.getBoundingClientRect()).map(r => [r.left - sr.left, r.top - sr.top, r.right - sr.left, r.bottom - sr.top]);
@@ -1528,11 +1528,11 @@ function frameBody(now) {
     }
   }
   if (mode === 'hub') {
-    hideout.update(dt);
-    hideout.render(renderer.resize());
+    hub3().update(dt);
+    hub3().render(renderer.resize());
     updateAiChat();   // [aichat]
     placeHubButtons();
-  } else if (game.stage) {
+  } else if (game.stage && mode !== 'title') {   // [bootbar] 타이틀은 그림이 화면을 다 덮으므로 뒤 장면을 그리지 않음 (휴대폰 배터리·발열)
     if (!aiChat.classList.contains('hidden')) aiChat.classList.add('hidden');   // [aichat]
     game.render();
     texts.update(mode === 'run' ? dt : 0, game.vp);
@@ -1542,9 +1542,11 @@ function frameBody(now) {
   finally { updateHud(dt); }
 }
 
-await bootStep(.93, '첫 거리 만드는 중');
-preview();
-await bootStep(.98, '거의 다 됐어요');
+await bootStep(.95, '거의 다 됐어요');
 booted = true;
 showTitle(); window.__boot?.done(); // 타이틀 → 바로 게임 (정비소는 런이 끝난 뒤에)
 requestAnimationFrame(frame);
+// [bootbar] 타이틀이 뜬 뒤 쉬는 틈에 미리 만들어 둠: 뒤에 깔아 두는 첫 거리(preview — 예전엔 타이틀 전에 만들어 타이틀이 늦게 떴음) → 아지트 장면
+//  그 사이 시작을 눌렀으면 시작한 판이 거리를 만들었으므로 preview는 건너뜀
+const whenIdle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 300));
+whenIdle(() => { if (mode === 'title' && !game.run) preview(); whenIdle(() => hub3()); });
