@@ -17,7 +17,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     page.setDefaultTimeout(120000);
     page.on('pageerror', e => errs.push(e.message));
     await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(f)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
-    await page.addInitScript(([m, a3]) => { window.__flat = true; window.__alpha3 = a3; window.__chapterCuts = false; localStorage.setItem('pq_tut', '1'); if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', 1); localStorage.setItem(a3 ? 'pixelquest_meta_a3' : 'pixelquest_meta_v1', JSON.stringify(m)); localStorage.removeItem('pq_arcade_save_a3'); } }, [meta, a3]);
+    await page.addInitScript(([m, a3]) => { window.__flat = true; window.__alpha3 = a3; window.__chapterCuts = false; localStorage.setItem('pq_tut', '1'); if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', 1); localStorage.setItem(a3 ? 'pixelquest_meta_v1' : 'pixelquest_meta_old', JSON.stringify(m)); localStorage.removeItem('pq_arcade_save_v1'); } }, [meta, a3]);
     await page.goto('http://game.test/index.html'); await page.waitForTimeout(1200);
     return page;
   };

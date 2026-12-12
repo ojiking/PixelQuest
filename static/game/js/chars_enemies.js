@@ -665,6 +665,7 @@ function cyborg(r) {
 // =====================================================================================
 // 로봇 '볼트' — 네모난 머리(빛나는 바이저 눈) + 안테나 + 판금 이음선·볼트·녹
 // =====================================================================================
+const ATK_BULK = { sh: 3 };   // [atkarm] 공격형 어깨 장갑이 바깥으로 부푸는 칸 수 (4.5cm 복셀)
 function robot(r, k) {
   const C = {
     bot:  { body: 0xb4b0aa, acc: desat(0xa82a22, .2), joint: 0x4a4a4c, visor: 0x50f4ff, big: false },
@@ -724,6 +725,11 @@ function robot(r, k) {
     rbox(sb, 0, AP.AH - 4, -1, W - 1, AP.AH - 1, Dd, (x, y, z) => k === 'tank' && y >= AP.AH - 3 && (z === -1 || z === Dd || x === W - 1) ? hazard(x + z + y, y) : k === 'tank' ? BT(x, y, z) : AT(x, y, z), 1);   // [charvis] 방패형: 원화처럼 어깨 장갑 앞면에도 사선 경고 줄무늬
     for (const [x, z] of [[1, -1], [W - 2, -1], [1, Dd], [W - 2, Dd]]) sb.set(x, AP.AH - 2, z, STUD_D);
     for (let z = 1; z < Dd - 1; z += 2) for (let y = 1; y < AP.f1; y++) mul(sb, W - 1, y, z, .7);        // 손가락 마디
+    if (k === 'atk') {   // [atkarm] 2026-12-12 사용자 "정면에서 보는 윗팔과 어깨가 볼륨있어 보여야 해": 바깥으로 부푼 둥근 어깨 장갑 (작은 몸이라 어깨 덩어리가 팔꿈치까지 덮어 윗팔 몫까지 함)
+      const zi = front ? -1 : -ATK_BULK.sh, zo = front ? Dd - 1 + ATK_BULK.sh : Dd;                             // 몸 쪽은 1칸, 바깥쪽은 크게
+      rbox(sb, -1, AP.AH - 6, zi, W, AP.AH, zo, (x, y, z) => y === AP.AH - 6 ? shade(C.acc, .62) : (z === zi || z === zo) && y === AP.AH - 2 ? STUD_D : AT(x, y, z), 2);   // 어깨 덩어리 (아래 테는 짙은 그늘)
+      rbox(sb, 0, AP.AH - 1, zi + 1, W - 1, AP.AH + 1, zo - 1, (x, y, z) => shade(C.acc, 1.12), 2);         // 어깨 위 둥근 덮개 (불룩하게)
+    }
     if (k === 'atk') {                                                                                      // 팔뚝 강철 칼날: 바깥쪽에서 주먹 밑으로 길게 뻗어 윤곽을 깸
       const oz = front ? Dd : -1, dz = front ? 1 : -1;
       // [atkarm] 2026-12-12 사용자 "팔부분과 칼날 부분을 조금 더 명확하게": 더 길고(주먹 밑 10칸) 넓게, 날 끝은 하얗게 빛나고 등은 검은 쇳빛 — 크림색 몸과 확실히 갈라 보이게

@@ -19,8 +19,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const CHS = (process.env.CH || '1').split(',').map(Number), RUNS = +(process.env.RUNS || 1), MAXMIN = +(process.env.MAXMIN || 12);
 const REVIVE = process.env.REVIVE !== '0', SPEED = +(process.env.SPEED || 3), TAG = process.env.TAG || 'run', PROFILE = process.env.PROFILE || 'normal';
 const MODE = process.env.MODE || 'chapter', RETRIES = +(process.env.RETRIES || 6);
-const A3 = process.env.A3 === '1', LOOPS = +(process.env.LOOPS || 1);   // [alpha3] A3=1 = 알파3 판 (저장 pixelquest_meta_a3) · LOOPS=2 = 2회차 챕터 6까지 계속
-const MKEY = A3 ? 'pixelquest_meta_a3' : 'pixelquest_meta_v1';
+const A3 = process.env.A3 !== '0', LOOPS = +(process.env.LOOPS || 1);   // [alpha3][a3official] 기본 = 공식 알파3 · A3=0 = 예전 게임 비교 (저장 pixelquest_meta_old) · LOOPS=2 = 2회차 챕터 6까지 계속
+const MKEY = A3 ? 'pixelquest_meta_v1' : 'pixelquest_meta_old';   // [a3official] 공식 알파3 = 원래 자리
 
 // ---------------------------------------------------------------- 브라우저 안: 측정 + 조작
 function pageBot(opt) {
@@ -449,7 +449,7 @@ const RESULT = () => {
   return { ...PT, events: PT.events.slice(-300), killTimes: undefined, nKills: PT.killTimes.length, endChapter: g.run.chapter, endLoop: g.run.loop || 1, endStage: g.run.stage, endZone: g.zoneIdx, nZones: g.stage?.zones?.length, endX: +P.x.toFixed(1), L: g.stage?.L, hpOut: Math.round(P.hp), maxHpOut: P.maxHp,
     gameSec: +(g.time - (PT.t0 ?? g.time)).toFixed(0), kills: g.run.kills, scrap: Math.round(g.run.scrap), banked: g.run.banked || 0, perksEnd: [...g.run.perks], tgLog: g.tgLog ? { ...g.tgLog } : null, atkCensus: PT.atkCensus || null, foeLog: g.foeLog ? { ...g.foeLog } : null,
     bossNow: (() => { const d = g.enemies.find(e => e.isBoss && !e.dead); return d ? { type: d.type, hp: +(d.hp / d.maxHp).toFixed(2), ph: d.tg?.ph ?? d.rpPhase ?? null } : null; })(),
-    meta: (() => { try { const m = JSON.parse(localStorage.getItem(window.__alpha3 ? 'pixelquest_meta_a3' : 'pixelquest_meta_v1')); return { scrap: m.scrap, up: m.up || m.upgrades, bestChapter: m.bestChapter, runs: m.runs, wins: m.wins }; } catch { return null; } })() };
+    meta: (() => { try { const m = JSON.parse(localStorage.getItem(window.__alpha3 === false ? 'pixelquest_meta_old' : 'pixelquest_meta_v1')); return { scrap: m.scrap, up: m.up || m.upgrades, bestChapter: m.bestChapter, runs: m.runs, wins: m.wins }; } catch { return null; } })() };
 };
 async function screenState(page) {
   return page.evaluate(() => {
@@ -495,7 +495,7 @@ async function shop(page) {
     const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); const ok = f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile(); r.fulfill({ status: ok ? 200 : 404, contentType: TYPES[path.extname(f)], body: ok ? fs.readFileSync(f) : '' }); });
     await page.addInitScript(() => { window.__flat = true; try { localStorage.setItem('pq_god', '0'); localStorage.removeItem('pq_god'); } catch {} });
-    if (A3) await page.addInitScript(() => { window.__alpha3 = true; });   // [alpha3]
+    await page.addInitScript(a3 => { window.__alpha3 = a3; }, A3);   // [alpha3] 기본 켬 · A3=0이면 끔
     await page.addInitScript(pageBot, { revive: MODE === 'arcade' ? false : REVIVE, speed: SPEED, profile: PROFILE });
     await page.goto(`http://game.test/index.html${MODE === 'arcade' ? '' : '?dev=1'}`); await page.waitForTimeout(1500);
     await page.evaluate(() => { if (window.__game) window.__game.god = false; });

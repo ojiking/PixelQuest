@@ -11,7 +11,7 @@ import { TUT_LEVEL } from './config.js';   // [tutmain] 튜토리얼 이름
 import { ENDING, NC_FUND } from './config.js';   // [ending] 엔딩·나이트클럽 발전 기금
 import { SCORP_MATE } from './config.js';   // [scorpmate] 정비소에 세울 전갈 모델
 import { HUD_TRAIL } from './config.js';
-import { ALPHA3_ON, ALPHA3, NIGHTCLUB_CHAPTER as A3_NC } from './config.js';   // [alpha3] 성장 확장
+import { ALPHA3_ON, ALPHA3, NIGHTCLUB_CHAPTER as A3_NC, SAVE_KEYS } from './config.js';   // [alpha3] 성장 확장
 import { FAMS, mastLevel, starsOf, dexList, dexPct, famOfWeapon } from './alpha3.js';   // [alpha3]   // [uipulp] 체력바 뼈색 '방금 깎인 양'
 import { PEARL_ANDROID } from './config.js';   // [pearlvanity] 펄리수 엔딩 뒤 정비소엔 거울 앞 인간형 펄리수
 import { DEV_CHAPTERS, CHAPTER_CUTS, STAGE_SELECT } from './config.js';   // [chcuts] 챕터 시작 컷신
@@ -72,7 +72,7 @@ let hubCont = false;      // 보스를 잡고 아지트에 온 경우: 다음 �
 // [continue] 아케이드 이어서 하기 (2026-12-08 사용자 "아케이드 모드일때 게임을 멈추고 나중애 다시 플레이할때 "게임 이어서 하기"를 넣어줘" "5번째 판애서 게임오버가 되면 5판째부터 재도전할수 있게" "선택지로 "처음부터하기"도 지원해야 해")
 //  아케이드 판이 챕터를 깨면 '다음 챕터 시작 직전' 상태를 저장 → 창을 닫았거나 쓰러져도 그 챕터부터 다시 (아지트를 거쳐 출발 — 업그레이드 가능)
 //  스테이지 선택·개발자 챕터 선택·무기방·튜토리얼 판은 저장을 건드리지 않음. '처음부터 하기'·기록 초기화 = 저장 지움
-const SAVE_KEY = ALPHA3_ON ? 'pq_arcade_save_a3' : 'pq_arcade_save_v1';   // [alpha3] 알파3 판은 따로 저장
+const SAVE_KEY = SAVE_KEYS.arcade;   // [a3official] 공식 알파3 = pq_arcade_save_v1 · 끈 예전 게임 = pq_arcade_save_old
 const isArcade = r => !!r && !r.picked && !r.dev && !r.lab && !r.tutorial;
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && s.chapter >= 1 ? s : null; } catch { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }

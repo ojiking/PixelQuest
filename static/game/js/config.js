@@ -3735,8 +3735,25 @@ export const ALPHA3_ON = (() => {
     if (globalThis.__alpha3 != null) return !!globalThis.__alpha3;
     const q = new URLSearchParams(globalThis.location?.search || '').get('a3');
     if (q != null) localStorage.setItem('pq_alpha3', q === '1' ? '1' : '0');
-    return localStorage.getItem('pq_alpha3') === '1';
-  } catch { return false; }
+    return localStorage.getItem('pq_alpha3') !== '0';   // [a3official] 2026-12-12 공식 적용 — 기본 켬 (?a3=0 = 예전 게임 비교용, 개발자만)
+  } catch { return true; }
+})();
+// [a3official] 저장 자리: 공식 알파3 = 원래 자리(pixelquest_meta_v1 · pq_arcade_save_v1), 끈 예전 게임 = '_old' 자리.
+//  한 번만 옮김: 시험하던 알파3 저장(_a3)이 있으면 더 많이 한 쪽(출동 횟수)·더 최근 판 저장을 원래 자리로 — 밀려난 쪽은 '_pre_a3'로 남김
+export const SAVE_KEYS = ALPHA3_ON ? { meta: 'pixelquest_meta_v1', arcade: 'pq_arcade_save_v1' } : { meta: 'pixelquest_meta_old', arcade: 'pq_arcade_save_old' };
+(() => {
+  try {
+    const L = globalThis.localStorage; if (!L || L.getItem('pq_a3_official')) return;
+    const get = k => { try { return JSON.parse(L.getItem(k) || 'null'); } catch { return null; } };
+    const swap = (main, a3, better) => {
+      const A = get(a3), M = get(main); if (!A) return;
+      if (!M || better(A, M)) { if (M) L.setItem(main + '_pre_a3', L.getItem(main)); L.setItem(main, L.getItem(a3)); }
+      else L.setItem(a3 + '_pre_a3', L.getItem(a3));
+    };
+    swap('pixelquest_meta_v1', 'pixelquest_meta_a3', (A, M) => (A.runs || 0) >= (M.runs || 0));
+    swap('pq_arcade_save_v1', 'pq_arcade_save_a3', (A, M) => (A.at || 0) >= (M.at || 0));
+    L.setItem('pq_a3_official', '1');
+  } catch { /* 저장 불가 환경 */ }
 })();
 export const ALPHA3 = {
   gateChapter: 5,   // 신규 업그레이드가 열리는 최고 챕터 (5 = 챕터 5를 깬 뒤)

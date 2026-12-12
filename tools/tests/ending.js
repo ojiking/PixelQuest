@@ -201,7 +201,7 @@ const KEY = 'pixelquest_meta_v1';
     if (r.cuts.join(',') !== 'e1_slain,e2_cell,e3_hope,t1_ruler') fails.push('⑤ 진 엔딩 컷 순서가 다름: ' + r.cuts.join(','));
     if (r.card !== '슈퍼해피엔딩') fails.push('⑤ 카드 글씨: ' + r.card);
     if (!r.caps.some(c => /하찮은 노예들아/.test(c)) || !r.caps.some(c => /육포가 되고 싶지 않은/.test(c))) fails.push('⑤ 진 엔딩 대사가 안 나옴');
-    const h = await ev(() => ({ unlock: document.querySelector('.endunlock')?.textContent, m: JSON.parse(localStorage.getItem('pixelquest_meta_a3') || '{}') }));
+    const h = await ev(() => ({ unlock: document.querySelector('.endunlock')?.textContent, m: JSON.parse(localStorage.getItem('pixelquest_meta_v1') || '{}') }));
     console.log('⑤ 결과:', JSON.stringify({ unlock: h.unlock, dual: h.m.unlocks?.dualMate, endings: h.m.endings }));
     if (!/진 엔딩/.test(h.unlock || '') || !h.m.unlocks?.dualMate || !h.m.endings?.pearl) fails.push('⑤ 진 엔딩 해금·기록: ' + JSON.stringify(h.unlock));
     await page.close();

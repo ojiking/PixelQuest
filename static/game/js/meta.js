@@ -1,13 +1,13 @@
 // 영구 성장(로그라이트 메타) 저장/계산
-import { PLAYER, BOT, UPGRADES, BASE_UNLOCKS, HEAT, TROPHIES, TROPHY_SLOTS, PEARL_ANDROID, NC_FUND, SCORP_MATE, ALPHA3_ON, ALPHA3 } from './config.js';
+import { PLAYER, BOT, UPGRADES, BASE_UNLOCKS, HEAT, TROPHIES, TROPHY_SLOTS, PEARL_ANDROID, NC_FUND, SCORP_MATE, ALPHA3_ON, ALPHA3, SAVE_KEYS } from './config.js';
 import { a3Default, a3PlayerStats, mergeA3, payDex } from './alpha3.js';   // [alpha3]
 
-const KEY = ALPHA3_ON ? 'pixelquest_meta_a3' : 'pixelquest_meta_v1';   // [alpha3] 알파3는 따로 저장 (처음 켜면 지금 기록을 복사해서 시작 — 예전 저장은 그대로)
+const KEY = SAVE_KEYS.meta;   // [a3official] 공식 알파3 = pixelquest_meta_v1 · 끈 예전 게임(?a3=0) = pixelquest_meta_old (처음엔 지금 기록을 복사해서 시작)
 const DEFAULT = () => ({ scrap: 0, up: {}, runs: 0, wins: 0, bestStage: 0, botClass: 'attack', heat: 0, bestChapter: 0, stats: {}, trophies: {}, equip: [], title: null, seen: [], unlocks: {}, mate: 'pearl', endingSeen: false, endings: {}, ncFund: 0 });   // [ending] endings = 본 엔딩 갈래 { pearl, scorpion } · ncFund = 나이트클럽 발전 기금에 넣은 골드   // [goldaxe] endingSeen = 엔딩을 봄 (markEndingSeen)   // [scorpmate] unlocks.scorpionMate · mate = 'pearl' | 'scorpion'
 
 export function loadMeta() {
   let m;
-  try { m = { ...DEFAULT(), ...JSON.parse(localStorage.getItem(KEY) || (ALPHA3_ON && localStorage.getItem('pixelquest_meta_v1')) || '{}') }; }
+  try { m = { ...DEFAULT(), ...JSON.parse(localStorage.getItem(KEY) || (!ALPHA3_ON && localStorage.getItem('pixelquest_meta_v1')) || '{}') }; }
   catch { m = DEFAULT(); }
   // 예전 볼트 업그레이드를 새 체계로 옮김
   const mv = { b_hp: 't_hp', b_pow: 'a_pow', b_spin: 'a_spin' };
