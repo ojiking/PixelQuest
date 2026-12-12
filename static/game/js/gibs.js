@@ -215,13 +215,13 @@ export class Gibs {
       if (th.golf) {
         // 골프 샷: 머리통 직격
         applyHit(game, a, {
-          attacker: th.owner, dmg: 20 * (th.owner.power ?? 1) * (th.owner.wpow ?? 1), knock: 6.5, dir, zone: 'head',
+          attacker: th.owner, gibPart: g.part, dmg: 20 * (th.owner.power ?? 1) * (th.owner.wpow ?? 1), knock: 6.5, dir, zone: 'head',
           knockdown: true, sever: 1.2, mode: 'knock', fling: 2, hitstop: .1, shake: .15,
         });
         if (th.owner === game.player) game.goreBonus(a, 'golf');
         game.stat('golf');
       } else applyHit(game, a, {
-        attacker: th.owner, dmg: GIB_THROW.dmg * (th.owner.power ?? 1) * (th.owner.st8?.throwMul ?? 1), knock: GIB_THROW.knock, dir, zone: 'high',
+        attacker: th.owner, gibPart: g.part, dmg: GIB_THROW.dmg * (th.owner.power ?? 1) * (th.owner.st8?.throwMul ?? 1) * (th.owner.st8?.a3?.gib ?? 1), knock: GIB_THROW.knock, dir, zone: 'high',
         knockdown: false, sever: 0.3, hitstop: .04, shake: .05, hitstun: GIB_THROW.hitstun,
       });
       g.vel[0] *= -0.3; g.vel[1] = 2.5;

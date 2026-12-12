@@ -10,7 +10,9 @@ import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바�
 import { TUT_LEVEL } from './config.js';   // [tutmain] 튜토리얼 이름
 import { ENDING, NC_FUND } from './config.js';   // [ending] 엔딩·나이트클럽 발전 기금
 import { SCORP_MATE } from './config.js';   // [scorpmate] 정비소에 세울 전갈 모델
-import { HUD_TRAIL } from './config.js';   // [uipulp] 체력바 뼈색 '방금 깎인 양'
+import { HUD_TRAIL } from './config.js';
+import { ALPHA3_ON, ALPHA3, NIGHTCLUB_CHAPTER as A3_NC } from './config.js';   // [alpha3] 성장 확장
+import { FAMS, mastLevel, starsOf, dexList, dexPct, famOfWeapon } from './alpha3.js';   // [alpha3]   // [uipulp] 체력바 뼈색 '방금 깎인 양'
 import { PEARL_ANDROID } from './config.js';   // [pearlvanity] 펄리수 엔딩 뒤 정비소엔 거울 앞 인간형 펄리수
 import { DEV_CHAPTERS, CHAPTER_CUTS, STAGE_SELECT } from './config.js';   // [chcuts] 챕터 시작 컷신
 import { DEV_CHAPTERS as _DC } from './config.js';   // [devch] 개발자 챕터 선택
@@ -18,7 +20,7 @@ import { spawnRpBoss, rpbossSkipToExo } from './boss_mutant.js';   // [rpboss] �
 import { Hideout } from './hideout.js';
 import { getModel } from './models.js';
 import { STAGE_COUNT, stageCount } from './level.js';
-import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked, needMet, mateOf, unlockScorpMate, goldAxeOpen, setGoldAxeOpen, markEndingSeen, ncFundLevel, investFund } from './meta.js';   // [ending] markEndingSeen·나이트클럽 발전 기금   // [scorpmate] mateOf·unlockScorpMate
+import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked, needMet, mateOf, unlockScorpMate, goldAxeOpen, setGoldAxeOpen, markEndingSeen, ncFundLevel, investFund, needText, a3Ending, a3NightclubClear } from './meta.js';   // [ending] markEndingSeen·나이트클럽 발전 기금   // [scorpmate] mateOf·unlockScorpMate
 import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
 import { setupFullscreen, toggleFull, fullLabel, FS_OK } from './fullscreen.js';   // [fullscreen] 휴대폰 전체 화면
@@ -70,7 +72,7 @@ let hubCont = false;      // 보스를 잡고 아지트에 온 경우: 다음 �
 // [continue] 아케이드 이어서 하기 (2026-12-08 사용자 "아케이드 모드일때 게임을 멈추고 나중애 다시 플레이할때 "게임 이어서 하기"를 넣어줘" "5번째 판애서 게임오버가 되면 5판째부터 재도전할수 있게" "선택지로 "처음부터하기"도 지원해야 해")
 //  아케이드 판이 챕터를 깨면 '다음 챕터 시작 직전' 상태를 저장 → 창을 닫았거나 쓰러져도 그 챕터부터 다시 (아지트를 거쳐 출발 — 업그레이드 가능)
 //  스테이지 선택·개발자 챕터 선택·무기방·튜토리얼 판은 저장을 건드리지 않음. '처음부터 하기'·기록 초기화 = 저장 지움
-const SAVE_KEY = 'pq_arcade_save_v1';
+const SAVE_KEY = ALPHA3_ON ? 'pq_arcade_save_a3' : 'pq_arcade_save_v1';   // [alpha3] 알파3 판은 따로 저장
 const isArcade = r => !!r && !r.picked && !r.dev && !r.lab && !r.tutorial;
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return s && s.chapter >= 1 ? s : null; } catch { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
@@ -230,7 +232,7 @@ function upgradeCard(u) {
   const pips = u.unlock ? `<span class="utag">해금</span>` : `<span class="pips" title="${lv} / ${u.max}">${'<i class="on"></i>'.repeat(lv)}${'<i></i>'.repeat(Math.max(0, u.max - lv))}</span>`;
   return `<div class="ucard ${st}">
     <div class="uname"><span class="un">${u.name}</span>${pips}</div>
-    <div class="udesc">${u.desc}${locked ? `<br><span class="uneed">잠김 · ${u.need.text}</span>` : ''}</div>
+    <div class="udesc">${u.desc}${locked ? `<br><span class="uneed">잠김 · ${needText(meta, u)}</span>` : ''}</div>
     <button class="btn small ucost" data-buy="${u.id}" ${can ? '' : 'disabled'}>${cost == null ? (u.unlock ? '해금됨' : 'MAX') : `<i class="gc"></i>${cost}`}</button>
   </div>`;
 }
@@ -262,17 +264,17 @@ function panelHtml(kind, msg) {
   const bank = `<div class="bank">보유 골드 <b><i class="gc"></i>${Math.floor(meta.scrap)}</b></div>`;
   const close = `<div class="row"><button class="btn primary" data-act="close">닫기 (Esc)</button></div>`;
   const wrap = (title, body, side = bank) => `<div class="panel hub hub-${kind}"><div class="hhead"><h1>${title}</h1>${side}</div>${msg ? `<div class="msg">${msg}</div>` : ''}<div class="hbody">${body}</div>${close}</div>`;
-  if (kind === 'hero') return wrap('주인공 단련', `<div class="ugrid">${groupCards(['해금 · 무기고', '슈퍼 맥스 · 기본', '슈퍼 맥스 · 무기', '슈퍼 맥스 · 기술'])}</div>`);
+  if (kind === 'hero') return wrap('주인공 단련', `<div class="ugrid">${groupCards(['해금 · 무기고', '슈퍼 맥스 · 기본', '슈퍼 맥스 · 무기', ...(ALPHA3_ON ? ['슈퍼 맥스 · 고어', '슈퍼 맥스 · 보급'] : []), '슈퍼 맥스 · 기술'])}</div>`);   // [alpha3] 고어·보급 줄
   if (kind === 'bot') {
     const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
     const pick = `<div class="clspick">${Object.entries(BOT.classes).map(([k, c]) => `<button class="cls ${k === cls ? 'on' : ''}" data-cls="${k}"><b>${c.name}</b><span>${c.desc}</span></button>`).join('')}</div>`;
     const mate = mateOf(meta);   // [scorpmate] 동료 선택 (전갈을 얻은 뒤에만 보임)
-    const matePick = meta.unlocks?.scorpionMate ? `<h3 class="matehd">데리고 갈 동료</h3><div class="clspick matepick">${[['pearl', '펄리수', meta.endings?.pearl ? '기억을 되찾은 여동생 — 인간형 안드로이드, 채찍' : '뇌만 남은 여동생 — 전술·구조·아래 업그레이드'], ['scorpion', meta.endings?.scorpion ? '전갈 로봇 BFG' : '전갈 로봇', meta.endings?.scorpion ? '하이퍼셀을 단 궁극의 병기 — 플라즈마 연발탄 · 꼬리 · L로 올라타 조종' : '공장에서 빼앗은 전갈 — 혼자 꼬리로 하반신 파괴 · 옆에서 L로 올라타 조종']].map(([k, n, d]) => `<button class="cls ${k === mate ? 'on' : ''}" data-mate="${k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>` : '';
+    const matePick = meta.unlocks?.scorpionMate ? `<h3 class="matehd">데리고 갈 동료</h3><div class="clspick matepick">${[['pearl', '펄리수', meta.endings?.pearl ? '기억을 되찾은 여동생 — 인간형 안드로이드, 채찍' : '뇌만 남은 여동생 — 전술·구조·아래 업그레이드'], ['scorpion', meta.endings?.scorpion ? '전갈 로봇 BFG' : '전갈 로봇', meta.endings?.scorpion ? '하이퍼셀을 단 궁극의 병기 — 플라즈마 연발탄 · 꼬리 · L로 올라타 조종' : '공장에서 빼앗은 전갈 — 혼자 꼬리로 하반신 파괴 · 옆에서 L로 올라타 조종'], ...(ALPHA3_ON && meta.unlocks?.dualMate ? [['both', '펄리수 + 전갈 로봇', `진 엔딩 특전 — 둘 다 데려감 (둘 다 공격력 ×${ALPHA3.dual.pow})`]] : [])].map(([k, n, d]) => `<button class="cls ${k === mate ? 'on' : ''}" data-mate="${k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>` : '';
     // [ending] 펄리수 엔딩 뒤: 인간형 펄리수(클래스 고르기 대신 나이트클럽 발전 기금) · 전갈 엔딩 뒤: BFG 업그레이드
     const andr = !!meta.endings?.pearl, bfg = !!meta.endings?.scorpion;
     const common = UPGRADES.filter(u => u.group === '펄리수' && !u.cls);
     const pearlCards = andr ? `<div class="ugroup"><h3>인간형 펄리수</h3>${UPGRADES.filter(u => u.group === '인간형 펄리수').map(upgradeCard).join('')}</div><div class="ugroup"><h3>펄리수 · 공용</h3>${common.map(upgradeCard).join('')}</div>` : groupCards(['펄리수']);
-    const bfgCards = bfg ? groupCards(['전갈 로봇 BFG']) : '';
+    const bfgCards = (bfg ? groupCards(['전갈 로봇 BFG']) : '') + (ALPHA3_ON && meta.unlocks?.scorpionMate ? groupCards(['전갈 로봇']) : '');   // [alpha3] 전갈 장갑·꼬리 강화
     const title = andr ? `펄리수 업그레이드 <small class="dim">인간형 · 채찍</small>` : `펄리수 업그레이드 <small class="dim">Lv ${botLevel(meta)} · ${BOT.classes[cls].name}</small>`;
     return wrap(title, `${matePick}${andr ? fundHtml() : `${matePick ? '<h3 class="matehd">펄리수 형태</h3>' : ''}${pick}`}<div class="ugrid">${pearlCards}${bfgCards}</div>`);
   }
@@ -289,10 +291,47 @@ function panelHtml(kind, msg) {
       </div>`;
     }).join('');
     return wrap(`전리품 진열대 <small class="dim">${got} / ${TROPHIES.length}</small>`,
-      `<div class="tnote dim">호칭은 체력바 옆에 표시됩니다</div><div class="ugrid tgrid">${cards}</div>`,
+      `${a3Tabs('trophy')}<div class="tnote dim">호칭은 체력바 옆에 표시됩니다</div><div class="ugrid tgrid">${cards}</div>`,
       `<div class="bank">효과 장착 <b>${meta.equip.length} / ${TROPHY_SLOTS}</b></div>`);
   }
+  if (ALPHA3_ON && (kind === 'mast' || kind === 'wpn' || kind === 'dex')) return a3Panel(kind, wrap);   // [alpha3]
   return '';
+}
+
+// [alpha3] 전리품 진열대 창의 탭: 전리품 · 숙련도 · 무기 달성도 · 도감
+function a3Tabs(cur) {
+  if (!ALPHA3_ON) return '';
+  return `<div class="a3tabs">${[['trophy', '전리품'], ['mast', '숙련도'], ['wpn', '무기 달성도'], ['dex', '도감']].map(([k, n]) => `<button class="btn small ${k === cur ? 'primary' : 'ghost'}" data-open="${k}">${n}</button>`).join('')}</div>`;
+}
+function a3Panel(kind, wrap) {
+  const A = meta.a3 || {}, M = ALPHA3.mastery, loopOk = (meta.bestLoop || 1) >= M.loop;
+  if (kind === 'mast') {
+    const cards = FAMS.map(f => {
+      const L = mastLevel(A.xp?.[f]), pow = Math.min(L.lv, M.powCap), gold = Math.max(0, L.lv - M.powCap);
+      return `<div class="ucard tcard"><div class="uname"><span class="un">${M.fams[f]}</span><span class="utag">Lv ${L.lv}</span></div>
+        <div class="udesc">다음 레벨까지 ${L.cur} / ${L.need} 처치<div class="fundbar"><i style="width:${Math.round(L.cur / L.need * 100)}%"></i></div>
+        그 계열 공격력 +${Math.round(pow * M.pow * 100)}%${gold ? ` · 고어 골드 +${Math.round(gold * M.gold * 100)}%` : ''}${loopOk ? '' : ' <span class="uneed">(2회차부터 적용)</span>'}</div></div>`;
+    }).join('');
+    return wrap('숙련도', `${a3Tabs('mast')}<div class="tnote dim">무기 계열로 적을 처치하면 쌓임 · 레벨마다 그 계열 공격력 +1% (15레벨까지), 그 뒤로는 고어 골드 +2%씩 끝없이${loopOk ? '' : ' · <b>보너스는 2회차부터 적용 — 지금도 쌓이고 있음</b>'}</div><div class="ugrid tgrid">${cards}</div>`);
+  }
+  if (kind === 'wpn') {
+    const S = ALPHA3.stars;
+    const cards = Object.entries(WEAPONS).filter(([k, w]) => w.name && !w.egg).map(([k, w]) => {
+      const r = A.wpn?.[k], n = starsOf(r), nx = S.req[n];
+      return `<div class="ucard tcard ${r ? '' : 'locked'}"><div class="uname"><span class="un">${r ? w.name : '???'}</span><span class="utag">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span></div>
+        <div class="udesc">${r ? `처치 ${r.kill} · 절단 ${r.sever} · 보스 ${r.boss}` : '아직 이 무기로 적을 처치하지 않음'}<br>${nx ? `다음 별: ${nx.t}` : '별 5개 — 위력 +' + Math.round(S.pow5 * 100) + '%'} · 내구도 +${Math.round(S.dur * n * 100)}% <span class="dim">(${ALPHA3.mastery.fams[famOfWeapon(k)]})</span></div></div>`;
+    }).join('');
+    return wrap('무기 달성도', `${a3Tabs('wpn')}<div class="tnote dim">별마다 그 무기 내구도 +${Math.round(S.dur * 100)}% · 별 5개 = 위력 +${Math.round(S.pow5 * 100)}%</div><div class="ugrid tgrid">${cards}</div>`);
+  }
+  // 도감
+  const L = dexList(), pct = dexPct(meta), W = ALPHA3.dex.ways;
+  const cards = L.map(k => {
+    const d = A.dex?.[k], e = ENEMIES[k];
+    return `<div class="ucard tcard ${d ? '' : 'locked'}"><div class="uname"><span class="un">${d ? e.name : '???'}</span>${e.boss ? '<span class="utag">보스</span>' : ''}</div>
+      <div class="udesc">${d ? `처치 ${d.k} · 체력 ${e.hp ?? '?'}<br><span class="dim">처치 방법 ${d.w.length} / ${Object.keys(W).length}${d.w.length ? ' — ' + d.w.map(w => W[w]).join(', ') : ''}</span>` : '처치하면 기록됨'}</div></div>`;
+  }).join('');
+  const rw = ALPHA3.dex.rewards.map((r, i) => `<span class="${(A.dexPaid || 0) & (1 << i) ? '' : 'dim'}">${Math.round(r.at * 100)}% 골드 ${r.gold}${(A.dexPaid || 0) & (1 << i) ? ' ✓' : ''}</span>`).join(' · ');
+  return wrap(`도감 <small class="dim">${L.filter(k => A.dex?.[k]).length} / ${L.length} (${Math.round(pct * 100)}%)</small>`, `${a3Tabs('dex')}<div class="tnote dim">완성 보상: ${rw}</div><div class="ugrid tgrid">${cards}</div>`);
 }
 
 function showHub(msg = '') {
@@ -304,7 +343,7 @@ function showHub(msg = '') {
   hideout.setState(meta, mateOf(meta) === 'scorpion' ? SCORP_MATE.model : meta.endings?.pearl ? PEARL_ANDROID.model : BOT.classes[meta.botClass === 'tank' ? 'tank' : 'attack'].model, unlocked(meta).bosses);   // [scorpmate] 전갈을 고르면 정비소에 전갈 · [pearlvanity] 펄리수 엔딩을 봤으면 인간형 펄리수
   const ch = game.run?.chapter || 1, sv = hubCont ? null : loadSave();   // [continue]
   hubUI.innerHTML = `
-    <div class="hinfo"><div class="hbank pp-plate"><span class="hcap">정비소</span><b><i class="gc"></i>${Math.floor(meta.scrap)}</b><span class="hst">출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}</span></div>
+    <div class="hinfo"><div class="hbank pp-plate"><span class="hcap">정비소</span><b><i class="gc"></i>${Math.floor(meta.scrap)}</b><span class="hst">출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}${ALPHA3_ON ? ` · ${meta.bestLoop > 1 ? meta.bestLoop + '회차 · ' : ''}<b>ALPHA 3</b>` : ''}</span></div>
       ${hubCont ? `<div class="hcont">${game.run?.resumed ? `이어서 하기 — ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}${game.run.resumeName ? ` · ${game.run.resumeName}` : ''}부터. 업그레이드 후 출발` : `${chapterLabel(game.run)} 클리어! 업그레이드 후 다음 챕터로`}</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
     <button class="hbtn" data-open="hero" data-anchor="hero"><span class="hl pp-plate"><i class="hg"></i>주인공 단련</span></button>
     <button class="hbtn" data-open="bot" data-anchor="bot"><span class="hl pp-plate"><i class="hg"></i>${meta.unlocks?.scorpionMate ? '동료 선택 · 업그레이드' : '펄리수 업그레이드'}</span></button>
@@ -934,6 +973,7 @@ function finishChapter() {
   if (r.boss === 'tg_dragon' && !r.lab && !r.endingPlayed) {
     r.endingPlayed = true;
     const branch = endingBranch();
+    r.a3End = a3Ending(meta, branch, r.loop || 1);   // [alpha3] 회차별 엔딩 기록 · 진 엔딩 판정 (markEndingSeen 앞 — 이번 갈래가 기록되기 전에 비교)
     r.endingBranch = branch; r.endingFirst = markEndingSeen(meta, branch);
     mode = 'ending';
     preloadEnding(branch).then(() => {
@@ -948,6 +988,12 @@ function finishChapter() {
   const gained = bankRun(25);
   meta.wins++;
   if (!devSkipped(r)) meta.bestChapter = Math.max(meta.bestChapter || 0, r.chapter);   // [devch]
+  if (ALPHA3_ON && !devSkipped(r)) {   // [alpha3] 회차·나이트클럽 손님·맨주먹 신사
+    if (isArcade(r)) meta.bestLoop = Math.max(meta.bestLoop || 1, r.loop || 1, nextChapter(r).loop);
+    if (r.chapter === A3_NC.chapter) a3NightclubClear(meta, r.loop || 1, r.stat?.innocents || 0);
+    if (!r.a3?.chWpn) game.stat('nowpn');
+    if (r.a3) r.a3.chWpn = false;
+  }
   const got = mergeRunStats(meta, r);
   saveMeta(meta);
   aiCtx = { kind: 'clear', ch: chapterLabel(r) };   // [aichat] 다음 아지트 한마디
@@ -962,7 +1008,7 @@ function finishChapter() {
         ${runStats(r)}
       </div>
       ${trophyLine(got)}
-      ${r.endingBranch ? `<div class="endunlock">${ENDING[r.endingBranch].unlockLines.map(t => `<div>${t}</div>`).join('')}<div>황금 대도끼가 무기 뽑기에 드물게 섞임</div></div>` : ''}
+      ${r.endingBranch ? `<div class="endunlock">${ENDING[r.endingBranch].unlockLines.map(t => `<div>${t}</div>`).join('')}<div>황금 대도끼가 무기 뽑기에 드물게 섞임</div>${r.a3End?.isTrue ? `<div><b>진 엔딩</b>${r.a3End.newly ? ' — 이제 펄리수와 전갈 로봇을 함께 데려갈 수 있음 (아지트 동료 선택)' : ''}</div>` : ''}</div>` : ''}
       <p class="dim">${r.picked ? '스테이지 선택 모드: 이 챕터로 끝. 골드는 아지트에 남습니다.' : '아지트에서 정비하고 다음 챕터로. 챕터가 오를수록 적이 강해집니다.'}</p>
       <button class="btn primary" data-act="hub">아지트로 (Enter)</button>
     </div>`);
@@ -1042,7 +1088,7 @@ screen.addEventListener('click', e => {
   if (t.dataset.open) { openPanel(t.dataset.open); return; }
   if (t.dataset.equip) { toggleEquip(meta, t.dataset.equip); showHub(); return; }
   if (t.dataset.title) { meta.title = meta.title === t.dataset.title ? null : t.dataset.title; saveMeta(meta); showHub(); return; }
-  if (t.dataset.mate) { meta.mate = t.dataset.mate === 'scorpion' ? 'scorpion' : 'pearl'; saveMeta(meta); showHub(`동료: ${mateOf(meta) === 'scorpion' ? '전갈 로봇' : '펄리수'}를 데려갑니다.`); return; }   // [scorpmate]
+  if (t.dataset.mate) { meta.mate = t.dataset.mate === 'scorpion' ? 'scorpion' : t.dataset.mate === 'both' && ALPHA3_ON ? 'both' : 'pearl'; saveMeta(meta); showHub(`동료: ${mateOf(meta) === 'scorpion' ? '전갈 로봇' : '펄리수'}를 데려갑니다.`); return; }   // [scorpmate]
   if (t.dataset.cls) { meta.botClass = t.dataset.cls; saveMeta(meta); showHub(`펄리수를 ${BOT.classes[t.dataset.cls].name}으로 바꿨습니다.`); return; }
   if (t.dataset.heat) { meta.heat = Math.max(0, Math.min(heatMax(meta), (meta.heat || 0) + +t.dataset.heat)); saveMeta(meta); showHub(); return; }
   if (t.dataset.buy) { if (buyUpgrade(meta, t.dataset.buy)) showHub('업그레이드 완료!'); return; }

@@ -48,7 +48,8 @@ import { installBeast, updateBeast, fillBeast, labSpawnBeast } from './scrap_bea
 import { installTgd, updateTgd, fillTgd, drawTgdFx, labSpawnTgd } from './boss_dragon.js';   // [tgdragon] 최종 보스 트리플 골든 드래곤   // [beast] 고철 짐승 (중립 중장갑 — 주인공 편·적 가리지 않음)
 import { installShow, fillShow, newShowGroup, startEntry } from './foe_show.js';   // [foeshow] 육포 공장 적 작전 연기 (본 게임 챕터 3)
 import { installLz, updateLzFoes, fillLzFoes, labSpawnLzFoes, labLzNext } from './lizard_foes.js';   // [lizard] 황금 리자드맨 (트리플 골든 드래곤의 부하)
-import { FireFx } from './firefx.js';   // [firefx] 불·폭발 이펙트 (무기방 시제품)
+import { FireFx } from './firefx.js';
+import { makeBot2, a3Kill, a3Sever, a3Gore, a3GoreMul, a3Stat, a3DurMul, a3Tick } from './alpha3.js';   // [alpha3] 성장 확장 (스위치를 켰을 때만 기록·효과)   // [firefx] 불·폭발 이펙트 (무기방 시제품)
 import { installRp, updateRpFoes, drawRpFoes, labSpawnRpFoes, labEmptyScorpion, labRpNext } from './robotpark_foes.js';   // [rpfoes] 뮤턴트 로봇 공장 적 (기름 고어·전갈 탑승·하반신 파괴)
 
 export const PART_NAME = { head: '머리', armF: '팔', armB: '팔', handF: '아래팔', handB: '아래팔', legF: '다리', legB: '다리', shinF: '정강이', shinB: '정강이', torso: '몸통', upper: '상반신', lower: '하반신' };
@@ -141,7 +142,7 @@ export class Game {
       perks: new Set(), biomes: chapterBiomes(1, U), boss: bossFor(1, U.bosses), introduced: new Set(), seen: new Set(), rescueUsed: false, // 바이옴 순서·최종 보스 무작위
     };
     this.player = new Player(this, stats.player);
-    this.bot = makeBot(this, stats.bot);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
+    this.bot = makeBot(this, stats.bot); this.bot2 = makeBot2(this, stats);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
     this.giveStartWeapon();
     this.rescuePending = false;
     this.endTimer = -1;
@@ -164,7 +165,7 @@ export class Game {
     };
     this.player = new Player(this, stats.player);
     this.player.hp = Math.max(1, Math.round(this.player.maxHp * Math.min(1, Math.max(.2, s.hp ?? 1))));
-    this.bot = makeBot(this, stats.bot);
+    this.bot = makeBot(this, stats.bot); this.bot2 = makeBot2(this, stats);
     this.rescuePending = false;
     this.endTimer = -1;
     return this.run;
@@ -176,7 +177,8 @@ export class Game {
     if (fx?.has('startGoldAxe')) this.player.weapon = { type: 'goldaxe', dur: WEAPONS.goldaxe.dur };   // [goldtrophy] 클리어 특전 (내구도 없음 — WEAPONS.goldaxe.noWear)
     else if (fx?.has('startSaw')) this.player.weapon = { type: 'chainsaw', dur: Math.round(WEAPONS.chainsaw.dur / 2) };
     else if (fx?.has('startLid')) this.player.weapon = { type: 'manhole', dur: WEAPONS.manhole.dur };
-    else if (this.run?.devWeapon) this.player.weapon = { type: this.run.devWeapon, dur: WEAPONS[this.run.devWeapon].dur };   // [devch] 개발자 챕터 선택: 건너뛴 챕터 보상 시작 무기
+    else if (this.run?.devWeapon) this.player.weapon = { type: this.run.devWeapon, dur: WEAPONS[this.run.devWeapon].dur };
+    else if (this.stats.player.a3?.start && !this.player.weapon && !this.run?.lab) { const t = this.stats.player.a3.start; this.player.weapon = { type: t, dur: Math.round(WEAPONS[t].dur * this.stats.player.durMul * a3DurMul(this, t)) }; }   // [alpha3] 단골 무기상   // [devch] 개발자 챕터 선택: 건너뛴 챕터 보상 시작 무기
   }
   // [devch] 챕터 선택 (main.js — 개발자 모드는 모든 챕터, [chselect] 보통은 깬 챕터만): 챕터 ch부터 새 판. 건너뛴 챕터 보상 = 특성 무작위 + 시작 무기 + 그 챕터 적 강화 (config.js DEV_CHAPTERS)
   //  챕터 1 = 그냥 새 판 / 2 = 보너스 스테이지부터 (본 게임 챕터 2 시작과 같음) / 3 = 육포 공장 (해금 여부 무시) / 4 = 지옥 나이트클럽
@@ -208,7 +210,7 @@ export class Game {
     };
     this.lab = null;
     this.player = new Player(this, stats.player);
-    this.bot = makeBot(this, stats.bot);
+    this.bot = makeBot(this, stats.bot); this.bot2 = makeBot2(this, stats);
     this.rescuePending = false; this.endTimer = -1;
     return startTutorialLevel(this, mobile);
   }
@@ -223,7 +225,7 @@ export class Game {
     };
     this.lab = { attack: false, count: 1, infinite: true, spawnT: 0.6, slots: [] };
     this.player = new Player(this, stats.player);
-    this.bot = makeBot(this, stats.bot);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
+    this.bot = makeBot(this, stats.bot); this.bot2 = makeBot2(this, stats);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
     this.rescuePending = false;
     this.endTimer = -1;
     this.loadStage(0);
@@ -437,7 +439,7 @@ export class Game {
     if (r.cavern) { r.biomes = ['cavern']; r.boss = 'tg_dragon'; }
     r.cpX = 0; r.cpName = null;   // [midsave] 이번 챕터에서 지난 중간 저장 자리
     this.player = new Player(this, stats.player);
-    this.bot = makeBot(this, stats.bot);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
+    this.bot = makeBot(this, stats.bot); this.bot2 = makeBot2(this, stats);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
     this.applyPerks();
     this.player.hp = Math.min(this.player.maxHp, Math.round(this.player.maxHp * (ratio + STAGE_HEAL + stats.player.regen)));
     this.giveStartWeapon();
@@ -514,7 +516,7 @@ export class Game {
       if (heal > 0) this.stageHealMsg = `+${heal}`;
       if (this.bot.state === 'ko') { this.bot.setState('idle'); this.bot.hp = Math.round(this.bot.maxHp * 0.5); }
     }
-    this.actors = [this.player, this.bot];
+    this.actors = [this.player, this.bot, ...(this.bot2 ? [this.bot2] : [])];
     this.camX = 0; this.camMax = 0; this.zoomK = 1; this.zoomWant = 1; this.lock = null; this.zoneIdx = 0;
     this.lastSafe = { x: 3, z: 0, y: 0 };
     this.curSeg = null;
@@ -544,7 +546,7 @@ export class Game {
       h.setState('idle');
     }
     this.player.weapon = null;                                  // 두 손은 핸들에 (무기는 다음 챕터에 새로 시작)
-    this.actors = [this.player, this.bot];
+    this.actors = [this.player, this.bot, ...(this.bot2 ? [this.bot2] : [])];
     this.camX = 0; this.camMax = 0; this.camY = undefined; this.zoomK = this.zoomWant = 1;
     this.bonus = bike ? new BikeClimb(this, from) : new BonusRoad(this, from);
     this.running = true;
@@ -580,7 +582,7 @@ export class Game {
 
     if (!this.bonus) this.handleDevKeys();
     if (this.stage.factory) { this.updateCollapse(dt); this.updateCages(dt); }   // 육포 공장: 무너지는 바닥(캐릭터를 싣고 움직임 — 물리 전에) · 탈출 우리
-    for (const a of this.actors) if (!(this.bonus && a.team === 'hero') && !(a === this.bot && a.hidden)) a.update(dt);   // [labghost] 쉬는(숨긴) 동료는 움직이지 않음 — 무기방에서 인간형 펄리수 나노 수리가 쓰러짐을 풀어 안 보이는 채로 싸우던 버그   // 보너스: 골든 드래곤·펄리수는 차에 앉아 있음 (bonus.js가 자리에 앉힘)
+    for (const a of this.actors) if (!(this.bonus && a.team === 'hero') && !((a === this.bot || a === this.bot2) && a.hidden)) a.update(dt);   // [labghost] 쉬는(숨긴) 동료는 움직이지 않음 — 무기방에서 인간형 펄리수 나노 수리가 쓰러짐을 풀어 안 보이는 채로 싸우던 버그   // 보너스: 골든 드래곤·펄리수는 차에 앉아 있음 (bonus.js가 자리에 앉힘)
     if (this.bonus) this.bonus.update(dt);
     const P = this.player;
     // 새 지형 구간에 들어서면 짧게 안내
@@ -600,6 +602,7 @@ export class Game {
     this.updateFlung();
     this.clampHeroes();
     this.updateProjectiles(dt);
+    a3Tick(this, dt);   // [alpha3] 두 번째 동료 따라오기·맨손 기록
     updateFoeShots(this, dt);   // [foes] 해체꾼 갈고리·조련사 사슬 끌어오기·날아가는 식칼
     updateNcFoes(this, dt);   // [ncfoes] 전류 폭탄·던진 관객·감전 응징 창·이름표
     updateTgd(this, dt);   // [tgdragon] 날기·추락·드럼통·불덩이·불바다·황금 폭포
@@ -1223,6 +1226,7 @@ export class Game {
     const c = [];
     if (this.player.alive) c.push([this.player, Math.abs(this.player.x - e.x) * 0.8]);
     if (this.bot.alive) c.push([this.bot, Math.abs(this.bot.x - e.x)]);
+    if (this.bot2?.alive && !this.bot2.hidden) c.push([this.bot2, Math.abs(this.bot2.x - e.x)]);   // [alpha3] 두 번째 동료
     if (!c.length) return null;
     c.sort((a, b) => a[1] - b[1]);
     return c[0][0];
@@ -1306,7 +1310,8 @@ export class Game {
   goreBonus(v, key) {
     const b = GORE_BONUS[key];
     if (!b || !this.run) return;
-    const n = Math.max(1, Math.round(b.v * this.stats.player.scrapMul * (1 + HEAT.scrap * this.heat) * (this.run.perks?.has('bloodgold') ? PERK_PICK.bloodgold : 1)));   // [perks2] 피 묻은 돈
+    const n = Math.max(1, Math.round(b.v * this.stats.player.scrapMul * (1 + HEAT.scrap * this.heat) * (this.run.perks?.has('bloodgold') ? PERK_PICK.bloodgold : 1) * a3GoreMul(this)));   // [perks2] 피 묻은 돈   // [alpha3] 고어 장인·숙련 골드
+    a3Gore(this, key);   // [alpha3] 고어 종류별 기록 (엽기 전리품)
     this.run.scrap += n;
     const y = (v.y ?? 0) + 2.2 * (v.scale ?? 1);
     this.texts.add(v.x, y, v.z, `${b.label} +${n}`, 'coin');
@@ -1323,7 +1328,7 @@ export class Game {
     if (h.attacker === this.player) this.backsplash(v, this.player, BLOOD.backsplash * 2);   // 절단: 크게 되튐
     if (h.attacker === this.player && this.run?.perks.has('vampire') && this.player.alive) { const p = this.player, hv = Math.min(p.maxHp - p.hp, PERK_PICK.vampire); if (hv > 0) { p.hp += hv; this.texts.add(p.x, p.y + 2.3, p.z, `+${hv}`, 'heal'); } }   // [perks2] 피의 맛
     if (v.mounted && /^(leg|shin)/.test(k)) this.dismount(v, dir);
-    this.run.severs++; this.stat('severs');
+    this.run.severs++; this.stat('severs'); a3Sever(this, v, k, h);   // [alpha3] 무기 달성도·머리를 쓰세요
     this.sfx?.(h.mode === 'crush' ? 'crush' : 'splat');
     const crush = h.mode === 'crush';
     if (h.attacker === this.player) {
@@ -1381,7 +1386,8 @@ export class Game {
     if (v.blocks) this.dropShield(v);
     if (v.goItem) { const gi = v.goItem.gib ?? v.goItem; if (gi.claimed === v) gi.claimed = null; v.goItem = null; }
     this.releaseToken(v);
-    if (v.team !== 'neutral') { this.run.kills++; this.stageKill(v); }   // [nightclub] 관객은 처치 수·결과 화면에 안 셈 (숨은 집계는 따로)
+    if (v.team !== 'neutral') { this.run.kills++; this.stageKill(v); }
+    a3Kill(this, v, h);   // [alpha3] 숙련도·무기 달성도·도감·엽기 전리품 기록   // [nightclub] 관객은 처치 수·결과 화면에 안 셈 (숨은 집계는 따로)
     // 비명 장치: 머리가 날아감 = 뚝 끊기고 꾸르륵 / 보스 = 아주 낮고 길게 / 그 밖 = 단말마 (꺼져 있으면 예전 생성 효과음, 그것도 기본은 꺼짐)
     if (!this.scream?.(h.headless ? 'headOff' : v.isBoss ? 'boss' : 'death', v)) this.sample?.(v.type === 'brute' || v.isBoss ? 'bruteGroan' : 'enemyDeath');
     if (h.strong || h.mode === 'blast' || h.mode === 'crush' || h.bisect || h.explosion || h.spike || v.isBoss) {
@@ -1463,13 +1469,14 @@ export class Game {
     if (v === this.player && this.tut) { v.hp = v.maxHp; return; }   // [tutlevel] 튜토리얼에선 쓰러지지 않음
     if (v === this.player && this.run?.lab && this.lab?.trial) { this.banner('쓰러짐 — 처음부터 다시', 1.8); setTimeout(() => this.lab?.trial && this.labTrial(null, true), 1200); v.hp = 1; v.invuln = 9; return; }   // 시험 플레이: 다시 시작
     this.queueTaunt('ko', h.attacker?.team === 'enemy' ? h.attacker : null);   // 주인공·펄리수가 쓰러지면 비웃음
+    if (v === this.player) a3Stat(this, 'downs');   // [alpha3]
     v.hp = 0;
     v.interrupt();
     v.setState('ko');
     v.vx = (h.dir || 1) * 4; v.vy = 5; v.liftOff(); v.facing = -(h.dir || 1);
     v.weapon && v === this.player && !this.run?.perks.has('grip') && this.dropWeapon(v);   // [perks2] 단단한 그립
     if (v.carry) this.dropCarry(v);
-    if (v === this.bot) {
+    if (v === this.bot || v === this.bot2) {   // [alpha3] 두 번째 동료도 같은 규칙 (쓰러져도 판이 끝나지 않음)
       v.koT = v.koTime ?? BOT.koTime; this.sample?.('robotDown');   // [scorpmate] 동료 전갈은 SCORP_MATE.koTime
       this.say(v, '펄리수 다운… 자가 수리 중');
       if (this.rescuePending) { this.heroVo?.('death'); this.explodeHero(this.player, h.dir || 1); this.endTimer = 2.6; }   // [herovo]
@@ -1681,7 +1688,7 @@ export class Game {
     if (a === this.player && this.run?.lab && this.lab?.trial) { this.heroDown(a, {}); return; }   // 시험 플레이: 떨어져도 처음부터 다시
     if (a === this.player && this.god && !this.run?.lab) { const s = this.lastSafe; a.x = s.x; a.z = s.z; a.y = s.y; a.vy = 0; a.fellOut = false; a.hp = a.maxHp; a.invuln = 1.5; return; }   // [godmode] 개발자 모드 무적: 떨어지면 마지막 안전한 자리로
     const safe = a === this.player ? this.lastSafe : this.lastSafe;
-    if (a === this.bot) {
+    if (a === this.bot || a === this.bot2) {   // [alpha3] 두 번째 동료도
       // 볼트: 플레이어 근처로 복귀해서 자가 수리
       a.x = safe.x - 1; a.z = safe.z; a.y = safe.y; a.vy = 0; a.fellOut = false;
       if (a.state !== 'ko') { a.hp = 0; a.interrupt(); a.setState('ko'); a.koT = BOT.koTime; this.say(a, '추락… 자가 수리 중'); }
@@ -1881,7 +1888,7 @@ export class Game {
   }
 
   eatFood(p, it) {
-    const heal = Math.min(p.maxHp - p.hp, Math.round((it.heal ?? 30) * (p === this.player && this.run?.perks.has('snack') ? PERK_PICK.snack : 1)));   // [perks2] 영양 보충
+    const heal = Math.min(p.maxHp - p.hp, Math.round((it.heal ?? 30) * (p === this.player && this.run?.perks.has('snack') ? PERK_PICK.snack : 1) * (p === this.player ? this.stats.player.a3?.food ?? 1 : 1)));   // [alpha3] 튼튼한 위장   // [perks2] 영양 보충
     this.lastEat = { model: it.model ?? 'food', heal, t: this.time };   // 자동 테스트 확인용
     p.hp += heal;
     this.texts.add(p.x, p.y + 2.3, p.z, `+${heal}`, 'heal');
@@ -1905,7 +1912,7 @@ export class Game {
           if (p.carry) this.dropCarry(p);
           if (p.weapon) this.dropWeapon(p);
           const fresh = o.dur === WEAPONS[o.type].dur;
-          const dur = o.dur * (fresh && this.run.perks.has('durable') ? 1.6 : 1) * (fresh ? this.stats.player.durMul : 1);
+          const dur = o.dur * (fresh && this.run.perks.has('durable') ? 1.6 : 1) * (fresh ? this.stats.player.durMul * a3DurMul(this, o.type) : 1);   // [alpha3] 무기 별 내구도
           p.weapon = { type: o.type, dur: Math.round(dur) };
           if (o.type === 'manhole') this.stat('manhole');
           this.texts.add(p.x, p.y + 2.3, p.z, WEAPONS[o.type].name, 'item');
@@ -2192,7 +2199,7 @@ export class Game {
     if (!p.alive || (!kind && !force)) return;
     let n = force || (SUPPLY.zoneFood[kind] ?? 0);
     if (!n) return;
-    if (!force && Math.random() < SUPPLY.extraChance) n++;
+    if (!force && Math.random() < SUPPLY.extraChance + (this.stats.player.a3?.supply ?? 0)) n++;   // [alpha3] 고물상 연줄
     const list = Array.from({ length: n }, () => ['food']);
     if (!force && Math.random() < SUPPLY.weaponChance) list.push(['weapon', rollWeapon()]);
     list.forEach(([k, type], i) => {
@@ -2244,7 +2251,7 @@ export class Game {
         }
         const isW = pr.kind === 'weapon';
         applyHit(this, a, {
-          attacker: pr.owner, dmg: pr.dmg * (pr.owner?.power ?? 1), knock: isW ? 5 : pr.kind === 'shuriken' ? 1.2 : 2.5, dir: sign(pr.vx), zone: 'high', hitstun: pr.kind === 'shuriken' ? .18 : undefined,
+          attacker: pr.owner, projKind: pr.kind, dmg: pr.dmg * (pr.owner?.power ?? 1), knock: isW ? 5 : pr.kind === 'shuriken' ? 1.2 : 2.5, dir: sign(pr.vx), zone: 'high', hitstun: pr.kind === 'shuriken' ? .18 : undefined,
           knockdown: isW, sever: isW ? WEAPONS[pr.weaponType].sever : 0.6, hitstop: .06, shake: .08,
         });
         this.projectileEnd(pr);

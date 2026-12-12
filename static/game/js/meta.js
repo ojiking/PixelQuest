@@ -1,12 +1,13 @@
 // 영구 성장(로그라이트 메타) 저장/계산
-import { PLAYER, BOT, UPGRADES, BASE_UNLOCKS, HEAT, TROPHIES, TROPHY_SLOTS, PEARL_ANDROID, NC_FUND, SCORP_MATE } from './config.js';
+import { PLAYER, BOT, UPGRADES, BASE_UNLOCKS, HEAT, TROPHIES, TROPHY_SLOTS, PEARL_ANDROID, NC_FUND, SCORP_MATE, ALPHA3_ON, ALPHA3 } from './config.js';
+import { a3Default, a3PlayerStats, mergeA3, payDex } from './alpha3.js';   // [alpha3]
 
-const KEY = 'pixelquest_meta_v1';
+const KEY = ALPHA3_ON ? 'pixelquest_meta_a3' : 'pixelquest_meta_v1';   // [alpha3] 알파3는 따로 저장 (처음 켜면 지금 기록을 복사해서 시작 — 예전 저장은 그대로)
 const DEFAULT = () => ({ scrap: 0, up: {}, runs: 0, wins: 0, bestStage: 0, botClass: 'attack', heat: 0, bestChapter: 0, stats: {}, trophies: {}, equip: [], title: null, seen: [], unlocks: {}, mate: 'pearl', endingSeen: false, endings: {}, ncFund: 0 });   // [ending] endings = 본 엔딩 갈래 { pearl, scorpion } · ncFund = 나이트클럽 발전 기금에 넣은 골드   // [goldaxe] endingSeen = 엔딩을 봄 (markEndingSeen)   // [scorpmate] unlocks.scorpionMate · mate = 'pearl' | 'scorpion'
 
 export function loadMeta() {
   let m;
-  try { m = { ...DEFAULT(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+  try { m = { ...DEFAULT(), ...JSON.parse(localStorage.getItem(KEY) || (ALPHA3_ON && localStorage.getItem('pixelquest_meta_v1')) || '{}') }; }
   catch { m = DEFAULT(); }
   // 예전 볼트 업그레이드를 새 체계로 옮김
   const mv = { b_hp: 't_hp', b_pow: 'a_pow', b_spin: 'a_spin' };
@@ -19,8 +20,9 @@ export function loadMeta() {
   m.heat = Math.min(m.heat || 0, heatMax(m));
   m.stats ||= {}; m.trophies ||= {}; m.equip ||= []; m.seen ||= [];
   if (m.endingSeen && !m.trophies.goldaxe) { m.trophies.goldaxe = true; m.stats.ending ||= 1; }   // [goldtrophy] 예전에 엔딩을 본 저장에도 진열대 황금 대도끼
-  m.unlocks ||= {}; if (m.mate !== 'scorpion') m.mate = 'pearl';   // [scorpmate]
+  m.unlocks ||= {}; if (m.mate !== 'scorpion' && !(ALPHA3_ON && m.mate === 'both')) m.mate = 'pearl';   // [scorpmate]   // [alpha3] 'both' = 동료 둘
   m.endings ||= {}; m.ncFund ||= 0;   // [ending]
+  if (ALPHA3_ON) { m.a3 = { ...a3Default(), ...(m.a3 || {}) }; m.bestLoop = Math.max(1, m.bestLoop || 1); if (m.mate === 'both' && !m.unlocks.dualMate) m.mate = 'pearl'; }   // [alpha3]
   return m;
 }
 
@@ -30,9 +32,12 @@ export function mergeRunStats(m, run) {
   for (const [k, v] of Object.entries(run.stat || {})) s[k] = (k.startsWith('boss_') || k === 'clutch' || k === 'bath') ? Math.max(s[k] || 0, 0) + v : (s[k] || 0) + v;
   run.stat = {};
   s.runs = m.runs;
+  mergeA3(m, run);   // [alpha3] 숙련도·무기 달성도·도감 합치기 + 계산 기록
   for (const t of run.seen || []) if (!m.seen.includes(t)) m.seen.push(t);
   const got = [];
   for (const t of TROPHIES) if (!m.trophies[t.id] && t.test(s)) { m.trophies[t.id] = true; got.push(t); }
+  if (ALPHA3_ON && got.some(t => t.a3)) { mergeA3(m, run); for (const t of TROPHIES) if (!m.trophies[t.id] && t.test(s)) { m.trophies[t.id] = true; got.push(t); } }   // [alpha3] 칭호 개수 칭호
+  if (ALPHA3_ON) for (const rw of payDex(m)) got.push({ name: `도감 ${Math.round(rw.at * 100)}% — 골드 +${rw.gold}`, a3: true, dex: true });   // [alpha3] 도감 완성률 보상
   return got;
 }
 
@@ -44,7 +49,19 @@ export function toggleEquip(m, id) {
 }
 
 // 해금 조건 (예: 육포 공장은 챕터 2 클리어 뒤)
-export function needMet(meta, u) { return !u.need || ((meta.bestChapter || 0) >= (u.need.bestChapter ?? 0) && (!u.need.ending || !!meta.endings?.[u.need.ending])); }   // [ending] need.ending = 그 엔딩을 봐야 함
+export function needMet(meta, u) { return (!u.need || ((meta.bestChapter || 0) >= (u.need.bestChapter ?? 0) && (!u.need.ending || !!meta.endings?.[u.need.ending]) && (!u.need.scorpMate || !!meta.unlocks?.scorpionMate))) && tierMet(meta, u); }   // [ending] need.ending = 그 엔딩을 봐야 함   // [alpha3] need.scorpMate · 단계 잠금
+// [alpha3] 단계 잠금: 다음 단계가 속한 묶음의 조건 ('ch5' = 챕터 5 클리어 · 'loop2' = 2회차) — 못 채웠으면 그 묶음 이름을 돌려줌
+export function tierLock(meta, u) {
+  if (!u.tiers) return null;
+  const nx = (meta.up[u.id] || 0) + 1;
+  if (nx <= u.base) return null;
+  const t = u.tiers.find(t => nx <= t[0]);
+  if (!t) return null;
+  const ok = t[1] === 'ch5' ? (meta.bestChapter || 0) >= ALPHA3.gateChapter : t[1] === 'loop2' ? (meta.bestLoop || 1) >= 2 : true;
+  return ok ? null : t[1];
+}
+export function tierMet(meta, u) { return !tierLock(meta, u); }
+export function needText(meta, u) { const t = tierLock(meta, u); return t ? ALPHA3.tierText[t] : u.need?.text ?? ''; }
 
 export function heatMax(m) { return Math.min(HEAT.max, m.wins || 0); }
 
@@ -74,6 +91,30 @@ export function markEndingSeen(meta, branch) {
   if (branch === 'pearl' || branch === 'scorpion') meta.endings = { ...(meta.endings || {}), [branch]: true };
   saveMeta(meta);
   return first;
+}
+// [alpha3] 엔딩 기록 (회차별 동료) + 진 엔딩 판정 — main.js finishChapter가 markEndingSeen 앞에 부름
+//  진 엔딩 = ALPHA3.trueEnd.loop(2)회차 이상에서, 1회차 엔딩과 다른 동료로 엔딩 + 그 회차 나이트클럽 손님을 아무도 안 죽임 (meta.a3.nc[회차] === 0)
+//  동료 둘('both')로 깬 판은 진 엔딩을 이미 본 뒤라 그대로 둠. 처음 보면 true
+export function a3Ending(meta, branch, loop) {
+  if (!ALPHA3_ON) return false;
+  const A = meta.a3 ||= a3Default();
+  const first = A.endLoop[1] ?? Object.keys(meta.endings || {}).find(k => k !== branch && meta.endings[k]) ?? null;   // 알파3 전에 본 엔딩도 1회차 기록으로 침
+  const isTrue = loop >= ALPHA3.trueEnd.loop && !!first && first !== branch && A.nc[loop] === 0;
+  if (loop === 1 || !A.endLoop[1]) A.endLoop[loop] ??= branch;
+  else A.endLoop[loop] = branch;
+  meta.stats = meta.stats || {};
+  if (loop >= 2) meta.stats.loop2end = (meta.stats.loop2end || 0) + 1;
+  const newly = isTrue && !A.trueEnd;
+  if (isTrue) { A.trueEnd = true; meta.unlocks = { ...(meta.unlocks || {}), dualMate: true }; meta.stats.trueend = (meta.stats.trueend || 0) + 1; }
+  saveMeta(meta);
+  return { isTrue, newly };
+}
+// [alpha3] 나이트클럽을 깼을 때: 그 회차 손님 처치 수 기록 (진 엔딩 조건 · '착한 손님')
+export function a3NightclubClear(meta, loop, innocents) {
+  if (!ALPHA3_ON) return;
+  const A = meta.a3 ||= a3Default();
+  A.nc[loop] = innocents | 0;
+  if (!innocents) { meta.stats.ncclean = (meta.stats.ncclean || 0) + 1; }
 }
 // [goldaxe] 개발자 시험용: 황금 대도끼 해금만 켬/끔 (엔딩 기록 endingSeen은 그대로)
 export function setGoldAxeOpen(meta, on) { meta.unlocks = { ...(meta.unlocks || {}), goldAxe: !!on }; saveMeta(meta); }
@@ -108,7 +149,39 @@ export function computeStats(meta) {
   const tank = cls === 'tank';
   // 장착한 전리품 효과
   const fx = new Set((meta.equip || []).filter(id => meta.trophies?.[id]).map(id => TROPHIES.find(t => t.id === id)?.fx).filter(Boolean));
-  const scorp = mateOf(meta) === 'scorpion';   // [scorpmate] 동료 전갈: 펄리수 전용 기능(구조 프로토콜·방패형 도발)은 끔
+  const mate = mateOf(meta), scorp = mate === 'scorpion', dual = mate === 'both';   // [scorpmate] 동료 전갈: 펄리수 전용 기능(구조 프로토콜·방패형 도발)은 끔   // [alpha3] dual = 동료 둘 (펄리수 + 전갈)
+  // 동료 능력치 (scorp = 전갈 쪽) — [alpha3] 동료 둘이면 두 번 만들고 둘 다 공격력 ×ALPHA3.dual.pow
+  const botStats = (scorp, dpow = 1) => {
+    const b = {
+        cls, model: C.model, scale: C.scale,
+        maxHp: C.hp + (tank ? 30 * L('t_hp') : 0),
+        power: C.power * (tank ? 1 : 1 + 0.15 * L('a_pow')),
+        speedMul: tank ? 1 : 1 + 0.1 * L('a_speed'),
+        speed: C.speed,
+        tactics: 1 + L('b_ai'),
+        rescue: !scorp && L('b_rescue') > 0,   // [scorpmate]
+        spin: !tank && L('a_spin') > 0,
+        blade: !tank && L('a_blade') > 0,
+        taunt: !scorp && tank && L('t_taunt') > 0,   // [scorpmate]
+        mate: scorp ? 'scorpion' : 'pearl',   // [scorpmate] 판 시작 때 데려갈 동료 (scorp_mate.js makeBot)
+        // [ending] 펄리수 엔딩 뒤 = 인간형 펄리수 (pearl_mate.js) · 전갈 엔딩 뒤 = 전갈 BFG (scorp_bfg.js)
+        android: !scorp && !!meta.endings?.pearl ? {
+          maxHp: PEARL_ANDROID.hp + 25 * L('q_hp'), power: PEARL_ANDROID.power * (1 + .12 * L('q_pow')) * (1 + NC_FUND.pow * ncFundLevel(meta)),
+          speedMul: 1 + .08 * L('q_speed'), reach: 1 + .12 * L('q_reach'), dmgTaken: 1 - .1 * L('q_guard'),
+          spin: L('q_spin') > 0, shock: L('q_shock') > 0, blade: L('q_blade') > 0, twin: L('q_twin') > 0, regen: L('q_regen'), heel: L('q_heel') > 0, fling: L('q_fling') > 0, neck: L('q_neck') > 0, nova: L('q_nova') > 0,   // [pearlskills]
+        } : null,
+        bfg: scorp && !!meta.endings?.scorpion ? {
+          maxHp: SCORP_MATE.hp + 40 * L('z_hp'), pow: 1 + .15 * L('z_pow'), rate: L('z_rate'), range: L('z_range'), tail: 1 + .15 * L('z_tail'),
+          pierce: L('z_pierce') > 0, blast: L('z_blast') > 0, charge: L('z_charge') > 0, dmgTaken: 1 - .1 * L('z_armor'),
+        } : null,
+        bash: tank && L('t_bash') > 0,
+        dmgTaken: tank ? 1 - 0.12 * L('t_guard') : 1,
+    };
+    if (scorp && ALPHA3_ON) { b.sHp = 30 * L('s_hp'); b.sPow = 1 + .12 * L('s_pow'); }   // [alpha3] 전갈 장갑·꼬리 강화
+    if (dpow !== 1) { b.power *= dpow; b.dualPow = dpow; if (b.android) b.android.power *= dpow; if (b.bfg) b.bfg.pow *= dpow; }
+    return b;
+  };
+  const dp = dual ? ALPHA3.dual.pow : 1;
   return {
     title: meta.title && meta.trophies?.[meta.title] ? TROPHIES.find(t => t.id === meta.title)?.name : null,
     unlocked: unlocked(meta),
@@ -119,32 +192,10 @@ export function computeStats(meta) {
       wpow: 1 + 0.1 * L('p_wpow'), wspd: 1 + 0.06 * L('p_wspd'), durMul: 1 + 0.15 * L('p_dur'), throwMul: 1 + 0.2 * L('p_throw'),
       flykick: L('p_flykick') > 0, djump: L('p_djump') > 0, stomp: L('p_stomp') > 0, otg: L('p_otg') > 0,
       combo4: L('p_combo') > 0, dashLv: L('p_dash'), backMul: 1.5 + 0.25 * L('p_back'), fx,
+      a3: a3PlayerStats(meta, L),   // [alpha3] 숙련도·무기 별·고어 장인·보급 (꺼져 있으면 null)
     },
-    bot: {
-      cls, model: C.model, scale: C.scale,
-      maxHp: C.hp + (tank ? 30 * L('t_hp') : 0),
-      power: C.power * (tank ? 1 : 1 + 0.15 * L('a_pow')),
-      speedMul: tank ? 1 : 1 + 0.1 * L('a_speed'),
-      speed: C.speed,
-      tactics: 1 + L('b_ai'),
-      rescue: !scorp && L('b_rescue') > 0,   // [scorpmate]
-      spin: !tank && L('a_spin') > 0,
-      blade: !tank && L('a_blade') > 0,
-      taunt: !scorp && tank && L('t_taunt') > 0,   // [scorpmate]
-      mate: scorp ? 'scorpion' : 'pearl',   // [scorpmate] 판 시작 때 데려갈 동료 (scorp_mate.js makeBot)
-      // [ending] 펄리수 엔딩 뒤 = 인간형 펄리수 (pearl_mate.js) · 전갈 엔딩 뒤 = 전갈 BFG (scorp_bfg.js)
-      android: !scorp && !!meta.endings?.pearl ? {
-        maxHp: PEARL_ANDROID.hp + 25 * L('q_hp'), power: PEARL_ANDROID.power * (1 + .12 * L('q_pow')) * (1 + NC_FUND.pow * ncFundLevel(meta)),
-        speedMul: 1 + .08 * L('q_speed'), reach: 1 + .12 * L('q_reach'), dmgTaken: 1 - .1 * L('q_guard'),
-        spin: L('q_spin') > 0, shock: L('q_shock') > 0, blade: L('q_blade') > 0, twin: L('q_twin') > 0, regen: L('q_regen'), heel: L('q_heel') > 0, fling: L('q_fling') > 0, neck: L('q_neck') > 0, nova: L('q_nova') > 0,   // [pearlskills]
-      } : null,
-      bfg: scorp && !!meta.endings?.scorpion ? {
-        maxHp: SCORP_MATE.hp + 40 * L('z_hp'), pow: 1 + .15 * L('z_pow'), rate: L('z_rate'), range: L('z_range'), tail: 1 + .15 * L('z_tail'),
-        pierce: L('z_pierce') > 0, blast: L('z_blast') > 0, charge: L('z_charge') > 0, dmgTaken: 1 - .1 * L('z_armor'),
-      } : null,
-      bash: tank && L('t_bash') > 0,
-      dmgTaken: tank ? 1 - 0.12 * L('t_guard') : 1,
-    },
+    bot: botStats(scorp, dp),
+    bot2: dual ? { ...botStats(true, dp), rescue: false, taunt: false, mate: 'scorpion' } : null,   // [alpha3] 둘째 동료 = 전갈 (구조·도발은 첫 동료만)
   };
 }
 
@@ -163,7 +214,7 @@ export function investFund(meta, amt = NC_FUND.step) {   // amt골드를 넣음 
 }
 
 // [scorpmate] 동료 선택: 전갈은 해금(빈 전갈에 처음 올라탐)된 뒤에만
-export function mateOf(meta) { return meta.mate === 'scorpion' && meta.unlocks?.scorpionMate ? 'scorpion' : 'pearl'; }
+export function mateOf(meta) { return ALPHA3_ON && meta.mate === 'both' && meta.unlocks?.dualMate ? 'both' : meta.mate === 'scorpion' && meta.unlocks?.scorpionMate ? 'scorpion' : 'pearl'; }   // [alpha3] 'both' = 진 엔딩 뒤 동료 둘 (첫 동료 = 펄리수, 둘째 = 전갈)
 export function unlockScorpMate(meta) {   // 새로 해금했으면 true
   meta.unlocks ||= {};
   if (meta.unlocks.scorpionMate) return false;

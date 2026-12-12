@@ -19,6 +19,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const CHS = (process.env.CH || '1').split(',').map(Number), RUNS = +(process.env.RUNS || 1), MAXMIN = +(process.env.MAXMIN || 12);
 const REVIVE = process.env.REVIVE !== '0', SPEED = +(process.env.SPEED || 3), TAG = process.env.TAG || 'run', PROFILE = process.env.PROFILE || 'normal';
 const MODE = process.env.MODE || 'chapter', RETRIES = +(process.env.RETRIES || 6);
+const A3 = process.env.A3 === '1', LOOPS = +(process.env.LOOPS || 1);   // [alpha3] A3=1 = 알파3 판 (저장 pixelquest_meta_a3) · LOOPS=2 = 2회차 챕터 6까지 계속
+const MKEY = A3 ? 'pixelquest_meta_a3' : 'pixelquest_meta_v1';
 
 // ---------------------------------------------------------------- 브라우저 안: 측정 + 조작
 function pageBot(opt) {
@@ -447,7 +449,7 @@ const RESULT = () => {
   return { ...PT, events: PT.events.slice(-300), killTimes: undefined, nKills: PT.killTimes.length, endChapter: g.run.chapter, endLoop: g.run.loop || 1, endStage: g.run.stage, endZone: g.zoneIdx, nZones: g.stage?.zones?.length, endX: +P.x.toFixed(1), L: g.stage?.L, hpOut: Math.round(P.hp), maxHpOut: P.maxHp,
     gameSec: +(g.time - (PT.t0 ?? g.time)).toFixed(0), kills: g.run.kills, scrap: Math.round(g.run.scrap), banked: g.run.banked || 0, perksEnd: [...g.run.perks], tgLog: g.tgLog ? { ...g.tgLog } : null, atkCensus: PT.atkCensus || null, foeLog: g.foeLog ? { ...g.foeLog } : null,
     bossNow: (() => { const d = g.enemies.find(e => e.isBoss && !e.dead); return d ? { type: d.type, hp: +(d.hp / d.maxHp).toFixed(2), ph: d.tg?.ph ?? d.rpPhase ?? null } : null; })(),
-    meta: (() => { try { const m = JSON.parse(localStorage.getItem('pixelquest_meta_v1')); return { scrap: m.scrap, up: m.up || m.upgrades, bestChapter: m.bestChapter, runs: m.runs, wins: m.wins }; } catch { return null; } })() };
+    meta: (() => { try { const m = JSON.parse(localStorage.getItem(window.__alpha3 ? 'pixelquest_meta_a3' : 'pixelquest_meta_v1')); return { scrap: m.scrap, up: m.up || m.upgrades, bestChapter: m.bestChapter, runs: m.runs, wins: m.wins }; } catch { return null; } })() };
 };
 async function screenState(page) {
   return page.evaluate(() => {
@@ -463,7 +465,8 @@ async function pickPerk(page) {
     const id = offer[i].name + '(' + offer[i].tier + ')'; window.__pt?.offers.push({ ch: window.__game.run.chapter, zone: window.__game.zoneIdx, offer, pick: id }); b[i].click(); window.__pt?.perks.push(id); return id; });
 }
 // 아지트에서 업그레이드 사기 (아케이드 모드): 사람이 흔히 고를 순서 — 체력·공격·무기 위력·구조 프로토콜·기술
-const BUY_ORDER = ['p_hp', 'p_pow', 'p_wpow', 'b_rescue', 'p_hp', 'p_pow', 'p_regen', 'p_dash', 'p_wpow', 'p_hp', 'p_otg', 'p_combo', 'p_pow', 'p_hp', 'p_wspd', 'p_regen', 'p_hp', 'p_pow', 'p_wpow', 'p_hp', 'p_pow', 'p_wpow', 'p_back', 'p_speed'];
+const BUY_ORDER = ['p_hp', 'p_pow', 'p_wpow', 'b_rescue', 'p_hp', 'p_pow', 'p_regen', 'p_dash', 'p_wpow', 'p_hp', 'p_otg', 'p_combo', 'p_pow', 'p_hp', 'p_wspd', 'p_regen', 'p_hp', 'p_pow', 'p_wpow', 'p_hp', 'p_pow', 'p_wpow', 'p_back', 'p_speed',
+  ...(A3 ? ['g_start', 'g_food', 'g_supply', 'g_gore', 'g_sever', 'g_gib', 'p_dur', 'p_throw', 'p_wspd', 'a_pow', 'p_speed', 'p_regen', 'p_scrap', 'a_speed'] : [])];   // [alpha3] 알파3 새 줄도 삼
 async function shop(page) {
   const bought = [];
   for (let pass = 0; pass < 40; pass++) {
@@ -492,6 +495,7 @@ async function shop(page) {
     const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); const ok = f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile(); r.fulfill({ status: ok ? 200 : 404, contentType: TYPES[path.extname(f)], body: ok ? fs.readFileSync(f) : '' }); });
     await page.addInitScript(() => { window.__flat = true; try { localStorage.setItem('pq_god', '0'); localStorage.removeItem('pq_god'); } catch {} });
+    if (A3) await page.addInitScript(() => { window.__alpha3 = true; });   // [alpha3]
     await page.addInitScript(pageBot, { revive: MODE === 'arcade' ? false : REVIVE, speed: SPEED, profile: PROFILE });
     await page.goto(`http://game.test/index.html${MODE === 'arcade' ? '' : '?dev=1'}`); await page.waitForTimeout(1500);
     await page.evaluate(() => { if (window.__game) window.__game.god = false; });
@@ -528,9 +532,9 @@ async function shop(page) {
         attempts.push({ result: st.win ? 'clear' : 'dead', ...c, wallMin: +((Date.now() - w0) / 60000).toFixed(1), death: st.lose ? (await page.evaluate(() => window.__pt.deaths.slice(-1)[0] || null)) : null });
         console.log(`[${PROFILE} arc#${run}] ${st.win ? '클리어' : '쓰러짐'} c${c.ch} (시도 ${attempts.length})`);
         if (st.lose) { tries++; if (tries > RETRIES) { end = 'dead'; break; } }
-        if (st.win && c.ch === 6) { end = 'ending'; break; }
+        if (st.win && c.ch === 6 && c.loop >= LOOPS) { end = 'ending'; break; }   // [alpha3] LOOPS=2면 2회차 챕터 6까지
         await page.evaluate(() => document.querySelector('#screen [data-act="hub"]')?.click()); await page.waitForTimeout(700);
-        const b = await shop(page); shopLog.push({ after: attempts.length, bought: b, meta: await page.evaluate(() => JSON.parse(localStorage.getItem('pixelquest_meta_v1'))?.scrap) });
+        const b = await shop(page); shopLog.push({ after: attempts.length, ch: c.ch, loop: c.loop, result: st.win ? 'clear' : 'dead', bought: b, meta: await page.evaluate(k => JSON.parse(localStorage.getItem(k))?.scrap, MKEY) });
         console.log(`[${PROFILE} arc#${run}] 구매: ${b.join(',') || '-'}`);
         await page.waitForTimeout(300);
         await page.evaluate(() => document.querySelector('.hgo')?.click()); await page.waitForTimeout(1500);

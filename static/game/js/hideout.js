@@ -590,6 +590,7 @@ export class Hideout {
     let si = 0;
     TROPHIES.forEach((t, i) => {
       if (t.id === 'goldaxe') { this.drawGoldAxeTrophy(r, m, M, !!tr[t.id], eq.includes(t.id)); return; }   // [goldtrophy] 클리어 특전은 선반 맨 위에 따로 올려 둠
+      if (t.a3) return;   // [alpha3] 엽기 전리품(칭호)은 선반 모형 없음 — 진열대 창에서만
       i = si++;
       const shelfY = SHELF_Y[Math.floor(i / 4)], x = SHELF_X + (i % 4) * SHELF_DX, z = SHELF_Z;
       const got = tr[t.id];

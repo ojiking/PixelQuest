@@ -2,6 +2,7 @@
 import { WEAPONS, FIST_SEVER, BLOOD, BERSERK, KIAI, SHIELD_GUARD, DASH_HIT, HIT_ASSIST, PERK_PICK, BURN } from './config.js';
 import { sign } from './math.js';
 import { hitsExplosive } from './bal2.js';   // [bal2] 적을 맞힌 공격·적의 공격은 폭발물을 안 다치게
+import { a3HitMul, a3SeverMul } from './alpha3.js';   // [alpha3] 주인공 공격 배율
 
 // 공격 zone별로 맞는 부위 확률 (torso = 부위 피해 없음)
 const ZONES = {
@@ -61,6 +62,7 @@ export function buildHit(att, d, v) {
   if (!held && att.blade) { mode = 'cut'; sever = 2.2; }
   if (d.sever) sever = d.sever; // 공격형 볼트의 절단 블레이드
   dmg *= att.power;
+  if (att.st8?.a3) { dmg *= a3HitMul(att, held); sever *= a3SeverMul(att); }   // [alpha3] 숙련도(2회차부터)·무기 별 5개·부위 무기 장인·정육 감각
   if (att.berserk) {                                           // 피칠갑 광폭화: 피해↑, 맨주먹·발로도 부위를 뜯어냄
     dmg *= BERSERK.power;
     if (!held && !d.weapon && !att.carry) { mode = 'cut'; sever = Math.max(sever, BERSERK.fistSever); }

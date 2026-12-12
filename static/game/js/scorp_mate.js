@@ -17,7 +17,7 @@ import { bfgTick } from './scorp_bfg.js';         // [ending] 전갈 엔딩 뒤 
 export class ScorpMate extends Companion {
   constructor(game, stats) {
     const Z = stats.bfg;   // [ending] 전갈 엔딩 뒤 BFG (meta.js computeStats) — 없으면 null
-    super(game, { ...stats, model: SM.model, scale: SM.scale, maxHp: Z ? Z.maxHp : SM.hp, power: SM.power, speed: SM.speed, speedMul: 1, blade: false, dmgTaken: SM.dmgTaken * (Z ? Z.dmgTaken : 1), bash: false, spin: false });
+    super(game, { ...stats, model: SM.model, scale: SM.scale, maxHp: (Z ? Z.maxHp : SM.hp) + (stats.sHp || 0), power: SM.power * (stats.sPow || 1) * (stats.dualPow || 1),   /* [alpha3] 전갈 장갑·꼬리 강화·동료 둘 */ speed: SM.speed, speedMul: 1, blade: false, dmgTaken: SM.dmgTaken * (Z ? Z.dmgTaken : 1), bash: false, spin: false });
     this.bfg = Z; this.tailMul = Z ? Z.tail : 1;
     this.scorpMate = true;   // 펄리수 대신 데리고 다니는 전갈 (game.say 등이 확인)
     this.rpMate = true;      // robotpark_foes.js 탑승 코드가 확인 (빈 전갈로 바뀌지 않음 · 탈취 골드 없음)

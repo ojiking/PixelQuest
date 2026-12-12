@@ -3710,3 +3710,140 @@ export const HUD_TRAIL = {
   delay: 0.45,   // 맞고 나서 뼈색 조각이 줄기 시작할 때까지 (초)
   speed: 0.7,    // 줄어드는 빠르기 (체력바 전체 = 1, 초당)
 };
+
+// =====================================================================================
+// [alpha3] 알파3 — 성장 확장 (기획 docs/plans/progression.md)
+//  2026-12-12 사용자: "이 시스템은 적용하면 게임성이 많이 변하게 된다. 이걸 적용한 버젼을 알파3 라고 부르고. 알파3 버젼을 qa를 돌려본 다음 문제가 없으면 공식적으로 적용하자."
+//  → 스위치 뒤에만 있음. 켜는 법: 주소 ?a3=1 (끄기 ?a3=0, 저장 pq_alpha3) · 자동 테스트는 window.__alpha3 = true. 끄면 예전 게임과 같음
+//  확정: 신규 업그레이드는 챕터 5 클리어 뒤(meta.bestChapter ≥ 5) · 숙련도 보너스는 2회차부터(1회차에도 쌓이는 건 보임)
+//        진 엔딩: 2회차에 1회차와 다른 동료로 엔딩 + 그 회차 나이트클럽 손님을 아무도 안 죽임 → 진 엔딩 뒤 동료 둘
+// =====================================================================================
+export const ALPHA3_ON = (() => {
+  try {
+    if (globalThis.__alpha3 != null) return !!globalThis.__alpha3;
+    const q = new URLSearchParams(globalThis.location?.search || '').get('a3');
+    if (q != null) localStorage.setItem('pq_alpha3', q === '1' ? '1' : '0');
+    return localStorage.getItem('pq_alpha3') === '1';
+  } catch { return false; }
+})();
+export const ALPHA3 = {
+  gateChapter: 5,   // 신규 업그레이드가 열리는 최고 챕터 (5 = 챕터 5를 깬 뒤)
+  // 단계 늘리기: [이 단계까지, 조건] — 'ch5' = 챕터 5 클리어 · 'loop2' = 2회차에 들어감 (meta.bestLoop ≥ 2)
+  tiers: {
+    p_hp:    [[10, 'ch5'], [15, 'loop2']],
+    p_pow:   [[10, 'ch5'], [15, 'loop2']],
+    p_speed: [[8, 'ch5']],                       // 너무 빠르면 조작감이 바뀜 → 8에서 멈춤
+    p_regen: [[5, 'ch5']],
+    p_scrap: [[7, 'loop2']],
+    p_wpow:  [[8, 'ch5'], [10, 'loop2']],
+    p_wspd:  [[6, 'ch5'], [8, 'loop2']],
+    p_dur:   [[8, 'ch5'], [10, 'loop2']],
+    p_throw: [[8, 'ch5'], [10, 'loop2']],
+    t_hp:    [[8, 'ch5']], t_guard: [[5, 'ch5']],
+    a_pow:   [[8, 'ch5'], [10, 'loop2']], a_speed: [[5, 'ch5']],
+  },
+  tierText: { ch5: '챕터 5를 깨면 다음 단계', loop2: '2회차에 들어가면 다음 단계' },
+  // 비용 배열이 모자란 항목에 이어 붙일 비용 (단계 순서대로)
+  moreCost: {
+    p_speed: [195, 245], p_regen: [140, 200], p_scrap: [210, 270], p_dur: [140, 180, 225, 275, 330], p_throw: [140, 180, 225, 275, 330],
+    t_hp: [115, 150, 190], t_guard: [95, 130], a_pow: [120, 155, 195, 240, 290], a_speed: [95, 130],
+  },
+  // 새 업그레이드 줄 (모두 챕터 5 클리어 뒤)
+  ups: [
+    { id: 'g_gore',   group: '슈퍼 맥스 · 고어', name: '고어 장인',     desc: '고어 보너스 골드 +12%',                  max: 5, cost: [70, 110, 160, 220, 290] },
+    { id: 'g_sever',  group: '슈퍼 맥스 · 고어', name: '정육 감각',     desc: '부위 절단이 쉬워짐 (절단력 +10%)',        max: 5, cost: [80, 125, 180, 245, 320] },
+    { id: 'g_gib',    group: '슈퍼 맥스 · 고어', name: '부위 무기 장인', desc: '잘린 팔·다리·머리 휘두르기·던지기 위력 +12%', max: 4, cost: [70, 115, 170, 240] },
+    { id: 'g_supply', group: '슈퍼 맥스 · 보급', name: '고물상 연줄',   desc: '구역 정리 보급에 음식이 더 자주 하나 더 (+15%)', max: 3, cost: [90, 150, 230] },
+    { id: 'g_start',  group: '슈퍼 맥스 · 보급', name: '단골 무기상',   desc: '스테이지마다 빈손이면 무기를 들고 시작 — Lv1 쇠파이프 · Lv2 마체테 · Lv3 소방 도끼', max: 3, cost: [120, 200, 320] },
+    { id: 'g_food',   group: '슈퍼 맥스 · 보급', name: '튼튼한 위장',   desc: '음식 회복량 +10%',                        max: 4, cost: [60, 100, 150, 210] },
+    { id: 's_hp',     group: '전갈 로봇', name: '전갈 장갑',   desc: '동료 전갈 로봇 최대 체력 +30', max: 5, cost: [70, 110, 160, 220, 290], need: { scorpMate: true } },
+    { id: 's_pow',    group: '전갈 로봇', name: '꼬리 강화',   desc: '동료 전갈 로봇 공격력 +12%',   max: 5, cost: [80, 125, 180, 245, 320], need: { scorpMate: true } },
+  ],
+  // 숙련도: 무기 계열마다 처치로 경험치 (1회차부터 쌓이고, 보너스는 2회차부터)
+  mastery: {
+    fams: { fist: '맨손', blunt: '둔기', blade: '날붙이', saw: '전기톱·화염', gun: '총', gib: '부위·시체' },
+    xpBase: 20, xpStep: 6,   // 레벨 n → n+1에 드는 경험치 = xpBase + xpStep × n
+    bossXp: 15,              // 보스 처치 경험치
+    pow: .01, powCap: 15,    // 레벨당 그 계열 공격력 +1% (15레벨까지, 최대 +15%)
+    gold: .02,               // 16레벨부터는 레벨당 그 계열 고어 골드 +2% (끝없음)
+    loop: 2,                 // 보너스가 켜지는 회차
+  },
+  // 무기 달성도 (무기마다 별 1~5)
+  stars: {
+    req: [{ k: 'kill', n: 25, t: '처치 25' }, { k: 'sever', n: 20, t: '부위 절단 20' }, { k: 'kill', n: 120, t: '처치 120' }, { k: 'boss', n: 1, t: '보스 마무리' }, { k: 'kill', n: 400, t: '처치 400' }],
+    dur: .06,   // 별 하나마다 그 무기 내구도 +6% (5개 = +30%)
+    pow5: .05,  // 별 5개 = 그 무기 위력 +5%
+  },
+  // 도감: 적 처치로 칸이 열림 · 완성률 보상
+  dex: {
+    skip: ['dancer'],   // 도감에 넣지 않는 것 (관객)
+    rewards: [{ at: .25, gold: 300 }, { at: .5, gold: 600 }, { at: .75, gold: 1000 }, { at: 1, gold: 2000 }],
+    ways: { headless: '머리 날리기', bisect: '두 동강', blast: '산산조각', spike: '꼬치', explosion: '폭사', burn: '화형', crush: '분쇄', fall: '추락', thrown: '몸 던지기', gib: '부위로' },
+  },
+  // 진 엔딩 · 동료 둘
+  trueEnd: { loop: 2 },
+  dual: { pow: .75 },   // 동료 둘을 데려가면 둘 다 공격력 ×0.75 (화면이 너무 쉬워지지 않게)
+};
+// [alpha3] 단계 늘리기·새 줄을 UPGRADES에 반영 (스위치를 켰을 때만 — 끄면 예전 표 그대로)
+if (ALPHA3_ON) {
+  for (const u of UPGRADES) {
+    const t = ALPHA3.tiers[u.id];
+    if (!t) continue;
+    u.base = u.max; u.tiers = t; u.max = t.at(-1)[0];
+    if (ALPHA3.moreCost[u.id]) u.cost = [...u.cost, ...ALPHA3.moreCost[u.id]];
+  }
+  const at = UPGRADES.findIndex(u => u.group === '슈퍼 맥스 · 기술');
+  UPGRADES.splice(at, 0, ...ALPHA3.ups.filter(u => u.group.startsWith('슈퍼 맥스')).map(u => ({ ...u, need: { bestChapter: ALPHA3.gateChapter, text: '챕터 5를 깨면 열림' }, a3: true })));
+  UPGRADES.push(...ALPHA3.ups.filter(u => !u.group.startsWith('슈퍼 맥스')).map(u => ({ ...u, need: { ...u.need, bestChapter: ALPHA3.gateChapter, text: '챕터 5를 깨고 전갈 로봇을 얻으면 열림' }, a3: true })));
+}
+
+// [alpha3] 숨겨진 엽기 전리품·칭호 (얻기 전엔 '???' · 얻으면 작은 노란 글씨 한 줄) — 목록은 사용자가 나중에 보고 고침
+//  a3: 진열대 선반 모형 없음(칭호·기록) · kind 'title' = 호칭으로 달 수 있음. test(s)는 meta.stats 누적 기록
+//  새 기록 키는 alpha3.js가 셈: headbash·armkill·legkill·gibkill·bodykill·kills·pigkill·robohead·mkill_<계열>·ridekill·matekill·pqkill·bfgkill·nowpn·nowpnBoss·g_<고어 보너스 키>
+const A3T = (id, name, cond, test, kind = 'title') => ({ id, kind, name, model: 'medal', cond, test, a3: true });
+export const TROPHIES_A3 = [
+  A3T('headuse',   '머리를 쓰세요',     '잘린 머리를 들고 적의 머리를 100번 부숨',        s => (s.headbash || 0) >= 100),
+  A3T('handful',   '손이 많이 가네',     '잘린 팔로 적 100명 처치',                      s => (s.armkill || 0) >= 100),
+  A3T('legwork',   '발로 뛰는 영업',     '잘린 다리로 적 100명 처치',                    s => (s.legkill || 0) >= 100),
+  A3T('recycle',   '재활용의 달인',     '던진 팔다리·머리로 적 50명 처치',              s => (s.gibkill || 0) >= 50),
+  A3T('bowling',   '인간 볼링',         '던진 몸에 부딪혀 적 100명이 죽음',            s => (s.bodykill || 0) >= 100),
+  A3T('homerun2',  '4번 타자',          '홈런으로 머리를 날림 50번',                    s => (s.g_homerun || 0) >= 50),
+  A3T('crusher',   '수박 장수',         '머리 분쇄 200번',                              s => (s.g_crushHead || 0) >= 200),
+  A3T('halfhalf',  '반반 무 많이',       '두 동강 200번',                                s => (s.g_bisect || 0) >= 200),
+  A3T('confetti',  '인간 폭죽',         '샷건으로 산산조각 100번',                      s => (s.g_shatter || 0) >= 100),
+  A3T('bbq',       '바비큐 파티',       '연쇄 화형 100번',                              s => (s.g_burn || 0) >= 100),
+  A3T('skewer',    '꼬치구이 장인',     '가시·꼬챙이에 적 50명',                        s => (s.g_impale || 0) >= 50),
+  A3T('minced',    '정육 공장장',       '분쇄기·압착기·톱으로 적 100명',                s => (s.g_mince || 0) + (s.g_press || 0) + (s.g_saw || 0) >= 100),
+  A3T('slammer',   '바닥 청소부',       '번쩍 든 적을 내동댕이 300번',                  s => (s.knee || 0) >= 300),
+  A3T('pigdiet',   '다이어트 성공',     '인간돼지 300마리 처치',                        s => (s.pigkill || 0) >= 300),
+  A3T('dinner',    '식사 방해죄',       '시체를 뜯어먹는 인간돼지를 50번 방해',          s => (s.g_pigFeast || 0) >= 50),
+  A3T('pancake',   '팬케이크 굽는 여왕', '여왕 엉덩이에 졸개·관객 30명이 납작해짐',      s => (s.g_pancake || 0) >= 30),
+  A3T('goodguest', '착한 손님',         '나이트클럽을 관객 한 명도 안 죽이고 깸',        s => (s.ncclean || 0) >= 1),
+  A3T('scrapking', '고철 수집가',       '로봇 머리 100개 날리기',                        s => (s.robohead || 0) >= 100),
+  A3T('derail',    '놀이공원 출입 금지', '놀이기구 함정으로 적 100명',                   s => (s.g_rpDerail || 0) + (s.g_rpSpin || 0) + (s.g_rpBump || 0) + (s.g_rpCrush || 0) >= 100),
+  A3T('rider',     '전갈 기수',         '전갈 로봇을 타고 적 200명 처치',                s => (s.ridekill || 0) >= 200),
+  A3T('elevator',  '엘리베이터 걸',     '승강로로 적 30명 떨어뜨리기',                  s => (s.g_cvDrop || 0) >= 30),
+  A3T('drumroll',  '드럼통 볼링',       '굴러오는 드럼통에 적 50명이 깔림',              s => (s.g_cvDrum || 0) >= 50),
+  A3T('bill',      '전기 요금 폭탄',     '웅덩이 감전으로 적 50명',                       s => (s.g_cvShock || 0) >= 50),
+  A3T('scales',    '황금 가죽 장수',     '리자드맨 비늘을 100번 다 벗김',                 s => (s.g_lzStrip || 0) >= 100),
+  A3T('dragonfall','용 사냥꾼',         '드럼통으로 트리플 골든 드래곤을 10번 떨어뜨림', s => (s.g_tgDrop || 0) >= 10),
+  A3T('gentleman', '맨주먹 신사',       '무기를 한 번도 안 들고 챕터 하나를 깸',         s => (s.nowpn || 0) >= 1),
+  A3T('bareboss',  '주먹이 운다',       '맨손으로 보스 5마리 마무리',                    s => (s.nowpnBoss || 0) >= 5),
+  A3T('fistlv',    '권법가',            '맨손 숙련 30레벨',                              s => (s.mlv_fist || 0) >= 30),
+  A3T('sawlv',     '전기톱 학살자',     '전기톱·화염 숙련 30레벨',                       s => (s.mlv_saw || 0) >= 30),
+  A3T('alllv',     '만능 해결사',       '모든 숙련 15레벨',                              s => ['fist', 'blunt', 'blade', 'saw', 'gun', 'gib'].every(k => (s['mlv_' + k] || 0) >= 15)),
+  A3T('goldfinger','골드 핑거',         '무기 10종에 별 5개',                             s => (s.star5 || 0) >= 10),
+  A3T('taxider',   '박제사',            '도감 100% 채우기',                              s => (s.dexPct || 0) >= 100),
+  A3T('thousand',  '천인참',            '적 1,000명 처치',                               s => (s.kills || 0) >= 1000),
+  A3T('tenk',      '만인참',            '적 10,000명 처치',                              s => (s.kills || 0) >= 10000),
+  A3T('severmax',  '분해 전문가',       '부위 절단 3,000번',                              s => (s.severs || 0) >= 3000),
+  A3T('diehard',   '죽는 것도 실력',     '50번 쓰러짐',                                   s => (s.downs || 0) >= 50),
+  A3T('falling',   '낙하산은 사치',     '낭떠러지에 30번 떨어짐',                         s => (s.fall || 0) >= 30),
+  A3T('teamwork',  '오누이 협공',       '동료가 적 500명 처치',                           s => (s.matekill || 0) >= 500),
+  A3T('ohoho',     '오호호호호!!',      '인간형 펄리수가 적 300명 처치',                  s => (s.pqkill || 0) >= 300),
+  A3T('bfg',       '궁극의 병기',       '전갈 로봇 BFG가 적 300명 처치',                  s => (s.bfgkill || 0) >= 300),
+  A3T('loop2',     '두 바퀴째',         '2회차 엔딩을 봄',                                s => (s.loop2end || 0) >= 1),
+  A3T('trueend',   '진짜 해피 엔딩',     '진 엔딩을 봄',                                   s => (s.trueend || 0) >= 1),
+  A3T('showoff',   '진짜 슈퍼 맥스',     '알파3 칭호 30개 얻기',                           s => (s.a3titles || 0) >= 30),
+];
+if (ALPHA3_ON) TROPHIES.push(...TROPHIES_A3);
