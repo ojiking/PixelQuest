@@ -22,3 +22,11 @@ wait
 X="Edit the reference image: redraw ONLY the gangsters as authentic early-1990s 16-bit arcade beat 'em up pixel art sprites, matching the background's pixel art exactly: the same big chunky square pixels as the buildings (as if drawn at a native 480x270 resolution and upscaled with nearest-neighbor), hard 1-pixel dark brown-black outlines, flat cel shading with only 2-3 shades per color, a limited palette, simple checkerboard dithering, no smooth 3D rendering, no soft gradients, no painterly or voxel-model look. Keep every gangster's identity, outfit, weapon, pose, front-facing glare toward the viewer, size and position EXACTLY the same, keep the muted rust-orange tint with only a slight hint of their own colors. Keep the background EXACTLY the same. No text."
 for v in ${GANG_PIX:-a2 b2}; do gen tg_${v}p "$X" --image $D/tg_$v.png & done
 wait
+
+# 2026-12-12 사용자가 고른 그림(tg_b 첫 시안, 사용자가 보낸 파일 → docs/art/title/tg_pick_user.png) "이걸로 해서 픽셀아트 느낌으로 만들어줘" — 구도·자세·시선은 그대로, 갱스터만 도트로
+if [ -n "$GANG_PICK" ]; then
+  P2="Edit the reference image: keep the composition, background, every gangster's identity, outfit, weapon, pose, facing direction, size and position EXACTLY the same. Redraw ONLY the gangsters (front rows and the crowd behind) as authentic early-1990s 16-bit arcade beat 'em up pixel art sprites matching the background's pixel art: the same big chunky square pixels as the buildings (as if drawn at a native 480x270 resolution and upscaled with nearest-neighbor), hard dark brown-black outlines, flat cel shading with only 2-3 shades per color, a limited palette, simple checkerboard dithering, no smooth 3D rendering, no soft gradients, no painterly or voxel-model look. Keep the muted rust-orange tint with only a slight hint of their own colors. Keep the background EXACTLY the same. No text."
+  gen tg_pick_p1 "$P2" --image docs/art/title/tg_pick_user.png &
+  gen tg_pick_p2 "$P2" --image docs/art/title/tg_pick_user.png &
+  wait
+fi
