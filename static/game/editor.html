@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>복셀 편집기 — 트리플 골든 드래곤</title>
+  <!-- [voxedit] 게임 캐릭터 복셀 편집기 (개발자용, 기획 docs/plans/voxel_editor.md). 게임과 같은 모듈로 캐릭터를 만들어 부위 격자를 고침 -->
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body class="vx">
+  <aside class="vx-left pp-panel">
+    <div class="vx-h">캐릭터</div>
+    <input class="vx-search" id="search" placeholder="이름·키 찾기">
+    <div class="vx-list" id="list"><div class="vx-dim">목록 만드는 중…</div></div>
+    <div class="vx-prev" id="prev">
+      <canvas id="thumb" width="240" height="240"></canvas>
+      <div class="vx-pname" id="pname">캐릭터를 고르세요</div>
+      <div class="vx-pinfo" id="pinfo"></div>
+      <button class="btn small vx-load" id="loadBtn" disabled>불러오기</button>
+    </div>
+  </aside>
+
+  <main class="vx-main">
+    <canvas id="view"></canvas>
+    <div class="vx-top" id="top">캐릭터를 고르고 '불러오기'를 누르세요</div>
+    <div class="vx-help">왼쪽 클릭 = 도구 · 오른쪽 끌기 = 돌리기 · 가운데(또는 Shift+오른쪽) 끌기 = 옮기기 · 휠 = 확대 · Alt+클릭 = 색 뽑기 · 1 붙이기 · 2 지우기 · 3 칠하기 · M 대칭 · [ ] 색 어둡게/밝게 · Ctrl+Z / Ctrl+Y · F = 가운데로</div>
+  </main>
+
+  <aside class="vx-right pp-panel">
+    <div class="vx-h">도구</div>
+    <div class="vx-tools">
+      <button class="vx-tool on" data-tool="attach">붙이기<small>1</small></button>
+      <button class="vx-tool" data-tool="erase">지우기<small>2</small></button>
+      <button class="vx-tool" data-tool="paint">칠하기<small>3</small></button>
+    </div>
+    <label class="vx-check"><input type="checkbox" id="mirror" checked> 좌우 대칭 <small>M</small></label>
+    <div class="vx-row"><button class="btn small ghost" id="undo">되돌리기</button><button class="btn small ghost" id="redo">다시</button></div>
+
+    <div class="vx-h">색</div>
+    <div class="vx-cur"><input type="color" id="color" value="#8a4a38"><span id="colorHex">#8a4a38</span>
+      <button class="btn small ghost" id="darker" title="[">어둡게</button><button class="btn small ghost" id="lighter" title="]">밝게</button></div>
+    <div class="vx-pal" id="pal"></div>
+
+    <div class="vx-h">부위</div>
+    <div class="vx-parts" id="parts"></div>
+
+    <div class="vx-h">저장</div>
+    <div class="vx-save">
+      <div class="vx-dim" id="saveState">—</div>
+      <button class="btn small" id="apply">게임에 적용 <small>(내 브라우저)</small></button>
+      <button class="btn small ghost" id="saveVer">버전 저장</button>
+      <select id="vers" class="vx-sel"><option value="">저장한 버전…</option></select>
+      <div class="vx-row"><button class="btn small ghost" id="export">내보내기 (파일)</button><button class="btn small ghost" id="import">불러오기 (파일)</button></div>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+      <div class="vx-danger">
+        <button class="vx-link" id="unapply">게임 적용 해제</button>
+        <button class="vx-link" id="revert">코드 원본으로 되돌리기</button>
+      </div>
+    </div>
+  </aside>
+  <div class="vx-toast" id="toast"></div>
+  <script type="module" src="js/voxedit_app.js"></script>
+</body>
+</html>

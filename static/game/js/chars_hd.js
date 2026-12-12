@@ -3,6 +3,7 @@
 // 각 캐릭터는 chars_enemies.js 에서 이 틀에 고유한 옷·장비·실루엣 장식을 얹는다.
 import { V } from './config.js';
 import { VoxGrid, meshGrid, meshGridGreedy, downsampleGrid, hash3 } from './voxel.js';
+import { vxHook } from './voxedit.js';   // [voxedit] 편집기 연결 (부위 격자 꺼내기·고친 격자 끼우기)
 
 export const H = V / 2;                       // 4.5cm
 const WOUND = [0xc81e24, 0x9e1219, 0xe0382c, 0xb3161d];
@@ -217,7 +218,34 @@ export function legShape(P, paint) {
 // ---------------------------------------------------------------- 조립
 // s: { head:{g, origin}, torso:{g, origin, joint, far}, armF, armB (팔 격자 {g,W,D}), AU, AL,
 //      leg (격자), LU, LL, legO:[ox,oz], hipZ(m), shZ(복셀), shUp(몸통 위로 솟은 어깨 칸), THn, opts }
+// [voxedit] 조립 직전 부위 격자를 편집기에 내주고, 고친 격자가 있으면 바꿔 끼움 (구조·관절은 그대로)
+function vxAssemble(s) {
+  const { AU, AL, LU, LL, THn } = s, AH = AU + AL, LHn = LU + LL, LH = LHn * H, TH = THn * H;
+  const shY = LH + TH + (s.shUp ?? 3) * H, shZ = s.shZ * H, lo = s.legO ?? [5.5, 4.5];
+  const armO = a => [a.W / 2 + a.px, (a.py ?? 0) + AH, a.D / 2 + a.pz];
+  const sharedA = s.armB === s.armF, sharedL = !s.legB;
+  const parts = { head: s.head.g, torso: s.torso.g, armF: s.armF.g, armB: sharedA ? null : s.armB.g, legF: s.leg, legB: sharedL ? null : s.legB };
+  const place = {
+    head: { origin: s.head.origin, pivot: [0, LH + TH + (s.headUp ?? 0) * H, 0], size: H },
+    torso: { origin: s.torso.origin, pivot: [0, LH, 0], size: H },
+    armF: { origin: armO(s.armF), pivot: [0, shY, shZ], pivot2: sharedA ? [0, shY, -shZ] : null, size: H },
+    armB: { origin: armO(s.armB), pivot: [0, shY, -shZ], size: H },
+    legF: { origin: [lo[0], LHn, lo[1]], pivot: [0, LH, s.hipZ], pivot2: sharedL ? [0, LH, -s.hipZ] : null, size: H },
+    legB: { origin: [lo[0], LHn, lo[1]], pivot: [0, LH, -s.hipZ], size: H },
+  };
+  const o = vxHook(parts, place);
+  const armF = o.armF === parts.armF ? s.armF : { ...s.armF, g: o.armF };
+  return {
+    ...s,
+    head: o.head === parts.head ? s.head : { ...s.head, g: o.head },
+    torso: o.torso === parts.torso ? s.torso : { ...s.torso, g: o.torso },
+    armF, armB: sharedA ? armF : o.armB === parts.armB ? s.armB : { ...s.armB, g: o.armB },
+    leg: o.legF, legB: sharedL ? s.legB : o.legB,
+  };
+}
+
 export function assemble(r, s) {
+  s = vxAssemble(s);
   const opt = { ao: true };
   const LOD = s.opts?.lod, K = LOD?.down ?? 1;   // [crowdlod] 가벼운 메시(관객): K배 굵은 복셀 + 같은 색 면 합치기
   let k = K;   // 지금 만드는 부위의 굵기 배수 (grid.lodDown이 있으면 그 값 — 상자 머리는 1: 줄이지 않아도 면이 몇 개 안 됨)

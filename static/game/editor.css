@@ -1,0 +1,49 @@
+/* [voxedit] 복셀 편집기 화면 — 느와르 펄프 토큰(ui.css) 그대로 */
+html, body.vx { --font: 'Galmuri11', sans-serif; margin: 0; height: 100%; background: var(--pp-bg0); color: var(--pp-ink); font-family: 'Galmuri11', sans-serif; font-size: 13px; overflow: hidden; }
+body.vx { display: grid; grid-template-columns: 260px 1fr 250px; }
+.vx-left, .vx-right { background: var(--pp-bg1); border-color: var(--pp-line); border-style: solid; border-width: 0 1px; padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.vx-h { font-family: var(--pp-title); font-size: 16px; color: var(--pp-gold); margin: 6px 0 2px; letter-spacing: .5px; }
+.vx-dim { color: var(--pp-dim); font-size: 12px; }
+.vx-search, .vx-sel { background: var(--pp-bg0); color: var(--pp-ink); border: 1px solid var(--pp-line2); padding: 6px 8px; font: inherit; }
+.vx-list { flex: 1 1 auto; min-height: 120px; overflow-y: auto; border: 1px solid var(--pp-line); background: var(--pp-bg0); }
+.vx-item { display: flex; justify-content: space-between; gap: 6px; padding: 5px 8px; cursor: pointer; border-bottom: 1px solid rgba(74,60,43,.4); }
+.vx-item small { color: var(--pp-mute); }
+.vx-item:hover { background: var(--pp-bg2); }
+.vx-item.sel { background: var(--pp-bg2); box-shadow: inset 3px 0 0 var(--pp-gold); }
+.vx-item.edited b::after { content: ' ●'; color: var(--pp-gold); }
+.vx-prev { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; border-top: 1px solid var(--pp-line); }
+.vx-prev canvas { width: 240px; height: 240px; background: radial-gradient(#2a2118, #0c0907); border: 1px solid var(--pp-line); }
+.vx-pname { font-family: var(--pp-title); font-size: 17px; color: var(--pp-ink); }
+.vx-pinfo { color: var(--pp-dim); font-size: 11px; text-align: center; min-height: 14px; }
+.vx-load { width: 100%; }
+.vx-main { position: relative; min-width: 0; }
+.vx-main canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+.vx-top { position: absolute; left: 12px; top: 10px; right: 12px; color: var(--pp-ink); font-size: 14px; pointer-events: none; text-shadow: 0 1px 2px #000; }
+.vx-help { position: absolute; left: 12px; bottom: 8px; right: 12px; color: var(--pp-dim); font-size: 11px; pointer-events: none; text-shadow: 0 1px 2px #000; }
+.vx-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.vx-tool { background: var(--pp-bg0); color: var(--pp-ink); border: 1px solid var(--pp-line2); padding: 6px 2px; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+.vx-tool small { color: var(--pp-mute); font-size: 10px; }
+.vx-tool.on { border-color: var(--pp-gold); color: var(--pp-gold2); box-shadow: inset 0 0 0 1px var(--pp-gold); }
+.vx-check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.vx-check small { color: var(--pp-mute); }
+.vx-row { display: flex; gap: 4px; } .vx-row > * { flex: 1; }
+.vx-cur { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.vx-cur input[type=color] { width: 34px; height: 26px; border: 1px solid var(--pp-line2); background: none; padding: 0; }
+.vx-cur span { font-size: 11px; color: var(--pp-dim); min-width: 56px; }
+.vx-pal { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.vx-pal i { display: block; aspect-ratio: 1; cursor: pointer; border: 1px solid rgba(0,0,0,.6); }
+.vx-pal i.on { outline: 2px solid var(--pp-gold2); outline-offset: -1px; }
+.vx-parts { display: flex; flex-direction: column; gap: 2px; }
+.vx-part { display: flex; align-items: center; gap: 6px; padding: 3px 4px; background: var(--pp-bg0); border: 1px solid var(--pp-line); }
+.vx-part span { flex: 1; }
+.vx-part button { background: none; border: 1px solid var(--pp-line2); color: var(--pp-dim); font: inherit; font-size: 11px; padding: 1px 6px; cursor: pointer; }
+.vx-part button.on { color: var(--pp-gold2); border-color: var(--pp-gold); }
+.vx-part.off span { color: var(--pp-mute); text-decoration: line-through; }
+.vx-save { display: flex; flex-direction: column; gap: 4px; }
+.vx-danger { margin-top: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.vx-link { background: none; border: 0; color: var(--pp-mute); font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; padding: 0; }
+.vx-link:hover { color: var(--pp-blood2); }
+.vx-toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: var(--pp-bg1); border: 1px solid var(--pp-gold); color: var(--pp-ink); padding: 8px 16px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 9; }
+.vx-toast.on { opacity: 1; }
+.vx .btn { font-size: 12px; padding: 6px 8px; }
+.vx .btn.ghost { border-color: var(--pp-line); }

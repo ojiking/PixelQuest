@@ -1,4 +1,5 @@
 // 절차적 복셀 모델 정의 (캐릭터는 부위별로 분리 → 부위 파괴 가능)
+import { VX } from './voxedit.js';   // [voxedit]
 import { V } from './config.js';
 import { VoxGrid, meshGrid } from './voxel.js';
 import { buildHeroV2 } from './hero_model.js';
@@ -17,10 +18,18 @@ export function getModel(r, key) {
   if (!cache.has(key)) {
     const b = BUILDERS[key];
     if (!b) throw new Error('모델 없음: ' + key);
-    cache.set(key, b(r));
+    const k0 = VX.key; VX.key = key;   // [voxedit] 조립기가 이 키로 고친 격자를 찾음
+    try { cache.set(key, b(r)); } finally { VX.key = k0; }
   }
   return cache.get(key);
 }
+// [voxedit] 편집기용: 캐시 없이 만들고 부위 격자를 꺼냄 (original = 고친 격자 무시 = 코드 원본). 조립기를 안 쓰는 모델은 null
+export function vxCapture(r, key, original = false) {
+  const b = BUILDERS[key]; if (!b) return null;
+  const k0 = VX.key, n0 = VX.noOver; VX.key = key; VX.cap = { key }; VX.noOver = original;
+  try { b(r); return VX.cap.parts || null; } catch (e) { console.warn('[voxedit]', key, e); return null; } finally { VX.key = k0; VX.cap = null; VX.noOver = n0; }
+}
+export const modelKeys = () => Object.keys(BUILDERS);
 
 export const WOUND = [0xc81e24, 0x9e1219, 0xe0382c, 0xb3161d];
 const darken = (c, f = 0.75) =>

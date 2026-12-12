@@ -1,5 +1,7 @@
 // 진입점: 화면 흐름(타이틀 → 정비소 → 런 → 특성 선택 → 결과), HUD, 메인 루프
 import { LAB_FOE_SETS } from './factory_foes.js';   // [foevar] 무기방 V 키 묶음 이름
+import { VX_OFF_KEY } from './voxedit.js';   // [voxedit]
+const vxOffNow = () => { try { return localStorage.getItem(VX_OFF_KEY) === '1'; } catch { return false; } };
 import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
@@ -196,7 +198,7 @@ function showTitle() {
         <div class="tstart${sv ? ' three' : ''}">${sv ? `<button class="tplate on tcont" data-act="cont"><b>이어서 하기</b><small>${saveLabel(sv)}부터 · Enter</small></button><button class="tplate" data-act="fresh"><b>처음부터 하기</b><small>챕터 1부터 (저장 지움)</small></button>` : `<button class="tplate on" data-act="start"><b>아케이드 모드</b><small>챕터 1부터 끝까지 · Enter</small></button>`}<button class="tplate" data-act="stagesel" ${stageSelAny() ? '' : 'disabled'}><b>스테이지 선택</b><small class="tmode">${stageSelAny() ? '깬 챕터 하나만' : '<i class="pp-lock"></i>아케이드에서 챕터를 깨면 열림'}</small></button></div>
       </div>
       ${DEV ? `<div class="tmenu">
-        <div class="row"><button class="btn ghost small" data-act="lab">무기방 <small>(개발자 전용)</small></button></div>
+        <div class="row"><button class="btn ghost small" data-act="lab">무기방 <small>(개발자 전용)</small></button><a class="btn ghost small" href="editor.html" target="_blank" rel="noopener">복셀 편집기</a></div>
         ${devChapterRow()}
       </div>` : ''}
       <div class="tmusicbox"><button class="btn small tmusic" data-act="music">${musicLabel()}</button>
@@ -425,7 +427,7 @@ function renderLabUI() {
       B('shock', '전기 바닥 시험 (주인공 앞)'), B('ncfoes', `나이트클럽 적 소환: <b>${game.labNcNext()}</b> (E)`), B('ncacro', `여전사 체술: <b>${game.ncAcro === false ? '끔' : '켬'}</b> (Shift+E)`)]],   // [ncfoes]   // [acro]
     ['로봇 공장', [B('rpfoes', `로봇 공장 적 소환: <b>${game.labRpNext()}</b> (T)`), B('rpscorp', '빈 전갈 로봇 + 하반신 파괴 시험 — L로 타고 J로 꼬리 (Shift+T)'), B('lzfoes', `황금 리자드맨 소환: <b>${game.labLzNext()}</b> (PageDown)`), B('beastMob', '고철 짐승 + 졸개 무리 — 난전 (Shift+Insert)'),   // [lizard]
      
-      B('mate', `동료 바꾸기: <b>${game.bot?.hidden ? '쉬는 중' : game.bot?.scorpMate ? '전갈 로봇' : '펄리수'}</b> (Z)`), B('scorpUp', `전갈 업그레이드: <b>${game.labScorpUp ? '모두 최대' : '저장대로'}</b> (Ctrl+Z)`), B('mateReset', `전갈 동료 해금 초기화: <b>${meta.unlocks?.scorpionMate ? '해금됨' : '잠김'}</b> (Shift+Z)`), B('mateEnd', `엔딩 뒤 동료: <b>${game.bot?.pearlAndroid ? '인간형 펄리수' : game.bot?.bfg ? '전갈 BFG' : '-'}</b> (X)`), B('ending', '엔딩 보기 — 지금 동료의 갈래 (Shift+X)'), B('endingTrue', '진 엔딩 보기 (Ctrl+Shift+X)'), B('chcuts', '챕터 시작 컷신 보기 — 2→6 차례로 (Shift+C)')]],   // [scorpmate]   // [ending]   // [rpfoes]
+      B('mate', `동료 바꾸기: <b>${game.bot?.hidden ? '쉬는 중' : game.bot?.scorpMate ? '전갈 로봇' : '펄리수'}</b> (Z)`), B('scorpUp', `전갈 업그레이드: <b>${game.labScorpUp ? '모두 최대' : '저장대로'}</b> (Ctrl+Z)`), B('mateReset', `전갈 동료 해금 초기화: <b>${meta.unlocks?.scorpionMate ? '해금됨' : '잠김'}</b> (Shift+Z)`), B('mateEnd', `엔딩 뒤 동료: <b>${game.bot?.pearlAndroid ? '인간형 펄리수' : game.bot?.bfg ? '전갈 BFG' : '-'}</b> (X)`), B('ending', '엔딩 보기 — 지금 동료의 갈래 (Shift+X)'), B('endingTrue', '진 엔딩 보기 (Ctrl+Shift+X)'), B('chcuts', '챕터 시작 컷신 보기 — 2→6 차례로 (Shift+C)'), B('vxOff', `복셀 편집기로 고친 모델: <b>${vxOffNow() ? '끔 (코드 원본)' : '켬'}</b> — 바꾸면 새로고침`)]],   // [voxedit]   // [scorpmate]   // [ending]   // [rpfoes]
     ['보스', [   // [labboss] 게임에 나오는 모든 보스전 (2026-12-06 사용자: "트리플 골든 드래곤 보스전을 무기방 보스전 항목에 넣어줘. 게임에 나오는 다른 모든 보스전도 거기에 넣어줘")
       B('bossDemo', '챕터 1 · 철거반장 굴삭'), B('bossCyborg', '챕터 2 · 사이보그 폭주왕 쇠톱'), B('bossButcher', '챕터 3 · 강철 가면 도살자'), B('btrage', '　└ 도살자 바로 격노 (Y)'),
       B('queen', '챕터 4 · 지옥 나이트클럽 여왕 (Q)'), B('qnrage', '　└ 여왕 바로 격노 (R)'), B('rpboss', '챕터 5 · 뮤턴트 두목 (Shift+Q)'), B('rpexo', '　└ 두목 바로 2차전: 외골격 (Shift+R)'),
@@ -510,6 +512,7 @@ function labOption(k) {
   if (k === 'rpfoes') game.labRpFoes();   // [rpfoes] 뮤턴트 로봇 공장 적 소환 순환 (적 공격 자동 켬, robotpark_foes.js LAB_RP_SETS)
   if (k === 'rpscorp') game.labRpScorp();
   if (k === 'mate') game.labSetMate(game.bot?.scorpMate && !game.bot.hidden ? 'pearl' : 'scorpion');
+  if (k === 'vxOff') { try { vxOffNow() ? localStorage.removeItem(VX_OFF_KEY) : localStorage.setItem(VX_OFF_KEY, '1'); } catch { } location.reload(); return; }   // [voxedit] 고친 모델 ↔ 코드 원본 비교 (모델은 처음 만들 때 정해지므로 새로고침)
   if (k === 'scorpUp') { game.labScorpUp = !game.labScorpUp; game.labSetMate(game.bot?.bfg ? 'bfg' : 'scorpion'); }   // [scorpup] 무기방: 전갈 업그레이드(강철 안장·돌진 집게·독침·꼬리 회전·자가 수리) 모두 최대 ↔ 저장대로
   if (k === 'mateEnd') game.labSetMate(game.bot?.pearlAndroid ? 'bfg' : 'android');   // [ending] 인간형 펄리수 ↔ BFG 전갈 (엔딩을 안 봤어도 시험용 기본값)
   if (k === 'chcuts') { labChapterCuts(); return; }   // [chcuts]

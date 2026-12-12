@@ -3,6 +3,7 @@
 // 복셀 1칸 = 기존(V)의 절반. 짜리몽땅한 보통 체형: 큰 머리, 넓은 어깨, 굵은 팔에 큰 주먹, 짧고 굵은 다리.
 import { V } from './config.js';
 import { VoxGrid, meshGrid, hash3 } from './voxel.js';
+import { vxHook } from './voxedit.js';   // [voxedit] 편집기 연결
 import { Sub } from './chars_hd.js';
 
 const H = V / 2;                       // 4.5cm
@@ -214,11 +215,20 @@ export function buildHeroV2(r) {
     for (let z = 0; z < g.d; z++) for (let y = y0; y <= y1; y++) for (let x = 0; x < g.w; x++) o.set(x, y - y0, z, g.get(x, y, z));
     return o;
   };
-  const hd = head(), to = torso(), armF = arm(true), armB = arm(false), lg = leg();
+  let hd = head(), to = torso(), armF = arm(true), armB = arm(false), lg = leg();
   const AH = 16, AU = 7, AL = 9;          // 팔: 위 7칸(이두·어깨), 아래 9칸(팔뚝·붕대·주먹)
   const LHn = 18, LU = 8, LL = 10;        // 다리: 위 8칸(청바지), 아래 10칸(롤업·하이탑)
   const THn = 9;                          // 몸통 9칸 (승모근은 그 위로 2칸 솟음)
   const LH = LHn * H, TH = THn * H;
+  {   // [voxedit] 부위 격자를 편집기에 내주고, 고친 격자가 있으면 바꿔 끼움 (아래 조립과 같은 자리값)
+    const shY0 = LH + TH + 3 * H, shZ0 = 11.5 * H, hz = 0.21;
+    const o = vxHook({ head: hd.g, torso: to.g, armF, armB, legF: lg }, {
+      head: { origin: hd.origin, pivot: [0, LH + TH, 0], size: H }, torso: { origin: to.origin, pivot: [0, LH, 0], size: H },
+      armF: { origin: [4.5, AH, 4.5], pivot: [0, shY0, shZ0], size: H }, armB: { origin: [4.5, AH, 4.5], pivot: [0, shY0, -shZ0], size: H },
+      legF: { origin: [5.5, LHn, 4.5], pivot: [0, LH, hz], pivot2: [0, LH, -hz], size: H },
+    });
+    hd = { ...hd, g: o.head }; to = { ...to, g: o.torso }; armF = o.armF; armB = o.armB; lg = o.legF;
+  }
   const headM = mk(hd.g, hd.origin, 0);
   const torsoM = mk(to.g, to.origin, THn - 1, 0);
   const armUF = mk(slice(armF, AL, AH - 1), [4.5, AU, 4.5], AU - 1, 0), armLF = mk(slice(armF, 0, AL - 1), [4.5, AL, 4.5], AL - 1);
