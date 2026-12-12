@@ -87,7 +87,7 @@ function playCore(screen, cuts, B, done) {
   const showCard = () => {
     clearAll(); step = 'card';
     cap.classList.add('hidden'); embers.classList.add('on');
-    showImg(B.card.img, { from: [1.12, 0, 2], to: [1.0, 0, 0], dur: 10 });
+    showImg(B.card.img, { from: B.card.from ?? [1.12, 0, 2], to: B.card.to ?? [1.0, 0, 0], dur: 10 });   // [trueend] 갈래마다 카드 확대·이동을 바꿀 수 있음
     flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
     const card = $('.endcard'), h = card.querySelector('h1');
     later(() => { card.classList.remove('hidden'); h.textContent = B.card.title; h.classList.add('go'); }, 500);
