@@ -1,0 +1,33 @@
+[
+  {
+    "created_at": "2026-12-12T05:28:39.39041Z",
+    "display_name": "GPT Image 2.6",
+    "id": "89a30604-b046-41b0-8ff0-a4a737708a7c",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261212_052839_89a30604-b046-41b0-8ff0-a4a737708a7c_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "b9e51599-4129-46e8-a32a-940c965f45ef",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/b9e51599-4129-46e8-a32a-940c965f45ef_resize.jpg"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Edit the reference image: keep the foreground characters (the muscular hero, the woman behind him, and anything he is holding or gripping, including the gangsters or severed head in his hands) EXACTLY as they are — same pixels, pose, colors, size and position. Replace EVERYTHING else (sky, city, ground, corpses on the ground, streetlight, smoke) with one perfectly flat solid pure green color #00FF00, no gradient, no shadow, no texture. Keep the pixel art style and the hard dark outlines around the characters.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261212_052839_89a30604-b046-41b0-8ff0-a4a737708a7c.png",
+    "status": "completed"
+  }
+]

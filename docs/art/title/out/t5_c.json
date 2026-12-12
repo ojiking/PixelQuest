@@ -1,0 +1,49 @@
+[
+  {
+    "created_at": "2026-12-12T05:25:46.977077Z",
+    "display_name": "GPT Image 2.6",
+    "id": "67911615-4784-48c0-a06d-e4f4abcff9ae",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261212_052546_67911615-4784-48c0-a06d-e4f4abcff9ae_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "eb55cb0b-a64f-45ce-8af6-ffec78715a93",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/eb55cb0b-a64f-45ce-8af6-ffec78715a93.png"
+          },
+          "role": "image"
+        },
+        {
+          "data": {
+            "id": "ec1d8ef9-d02a-4230-a862-4cdc5bef7ea1",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/ec1d8ef9-d02a-4230-a862-4cdc5bef7ea1.webp"
+          },
+          "role": "image"
+        },
+        {
+          "data": {
+            "id": "e0375592-95b2-4694-830a-407fa86d41c0",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/e0375592-95b2-4694-830a-407fa86d41c0.png"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Title key art, dramatic action: the hero from the reference: a towering hyper-muscular macho brawler, wild dark curly hair, red headband with long ribbons whipping in the wind, square jaw with stubble, scarred face, a torn sleeveless dark denim vest hanging open over a huge bare chest and eight-pack abs, enormous veiny arms, black S-shaped tattoo on his right shoulder, bandaged bloody knuckles lifts two screaming mohawk gangsters off the ground by their throats, one in each enormous hand, arms flexed like steel cables, while he roars with fury; blood runs from their noses and their legs kick helplessly. At his feet lie more broken bloody gang bodies and a dropped knife. behind him, smaller and partly hidden behind his shoulder, the same young woman as in the reference (long wavy auburn-brown hair, red leather jacket with a high popped collar, pale face, one tear running down her cheek), looking away sadly Behind them a burning ruined New York street at a smoky rust-red dusk, a wrecked car on fire. Late-1980s / early-1990s arcade beat-'em-up title screen key art, bold chunky pixel art illustration drawn at about 448x250 resolution and upscaled with nearest-neighbor so every pixel is a crisp visible square, hard dark outlines, flat cel shading with 3-4 shades per color, limited palette, simple dithering. Muted dusty earth-tone palette (rust, brick, sepia, ash grey, charcoal) like Double Dragon backgrounds — the only vivid colors are blood red and the gold. No neon, no blue sky, no purple. LAYOUT: 16:9. The entire TOP HALF of the center of the image is empty smoky sky (space for a big game logo) — no heads, weapons or important objects in the upper-center 45%. The characters stand in the lower center; the hero's head is just below the middle of the image. No text, no letters, no logos, no UI. Original designs only.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261212_052546_67911615-4784-48c0-a06d-e4f4abcff9ae.png",
+    "status": "completed"
+  }
+]

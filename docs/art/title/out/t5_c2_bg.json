@@ -1,0 +1,33 @@
+[
+  {
+    "created_at": "2026-12-12T05:28:38.858275Z",
+    "display_name": "GPT Image 2.6",
+    "id": "8436588c-21f1-4434-970a-6c96736ac338",
+    "job_type": "gpt_image_2_6",
+    "min_result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261212_052838_8436588c-21f1-4434-970a-6c96736ac338_min.webp",
+    "params": {
+      "aspect_ratio": "16:9",
+      "height": 1520,
+      "medias": [
+        {
+          "data": {
+            "id": "6e228c5f-dc84-4679-af52-ad89a1a377c2",
+            "type": "media_input",
+            "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/6e228c5f-dc84-4679-af52-ad89a1a377c2_resize.jpg"
+          },
+          "role": "image"
+        }
+      ],
+      "model": "aurora-img-alpha",
+      "output_format": "png",
+      "prompt": "Edit the reference image: completely remove the muscular hero, the woman behind him and anything he holds (people and severed heads in his hands), and fill the area naturally with the same background behind them — the smoky ember sky, the dim red sun, the burning ruined city and the ground with dead gangsters and blood — continuing the existing scenery seamlessly. Keep everything else EXACTLY the same, same pixel art style, same colors.",
+      "quality": "high",
+      "reference_elements": [],
+      "remove_bg": false,
+      "resolution": "2k",
+      "width": 2688
+    },
+    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_32OnTjarmjl1YUBnSnUqmMh1xhB/hf_20261212_052838_8436588c-21f1-4434-970a-6c96736ac338.png",
+    "status": "completed"
+  }
+]
