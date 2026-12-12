@@ -12,3 +12,8 @@ P="Edit the FIRST reference image (a pixel-art ruined New York street at dusk): 
 gen tg_a "$P" --image $BG --image $R/chars_small_a.webp --image $R/chars_small_b.webp --image $R/chars_big.webp &
 gen tg_b "$P Silhouettes slightly darker and more backlit by the fires, menacing grins." --image $BG --image $R/chars_small_a.webp --image $R/chars_small_b.webp --image $R/chars_big.webp &
 wait
+
+# 2026-12-12 사용자 "갱스터들의 시선이 주인공쪽을 바라봐야 하는데 서로를 바라보고 있어" — 주인공은 갱스터보다 앞(카메라 쪽) 가운데에 서므로, 모두 정면~3/4 정면으로 돌려 앞쪽 가운데(보는 사람 쪽)를 노려보게
+F="Edit the reference image: keep the background, the colors, the pixel art style, and every gangster's identity, outfit, weapon, size and position EXACTLY the same. Only change where they face and look: right now the left group and the right group face each other across the street. The hero actually stands in the FOREGROUND, closer to the camera than all of them, at the bottom center of the picture. Turn every gangster (front rows and the crowd in the back) to face toward the viewer — a front or three-quarter-front view angled slightly inward toward the bottom center — with their eyes, angry glares and weapons pointed at the viewer's position in front of them, as if a crowd is closing in on someone standing right in front of the camera. Nobody should be in profile looking across at the other group. No text."
+for v in ${GANG_FIX:-a b}; do gen tg_${v}2 "$F" --image $D/tg_$v.png & done
+wait
