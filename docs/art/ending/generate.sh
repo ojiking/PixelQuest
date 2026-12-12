@@ -30,3 +30,12 @@ gen s1_bfg "Ending cut: in a dark garage workshop, $HERO slots the glowing energ
 gen s2_smirk "Ending cut: close-up portrait of $HERO with an evil crooked smirk, one eyebrow raised, scheming, his face lit from below by cyan plasma glow, the scorpion robot's charging tail cannon visible over his shoulder. Villainous, comedic." --image $TH &
 gen s3_happy "Ending final illustration: $HERO rides on the saddle of $SCORP, laughing maniacally with one fist raised, the tail cannon blasting huge cyan plasma bolts, rampaging across a burning ruined city; buildings explode, fire everywhere, tiny enemies flee in panic. Epic, over-the-top villain victory. Leave empty space at the top of the image." --image $TH &
 wait
+# [trueend] 진 엔딩 (2026-12-12 사용자 글): 전갈 로봇을 탄 슈퍼 맥스(육포를 입에 물고 황금 도끼) + 양손 채찍 펄리수 + 엎드려 절하는 모히칸 갱스터들. 위에 '슈퍼해피엔딩' 글씨 자리를 비움
+#  두 장(v1·v2) 뽑아 고름 → t1_ruler.png. 실행: TRUE=1 bash docs/art/ending/generate.sh
+if [ -n "$TRUE" ]; then
+GOLDAXE="a huge two-handed golden battle axe with a wide shining gold blade"
+for v in v1 v2; do
+gen t1_ruler_$v "True ending final illustration: on top of a mountain of gold bars and treasure in a ruined city at sunset, $HERO sits proudly on the saddle of $SCORP, a strip of dried meat jerky clenched between his teeth like a cigar, holding $GOLDAXE raised high on his shoulder, with a smug arrogant conqueror's grin. Standing right beside the scorpion robot, $PEARL holds a black leather whip in EACH hand and laughs happily. In the foreground, a crowd of ugly punk gangsters with tall spiky mohawk haircuts (dull dusty colors, no neon), studded leather vests and torn jeans kneel and bow down with their foreheads pressed to the ground, worshipping them. Triumphant, absurdly over-the-top villain-king victory, black comedy. Leave clear empty space at the top of the image for a title." --image $TH --image $D/s3_happy.png --image $D/p4_happy.png &
+done
+wait
+fi

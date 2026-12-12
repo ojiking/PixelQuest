@@ -579,3 +579,5 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 .stagesel .sscard.locked .ssimg { filter: grayscale(1) brightness(.35); }
 @media (max-width: 700px) { .stagesel .sslist { grid-template-columns: repeat(2, 1fr); } }
 .stagesel .sscard span { word-break: keep-all; }
+/* [trueend] 진 엔딩 카드 '슈퍼해피엔딩' — 굵은 한글 제목 글꼴 + 황금 */
+.endscr .happy.true { font-family: 'PulpTitle', sans-serif; letter-spacing: 2px; color: #ffe27a; text-shadow: 0 0 2px #000, 5px 5px 0 #8a5a00, 9px 9px 0 #000, 0 0 28px #ffc21a; }

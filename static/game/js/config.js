@@ -3212,6 +3212,16 @@ export const ENDING = {
     card: { img: 'img/ending/s3_happy.png', title: 'HAPPY ENDING!!', cls: 'scorp' },
     unlockLines: ['전갈 로봇 BFG — 플라즈마 연발탄', '아지트 동료 창: BFG 업그레이드'],
   },
+  // [trueend] 진 엔딩 (2026-12-12 사용자 글 — 오타만 고침: '수퍼맥스' → 슈퍼 맥스, '복종할 곳이다' → 것이다). 공통 3컷 뒤 이 컷 → 같은 그림 위에 큰 글씨 '슈퍼해피엔딩'(사용자 요청 예외)
+  //  알파3: 2회차에 1회차와 다른 동료로 엔딩 + 그 회차 나이트클럽 손님 0 (meta.js a3Ending), 또는 동료 둘을 데려와 용을 잡음. 그림 docs/art/ending/generate.sh (TRUE=1)
+  true: {
+    music: 'title',   // 전용 곡 없음 → 타이틀 곡
+    cuts: [
+      { img: 'img/ending/t1_ruler.png', dur: 9.0, from: [1.16, 0, -2], to: [1.02, 0, 1], embers: true, lines: [['슈퍼 맥스', '보아라, 하찮은 노예들아. 누가 진정한 세계의 정복자인지.'], ['', '슈퍼 맥스는 세계의 지배자가 되었다. 이제 육포가 되고 싶지 않은 모든 이들이 그에게 복종할 것이다.']] },
+    ],
+    card: { img: 'img/ending/t1_ruler.png', title: '슈퍼해피엔딩', cls: 'true' },
+    unlockLines: [],
+  },
   // 짧은 스텝롤 (제목 · 줄). 이름은 실명 대신 역할만 (사용자가 이름을 주면 바꿈)
   staff: [
     ['TRIPLE GOLDEN DRAGON', ''],

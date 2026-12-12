@@ -12,11 +12,12 @@ const KEY = 'pixelquest_meta_v1';
 (async () => {
   const browser = await chromium.launch();
   const errs = [], fails = [];
-  const open = async (preMeta = null) => {
+  const open = async (preMeta = null, a3 = false) => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     page.setDefaultTimeout(300000);
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
     await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); r.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: TYPES[path.extname(rel)], body: fs.existsSync(f) ? fs.readFileSync(f) : '' }); });
+    if (a3) await page.addInitScript(() => { window.__alpha3 = true; });
     await page.addInitScript(([k, m]) => { window.__flat = true; if (m && !sessionStorage.getItem('__seeded')) { localStorage.setItem(k, JSON.stringify(m)); sessionStorage.setItem('__seeded', '1'); } }, [KEY, preMeta]);
     await page.goto('http://game.test/index.html'); await page.waitForTimeout(1500);
     return page;
@@ -24,7 +25,7 @@ const KEY = 'pixelquest_meta_v1';
   const metaOf = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}'), KEY);
 
   // 챕터 6 → 둥지 → 용 처치 → BOSS DOWN!! 통과 → 엔딩 시작까지
-  async function toEnding(page, tag) {
+  async function toEnding(page, tag, before = null) {
     const ev = f => page.evaluate(f);
     await page.click('[data-act="devch6"]'); await page.waitForTimeout(1500);
     if (await ev(() => window.__game.bonus?.kind === 'bike')) { await ev(() => window.__game.bonus.skip()); for (let k = 0; k < 60 && !(await ev(() => !!window.__game.stage?.zones?.length && !window.__game.bonus)); k++) await page.waitForTimeout(100); }   // [bikeclimb] 챕터 6 앞 보너스는 건너뜀
@@ -36,6 +37,7 @@ const KEY = 'pixelquest_meta_v1';
     console.log(`[${tag}] 둥지:`, JSON.stringify(d6));
     if (!d6.dragon) fails.push(`[${tag}] 용이 안 나옴`);
     for (let i = 0; i < 10 && await ev(() => !!document.querySelector('.bossintro')); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(400); }
+    if (before) await ev(before);   // [trueend] 처치 직전 판 상태 바꾸기 (회차 등)
     await ev(() => { const g = window.__game, d = g.enemies.find(e => e.def?.tgd && !e.dead); if (d) { d.hp = 0; g.kill(d, { dir: 1, knock: 2 }); } });
     const fin = await ev(async () => { const g = window.__game, p = g.player, t0 = performance.now();
       while (performance.now() - t0 < 40000) { await new Promise(r => setTimeout(r, 100)); for (const e of g.enemies) if (!e.dead) { e.hp = 0; g.kill(e, { dir: 1, knock: 2 }); }
@@ -187,6 +189,29 @@ const KEY = 'pixelquest_meta_v1';
     console.log('④ 기금:', JSON.stringify(r));
     if (r.fund !== 300 || r.lv !== 1 || r.scrap !== 700 || !(r.s1 > r.s0) || !(r.pow > 1)) fails.push('④ 나이트클럽 발전 기금 계산: ' + JSON.stringify(r));
     await page.close();
+  }
+
+  // ================================================================ ⑤ [trueend] 진 엔딩 (알파3): 2회차 · 1회차와 다른 동료 · 그 회차 나이트클럽 손님 0
+  {
+    const page = await open({ scrap: 0, up: {}, mate: 'pearl', unlocks: { scorpionMate: true }, endings: { scorpion: true }, ncFund: 0, bestLoop: 2,
+      a3: { endLoop: { 1: 'scorpion' }, nc: { 2: 0 } } }, true);
+    const ev = f => page.evaluate(f);
+    await toEnding(page, 'true', () => { window.__game.run.loop = 2; });
+    const r = await runEnding(page, 'true');
+    if (r.cuts.join(',') !== 'e1_slain,e2_cell,e3_hope,t1_ruler') fails.push('⑤ 진 엔딩 컷 순서가 다름: ' + r.cuts.join(','));
+    if (r.card !== '슈퍼해피엔딩') fails.push('⑤ 카드 글씨: ' + r.card);
+    if (!r.caps.some(c => /하찮은 노예들아/.test(c)) || !r.caps.some(c => /육포가 되고 싶지 않은/.test(c))) fails.push('⑤ 진 엔딩 대사가 안 나옴');
+    const h = await ev(() => ({ unlock: document.querySelector('.endunlock')?.textContent, m: JSON.parse(localStorage.getItem('pixelquest_meta_a3') || '{}') }));
+    console.log('⑤ 결과:', JSON.stringify({ unlock: h.unlock, dual: h.m.unlocks?.dualMate, endings: h.m.endings }));
+    if (!/진 엔딩/.test(h.unlock || '') || !h.m.unlocks?.dualMate || !h.m.endings?.pearl) fails.push('⑤ 진 엔딩 해금·기록: ' + JSON.stringify(h.unlock));
+    await page.close();
+    // 무기방 Ctrl+Shift+X = 진 엔딩만 보기
+    const lp = await open({ scrap: 0, up: {}, mate: 'pearl', unlocks: {}, endings: {}, ncFund: 0 });
+    await lp.evaluate(() => document.querySelector('[data-act="lab"]').click()); await lp.waitForTimeout(1500);
+    await lp.keyboard.press('Control+Shift+KeyX'); await lp.waitForTimeout(2000);
+    const lr = await runEnding(lp, 'true_lab');
+    if (!lr.cuts.includes('t1_ruler') || lr.card !== '슈퍼해피엔딩') fails.push('⑤ 무기방 진 엔딩 보기: ' + JSON.stringify(lr));
+    await lp.close();
   }
 
   await browser.close();

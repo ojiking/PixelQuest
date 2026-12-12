@@ -412,7 +412,7 @@ function renderLabUI() {
       B('shock', '전기 바닥 시험 (주인공 앞)'), B('ncfoes', `나이트클럽 적 소환: <b>${game.labNcNext()}</b> (E)`), B('ncacro', `여전사 체술: <b>${game.ncAcro === false ? '끔' : '켬'}</b> (Shift+E)`)]],   // [ncfoes]   // [acro]
     ['로봇 공장', [B('rpfoes', `로봇 공장 적 소환: <b>${game.labRpNext()}</b> (T)`), B('rpscorp', '빈 전갈 로봇 + 하반신 파괴 시험 — L로 타고 J로 꼬리 (Shift+T)'), B('lzfoes', `황금 리자드맨 소환: <b>${game.labLzNext()}</b> (PageDown)`), B('beastMob', '고철 짐승 + 졸개 무리 — 난전 (Shift+Insert)'),   // [lizard]
      
-      B('mate', `동료 바꾸기: <b>${game.bot?.hidden ? '쉬는 중' : game.bot?.scorpMate ? '전갈 로봇' : '펄리수'}</b> (Z)`), B('mateReset', `전갈 동료 해금 초기화: <b>${meta.unlocks?.scorpionMate ? '해금됨' : '잠김'}</b> (Shift+Z)`), B('mateEnd', `엔딩 뒤 동료: <b>${game.bot?.pearlAndroid ? '인간형 펄리수' : game.bot?.bfg ? '전갈 BFG' : '-'}</b> (X)`), B('ending', '엔딩 보기 — 지금 동료의 갈래 (Shift+X)'), B('chcuts', '챕터 시작 컷신 보기 — 2→6 차례로 (Shift+C)')]],   // [scorpmate]   // [ending]   // [rpfoes]
+      B('mate', `동료 바꾸기: <b>${game.bot?.hidden ? '쉬는 중' : game.bot?.scorpMate ? '전갈 로봇' : '펄리수'}</b> (Z)`), B('mateReset', `전갈 동료 해금 초기화: <b>${meta.unlocks?.scorpionMate ? '해금됨' : '잠김'}</b> (Shift+Z)`), B('mateEnd', `엔딩 뒤 동료: <b>${game.bot?.pearlAndroid ? '인간형 펄리수' : game.bot?.bfg ? '전갈 BFG' : '-'}</b> (X)`), B('ending', '엔딩 보기 — 지금 동료의 갈래 (Shift+X)'), B('endingTrue', '진 엔딩 보기 (Ctrl+Shift+X)'), B('chcuts', '챕터 시작 컷신 보기 — 2→6 차례로 (Shift+C)')]],   // [scorpmate]   // [ending]   // [rpfoes]
     ['보스', [   // [labboss] 게임에 나오는 모든 보스전 (2026-12-06 사용자: "트리플 골든 드래곤 보스전을 무기방 보스전 항목에 넣어줘. 게임에 나오는 다른 모든 보스전도 거기에 넣어줘")
       B('bossDemo', '챕터 1 · 철거반장 굴삭'), B('bossCyborg', '챕터 2 · 사이보그 폭주왕 쇠톱'), B('bossButcher', '챕터 3 · 강철 가면 도살자'), B('btrage', '　└ 도살자 바로 격노 (Y)'),
       B('queen', '챕터 4 · 지옥 나이트클럽 여왕 (Q)'), B('qnrage', '　└ 여왕 바로 격노 (R)'), B('rpboss', '챕터 5 · 뮤턴트 두목 (Shift+Q)'), B('rpexo', '　└ 두목 바로 2차전: 외골격 (Shift+R)'),
@@ -499,7 +499,8 @@ function labOption(k) {
   if (k === 'mate') game.labSetMate(game.bot?.scorpMate && !game.bot.hidden ? 'pearl' : 'scorpion');
   if (k === 'mateEnd') game.labSetMate(game.bot?.pearlAndroid ? 'bfg' : 'android');   // [ending] 인간형 펄리수 ↔ BFG 전갈 (엔딩을 안 봤어도 시험용 기본값)
   if (k === 'chcuts') { labChapterCuts(); return; }   // [chcuts]
-  if (k === 'ending') { labEnding(); return; }   // [ending] 엔딩 컷신만 보기 (해금·기록 없음) → 무기방으로   // [scorpmate] 동료를 펄리수 ↔ 전갈로 바로 바꿈 (저장 안 함, 깨어 있는 상태로)
+  if (k === 'ending') { labEnding(); return; }
+  if (k === 'endingTrue') { labEnding('true'); return; }   // [trueend] 진 엔딩 컷신만 보기   // [ending] 엔딩 컷신만 보기 (해금·기록 없음) → 무기방으로   // [scorpmate] 동료를 펄리수 ↔ 전갈로 바로 바꿈 (저장 안 함, 깨어 있는 상태로)
   if (k === 'goldaxe') { setGoldAxeOpen(meta, !goldAxeOpen(meta)); showBanner(`황금 대도끼 해금: ${goldAxeOpen(meta) ? '켬 — 본 게임 무기 뽑기에 드물게 나옴' : '끔'} (시험용)`, 1.4); }   // [goldaxe] 엔딩 해금 시험 (저장됨)
   if (k === 'mateReset') { meta.unlocks = { ...(meta.unlocks || {}), scorpionMate: false }; meta.mate = 'pearl'; saveMeta(meta); showBanner('전갈 동료 해금 초기화 (시험용)', 1.4); }   // [scorpmate]   // [rpfoes] 빈 전갈 + 뮤턴트 둘·해골 로봇 (적 공격 끔 — 하반신 파괴 바로 시험)
   if (k === 'ncfoes') game.labNcFoes();   // [ncfoes] 나이트클럽 적·층 주인 소환 순환 (적 공격 자동 켬, nightclub_foes.js LAB_NC_SETS)
@@ -955,8 +956,8 @@ function labChapterCuts() {
   chapterCuts(labCutCh, () => { window.__chapterCuts = keep; mode = 'run'; hud.classList.remove('hidden'); });
 }
 // [ending] 무기방: 엔딩 컷신만 봄 (지금 동료의 갈래, 해금·기록 없음) → 끝나면 무기방으로 돌아옴
-function labEnding() {
-  const branch = endingBranch(), prev = mode;
+function labEnding(branch = endingBranch()) {   // [trueend] 'true' = 진 엔딩 (무기방 Ctrl+Shift+X)
+  const prev = mode;
   mode = 'ending';   // 게임 갱신은 mode가 'run'일 때만 → 그동안 멈춤
   preloadEnding(branch).then(() => {
     playMusic(ENDING[branch]?.music ?? ENDING.music);
@@ -976,10 +977,11 @@ function finishChapter() {
     r.a3End = a3Ending(meta, branch, r.loop || 1);   // [alpha3] 회차별 엔딩 기록 · 진 엔딩 판정 (markEndingSeen 앞 — 이번 갈래가 기록되기 전에 비교)
     r.endingBranch = branch; r.endingFirst = markEndingSeen(meta, branch);
     mode = 'ending';
-    preloadEnding(branch).then(() => {
+    const show = r.a3End?.isTrue || game.bot2 ? 'true' : branch;   // [trueend] 진 엔딩(또는 동료 둘을 데려옴)이면 진 엔딩 컷신 — 해금·기록은 실제 동료 갈래(branch)로
+    preloadEnding(show).then(() => {
       if (mode !== 'ending') return;
-      playMusic(ENDING[branch]?.music ?? ENDING.music);
-      endingCtl = playEnding(screen, branch, () => { endingCtl = null; stopMusic(); setScreen(''); finishChapter(); });
+      playMusic(ENDING[show]?.music ?? ENDING.music);
+      endingCtl = playEnding(screen, show, () => { endingCtl = null; stopMusic(); setScreen(''); finishChapter(); });
     });
     return;
   }
@@ -1197,7 +1199,7 @@ addEventListener('keydown', e => {
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyE' && !e.shiftKey) labOption('ncfoes');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyZ') labOption(e.shiftKey ? 'mateReset' : 'mate');
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyC' && e.shiftKey) labOption('chcuts');   // [chcuts] 챕터 시작 컷신
-  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyX') labOption(e.shiftKey ? 'ending' : 'mateEnd');   // [ending] X = 인간형 펄리수 / BFG 전갈, Shift+X = 엔딩 보기   // [scorpmate] Z = 동료 바꾸기, Shift+Z = 전갈 해금 초기화
+  if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'KeyX') labOption(e.shiftKey ? (e.ctrlKey ? 'endingTrue' : 'ending') : 'mateEnd');   // [ending] X = 인간형 펄리수 / BFG 전갈, Shift+X = 엔딩 보기   // [scorpmate] Z = 동료 바꾸기, Shift+Z = 전갈 해금 초기화
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Insert') { e.preventDefault(); labOption(e.shiftKey ? 'beastMob' : 'beast'); }   // [beast] 고철 짐승 소환
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'Delete') { e.preventDefault(); labOption(e.shiftKey ? 'tgdGround' : 'tgd'); }   // [tgdragon] 트리플 골든 드래곤
   if (mode === 'run' && game.run?.lab && !game.bonus && e.code === 'PageDown') { e.preventDefault(); labOption('lzfoes'); }   // [lizard] 황금 리자드맨 소환 순환
