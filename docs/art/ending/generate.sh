@@ -5,7 +5,7 @@
 cd /home/user/pixelquest
 D=${OUT:-docs/art/ending/out}; mkdir -p $D
 S="Authentic early-1990s 16-bit console / arcade game ending cutscene screen, true low-resolution pixel art drawn at a native 320x180 resolution and upscaled with nearest-neighbor so every pixel is a big crisp visible square. Flat cel-shaded colors with only 2-3 shades per color, hard dark outlines, limited palette of about 32 colors, simple checkerboard dithering, sprite-like characters, no painterly texture, no blur, no gradients, no film grain. No text, no letters, no logos, no UI, no borders. Original designs only."
-TH=static/game/img/title_hero.png; R=docs/art/ref; NC=docs/art/nightclub
+TH=docs/art/title/title_hero_v4.png; R=docs/art/ref; NC=docs/art/nightclub
 HERO="a tall muscular brawler hero with a red headband with long trailing ribbon, wild dark curly hair, sleeveless dark vest, big fists (same character as the reference)"
 PEARL_BOT="a compact boxy little worker robot made of rusty white and red voxel plates with one antenna and two glowing visor eyes (like the red-and-white robot in the reference)"
 PEARL="a beautiful young woman with long wavy auburn-brown hair past her shoulders, fair skin, blue eyes, wearing a red leather jacket with a high popped collar (exactly the same woman as the red-jacket woman standing behind the hero in the reference image — her face and hair must match), black pants and boots, holding a long black leather whip; she is an android but looks fully human"

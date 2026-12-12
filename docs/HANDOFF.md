@@ -54,7 +54,7 @@
 | 경로 | 내용 |
 |---|---|
 | `static/game/` | **게임 본체** — `index.html`, `style.css`, `js/*.js` |
-| `static/game/img/` | 타이틀 그림: `title_bg.png`(도트 배경), `title_hero.png`(맨 앞 인물), `title_logo.webp`(영어 로고) |
+| `static/game/img/` | 타이틀 그림: `title_bg.png`(도트 배경), `title_hero.png`(맨 앞 인물) — 2026-12-12부터 사용자가 직접 다듬은 320×180 도트, 예전 그림은 `docs/art/title/*_v4.png`, `title_logo.webp`(영어 로고) |
 | `static/game/audio/` | 소리 파일: `bgm/`(배경 음악 — `title.mp3`, `stage1.mp3`), `sfx/`(힉스필드로 만든 효과음 28개 — **사용자 반려, 게임에서 꺼져 있음**). 규칙은 `audio/README.md` |
 | `docs/DESIGN.md` | 살아 있는 기획서 (시스템 표, 세계관, 백로그, 열린 질문, 변경 기록) |
 | `docs/ART_DIRECTION.md` | 아트 기준 (흙빛 팔레트, 폐허 뉴욕, 목표 화면) |

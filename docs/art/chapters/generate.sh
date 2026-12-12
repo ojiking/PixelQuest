@@ -5,7 +5,7 @@
 cd /home/user/pixelquest
 D=${OUT:-docs/art/chapters/out}; mkdir -p $D
 S="Authentic early-1990s 16-bit console / arcade game cutscene screen, true low-resolution pixel art drawn at a native 320x180 resolution and upscaled with nearest-neighbor so every pixel is a big crisp visible square. Flat cel-shaded colors with only 2-3 shades per color, hard dark outlines, limited palette of about 32 colors, simple checkerboard dithering, sprite-like characters, no painterly texture, no blur, no gradients, no film grain. No text, no letters, no numbers, no logos, no UI, no borders, no speech bubbles. Original designs only. Gritty B-movie action comedy tone."
-TH=static/game/img/title_hero.png; B=docs/art/boss; RP=docs/art/robotpark
+TH=docs/art/title/title_hero_v4.png; B=docs/art/boss; RP=docs/art/robotpark
 HERO="a tall muscular brawler hero with a red headband with long trailing ribbon, wild dark curly hair, sleeveless dark vest, big fists (same character as the hero in the reference)"
 gen() { name=$1; shift; prompt=$1; shift
   [ -f $D/$name.png ] && { echo "$name skip"; return; }

@@ -3,7 +3,7 @@
 cd /home/user/pixelquest
 D=${OUT:-docs/art/intro/out}; mkdir -p $D
 S="Authentic early-1990s 16-bit console / arcade game intro cutscene screen, true low-resolution pixel art drawn at a native 320x180 resolution and upscaled with nearest-neighbor so every pixel is a big crisp visible square. Flat cel-shaded colors with only 2-3 shades per color, hard dark outlines, limited palette of about 32 colors, simple checkerboard dithering, sprite-like characters, no painterly texture, no blur, no gradients, no noise, no film grain. Colorful palette: dusky purple-blue night sky, steel-blue and grey concrete, warm orange-red fire as the accent, not monochrome. Ruined post-apocalyptic New York. B-movie action horror. No text, no letters, no logos, no UI, no borders."
-TH=static/game/img/title_hero.png; R=docs/art/ref
+TH=docs/art/title/title_hero_v4.png; R=docs/art/ref
 gen() { name=$1; shift; prompt=$1; shift
   higgsfield generate create gpt_image_2_6 --prompt "$prompt $S" --aspect_ratio 16:9 --resolution 2k --quality high "$@" --wait --wait-timeout 20m --json > $D/$name.json 2> $D/$name.err; echo "$name done $?"; }
 gen 1_city "Cut 1: wide establishing shot from a rooftop of the destroyed New York skyline at night: collapsed skyscrapers, gutted brick tenements, a broken water tower, a fallen elevated train bridge, several fires burning across the city with tall black smoke columns rising into the purple-blue sky, glowing embers. No people." &
