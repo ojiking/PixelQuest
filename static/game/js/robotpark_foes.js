@@ -532,7 +532,7 @@ export function tailActive(e, a, dt) {   // [scorpmate] export
   e.spin = sw.spin * sg;
   const phi = tailDir(e, e.spin), phi0 = a.phi ?? phi;
   a.phi = phi;
-  if (!a.swoosh && sw.low >= W.lowMin) { a.swoosh = true; g.sfx?.('swing'); g.shake(.12); }
+  if (!a.swoosh && sw.low >= W.lowMin) { a.swoosh = true; g.sfx?.('swing'); if (!mate) g.shake(.12); }   // [bfgquiet] 혼자 싸우는 동료 전갈의 꼬리는 화면을 흔들지 않음
   if (sw.low < W.lowMin) return true;
   if (e.parts.torso.alive) {   // 독침 끝 바람 자국 (꼬리 끝 위치)
     scTailMats(e, e.rootMatrix(M), TA, TB); const p = mat4.point(V3, TB, SC_TAIL.tip[0] * H, SC_TAIL.tip[1] * H, 0);

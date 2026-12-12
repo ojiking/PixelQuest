@@ -1,7 +1,7 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
 import { CH_EASE } from './config.js';   // [ch2ease]
-import { CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BIKE_CLIMB, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, SUPPLY, PERK_PICK, FIREFX } from './config.js';
+import { BFG, CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BIKE_CLIMB, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, SUPPLY, PERK_PICK, FIREFX } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { BikeClimb } from './bike_climb.js';   // [bikeclimb] 챕터 6 앞 보너스 스테이지 '대공동으로'
 import { assembleFactory, factoryFixedLayout } from './factory.js';
@@ -783,7 +783,7 @@ export class Game {
       if (this.time - (a.wallBumpT ?? -9) > .25) {             // 흙먼지 + 쿵 (한 번 튕길 때 한 번)
         a.wallBumpT = this.time;
         this.debris.puff(edge + side * .25, a.y + .7 * (a.scale || 1), a.z, [0xbdb6a6, 0x9c958a, 0x8a8478], 9, 1.8, .13, .4, 0.1);
-        this.sfx?.('thud'); this.shake(.06);
+        this.sfx?.('thud'); if (!(a.quietT > this.time)) this.shake(.06);   // [bfgquiet] 전갈 BFG에 날아간 몸은 화면 흔들림 없음
         (this.onscreenLog ??= {}).bounce = (this.onscreenLog.bounce || 0) + 1;
       }
     } else if (a.vx * side > 0) a.vx = 0;
@@ -1436,6 +1436,7 @@ export class Game {
   }
   // 마지막 일격의 히트스톱 (무기방 '-' 키: 끔 / 보통 / 강하게)
   killStop(h) {
+    if (h?.quiet) return;   // [bfgquiet] 전갈 BFG로 죽은 적은 처치 정지·화면 밀림 없음
     const m = this.hitstopMode ?? 1;
     if (!this.hitfeel) { if (m) this.hitstopT = Math.max(this.hitstopT, m === 2 ? HITSTOP.killStrong : HITSTOP.kill); return; }
     // 새 방식: 처치는 길게 멈추고(연속 감쇠 없음 — 마무리는 확실히 박히게), 맞은 적이 크게 떨리고 화면이 맞은 방향으로 크게 밀림
@@ -1738,9 +1739,10 @@ export class Game {
     const p = this.player, f = p.facing || 1, list = [[4, 2.5], [8, 3.2], [13, 4.5]];
     list.forEach(([d, r], i) => setTimeout(() => { if (this.run?.lab) this.explode(p.x + f * d, clamp(p.z, LANE.zMin + .5, LANE.zMax - .5), r, 0, null, 'hero'); }, i * 900));
   }
-  explode(x, z, radius, dmg, source, spareTeam = null, ff = null, heroK = 1) {   // heroK: 주인공 편이 받는 피해 추가 배율 ([carblast] 차 폭발)
+  explode(x, z, radius, dmg, source, spareTeam = null, ff = null, heroK = 1, quiet = false) {   // heroK: 주인공 편이 받는 피해 추가 배율 ([carblast] 차 폭발) · [bfgquiet] quiet = 화면 흔들림·정지 없는 가벼운 폭발 (전갈 BFG 연발)
     const y0 = this.stage.elev ? this.stage.floorBase(x) : 0;   // [bossfix] 층(육포 공장)이 있으면 그 자리 바닥 높이에서 터짐 (예전: 늘 y 0 — 시체 방 y -36에선 하늘에서 터짐)
-    this.flashLight(x, y0 + 1.2, z, this.firefx ? { ...LIGHT.blast, k: LIGHT.blast.k * FIREFX.light } : LIGHT.blast);   // 폭발 순간 주변이 번쩍 ([firefx] 새 이펙트면 더 세게)
+    const Q = quiet ? BFG.quiet : null;
+    this.flashLight(x, y0 + 1.2, z, Q ? { ...LIGHT.blast, k: LIGHT.blast.k * Q.flash } : this.firefx ? { ...LIGHT.blast, k: LIGHT.blast.k * FIREFX.light } : LIGHT.blast);   // 폭발 순간 주변이 번쩍 ([firefx] 새 이펙트면 더 세게)
     if (this.stats?.player.fx?.has('pyro')) radius *= 1.25;
     if (source && source.type === 'bomber') {
       source.exploded = true;
@@ -1749,19 +1751,21 @@ export class Game {
       source.shatter();
     }
     if (this.firefx) {   // [firefx] 섬광 → 불덩이 → 버섯 연기 → 불씨 → 흙먼지 고리 → 그을음·남은 불길 + 검게 탄 파편 몇 개
-      this.fireFx.boom(x, y0, z, radius, (fx, fz) => this.floorAt(fx, fz));
+      this.fireFx.boom(x, y0, z, Q ? radius * Q.fx : radius, (fx, fz) => this.floorAt(fx, fz));
       this.debris.puff(x, y0 + 0.6, z, [0x2a2622, 0x3a342e, 0x1c1a18], 7, 5, .11, 1.2, 1);
     } else this.debris.puff(x, y0 + 0.8, z, [0xffe14a, 0xff8a1f, 0xd94a2a, 0x555555, 0x8a8a8a], 70, 5.5, .26, .8, 0.15);
-    if (!this.fileSfx?.('explode')) this.sfx?.('boom');   // 폭발: 사용자가 준 녹음 (아직 못 불러왔으면 합성음)
-    this.shake(0.45);
-    this.hitstop(0.07);
+    if (!Q || this.time - (this._qBoomT ?? -9) > Q.sfxGap) {   // [bfgquiet] 연발 폭발은 소리를 몰아서 (겹쳐 울리지 않게)
+      if (Q) this._qBoomT = this.time;
+      if (!this.fileSfx?.('explode')) this.sfx?.('boom');   // 폭발: 사용자가 준 녹음 (아직 못 불러왔으면 합성음)
+    }
+    if (!Q) { this.shake(0.45); this.hitstop(0.07); }   // [bfgquiet] 전갈 BFG 폭발은 화면 흔들림·정지 없음 (사용자: 화면이 진동하고 프레임이 끊겨 어지러움)
     for (const a of this.actors) {
       if (a === source || a === ff || a.dead || a.team === spareTeam) continue;
       if (this.stage.elev && Math.abs(a.y - y0) > 2.5) continue;   // [bossfix] 다른 층은 안 맞음
       const d = Math.hypot(a.x - x, (a.z - z) * 1.2);
       if (d > radius) continue;
       const heroMul = a.team === 'hero' ? HERO_BLAST * heroK : 1;
-      applyHit(this, a, { attacker: a.team === 'neutral' && spareTeam === 'hero' ? this.player : null, ff: a.team === 'enemy' ? ff : null, explosion: true, dmg: dmg * (1 - d / radius * 0.5) * heroMul, knock: 6, dir: sign(a.x - x) || 1, zone: 'all', knockdown: true, sever: 2, hitstop: 0, shake: 0 });   // [nightclub] 주인공 편이 던진 폭발물에 죽은 관객은 주인공 몫 (숨은 집계)
+      applyHit(this, a, { attacker: a.team === 'neutral' && spareTeam === 'hero' ? this.player : null, ff: a.team === 'enemy' ? ff : null, explosion: true, dmg: dmg * (1 - d / radius * 0.5) * heroMul, knock: 6, dir: sign(a.x - x) || 1, zone: 'all', knockdown: true, sever: 2, hitstop: 0, shake: 0, quiet });   // [nightclub] 주인공 편이 던진 폭발물에 죽은 관객은 주인공 몫 (숨은 집계)
     }
     for (const p of this.props) {
       if (p.broken) continue;
@@ -2357,6 +2361,7 @@ export class Game {
   }
   // combat.js applyHit에서 부름: 예전 방식이면 예전 그대로, 새 방식이면 콤보 강약·떨림·방향 흔들림
   hitFeel(v, h) {
+    if (h.quiet) { v.quietT = this.time + 3; if (!h.explosion) this.shakeActor(v, h.dir || 1, HITFEEL.tickShake, HITFEEL.tickShakeT); return; }   // [bfgquiet] 맞은 적만 살짝 떨림 (정지·화면 흔들림 없음)
     if (!this.hitfeel) { v.hurtK = 1; this.hitstop(h.hitstop); this.shake(h.shake); return; }
     const F = HITFEEL, m = this.hitstopMode ?? 1, dir = h.dir || 1, onHero = v.team === 'hero';
     const atk = h.attacker;

@@ -81,7 +81,7 @@ export function updateBfg(g, dt) {
       if (Math.abs(v.x - b.x) > (v.radius ?? .3) + .12 || Math.abs(v.z - b.z) > .4 || b.y < v.y - .1 || b.y > v.y + (v.model?.height ?? 1.8) * (v.scale ?? 1) + .15) continue;
       b.hit.add(v);
       const m = b.owner, pow = (m.power ?? 1) * (m.bfg?.pow ?? 1);
-      const ok = applyHit(g, v, { attacker: m, dmg: B.dmg * pow, knock: B.knock, dir: sign(b.vx) || m.facing, zone: b.y - v.y > 1.3 * (v.scale ?? 1) ? 'head' : 'mid', hitstun: .22, hitstop: .02, sever: B.sever, mode: 'cut' });
+      const ok = applyHit(g, v, { attacker: m, dmg: B.dmg * pow, knock: B.knock, dir: sign(b.vx) || m.facing, zone: b.y - v.y > 1.3 * (v.scale ?? 1) ? 'head' : 'mid', hitstun: .22, hitstop: 0, quiet: true, sever: B.sever, mode: 'cut' });   // [bfgquiet] 정지 없음
       if (ok) { R.log.hits++; g.debris.sparks(b.x, b.y, b.z, 0x9ff8ff, 6, 3); }
       if (m.bfg?.blast) boom(g, b, true);
       if (!m.bfg?.pierce) { b.dead = true; break; }
@@ -93,8 +93,8 @@ export function updateBfg(g, dt) {
 // 터짐: 큰 구는 큰 폭발, 폭발탄은 작은 폭발 (주인공 편은 다치지 않음)
 function boom(g, b, small = false) {
   const m = b.owner;
-  if (b.big) { g.explode(b.x, b.z, B.charge.r, B.charge.dmg * (m.power ?? 1) * (m.bfg?.pow ?? 1), m, 'hero'); S(g).log.blast++; return; }
-  if (small || m.bfg?.blast) { g.explode(b.x, b.z, B.blast.r, B.blast.dmg * (m.power ?? 1) * (m.bfg?.pow ?? 1), m, 'hero'); S(g).log.blast++; return; }
+  if (b.big) { g.explode(b.x, b.z, B.charge.r, B.charge.dmg * (m.power ?? 1) * (m.bfg?.pow ?? 1), m, 'hero', null, 1, true); S(g).log.blast++; return; }
+  if (small || m.bfg?.blast) { g.explode(b.x, b.z, B.blast.r, B.blast.dmg * (m.power ?? 1) * (m.bfg?.pow ?? 1), m, 'hero', null, 1, true); S(g).log.blast++; return; }
   g.debris.sparks(b.x, b.y, b.z, 0x9ff8ff, 4, 2);
 }
 

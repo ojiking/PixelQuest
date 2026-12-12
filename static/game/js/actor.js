@@ -367,7 +367,7 @@ export class Actor {
     }
     else if ((this.state === 'down' || this.state === 'dying' || this.state === 'ko') && impact < -4) {
       g.debris.puff(this.x, this.y + 0.1, this.z, [0xbdb6a6, 0x9c958a], 8, 1.5, .14, .45, -0.2);
-      g.shake(0.06);
+      if (!(this.quietT > g.time)) g.shake(0.06);   // [bfgquiet] 전갈 BFG에 날아간 몸이 떨어질 땐 화면 흔들림 없음 (여럿이 겹쳐 떨림)
     }
   }
 
