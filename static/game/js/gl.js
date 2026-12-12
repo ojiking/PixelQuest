@@ -861,6 +861,7 @@ uniform float uKnee;       // [voxshade] 이 밝기부터 부드럽게 눌러 1�
 uniform float uOn;
 uniform vec4 uCRT;         // 레트로 브라운관: x 켜짐, y 주사선 세기, z 화면 휨, w 색 번짐
 uniform vec3 uCRT2;        // x 주사선 수(화면 높이당), y RGB 격자 세기, z 깜빡임 세기
+uniform vec4 uCRT3;        // [crt2] x 둥근 비네트 세기, y 가로 번짐(뿌옇게), z 밝은 곳 빛 번짐, w 색 번짐 바탕(가운데에서도 어긋나는 양, px)
 uniform float uTime;
 #ifdef MAT3
 uniform sampler2D uCMask;  // [ps5vis-r] 살아 있는 캐릭터 자리 (스텐실에서 옮김, 1 = 캐릭터)
@@ -883,9 +884,17 @@ void main() {
     if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { o = vec4(0.0, 0.0, 0.0, 1.0); return; }
   }
   vec3 c = texture(uScene, uv).rgb;
-  if (uCRT.x > 0.5 && uCRT.w > 0.0) {   // 색 번짐: 가장자리에서 빨강·파랑이 살짝 어긋남
-    vec2 off = (uv - 0.5) * uCRT.w * 0.012;
-    c.r = texture(uScene, uv + off).r; c.b = texture(uScene, uv - off).b;
+  vec3 crtGlow = vec3(0.0);
+  if (uCRT.x > 0.5 && (uCRT.w > 0.0 || uCRT3.y > 0.0)) {
+    // 색 번짐: 빨강·파랑이 살짝 어긋남 (가장자리일수록 더) + [crt2] 가로로 살짝 번져 뿌연 브라운관 느낌
+    vec2 off = (uv - 0.5) * uCRT.w * 0.012 + vec2(uPx.x * uCRT3.w, 0.0);
+    vec2 h = vec2(uPx.x * 1.5, 0.0);
+    vec3 cl = texture(uScene, uv - h).rgb, cr = texture(uScene, uv + h).rgb;
+    vec3 soft = mix(c, (c * 2.0 + cl + cr) * 0.25, uCRT3.y);
+    float r = mix(texture(uScene, uv + off).r, (texture(uScene, uv + off - h).r + texture(uScene, uv + off + h).r) * 0.5, uCRT3.y * 0.5);
+    float b = mix(texture(uScene, uv - off).b, (texture(uScene, uv - off - h).b + texture(uScene, uv - off + h).b) * 0.5, uCRT3.y * 0.5);
+    c = vec3(r, soft.g, b);
+    crtGlow = max((cl + cr) * 0.5 - 0.55, 0.0) * uCRT3.z;      // 밝은 곳이 옆으로 살짝 번져 빛남
   }
   if (uOn > 0.5) {
     // 윤곽선: 이웃 픽셀이 훨씬 가까우면(물체 경계 바깥쪽) 어둡게 → 실루엣이 또렷하게
@@ -945,6 +954,8 @@ void main() {
     c *= mix(vec3(1.0), m < 1.0 ? vec3(1.12, 0.94, 0.94) : m < 2.0 ? vec3(0.94, 1.12, 0.94) : vec3(0.94, 0.94, 1.12), uCRT2.y);
     vec2 e = smoothstep(vec2(0.0), vec2(0.08), 1.0 - abs(cc));            // 둥근 모서리 쪽 어둡게
     c *= e.x * e.y;
+    c += crtGlow;
+    c *= 1.0 - uCRT3.x * smoothstep(0.35, 1.45, length(cc * vec2(1.0, 0.85)));   // [crt2] 둥근 비네트 (가장자리 어둡게)
     c *= 1.0 - uCRT2.z * (0.5 + 0.5 * sin(uTime * 55.0));                 // 미세한 깜빡임
   }
   c += (hash(gl_FragCoord.xy) - 0.5) / 255.0;                         // 띠 무늬 방지
@@ -1559,6 +1570,7 @@ export class Renderer {
       const C = cfg.crt, ln = Math.max(120, Math.min(C.lines, H / 2.2));   // 줄이 너무 가늘면 물결무늬가 생겨 화면 높이에 맞춰 줄 수 제한
       gl.uniform4f(u.uCRT, this.crt ? 1 : 0, C.scan, C.curve, C.aberr);
       gl.uniform3f(u.uCRT2, ln, C.mask, C.flicker);
+      if (u.uCRT3) gl.uniform4f(u.uCRT3, C.vig ?? 0, C.soft ?? 0, C.glow ?? 0, C.aberr0 ?? 0);   // [crt2]
       gl.uniform1f(u.uTime, performance.now() / 1000);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindTexture(gl.TEXTURE_2D, null);
