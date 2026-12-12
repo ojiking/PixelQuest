@@ -580,5 +580,7 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 @media (max-width: 700px) { .stagesel .sslist { grid-template-columns: repeat(2, 1fr); } }
 .stagesel .sscard span { word-break: keep-all; }
 /* [trueend] 진 엔딩 카드 '슈퍼해피엔딩' — 굵은 한글 제목 글꼴 + 황금 */
-.endscr .endcard:has(.happy.true) { top: 1.5vh; }   /* 주인공 얼굴을 가리지 않게 맨 위로 */
-.endscr .happy.true { font-size: clamp(36px, 7.5vw, 96px); font-family: 'PulpTitle', sans-serif; letter-spacing: 2px; color: #ffe27a; text-shadow: 0 0 2px #000, 5px 5px 0 #8a5a00, 9px 9px 0 #000, 0 0 28px #ffc21a; }
+.endscr .endcard:has(.happy.true) { top: 1vh; }   /* 주인공 얼굴을 가리지 않게 맨 위로 */
+.endscr:has(.happy.true.go) .ibar.bot { opacity: 0; transition: opacity .6s; }   /* 카드 동안은 자막이 없으니 아래 띠를 걷어 엎드린 갱스터까지 보이게 */
+.endscr .endcard:has(.happy.true) .endmore { position: fixed; left: 0; right: 0; bottom: 2.5vh; margin: 0; }   /* 안내는 아래 검은 띠로 (도끼를 가리지 않게) */
+.endscr .happy.true { font-size: clamp(28px, 5.6vw, 72px); font-family: 'PulpTitle', sans-serif; letter-spacing: 2px; color: #ffe27a; text-shadow: 0 0 2px #000, 5px 5px 0 #8a5a00, 9px 9px 0 #000, 0 0 28px #ffc21a; }

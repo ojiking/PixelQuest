@@ -40,6 +40,7 @@ function playCore(screen, cuts, B, done) {
   const showImg = (img, c = {}) => {
     const old = stage.querySelector('.icut'), el = document.createElement('div');
     el.className = 'icut'; el.style.backgroundImage = `url(${img})`;
+    if (c.lift) { el.style.top = `-${c.lift}vh`; el.style.bottom = `${c.lift}vh`; }   // [trueend] 그림 상자를 위로 올림 — 아래 자막 띠에 그림 아래쪽이 가리지 않게 (위로는 빈 하늘이 잘림)
     const f = c.from ?? [1, 0, 0], t = c.to ?? [1.06, 0, 0], ms = (c.dur ?? 8) * 1000 + E.fade * 1000 + 6000;
     el.animate([{ transform: `scale(${f[0]}) translate(${f[1]}%, ${f[2]}%)` }, { transform: `scale(${t[0]}) translate(${t[1]}%, ${t[2]}%)` }], { duration: ms, easing: 'linear', fill: 'forwards' });
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: E.fade * 1000, fill: 'forwards' });
