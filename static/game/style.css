@@ -390,6 +390,8 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 .titlescr .title { z-index: auto; }
 .titlescr .tlogo { z-index: 0; top: 0; width: min(64vw, 90vh, 980px); margin-left: calc(min(64vw, 90vh, 980px) / -2); }
 .titlescr .tmenu, .titlescr .tcontrols { z-index: 2; }
+/* 눌러야 하는 UI는 브라운관 무늬(.crt, z 2) 위에 — 주사선이 글씨를 덮지 않게 (사용자 "눌러야 하는 UI는 주사선 위에 올려져 가독성이 있어야") */
+.titlescr .tmenu, .titlescr .tcontrols, .titlescr .tcenter, .titlescr .tmusicbox { z-index: 3; }
 /* [crt2] 무기방 9번 브라운관 필터가 켜져 있을 때 타이틀도 강하게 (그림 파일은 그대로 — 위에 덮는 무늬와 그림자만):
    진한 주사선 · RGB 격자 · 둥근 비네트 · 뿌연 번짐 · 로고·주인공 빨강/파랑 어긋남(색 번짐) */
 body.crt-on .titlescr .tbg { filter: blur(.6px) saturate(1.08) contrast(1.06); }
