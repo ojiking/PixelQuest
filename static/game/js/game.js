@@ -182,12 +182,14 @@ export class Game {
   }
   // [devch] 챕터 선택 (main.js — 개발자 모드는 모든 챕터, [chselect] 보통은 깬 챕터만): 챕터 ch부터 새 판. 건너뛴 챕터 보상 = 특성 무작위 + 시작 무기 + 그 챕터 적 강화 (config.js DEV_CHAPTERS)
   //  챕터 1 = 그냥 새 판 / 2 = 보너스 스테이지부터 (본 게임 챕터 2 시작과 같음) / 3 = 육포 공장 (해금 여부 무시) / 4 = 지옥 나이트클럽
-  startDevChapter(stats, ch) {
+  startDevChapter(stats, ch, loop = 1) {   // [devloop] loop = 회차 ('이 챕터부터 다시'가 지금 회차를 그대로 — 예전엔 늘 1회차로 돌아가 3회차에서도 '2회차'로 보임)
     ch = Math.max(1, Math.min(DEV_CHAPTERS.list.length, ch | 0));
+    loop = Math.max(1, loop | 0);
     this.startRun(stats);
     const r = this.run;
-    r.dev = { chapter: ch };   // '이 챕터부터 다시'·기록(최고 챕터 안 올림)용
-    if (ch <= 1) return r;
+    r.dev = { chapter: ch, loop };   // '이 챕터부터 다시'·기록(최고 챕터 안 올림)용
+    if (ch <= 1 && loop <= 1) return r;
+    r.loop = loop;   // continueRun의 nextChapter가 이 회차를 이어 받음
     // 건너뛴 챕터마다 보스 전 스테이지 수만큼 특성 (육포 공장·나이트클럽은 스테이지 하나라 0개)
     let n = 0;
     for (let c = 1; c < ch; c++) n += c === FACTORY_CHAPTER.chapter || c === NIGHTCLUB_CHAPTER.chapter || c === ROBOTPARK_CHAPTER.chapter || c === CAVERN_CHAPTER.chapter ? (PERK_PICK.skipped[c] ?? 0) : stageCount({}) - 1;   // [robotpark] · [midperk] 긴 챕터는 중간 특성 수만큼

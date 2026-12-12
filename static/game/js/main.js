@@ -783,16 +783,16 @@ function startPicked(ch) {
   if (!game.bonus) showBanner(`스테이지 선택 · ${chapterLabel(game.run)} — ${game.stage.biome.name}`, 2.6);
 }
 const devSkipped = r => DEV && (r?.dev?.chapter ?? 1) > 1;   // 챕터 2 이상을 골라 앞 챕터를 건너뛴 판
-function startDevChapter(ch) {
+function startDevChapter(ch, loop = 1) {   // [devloop] 쓰러짐 화면 '이 챕터부터 다시'는 그 회차 그대로
   if (!DEV) return;
   if (game.run?.lab) leaveLab();
   stopMusic();
   leaveHub(); hubCont = false; panel = null;
   mode = 'run';
-  game.startDevChapter(computeStats(meta), ch);
+  game.startDevChapter(computeStats(meta), ch, loop);
   setScreen('');
   hud.classList.remove('hidden');
-  if (!game.bonus) showBanner(`CHAPTER ${game.run.chapter} — ${game.stage.biome.name} (개발자 챕터 선택)`, 2.6);
+  if (!game.bonus) showBanner(`${chapterLabel(game.run)} — ${game.stage.biome.name} (개발자 챕터 선택)`, 2.6);
 }
 
 // 화면 아래 조작법 안내
@@ -881,7 +881,7 @@ const enemyRows = types => Object.entries(types || {}).sort((a, b) => b[1] - a[1
 function showTally({ title, sub = '', rows, total, runTotal, calm = false }, next) {
   mode = 'tally';
   const row = ([name, n, unit = '', pre = '', text]) => `<div class="brow"><span>${name}</span><b ${text ? '' : `data-n="${n}"`} data-pre="${pre}" data-unit="${unit}">${text ?? `${pre}0${unit ? ' ' + unit : ''}`}</b></div>`;
-  setScreen(`<div class="panel bonusres ${calm ? 'calm' : 'win'}">${title}${sub ? `<p class="dim">${sub}</p>` : ''}
+  setScreen(`<div class="panel bonusres ${calm ? 'calm' : 'win'}${rows.length > 10 ? ' many' : ''}">${title}${sub ? `<p class="dim">${sub}</p>` : ''}
     <div class="brows">${rows.map(row).join('')}</div>
     <div class="bfoot"><div class="btotal brow"><span>번 골드</span><b data-n="${total}" data-pre="+" data-unit="">+0</b></div>
     ${runTotal != null ? `<div class="brun dim">이번 판 누적 <b><i class="gc"></i>${runTotal}</b></div>` : ''}
@@ -1060,7 +1060,7 @@ function finishRun(win) {
       </div>
       ${trophyLine(got)}
       <p class="dim">죽어도 골드는 남습니다. ${cont ? `아지트에서 강화하고 ${saveLabel(cont)}부터 이어서.` : '아지트에서 슈퍼 맥스와 펄리수를 강화하고 처음부터 다시.'}</p>
-      <div class="row rbtns">${cont ? `<button class="btn primary" data-act="cont">${saveLabel(cont)}부터 이어서 (Enter)</button>${cont.cpX ? ` <button class="btn ghost" data-act="cont0">${chapterLabel(null, cont.chapter, cont.loop)} 처음부터</button>` : ''} <button class="btn hubgo" data-act="hub">아지트로</button>` : '<button class="btn primary" data-act="hub">아지트로 (Enter)</button>'}${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked} 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}</div>
+      <div class="row rbtns">${cont ? `<button class="btn primary" data-act="cont">${saveLabel(cont)}부터 이어서 (Enter)</button>${cont.cpX ? ` <button class="btn ghost" data-act="cont0">${chapterLabel(null, cont.chapter, cont.loop)} 처음부터</button>` : ''} <button class="btn hubgo" data-act="hub">아지트로</button>` : '<button class="btn primary" data-act="hub">아지트로 (Enter)</button>'}${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked} 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · ${chapterLabel(null, r.chapter || r.dev?.chapter || 1, r.loop || 1)})</small></button>` : ''}</div>
     </div>`);
 }
 
@@ -1139,7 +1139,7 @@ function act(a) {
   if (a === 'fresh') { startFresh(); return; }   // [continue] 처음부터 하기 (저장 지움)   // [chselect] 깬 챕터 고르기
   if (a === 'tutagain') { startTutorialRun('hub'); return; }   // [tutmain] 아지트 '튜토리얼 다시 하기'
   if (a === 'pickretry') { startPickChapter(game.run?.picked ?? 1); return; }   // [chselect] 쓰러짐 화면 '이 챕터부터 다시'
-  if (a === 'devretry') { startDevChapter(game.run?.dev?.chapter ?? game.run?.chapter ?? 1); return; }   // [devch] 쓰러짐 화면 '이 챕터부터 다시'
+  if (a === 'devretry') { startDevChapter(game.run?.chapter || game.run?.dev?.chapter || 1, game.run?.loop || 1); return; }   // [devch] 쓰러짐 화면 '이 챕터부터 다시'
   switch (a) {
     case 'hub': panel = null; showHub(); break;
     case 'close': panel = null; showHub(); break;

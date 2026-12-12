@@ -195,3 +195,15 @@ html.mobile .runend .btn { min-height: 44px; }
 /* [freshlow] 쓰러짐 화면 '아지트로'는 이어서 옆에 금빛 버튼으로 강조 (2026-12-12 사용자 "아지트로가 강조되어야해") */
 .btn.hubgo { background: linear-gradient(#6e5418, #3a2a08); border-color: var(--pp-gold); color: #ffeab0; }
 .btn.hubgo:hover:not([disabled]), .btn.hubgo:focus-visible { border-color: var(--pp-gold2); color: #fff; }
+
+/* [tallyfoot] 결과 화면: 처치 목록이 길어도 '번 골드 · 계속' 줄은 창 맨 아래에 붙어 늘 보임 (2026-12-12 사용자: 목록이 길어지면 계속 버튼이 밀려 안 보임)
+   목록이 10줄을 넘으면 두 칸으로 나눠 짧게 — 그래도 넘치면 목록만 창 안에서 스크롤 */
+@media (min-height: 521px) {
+  .overlay .panel.bonusres { padding-bottom: 0; }
+  .bonusres .bfoot { position: sticky; bottom: 0; z-index: 2; margin: 0 -26px; padding: 4px 26px 16px; background: linear-gradient(rgba(16, 12, 9, .94), rgba(12, 9, 7, .99) 30%); }
+}
+.bonusres.many { max-width: min(760px, 60vw) !important; }
+.bonusres.many .brows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 26px; max-width: none; }
+.bonusres.many .brow, .bonusres.many.win .brow { font-size: 16px; gap: 10px; padding: 2px; }
+.bonusres.many .brow b { min-width: 0; }
+@media (max-aspect-ratio: 4/3) { .bonusres.many { max-width: 96vw !important; } }
