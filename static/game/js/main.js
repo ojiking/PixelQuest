@@ -712,6 +712,13 @@ const aiText = aiBox.querySelector('.ai-text'), aiHint = aiBox.querySelector('.a
 const aiSkip = aiBox.querySelector('.ai-skip');
 function tutSkip() { if (game.tut && mode === 'run') game.tut.skip(); }   // [tutskip] 버튼·Tab
 aiSkip.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); tutSkip(); });
+// [tutkeys] PC는 키 이름을 큰 키캡으로 강조 (2026-12-12 사용자 "어떤 키를 눌러야 하는지 지금보다 훨씬 강조해서") — 휴대폰은 글자 그대로
+const AI_KEYS = /(방향키|WASD|Shift|Tab|\b[JKL]\b)/g;
+function aiHintHtml(h) {
+  const esc = h.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  if (touch) return esc;
+  return `<span class="ai-do">▶ 지금 할 일</span><span class="ai-keys">${esc.replace(AI_KEYS, '<kbd>$1</kbd>')}</span>`;
+}
 function updateAiBox() {
   const v = game.tut && (mode === 'run' || mode === 'pause') ? game.tut.view() : null;
   aiBox.classList.toggle('hidden', !v);
@@ -719,7 +726,7 @@ function updateAiBox() {
   if (aiText.textContent !== v.text) aiText.textContent = v.text;
   aiBox.classList.toggle('pop', v.pop);
   const h = v.hint ?? '';
-  if (aiHint.textContent !== h) aiHint.textContent = h;
+  if (aiHint.dataset.h !== h) { aiHint.dataset.h = h; aiHint.innerHTML = aiHintHtml(h); }
   aiHint.style.display = h ? '' : 'none';
   const armed = game.tut.skipArm > 0, lbl = armed ? '한 번 더 누르면 건너뜀' : touch ? '건너뛰기' : '건너뛰기 (Tab)';   // [tutskip]
   if (aiSkip.textContent !== lbl) aiSkip.textContent = lbl;

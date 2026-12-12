@@ -185,3 +185,17 @@
 
 /* [bonusskip] 한 번 깬 미니게임 넘기기 버튼: 화면 위 가운데 (휴대폰 터치 층 위) */
 .bonusskip { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 20; pointer-events: auto; }
+/* [tutkeys] PC 튜토리얼 대사 상자를 크게 + 키 안내를 금빛 띠·키캡으로 강조 (2026-12-12 사용자 "pc버젼의 경우엔 저걸 훨씬 키우고 어떤 키를 눌러야 하는지 지금보다 훨씬 강조해서") — 휴대폰(.mobile)은 예전 그대로 */
+html:not(.mobile) #aibox { top: 15.5cqh; width: min(1140px, 86%); gap: clamp(12px, 1.4cqw, 22px); padding: clamp(10px, 1.1cqw, 18px) clamp(14px, 1.6cqw, 26px) clamp(10px, 1.1cqw, 18px) clamp(10px, 1.1cqw, 18px); border-left-width: 6px; }
+html:not(.mobile) #aibox .ai-face { width: clamp(76px, 7cqw, 120px); height: clamp(76px, 7cqw, 120px); }
+html:not(.mobile) #aibox .ai-name { font-size: clamp(13px, 1.15cqw, 19px); margin-bottom: 4px; }
+html:not(.mobile) #aibox .ai-text { font-size: clamp(18px, 1.8cqw, 30px); line-height: 1.38; text-shadow: 0 2px 0 #000; }
+html:not(.mobile) #aibox .ai-hint { margin-top: clamp(8px, .9cqw, 14px); padding: clamp(7px, .8cqw, 12px) clamp(10px, 1cqw, 16px); border: 2px solid var(--pp-gold); background: rgba(60, 40, 8, .55);
+  font-size: clamp(16px, 1.55cqw, 26px); line-height: 1.45; color: var(--pp-gold2); display: flex; flex-wrap: wrap; align-items: center; gap: .2em .7em; animation: aihint 1.6s ease-in-out infinite; }
+html:not(.mobile) #aibox .ai-do { font-family: 'PulpTitle', sans-serif; font-size: .85em; letter-spacing: .06em; color: #1a1208; background: var(--pp-gold); padding: .05em .5em; white-space: nowrap; }
+html:not(.mobile) #aibox .ai-keys { color: #fff4d0; }
+html:not(.mobile) #aibox kbd { display: inline-block; min-width: 1.5em; margin: 0 .12em; padding: .02em .38em; text-align: center; font: inherit; font-weight: bold; font-size: 1.12em; line-height: 1.25;
+  color: #1a1208; background: linear-gradient(#ffe9a0, #e0b040); border: 2px solid #fff3c4; border-bottom-width: 4px; border-bottom-color: #8a5a10; border-radius: 4px; box-shadow: 0 0 10px rgba(255, 200, 60, .55); animation: aikey 0.9s ease-in-out infinite alternate; }
+html:not(.mobile) #aibox .ai-skip { font-size: clamp(12px, 1cqw, 16px); padding: 6px 10px; }
+@keyframes aihint { 50% { border-color: #fff0b0; box-shadow: 0 0 14px rgba(255, 200, 60, .35); } }
+@keyframes aikey { to { transform: translateY(-2px); box-shadow: 0 0 18px rgba(255, 210, 80, .9); } }
