@@ -184,7 +184,7 @@ function showTitle() {
     <div class="tbg"></div>
     <div class="thero"></div>
     <div class="title">
-      <img class="tlogo" src="img/title_logo.webp" alt="트리플 골든드래곤 TRIPLE GOLDEN DRAGON">
+      <img class="tlogo" src="img/title_logo.png" alt="트리플 골든드래곤 TRIPLE GOLDEN DRAGON">
       <div class="tcenter">
         <div class="tcoin">INSERT COIN</div>
         <div class="tstart${sv ? ' three' : ''}">${sv ? `<button class="tplate on tcont" data-act="cont"><b>이어서 하기</b><small>${saveLabel(sv)}부터 · Enter</small></button><button class="tplate" data-act="fresh"><b>처음부터 하기</b><small>챕터 1부터 (저장 지움)</small></button>` : `<button class="tplate on" data-act="start"><b>아케이드 모드</b><small>챕터 1부터 끝까지 · Enter</small></button>`}<button class="tplate" data-act="stagesel" ${stageSelAny() ? '' : 'disabled'}><b>스테이지 선택</b><small class="tmode">${stageSelAny() ? '깬 챕터 하나만' : '<i class="pp-lock"></i>아케이드에서 챕터를 깨면 열림'}</small></button></div>
