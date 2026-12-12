@@ -452,6 +452,18 @@ body.crt-on .titlescr .crt {
 .introscr .crt { position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: 18px / 26px;
   background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.3) 2px 3px), radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 88%, rgba(0,0,0,.92) 100%);
   box-shadow: inset 0 0 60px rgba(0,0,0,.8); }
+/* [crt2] 컷신(인트로·챕터 컷신·엔딩)도 무기방 9번 브라운관 필터가 켜져 있으면 강하게 — 그림 파일은 그대로, 덮는 무늬만.
+   자막·건너뛰기 안내·엔딩 카드·스텝롤은 무늬 위(z 6)에 두어 또렷하게 */
+.introscr .icap, .introscr .iskip, .endscr .endcard, .endscr .staffroll { z-index: 6; }
+body.crt-on .introscr .istage { filter: blur(.6px) saturate(1.08) contrast(1.06); }
+body.crt-on .introscr .crt {
+  background:
+    linear-gradient(rgba(255,255,255,0) 0, rgba(255,255,255,.08) 50%, rgba(255,255,255,0) 100%) 0 -30vh / 100% 30vh no-repeat,
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.5) 2px 4px),
+    repeating-linear-gradient(to right, rgba(255,40,40,.1) 0 1px, rgba(40,255,40,.07) 1px 2px, rgba(40,80,255,.1) 2px 3px),
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, rgba(0,0,0,.6) 80%, rgba(0,0,0,.95) 100%);
+  box-shadow: inset 0 0 90px rgba(0,0,0,.9), inset 0 0 10px rgba(0,0,0,1);
+  animation: crtroll 7s linear infinite, crtflick .12s steps(2) infinite; }
 @media (max-height: 520px) { .introscr .ibar { height: 6vh; } .introscr .icap { font-size: 15px; bottom: .6vh; } }
 /* [ending] 엔딩 컷신 (js/ending.js): 인트로 모양 + 말한 사람 이름표, 큰 HAPPY ENDING 카드, 스텝롤 */
 .endscr .icap.talk .itext { color: #fff6d8; }
@@ -505,6 +517,23 @@ body.crt-on .titlescr .crt {
 .overlay.clearscr .panel { position: relative; z-index: 1; background: rgba(12, 10, 18, .78); max-width: min(560px, 48vw); }
 @media (max-aspect-ratio: 4/3) { .overlay.clearscr { justify-content: center; padding-left: 16px; } .overlay.clearscr .panel { max-width: 560px; } .clearscr .clearbg::after { background: rgba(6,6,12,.6); } }
 .overlay.clearscr .goodjob { font-size: clamp(34px, 4.6vw, 70px); white-space: nowrap; }   /* 좁아진 결과 창에 STAGE CLEAR!! 가 잘리지 않게 */
+
+/* [crt2] 결과 화면(승리 일러스트)도 무기방 9번 브라운관 필터가 켜져 있으면 — 일러스트 위·결과 창 아래에만 무늬 (결과 창·버튼은 또렷하게) */
+body.crt-on .clearscr .clearbg { filter: blur(.6px) saturate(1.08) contrast(1.06); }
+body.crt-on .clearscr .clearbg::after {
+  background:
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.5) 2px 4px),
+    repeating-linear-gradient(to right, rgba(255,40,40,.1) 0 1px, rgba(40,255,40,.07) 1px 2px, rgba(40,80,255,.1) 2px 3px),
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, rgba(0,0,0,.6) 80%, rgba(0,0,0,.95) 100%),
+    linear-gradient(90deg, rgba(6,6,12,.82) 0%, rgba(6,6,12,.55) 38%, rgba(6,6,12,0) 62%); }
+@media (max-aspect-ratio: 4/3) { body.crt-on .clearscr .clearbg::after { background:
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.5) 2px 4px),
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, rgba(0,0,0,.6) 80%, rgba(0,0,0,.95) 100%), rgba(6,6,12,.6); } }
+/* 보스 등장 소개도 같은 세기로 */
+body.crt-on .bossintro .crt { background:
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.5) 2px 4px),
+    repeating-linear-gradient(to right, rgba(255,40,40,.1) 0 1px, rgba(40,255,40,.07) 1px 2px, rgba(40,80,255,.1) 2px 3px),
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, rgba(0,0,0,.6) 80%, rgba(0,0,0,.95) 100%); }
 
 /* ---------------- 보스 등장 소개 (main.js showBossIntro, config.js BOSS_INTRO): 거친 도트 일러스트가 쾅 + 붉은 번쩍 + 큰 이름 ---------------- */
 .overlay.bossintro { background: #000; padding: 0; overflow: hidden; display: block; }
