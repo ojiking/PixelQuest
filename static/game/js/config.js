@@ -1393,12 +1393,12 @@ export const SCREAM = {
   // 재료 묶음 (audio/sfx/ 기준, 모두 사용자 제공 2026-11-30 — 잡음 없음, 소리 시작 즉시, 최대 -1.5dB로 맞춤)
   // short_1: 0.74초 비명 / long_1: 2.3초 높게 찢어지는 비명(약 670Hz, 끝까지 셈) / long_2: 2.5초 낮게 시작해 잦아드는 비명(약 370Hz) / long_3: 2.1초 점점 커지는 비명(약 445Hz)
   pools: {
-    short: ['scream/short_1.wav'],
-    all: ['scream/short_1.wav', 'scream/long_1.wav', 'scream/long_2.wav', 'scream/long_3.wav'],
-    long: ['scream/long_1.wav', 'scream/long_2.wav', 'scream/long_3.wav'],
-    shrill: ['scream/long_1.wav', 'scream/long_3.wav'],
-    fade: ['scream/long_2.wav'],
-    laugh: ['taunt/laugh_1.wav', 'taunt/laugh_2.wav', 'taunt/laugh_3.wav'],   // 갱스터의 굵은 비웃음 (사용자 제공 Kling 파일을 잘라 씀, 2.1·2.8·3.3초)
+    short: ['scream/short_1.mp3'],
+    all: ['scream/short_1.mp3', 'scream/long_1.mp3', 'scream/long_2.mp3', 'scream/long_3.mp3'],
+    long: ['scream/long_1.mp3', 'scream/long_2.mp3', 'scream/long_3.mp3'],
+    shrill: ['scream/long_1.mp3', 'scream/long_3.mp3'],
+    fade: ['scream/long_2.mp3'],
+    laugh: ['taunt/laugh_1.mp3', 'taunt/laugh_2.mp3', 'taunt/laugh_3.mp3'],   // 갱스터의 굵은 비웃음 (사용자 제공 Kling 파일을 잘라 씀, 2.1·2.8·3.3초)
   },
   vol: .8,             // 전체 음량
   max: 3,              // 동시에 나는 비명 수 (넘으면 새 비명은 버림 — 광역기로 여럿 죽어도 시끄럽지 않게)
@@ -1494,24 +1494,24 @@ export const PROP_SFX = { vol: 2.2, breakVol: 1.8, hitVol: 2.4 };   // hitVol = 
 
 export const FILE_SFX = {
   // 폭발(드럼통·자동차·오토바이·폭죽 꼬마·영웅 폭발): 사용자 제공 Kling 파일의 폭발 두 개를 소리 시작에 맞춰 자르고 1.2배 빠르게(짧고 단단하게), 끝은 서서히 줄임 (2.6·2.45초)
-  explode: { files: ['blast/barrel_1.wav', 'blast/barrel_2.wav'], vol: .95, pitch: .06, thump: .6, gap: .08 },
+  explode: { files: ['blast/barrel_1.mp3', 'blast/barrel_2.mp3'], vol: .95, pitch: .06, thump: .6, gap: .08 },
   // 가벼운 주먹(잽·콤보 1·2타) 녹음: 사용자 제공 Kling 파일의 주먹 5개를 '퍽' 하는 순간에 맞춰 자름 (0.12~0.3초, 소리 시작 10~46ms 안에 최대). 3번은 앞의 작은 두드림을 버리고 본 타격만
   // 타격음 녹음: 2026-12-01 사용자 승인으로 본 게임 기본값. 무기방 / 키로 합성음과 비교 (저장 키 pq_rechits2)
-  punchLight: { files: ['punch/light_1.wav', 'punch/light_2.wav', 'punch/light_3.wav', 'punch/light_4.wav', 'punch/light_5.wav'], vol: .9, pitch: .07, gap: .03 , punchIn: true, click: .35 },
+  punchLight: { files: ['punch/light_1.mp3', 'punch/light_2.mp3', 'punch/light_3.mp3', 'punch/light_4.mp3', 'punch/light_5.mp3'], vol: .9, pitch: .07, gap: .03 , punchIn: true, click: .35 },
   // 묵직한 주먹·발차기(마무리·넘어뜨림·피해 15 이상, 맨손) 녹음: 사용자 제공 2번 파일의 8개 (0.19~0.32초, 소리 시작 6~32ms 안에 최대).
   // 녹음은 저음이 약해(150Hz 아래 11~17%) 밑에 합성 저음 '쿵'(thump)을 깔아 무게를 더함
   // 둔기(쇠파이프·배트·오함마·분쇄 등 무기 타격, 칼날 제외) 녹음: 사용자 제공 3번 파일의 7개. 앞의 휘두르는 바람 소리를 버리고 맞는 순간부터 (0.25~0.34초, 8~28ms 안에 최대).
   // 녹음이 '딱' 하는 고음 위주(150Hz 아래 5~9%)라 밑에 저음 '쿵'을 더 세게 깔아 무기의 무게를 더함
   // 2026-12-01 사용자 의견 '찢어지는 소리가 너무 커서 귀가 아프다, 묵직하게' → 원본에서 다시 잘라 0.86배로 낮추고(굵게) 고음을 깎고(2kHz 위 -10dB, 4kHz 근처 -6dB) 저음을 올림(170Hz +8dB): 2kHz 위 63% → 약 25%, 150Hz 아래 7% → 약 26%. 맞는 순간 '탁'도 줄이고 저음 '쿵'을 키움
-  blunt: { files: ['blunt/blunt_1.wav', 'blunt/blunt_2.wav', 'blunt/blunt_3.wav', 'blunt/blunt_4.wav', 'blunt/blunt_5.wav', 'blunt/blunt_6.wav', 'blunt/blunt_7.wav'], vol: 1, pitch: .05, gap: .04, thump: .95, punchIn: true, click: .1 },
+  blunt: { files: ['blunt/blunt_1.mp3', 'blunt/blunt_2.mp3', 'blunt/blunt_3.mp3', 'blunt/blunt_4.mp3', 'blunt/blunt_5.mp3', 'blunt/blunt_6.mp3', 'blunt/blunt_7.mp3'], vol: 1, pitch: .05, gap: .04, thump: .95, punchIn: true, click: .1 },
   // 칼날(마체테·도끼·카타나 등 베기, 전기톱 제외) 녹음: 사용자 제공 4번 파일. 한 번에 '찍' 하지 않고 서서히 커지며 썰리는 소리 3개 →
   // 가장 큰 썰림 구간 0.3초 남짓을 잘라 1.15배 빠르게(더 날렵하게), 재생은 터지는 곳부터. 사이사이 작은 부스러기 소리는 버림
-  blade: { files: ['blade/blade_1.wav', 'blade/blade_2.wav', 'blade/blade_3.wav'], vol: .95, pitch: .08, gap: .05, thump: .3, punchIn: true, click: .35 },
+  blade: { files: ['blade/blade_1.mp3', 'blade/blade_2.mp3', 'blade/blade_3.mp3'], vol: .95, pitch: .08, gap: .05, thump: .3, punchIn: true, click: .35 },
   // 처치(부서지는 마지막 일격: 무기·강한 일격·분쇄·두 동강·샷건·폭발·가시·보스, 캐딜락으로 깔아뭉갬) 녹음: 사용자 제공 5번 파일의 큰 소리 5개를
   // 뒤따르는 뼈 '우두둑' 잔소리까지 함께 잘라 씀(0.5~0.8초). 너무 짧고 약한 것 하나는 버림. 저음이 약해(6~8%) 저음 '쿵'을 가장 세게
-  kill: { files: ['kill/kill_1.wav', 'kill/kill_3.wav', 'kill/kill_4.wav', 'kill/kill_5.wav', 'kill/kill_6.wav'], vol: 1, pitch: .06, gap: .06, thump: 1, punchIn: true, click: .4 },
+  kill: { files: ['kill/kill_1.mp3', 'kill/kill_3.mp3', 'kill/kill_4.mp3', 'kill/kill_5.mp3', 'kill/kill_6.mp3'], vol: 1, pitch: .06, gap: .06, thump: 1, punchIn: true, click: .4 },
   // 내동댕이(번쩍 들어 바닥에 패대기) 녹음: 사용자 제공 6번 파일의 '쿠웅' 5개 (0.55~0.7초, 소리 시작 즉시). 저음이 넉넉해(23~31%) 저음 '쿵'은 살짝만
-  slam: { files: ['slam/slam_1.wav', 'slam/slam_2.wav', 'slam/slam_3.wav', 'slam/slam_4.wav', 'slam/slam_5.wav'], vol: 1, pitch: .05, gap: .08, thump: .5, punchIn: true, click: .25 },
+  slam: { files: ['slam/slam_1.mp3', 'slam/slam_2.mp3', 'slam/slam_3.mp3', 'slam/slam_4.mp3', 'slam/slam_5.mp3'], vol: 1, pitch: .05, gap: .08, thump: .5, punchIn: true, click: .25 },
   // 화염 스프레이 쏘는 동안 반복음: 사용자 제공 7번 파일(일정한 '쏴아아', 작게 녹음됨) → 압축·저음 살짝·부드러운 일그러뜨림으로 과장하고 약 14dB 키움,
   // 끝 0.5초를 처음 위로 겹쳐 이음매 없이 7초 반복 (flame/flame_loop.wav). 시작·끝(점화 '화악'·끄기 '푸슉')은 8번 파일이 오면 추가
   flameLoop: { files: ['flame/flame_loop.wav'], vol: .75 },
@@ -1523,10 +1523,10 @@ export const FILE_SFX = {
   sawWhine: { files: ['saw/saw_run.wav'], vol: .22 },   // 캐딜락 톱날이 도는 윙윙 소리 (속도에 따라 높아짐)
   // 샷건 발사: 사용자 제공 9번 파일은 4발 중 1발만 나옴(나머지는 무음), 소리 시작은 즉시지만 몸통이 0.5초 내내 평평한 '쏴아' →
   // 처음 40ms는 그대로 두고 그 뒤를 빠르게 줄여 '쾅'으로 만들고(0.75초에서 끝), 1발뿐이라 1.0배·1.12배 두 가지로. 저음이 약해(14%) 저음 '쿵'을 세게
-  shotgun: { files: ['shotgun/blast_1.wav', 'shotgun/blast_2.wav'], vol: 1, pitch: .05, gap: .08, thump: 1, punchIn: true, click: .5 },
+  shotgun: { files: ['shotgun/blast_1.mp3', 'shotgun/blast_2.mp3'], vol: 1, pitch: .05, gap: .08, thump: 1, punchIn: true, click: .5 },
   // 샷건 장전 '철컥철컥'(쏜 뒤 펌프): 사용자 제공 10번 파일에서 당기고 미는 두 번의 '철컥'이 또렷한 것 4개 (0.27~0.48초). 미끄러지는 앞소리도 살림 (punchIn 없음)
-  pump: { files: ['shotgun/pump_1.wav', 'shotgun/pump_2.wav', 'shotgun/pump_3.wav', 'shotgun/pump_4.wav'], vol: .8, pitch: .04, gap: .1 },
-  punchHeavy: { files: ['punch/heavy_1.wav', 'punch/heavy_2.wav', 'punch/heavy_3.wav', 'punch/heavy_4.wav', 'punch/heavy_5.wav', 'punch/heavy_6.wav', 'punch/heavy_7.wav', 'punch/heavy_8.wav'], vol: .95, pitch: .06, gap: .04, thump: .55 , punchIn: true, click: .35 },   // pitch = 매번 ±6% 흔듦, thump = 밑에 깔 저음 '쿵' 세기, gap = 이보다 가까이 연달아 터지면 하나만
+  pump: { files: ['shotgun/pump_1.mp3', 'shotgun/pump_2.mp3', 'shotgun/pump_3.mp3', 'shotgun/pump_4.mp3'], vol: .8, pitch: .04, gap: .1 },
+  punchHeavy: { files: ['punch/heavy_1.mp3', 'punch/heavy_2.mp3', 'punch/heavy_3.mp3', 'punch/heavy_4.mp3', 'punch/heavy_5.mp3', 'punch/heavy_6.mp3', 'punch/heavy_7.mp3', 'punch/heavy_8.mp3'], vol: .95, pitch: .06, gap: .04, thump: .55 , punchIn: true, click: .35 },   // pitch = 매번 ±6% 흔듦, thump = 밑에 깔 저음 '쿵' 세기, gap = 이보다 가까이 연달아 터지면 하나만
 };
 
 // 주인공 기합 (시험 중, 2026-12-01): 힉스필드 ElevenLabs v4로 남자 목소리 4종에 '소리치며' Hyah! Hah! Yah! Hup! Hyaah! Ha! 를 읽힘 → 잘라 씀 (audio/sfx/kiai/)
@@ -1539,18 +1539,24 @@ export const KIAI = {
   hurtChance: .6,      // 주인공이 맞을 때 '윽!' 확률 (Barrett만 있음)
 };
 for (const v of KIAI.voices) {
-  FILE_SFX[`kiai_${v}_short`] = { files: [1, 2, 3, 4].map(n => `kiai/${v}_short_${n}.wav`), vol: .8, pitch: .05, gap: .09 };
-  FILE_SFX[`kiai_${v}_big`] = { files: [`kiai/${v}_big.wav`], vol: .95, pitch: .04, gap: .2 };
-  FILE_SFX[`kiai_${v}_hup`] = { files: [`kiai/${v}_hup.wav`], vol: .6, pitch: .06, gap: .2 };
+  FILE_SFX[`kiai_${v}_short`] = { files: [1, 2, 3, 4].map(n => `kiai/${v}_short_${n}.mp3`), vol: .8, pitch: .05, gap: .09 };
+  FILE_SFX[`kiai_${v}_big`] = { files: [`kiai/${v}_big.mp3`], vol: .95, pitch: .04, gap: .2 };
+  FILE_SFX[`kiai_${v}_hup`] = { files: [`kiai/${v}_hup.mp3`], vol: .6, pitch: .06, gap: .2 };
 }
 // Barrett(본 게임 목소리) 추가분 (2026-12-01, 같은 방법으로 더 뽑음): 짧은 '얍' 8개 더(Yap Hyah Hut Tah…), 긴 기합 4개 더(Hiyaaah·Aaaa-tchah…),
 // 힘쓰는 소리(번쩍 들 때) 5 · 맞는 소리 10 · 광폭 포효 2 · 대쉬 공격 기술명 'Gold Rush!!!' 5 (사용자 요청: 원어민 발음으로 외치기)
-FILE_SFX.kiai_barrett_short.files = Array.from({ length: 12 }, (_, i) => `kiai/barrett_short_${i + 1}.wav`);
-FILE_SFX.kiai_barrett_big.files = ['kiai/barrett_big.wav', ...[2, 4, 5].map(n => `kiai/barrett_big_${n}.wav`)];   // 3번 'Aaaa-tchah(아아차~)'는 사용자 의견으로 뺌 (2026-12-01)
-FILE_SFX.kiai_barrett_effort = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_effort_${n}.wav`), vol: .9, pitch: .03, gap: .5 };
-FILE_SFX.kiai_barrett_hurt = { files: Array.from({ length: 10 }, (_, i) => `kiai/barrett_hurt_${i + 1}.wav`), vol: .75, pitch: .04, gap: .35 };
-FILE_SFX.kiai_barrett_rage = { files: [1, 2].map(n => `kiai/barrett_rage_${n}.wav`), vol: 1, pitch: .02, gap: 1 };
-FILE_SFX.kiai_barrett_dash = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_dash_${n}.wav`), vol: 1, pitch: .02, gap: .4 };
+FILE_SFX.kiai_barrett_short.files = Array.from({ length: 12 }, (_, i) => `kiai/barrett_short_${i + 1}.mp3`);
+FILE_SFX.kiai_barrett_big.files = ['kiai/barrett_big.mp3', ...[2, 4, 5].map(n => `kiai/barrett_big_${n}.mp3`)];   // 3번 'Aaaa-tchah(아아차~)'는 사용자 의견으로 뺌 (2026-12-01)
+FILE_SFX.kiai_barrett_effort = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_effort_${n}.mp3`), vol: .9, pitch: .03, gap: .5 };
+FILE_SFX.kiai_barrett_hurt = { files: Array.from({ length: 10 }, (_, i) => `kiai/barrett_hurt_${i + 1}.mp3`), vol: .75, pitch: .04, gap: .35 };
+FILE_SFX.kiai_barrett_rage = { files: [1, 2].map(n => `kiai/barrett_rage_${n}.mp3`), vol: 1, pitch: .02, gap: 1 };
+FILE_SFX.kiai_barrett_dash = { files: [1, 2, 3, 4, 5].map(n => `kiai/barrett_dash_${n}.mp3`), vol: 1, pitch: .02, gap: .4 };
+
+// [webpolish] 소리 파일을 받는 시점 (2026-12-12 사용자 "로딩 개선 … 효과음 네 말대로 적용해" — 예전엔 시작을 누르면 효과음 183개 10 MB를 한꺼번에 받았음)
+//  첫 입력 = 공통 효과음 + 고른 기합 목소리·비명/GO 번호만 / later = 그 뒤 delay초부터 하나씩 (불·톱 반복음 — 쓰는 곳이 화염방사기·캐딜락 보너스라 처음엔 필요 없음)
+//  gunDelay = 총·전기 소리(챕터 4·5)를 받기 시작하는 때(첫 소리 뒤 초) / musicDelay = 결과 화면 곡을 미리 받는 때(첫 입력 뒤 초 — 예전엔 타이틀에서 바로 받아 타이틀 로딩이 무거웠음)
+//  고르지 않은 후보 목소리는 처음 쓸 때·무기방에 들어갈 때만 (sfx.js loadAllFileSfx)
+export const SFX_LOAD = { later: ['flameLoop', 'sawRun', 'sawGrind', 'sawBite', 'sawWhine'], delay: 6, gunDelay: 12, musicDelay: 15 };
 
 // [herovo] 주인공 죽음 비명 · 'GO GO GO' 외침 (2026-12-11 사용자 "주인공이 죽을때 처참한 비명소리를 지르면서 죽게하고",
 // "go go go 하고 진행 안내 아이콘이 뜰때도 박력있는 목소리로 고 고 고 하고 외치는 소리가 나오게해 (옛날 캡콤 밸트스크롤 게임처럼)")
@@ -1564,7 +1570,7 @@ export const HERO_VO = {
   defaults: { death: 5, gogo: 9 },   // 2026-12-11 사용자 "gogo는 9번으로 해줘" ·   // 2026-12-11 사용자 "비명 5번, gogogo 4번째 고고고 음성은 조금 더 절박했으면 해" → 비명 5번 · GO = 4번을 더 다급하게 만든 8번 (9~13도 후보)
 };
 for (const [k, d] of Object.entries(HERO_VO.kinds)) {
-  const files = Array.from({ length: d.n }, (_, i) => `kiai/barrett_${k}_${i + 1}.wav`);
+  const files = Array.from({ length: d.n }, (_, i) => `kiai/barrett_${k}_${i + 1}.mp3`);
   FILE_SFX[`vo_${k}`] = { files, vol: d.vol, pitch: .02, gap: d.gap };
   files.forEach((f, i) => { FILE_SFX[`vo_${k}_${i + 1}`] = { files: [f], vol: d.vol, pitch: .02, gap: .3 }; });
 }

@@ -27,13 +27,24 @@ import { shuffle } from './math.js';
 import { setupTouch, IS_MOBILE } from './touch.js';
 import { setupFullscreen, toggleFull, fullLabel, FS_OK } from './fullscreen.js';   // [fullscreen] 휴대폰 전체 화면
 import { Tutorial } from './tutorial.js';   // [tutorial] 첫 스테이지 튜토리얼
-import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop, whip, whipOn, whipMode, setWhipMode, whipLabel, restoreWhip, labWhip, whipTest, heroVo, heroVoMode, setHeroVoMode } from './sfx.js';   // [herovo] 죽음 비명·GO 외침   // [whipsfx] 채찍 소리
+import { play as playSfx, sawLoop, engineLoop, isMuted, setMuted, sample as playSample, samplesOn, setSamplesOn, soundSet, setSoundSet, restorePunchy, fileSfx, recHit, recHitsOn, setRecHits, restoreRecHits, flameLoop, kiai, kiaiVoice, setKiaiVoice, restoreKiai, sawRec, bladeLoop, whip, whipOn, whipMode, setWhipMode, whipLabel, restoreWhip, labWhip, whipTest, loadAllFileSfx, heroVo, heroVoMode, setHeroVoMode } from './sfx.js';   // [herovo] 죽음 비명·GO 외침   // [whipsfx] 채찍 소리
 import { gunSfx, gunOn, elecSfx, gunElecTick, cycleMode as cycleGunElec, modeLabel as gunElecLabel, auditionGun, auditionElec, labGunElec, restoreGunElec } from './gunsfx.js';   // [gunsfx][elecsfx] 총소리·전기 소리
 import { playMusic, stopMusic, syncMusicMute, musicOn, setMusicOn } from './music.js';
 import { playIntro } from './intro.js';
 import { playEnding, preloadEnding, playCuts, preloadImgs } from './ending.js';   // [ending] 트리플 골든 드래곤 뒤 엔딩 컷신
 import { scream, screamOn, setScreamOn, restoreScream, laugh, laughModes, getLaughMode, setLaughMode, laughLabel, getLaughRate, cycleLaughRate, fvoice, fvoiceOn, setFvoiceOn, restoreFvoice, fvoiceAudition } from './scream.js';   // [ncfoes] 웃음 목소리 · [fvoice] 여성 목소리
 
+// [webpolish] 서비스 워커(sw.js): 받은 파일을 기기에 저장 → 다시 올 때 바로 뜸, 인터넷 없이도 실행
+//  https 사이트(github.io)에서만 — 내 컴퓨터(localhost)는 고친 그림·소리가 바로 보이게 안 씀, 자동 테스트도 안 씀(?sw=1이면 강제로 씀), ?sw=0 = 끄고 저장본 지움
+(() => { try {
+  if (!('serviceWorker' in navigator)) return;
+  const q = new URLSearchParams(location.search).get('sw');
+  if (q === '0') { navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); self.caches?.keys().then(ks => ks.forEach(k => k.startsWith('tgd-') && caches.delete(k))); return; }
+  const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
+  if (q !== '1' && (navigator.webdriver || local || location.protocol !== 'https:')) return;
+  const reg = () => navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (document.readyState === 'complete') reg(); else addEventListener('load', reg, { once: true });
+} catch { /* 지원 안 함 */ } })();
 const $ = id => document.getElementById(id);
 import { PART_NAME as CARRY_NAME } from './game.js';
 const screen = $('screen');
@@ -583,6 +594,7 @@ function startLab() {
   setScreamOn(true);   // 무기방은 비명 장치를 켜고 시작 (; 키로 끔·켬 비교, 저장 안 함)
   labGunElec();   // [gunsfx][elecsfx] 무기방은 저장된 총소리·전기 소리, 없으면 시험 후보(labDefault)
   labWhip();   // [whipsfx] 무기방은 저장된 채찍 소리, 없으면 시험 후보(WHIP_SFX.labDefault)로 시작 (저장 안 함)
+  loadAllFileSfx();   // [webpolish] 무기방은 후보 소리를 바로 들어 볼 수 있게 전부 받음
   setRecHits(true);    // 무기방은 타격음 녹음을 켜고 시작 (/ 키로 합성음과 비교)
   if (!kiaiVoice()) setKiaiVoice(KIAI.main);   // 무기방은 기합을 켜고 시작 (저장된 목소리가 있으면 그것, 끔으로 저장했으면 Barrett — 저장 안 함)
   leaveHub(); hubCont = false;

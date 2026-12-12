@@ -1,5 +1,5 @@
 // 합성 효과음 (WebAudio로 생성) + 녹음·생성 효과음 파일(audio/sfx/, config.js SFX_SAMPLES — 무기방에서 켜고 끔)
-import { SFX_SAMPLES, SFX3, FILE_SFX, KIAI, WHIP_SFX, PROP_SFX, HERO_VO } from './config.js';   // [herovo] HERO_VO   // [whipsfx] WHIP_SFX
+import { SFX_SAMPLES, SFX3, FILE_SFX, KIAI, WHIP_SFX, PROP_SFX, HERO_VO, SFX_LOAD } from './config.js';   // [herovo] HERO_VO   // [whipsfx] WHIP_SFX
 let ctx = null, master = null, noiseBuf = null, sawNodes = null, engNodes = null, hitBus = null, bus3 = null, out3 = null;
 let muted = false;
 try { muted = localStorage.getItem('pixelquest_mute') === '1'; } catch { /* 저장 불가 */ }
@@ -55,15 +55,35 @@ function init() {
 
 // ---------------- 파일 효과음 (config.js FILE_SFX): 사용자가 골라 준 녹음을 늘 씀 (생성 효과음 묶음과 달리 켜고 끄는 옵션 없음) ----------------
 const fileBufs = {}, fileLast = {};
-function loadFileSfx() {
-  if (!init()) return;
-  for (const d of Object.values(FILE_SFX)) for (const f of d.files) {
-    if (fileBufs[f]) continue;
+// [webpolish] 효과음은 필요한 것만 먼저 받음 (예전: 첫 입력에 183개 10 MB를 한꺼번에)
+//  첫 입력 = 공통 + 지금 고른 기합 목소리·비명/GO 번호 / SFX_LOAD.later(불·톱 반복음) = SFX_LOAD.delay초 뒤 하나씩 /
+//  고르지 않은 후보(다른 기합 목소리·다른 번호)는 처음 쓸 때·무기방에 들어갈 때만
+function loadFiles(files) {
+  if (!init()) return Promise.resolve();
+  return Promise.all(files.map(f => {
+    if (fileBufs[f]) return null;
     fileBufs[f] = 'loading';
-    fetch('audio/sfx/' + f).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { b.__on = onsetOf(b); fileBufs[f] = b; }).catch(() => { delete fileBufs[f]; });
-  }
+    return fetch('audio/sfx/' + f).then(r => r.arrayBuffer()).then(a => ctx.decodeAudioData(a)).then(b => { b.__on = onsetOf(b); fileBufs[f] = b; }).catch(() => { delete fileBufs[f]; });
+  }));
 }
-for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, loadFileSfx, { once: true, passive: true });
+function wantNow(k) {
+  if (SFX_LOAD.later.includes(k)) return false;
+  let m = /^kiai_([a-z]+)_/.exec(k);
+  if (m) return m[1] === kiaiV;
+  m = /^vo_([a-z]+)(?:_(\d+))?$/.exec(k);
+  if (m) { const v = voSaved(m[1]); return m[2] ? v === +m[2] : v === 'rand'; }
+  return true;
+}
+let laterT = null;
+function loadLater(i = 0) { const k = SFX_LOAD.later[i]; if (k) loadFiles(FILE_SFX[k]?.files ?? []).then(() => loadLater(i + 1)); }
+function loadFileSfx(all = false) {
+  if (!init()) return;
+  for (const [k, d] of Object.entries(FILE_SFX)) if (all || wantNow(k)) loadFiles(d.files);
+  if (all) loadLater();
+  else if (!laterT) laterT = setTimeout(loadLater, SFX_LOAD.delay * 1000);
+}
+export function loadAllFileSfx() { loadFileSfx(true); }   // 무기방: 후보를 바로 들어 볼 수 있게 전부
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => loadFileSfx(), { once: true, passive: true });
 // 소리가 '터지는' 시점(최대 크기의 절반에 처음 닿는 곳)에서 2ms 앞 — 타격음 녹음은 여기서부터 틀어 화면의 타격과 박자를 맞춤
 function onsetOf(b) {
   const x = b.getChannelData(0); let pk = 0;
@@ -104,7 +124,7 @@ export function fileSfx(name, volMul = 1) {
   const now = ctx.currentTime;
   if (fileLast[name] != null && now - fileLast[name] < (d.gap ?? .05)) return true;   // 거의 동시에 여러 번 → 하나만 (이미 난 것으로 침)
   const f = d.files[Math.floor(Math.random() * d.files.length)], b = fileBufs[f];
-  if (!b || b === 'loading') { if (!b) loadFileSfx(); return false; }
+  if (!b || b === 'loading') { if (!b) loadFiles(d.files); return false; }
   fileLast[name] = now;
   const src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = b; src.playbackRate.value = 1 + (Math.random() * 2 - 1) * (d.pitch ?? 0);
@@ -147,7 +167,7 @@ function whipVoice(now, dur, steal) {
 // 파일 틀기: at = 파일 안에서 시작할 곳(초), when = 시작 시각
 function whipFile(f, vol, rate, now, when, at, steal) {
   const b = fileBufs[f];
-  if (!b || b === 'loading') { if (!b) loadFileSfx(); return false; }
+  if (!b || b === 'loading') { if (!b) loadFiles([f]); return false; }
   b.__pk ??= peakOf(b);
   at = Math.max(0, Math.min(b.duration - .02, typeof at === 'function' ? at(b) : at));
   const g = whipVoice(now, (when - now) + (b.duration - at) / rate, steal);
@@ -206,7 +226,7 @@ export function flameLoop(on) {
   const d = FILE_SFX.flameLoop, b = fileBufs[d.files[0]];
   if (on && !flameNodes) {
     if (muted || !recHits) return false;
-    if (!b || b === 'loading') { if (!b) loadFileSfx(); return false; }
+    if (!b || b === 'loading') { if (!b) loadFiles(d.files); return false; }
     const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
     src.buffer = b; src.loop = true;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(d.vol, t + .04);   // 거의 바로 '쏴아'
@@ -228,7 +248,7 @@ export function sawRec(on, grinding = false) {
   const t = ctx.currentTime;
   if (on && !sawRecNodes) {
     if (muted || !recHits) return false;
-    if (!br || br === 'loading' || !bg || bg === 'loading') { loadFileSfx(); return false; }
+    if (!br || br === 'loading' || !bg || bg === 'loading') { loadFiles([...R.files, ...G.files]); return false; }
     const mk = (b, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; g.gain.value = vol; s.connect(g); g.connect(master); s.start(t, Math.random() * b.duration); return { s, g }; };
     const run = mk(br, 0), grind = mk(bg, 0);
     // '부릉!': 느리게(0.62배) 시작해 0.18초 만에 1.1배로 치솟았다가 1배로
@@ -255,7 +275,7 @@ export function bladeLoop(on, k = 0) {
   if (!ctx || ctx.state !== 'running') return;
   const d = FILE_SFX.sawWhine, b = fileBufs[d.files[0]], t = ctx.currentTime;
   if (on && !whine && !muted) {
-    if (!b || b === 'loading') { loadFileSfx(); return; }
+    if (!b || b === 'loading') { loadFiles(d.files); return; }
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(d.vol, t + .4);
     s.connect(g); g.connect(master); s.start(t, Math.random() * b.duration); whine = { s, g };
   } else if (!on && whine) { const { s, g } = whine; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .3); s.stop(t + .32); whine = null; }

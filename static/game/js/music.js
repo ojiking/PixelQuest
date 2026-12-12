@@ -1,7 +1,7 @@
 // 배경 음악: config.js MUSIC.tracks의 곡을 HTMLAudio로 반복 재생
 // 끄는 방법: M 키(소리 전체) 또는 음악만 끄기(타이틀 오른쪽 위 ♪ 버튼·일시정지 메뉴·N 키, 브라우저에 저장)
 // 브라우저는 사용자가 한 번 누르기 전에는 소리를 막음 → 막히면 다음 입력(손을 뗄 때·클릭·키)마다 다시 시도. 휴대폰은 '누르는 순간'이 아니라 '손을 뗄 때'를 입력으로 침
-import { MUSIC } from './config.js';
+import { MUSIC, SFX_LOAD } from './config.js';
 import { isMuted } from './sfx.js';
 
 let cur = null;            // { name, el, vol }
@@ -90,4 +90,6 @@ for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) a
 document.addEventListener('visibilitychange', () => { if (!document.hidden) retry(); });
 
 // preload: 갑자기 시작하는 곡(결과 화면)은 미리 받아 둠 → 틀 때 내려받느라 늦지 않게 (브라우저 캐시에 넣어 둠)
-setTimeout(() => { for (const T of Object.values(MUSIC.tracks)) if (T.preload) fetch(T.src).catch(() => {}); }, 1500);
+// [webpolish] 타이틀 로딩을 가볍게: 첫 입력 뒤 SFX_LOAD.musicDelay초에 받음 (첫 스테이지 클리어보다 한참 앞)
+const preloadMusic = () => setTimeout(() => { for (const T of Object.values(MUSIC.tracks)) if (T.preload) fetch(T.src).catch(() => {}); }, SFX_LOAD.musicDelay * 1000);
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, preloadMusic, { once: true, passive: true });

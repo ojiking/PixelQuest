@@ -14,7 +14,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   await page.goto('http://game.test/index.html'); await page.waitForTimeout(1200);
   // ① 파일
   const files = await page.evaluate(async () => { const out = []; const ac = new AudioContext();
-    for (const [k, n] of [['death', 7], ['gogo', 13]]) for (let i = 1; i <= n; i++) { const f = `audio/sfx/kiai/barrett_${k}_${i}.wav`;
+    for (const [k, n] of [['death', 7], ['gogo', 13]]) for (let i = 1; i <= n; i++) { const f = `audio/sfx/kiai/barrett_${k}_${i}.mp3`;
       try { const r = await fetch(f); const b = await ac.decodeAudioData(await r.arrayBuffer()); out.push([f, r.status, +b.duration.toFixed(2)]); } catch (e) { out.push([f, 'ERR ' + e.message]); } }
     return out; });
   console.log('파일:', files.map(x => `${x[0].split('/').pop()} ${x[2] ?? x[1]}s`).join(', '));

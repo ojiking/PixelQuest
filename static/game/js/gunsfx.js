@@ -4,7 +4,7 @@
 //   여왕 철구(공격 단계)·격노 과부하, 감전(몸의 shockT가 새로 생김 — 원인이 무엇이든 같은 소리: 주인공 = 큰 '빠지지직' + 경직 동안 지글 + 떨리는 신음)
 // - 종류마다 후보를 고름: 'old' = 예전 소리(부른 쪽이 그대로 냄 → 함수가 false), 'f1'~ 녹음 후보, 'synth' 합성. 무기방 Shift+1~0 (main.js), 저장 pq_gunsfx · pq_elecsfx
 // - 소리 엔진(Eng)은 AudioContext를 받아 만들어 실제 재생과 미리 듣기 렌더(OfflineAudioContext — renderPreview)가 같은 코드를 씀
-import { GUN_SFX as G, ELEC_SFX as E, FILE_SFX } from './config.js';
+import { GUN_SFX as G, ELEC_SFX as E, FILE_SFX, SFX_LOAD } from './config.js';
 import { audioOut, kiaiVoice } from './sfx.js';
 import { ElectricField, ShockGrate } from './nightclub_lights.js';
 
@@ -25,7 +25,8 @@ function restoreSel(which, lab) {
 }
 restoreSel('gun', false); restoreSel('elec', false);
 export function restoreGunElec() { restoreSel('gun', false); restoreSel('elec', false); }   // 무기방을 나갈 때: 저장값, 없으면 본 게임 기본
-export function labGunElec() { restoreSel('gun', true); restoreSel('elec', true); }        // 무기방 들어갈 때: 저장값, 없으면 시험 후보
+let labNow = false;   // [webpolish] 무기방은 후보 소리를 바로 들어 볼 수 있게 곧바로 전부 받음
+export function labGunElec() { restoreSel('gun', true); restoreSel('elec', true); labNow = true; eng?.load(allFiles()); }        // 무기방 들어갈 때: 저장값, 없으면 시험 후보
 export function gunMode(k) { return sel.gun[k]; }
 export function elecMode(k) { return sel.elec[k]; }
 export function setGunMode(k, m, save = false) { setMode('gun', k, m, save); }
@@ -220,7 +221,8 @@ let eng = null;
 function live() {
   if (eng) return eng.ctx.state === 'running' ? eng : null;
   const o = audioOut(); if (!o) return null;
-  eng = new Eng(o.ctx, o.dest, o.noise); eng.load(allFiles());
+  eng = new Eng(o.ctx, o.dest, o.noise);
+  const e0 = eng; setTimeout(() => e0.load(allFiles()), labNow ? 0 : SFX_LOAD.gunDelay * 1000);   // [webpolish] 총·전기 소리는 조금 뒤에 (쓸 때 아직이면 그 파일만 바로 받음)
   window.__gunElec = { eng, sel };   // 테스트용
   return eng;
 }
