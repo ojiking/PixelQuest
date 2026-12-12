@@ -108,3 +108,11 @@ h3 small { color: var(--pp-dim); font-family: var(--font); }
 .navhint kbd { display: inline-block; min-width: 1.6em; padding: 1px 5px; margin-right: 3px; border: 1px solid var(--pp-gold); border-bottom-width: 2px; background: #1a130c; color: var(--pp-gold2, #ffd86a); font: 700 11px var(--font); text-align: center; }
 #hubui .navhint { position: absolute; left: 50%; transform: translateX(-50%); top: 2.4cqh; margin: 0; padding: 5px 10px; background: rgba(12, 9, 7, .8); border-left: 3px solid var(--pp-gold); pointer-events: none; justify-content: flex-start; }
 .btn.kbsel { outline: none !important; border-color: var(--pp-gold2, #ffd86a) !important; box-shadow: inset 0 0 0 2px var(--pp-gold2, #ffd86a), inset 0 0 18px rgba(255, 216, 106, .45) !important; filter: brightness(1.18); }
+/* [hubsel] 아지트에서 고른 메뉴를 확실히 (2026-12-12 사용자 "선택한 메뉴가 너무 티가 나지 않아서 알수가 없어 … 밝은 프레임을 강조해서"):
+   '다음 스테이지로' 버튼처럼 피 빨강 판 + 밝은 금 테(안쪽 그림자 — 판이 비스듬히 잘려 outline이 안 보임) + 바깥 금빛 번짐(부모 filter), 살짝 커짐 */
+#hubui .hbtn.kbsel { filter: drop-shadow(0 0 2px #ffe28a) drop-shadow(0 0 10px rgba(255, 200, 60, .75)); z-index: 3; }
+#hubui .hbtn.kbsel .hl { color: #fff6dc !important; outline: none !important; transform: scale(1.12); transform-origin: 50% 100%;
+  background: linear-gradient(#b8261c, #6e120c) !important; border-left-color: #ffe28a !important;
+  box-shadow: inset 0 0 0 3px #ffe28a, inset 0 0 0 4px #000, 0 3px 0 rgba(0, 0, 0, .5) !important; }
+#hubui .hbtn.kbsel .hg { filter: brightness(1.6); }
+#hubui .hbtn.kbsel::before { background: #ffe28a; }
