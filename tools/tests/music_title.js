@@ -12,7 +12,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     if (!fs.existsSync(f)) { bad.push('404 ' + rel); return route.fulfill({ status: 404, body: '' }); }
     route.fulfill({ status: 200, contentType: TYPES[path.extname(f)], body: fs.readFileSync(f) }); });
   await page.addInitScript(() => { const o = HTMLMediaElement.prototype.play; window.__audios = []; HTMLMediaElement.prototype.play = function () { window.__audios.push(this); return o.call(this); }; try { localStorage.removeItem('pixelquest_mute'); localStorage.removeItem('pq_music_off'); } catch {} });
-  await page.goto('http://game.test/PixelQuest/static/game/'); await page.waitForTimeout(800);
+  await page.goto('http://game.test/PixelQuest/static/game/'); await page.waitForSelector('[data-act="start"]', { timeout: 30000 }); await page.waitForTimeout(300);   // [bootbar] 로딩 바가 끝나 타이틀이 뜬 뒤
   await page.mouse.click(640, 200); await page.waitForTimeout(2000);
   const st = () => page.evaluate(() => window.__audios.map(a => ({ src: a.src.split('/').slice(-3).join('/'), paused: a.paused, t: +a.currentTime.toFixed(1), vol: +a.volume.toFixed(2), loop: a.loop })));
   const s1 = await st(); console.log('title:', JSON.stringify(s1));

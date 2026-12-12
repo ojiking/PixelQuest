@@ -46,6 +46,9 @@ import { scream, screamOn, setScreamOn, restoreScream, laugh, laughModes, getLau
   if (document.readyState === 'complete') reg(); else addEventListener('load', reg, { once: true });
 } catch { /* 지원 안 함 */ } })();
 const $ = id => document.getElementById(id);
+// [bootbar] 로딩 바(index.html #boot) 진행 알리기 — 무거운 준비 사이사이 한 번씩 화면을 그리게 잠깐 쉼. booted 전에는 키·전체 화면 이벤트를 받지 않음
+let booted = false;
+const bootStep = (v, t) => { window.__boot?.set(v, t); return new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 60); }); };
 import { PART_NAME as CARRY_NAME } from './game.js';
 const screen = $('screen');
 const hud = $('hud');
@@ -62,7 +65,7 @@ const input = new Input();
 const touch = setupTouch($('stage'), input);
 setupFullscreen(IS_MOBILE);   // [fullscreen] 첫 터치에 전체 화면 (안드로이드)
 // 전체 화면이 켜지고 꺼지면 타이틀·일시정지 메뉴 글씨를 다시 그림
-addEventListener('pqfullscreen', () => { if (mode === 'title') showTitle(); else if (mode === 'pause') { mode = 'run'; togglePause(); } });
+addEventListener('pqfullscreen', () => { if (!booted) return; if (mode === 'title') showTitle(); else if (mode === 'pause') { mode = 'run'; togglePause(); } });
 const texts = new Texts($('texts'));
 let meta = loadMeta();
 let mode = 'title';
@@ -110,9 +113,11 @@ function continueSaved(fromStart = false) {   // [midsave] fromStart = 중간 �
 }
 function startFresh() { clearSave(); hubCont = false; if (mode === 'title') { startFromTitle(true); } else startRun(); }
 let panel = null;         // 아지트에서 열린 창: hero / bot / diff / trophy
+await bootStep(.84, '아지트 만드는 중');
 const hideout = new Hideout(renderer);
 window.__hideoutObj = hideout;   // 디버그용 (테스트 hideout_pearl.js)
 
+await bootStep(.88, '거리 만드는 중');
 const game = new Game(renderer, input, texts, {
   banner: (text, dur) => showBanner(text, dur),
   onStageStart: (i, o) => { if (o?.tutorial) { playMusic(MUSIC.tutorial ?? MUSIC.fallback); return; }   // [tutmain] 테스트 룸 = 밝은 곡
@@ -1245,6 +1250,7 @@ for (const el of [screen, hubUI]) el.addEventListener('mousemove', e => {   // �
 const NAV_DIR = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
 
 addEventListener('keydown', e => {
+  if (!booted) return;   // [bootbar] 로딩 중엔 키를 받지 않음
   if (e.repeat) return;
   if (e.code === 'KeyP') {
     const order = [1, 2, 3, 4];
@@ -1536,6 +1542,9 @@ function frameBody(now) {
   finally { updateHud(dt); }
 }
 
+await bootStep(.93, '첫 거리 만드는 중');
 preview();
-showTitle(); // 타이틀 → 바로 게임 (정비소는 런이 끝난 뒤에)
+await bootStep(.98, '거의 다 됐어요');
+booted = true;
+showTitle(); window.__boot?.done(); // 타이틀 → 바로 게임 (정비소는 런이 끝난 뒤에)
 requestAnimationFrame(frame);
