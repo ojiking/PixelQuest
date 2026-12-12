@@ -665,7 +665,7 @@ function cyborg(r) {
 // =====================================================================================
 // 로봇 '볼트' — 네모난 머리(빛나는 바이저 눈) + 안테나 + 판금 이음선·볼트·녹
 // =====================================================================================
-const ATK_BULK = { sh: 3 };   // [atkarm] 공격형 어깨 장갑이 바깥으로 부푸는 칸 수 (4.5cm 복셀)
+const ATK_BULK = { arm: 2, tri: 2 };   // [atkarm] 공격형 윗팔이 바깥으로(arm)·뒤로 삼두(tri) 부푸는 칸 수 (4.5cm 복셀)
 function robot(r, k) {
   const C = {
     bot:  { body: 0xb4b0aa, acc: desat(0xa82a22, .2), joint: 0x4a4a4c, visor: 0x50f4ff, big: false },
@@ -722,13 +722,15 @@ function robot(r, k) {
     }, front);
     const sb = a.s, W = AP.W, Dd = AP.D;
     // 각진 어깨 장갑: 둥근 어깨 위에 상자 덮개
-    rbox(sb, 0, AP.AH - 4, -1, W - 1, AP.AH - 1, Dd, (x, y, z) => k === 'tank' && y >= AP.AH - 3 && (z === -1 || z === Dd || x === W - 1) ? hazard(x + z + y, y) : k === 'tank' ? BT(x, y, z) : AT(x, y, z), 1);   // [charvis] 방패형: 원화처럼 어깨 장갑 앞면에도 사선 경고 줄무늬
+    rbox(sb, 0, AP.AH - (k === 'atk' ? 2 : 4), -1, W - 1, AP.AH - 1, Dd,   // [atkarm] 공격형은 위 2줄만 (윗팔이 보이게)
+      (x, y, z) => k === 'tank' && y >= AP.AH - 3 && (z === -1 || z === Dd || x === W - 1) ? hazard(x + z + y, y) : k === 'tank' ? BT(x, y, z) : AT(x, y, z), 1);   // [charvis] 방패형: 원화처럼 어깨 장갑 앞면에도 사선 경고 줄무늬
     for (const [x, z] of [[1, -1], [W - 2, -1], [1, Dd], [W - 2, Dd]]) sb.set(x, AP.AH - 2, z, STUD_D);
     for (let z = 1; z < Dd - 1; z += 2) for (let y = 1; y < AP.f1; y++) mul(sb, W - 1, y, z, .7);        // 손가락 마디
-    if (k === 'atk') {   // [atkarm] 2026-12-12 사용자 "정면에서 보는 윗팔과 어깨가 볼륨있어 보여야 해": 바깥으로 부푼 둥근 어깨 장갑 (작은 몸이라 어깨 덩어리가 팔꿈치까지 덮어 윗팔 몫까지 함)
-      const zi = front ? -1 : -ATK_BULK.sh, zo = front ? Dd - 1 + ATK_BULK.sh : Dd;                             // 몸 쪽은 1칸, 바깥쪽은 크게
-      rbox(sb, -1, AP.AH - 6, zi, W, AP.AH, zo, (x, y, z) => y === AP.AH - 6 ? shade(C.acc, .62) : (z === zi || z === zo) && y === AP.AH - 2 ? STUD_D : AT(x, y, z), 2);   // 어깨 덩어리 (아래 테는 짙은 그늘)
-      rbox(sb, 0, AP.AH - 1, zi + 1, W - 1, AP.AH + 1, zo - 1, (x, y, z) => shade(C.acc, 1.12), 2);         // 어깨 위 둥근 덮개 (불룩하게)
+    if (k === 'atk') {   // [atkarm] 2026-12-12 사용자 "정면에서 보는 윗팔과 어깨가 볼륨있어 보여야 해" → "어깨는 오히려 너무 커졌고, 삼두근이 있는 윗팔은 더 두꺼워져야 해"
+      //  윗팔 격자는 y AL..AH-1 (7..11) — 어깨 덮개를 위 2줄로 줄이고, 그 아래 7..9줄을 굵은 윗팔(바깥 +1, 뒤 삼두 +2)로
+      const zi = front ? -1 : -1 - ATK_BULK.arm, zo = front ? Dd + ATK_BULK.arm : Dd;
+      rbox(sb, -1 - ATK_BULK.tri, 7, zi, W - 2, 9, zo, (x, y, z) => y === 7 ? shade(C.body, .74) : x <= -1 ? shade(BT(x, y, z), .9) : BT(x, y, z), 1);   // 윗팔 (크림 몸색, 뒤쪽 삼두 덩어리는 살짝 그늘)
+      for (let z = zi + 1; z < zo; z++) sb.set(-1 - ATK_BULK.tri, 8, z, shade(C.body, .66));                 // 삼두 가운데 홈
     }
     if (k === 'atk') {                                                                                      // 팔뚝 강철 칼날: 바깥쪽에서 주먹 밑으로 길게 뻗어 윤곽을 깸
       const oz = front ? Dd : -1, dz = front ? 1 : -1;
