@@ -41,7 +41,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   // ② 쓰러짐
   await ev(() => { const g = window.__game; g.player.hp = 0; g.heroDown(g.player, {}); });
   for (let i = 0; i < 30 && !(await ev(() => !!document.querySelector('.runend .rbtns'))); i++) await page.waitForTimeout(300);
-  const go = await ev(() => [...document.querySelectorAll('.runend .rbtns button')].map(b => b.dataset.act + ':' + b.textContent.trim()));
+  const go = await ev(() => [...document.querySelectorAll('.runend .rbtns button, .runend .rfresh button')].map(b => b.dataset.act + ':' + b.textContent.trim()));
   check(/^cont:CHAPTER 6 · 지붕 위.*부터 이어서/.test(go[0] || '') && go.some(b => /^cont0:CHAPTER 6 처음부터/.test(b)) && go.some(b => b.startsWith('fresh:')), '② 쓰러짐 화면 버튼', go);
   await page.screenshot({ path: `${SP}/midsave_gameover.png` });
   // ③ 이어서

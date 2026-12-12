@@ -192,3 +192,7 @@ html.mobile .runend .btn { min-height: 44px; }
   .bossintro .bwrap { left: 4vw; right: 4vw; bottom: 10vh; }
   .bossintro .btag { font-size: 12px; white-space: normal; }
 }
+/* [freshlow] 쓰러짐 화면 '처음부터 하기'는 맨 아래 가장 작게 (2026-12-12 사용자 "이어서 하기 바로 다음에 있어서 무심결에 누르기 좋게 되어 있다 … 아래쪽에 제일 작게") */
+.runend .rfresh { margin-top: 14px; text-align: center; }
+.runend .rfresh-btn { font: inherit; font-size: 11px; color: var(--pp-dim); background: none; border: none; padding: 4px 8px; cursor: pointer; opacity: .7; text-decoration: underline; text-underline-offset: 3px; }
+.runend .rfresh-btn:hover { color: var(--pp-ink); opacity: 1; }
