@@ -196,3 +196,6 @@ html.mobile .runend .btn { min-height: 44px; }
 .runend .rfresh { margin-top: 14px; text-align: center; }
 .runend .rfresh-btn { font: inherit; font-size: 11px; color: var(--pp-dim); background: none; border: none; padding: 4px 8px; cursor: pointer; opacity: .7; text-decoration: underline; text-underline-offset: 3px; }
 .runend .rfresh-btn:hover { color: var(--pp-ink); opacity: 1; }
+/* [freshlow] 쓰러짐 화면 '아지트로'는 이어서 옆에 금빛 버튼으로 강조 (2026-12-12 사용자 "아지트로가 강조되어야해") */
+.btn.hubgo { background: linear-gradient(#6e5418, #3a2a08); border-color: var(--pp-gold); color: #ffeab0; }
+.btn.hubgo:hover:not([disabled]), .btn.hubgo:focus-visible { border-color: var(--pp-gold2); color: #fff; }

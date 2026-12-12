@@ -1047,7 +1047,7 @@ function finishRun(win) {
       </div>
       ${trophyLine(got)}
       <p class="dim">죽어도 골드는 남습니다. ${cont ? `아지트에서 강화하고 ${saveLabel(cont)}부터 이어서.` : '아지트에서 슈퍼 맥스와 펄리수를 강화하고 처음부터 다시.'}</p>
-      <div class="row rbtns">${cont ? `<button class="btn primary" data-act="cont">${saveLabel(cont)}부터 이어서 (Enter)</button>${cont.cpX ? ` <button class="btn ghost" data-act="cont0">${chapterLabel(null, cont.chapter, cont.loop)} 처음부터</button>` : ''} <button class="btn ghost" data-act="hub">아지트로</button>` : '<button class="btn primary" data-act="hub">아지트로 (Enter)</button>'}${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked} 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}</div>
+      <div class="row rbtns">${cont ? `<button class="btn primary" data-act="cont">${saveLabel(cont)}부터 이어서 (Enter)</button>${cont.cpX ? ` <button class="btn ghost" data-act="cont0">${chapterLabel(null, cont.chapter, cont.loop)} 처음부터</button>` : ''} <button class="btn hubgo" data-act="hub">아지트로</button>` : '<button class="btn primary" data-act="hub">아지트로 (Enter)</button>'}${!DEV && r.picked > 1 && pickChapters().some(c => c.ch === r.picked) ? ` <button class="btn ghost" data-act="pickretry">CHAPTER ${r.picked} 다시</button>` : ''}${DEV ? ` <button class="btn ghost" data-act="devretry">이 챕터부터 다시 <small class="dim">(개발자 · CHAPTER ${r.dev?.chapter ?? r.chapter ?? 1})</small></button>` : ''}</div>
       ${cont ? '<div class="rfresh"><button class="rfresh-btn" data-act="fresh">처음부터 하기 (저장 지움)</button></div>' : ''}
     </div>`);
 }
