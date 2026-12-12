@@ -144,9 +144,8 @@ export function buyUpgrade(meta, id) {
 
 export function computeStats(meta) {
   const L = id => level(meta, id);
-  const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
+  const cls = 'attack';   // [botmerge] 형태 고르기 없앰 — 바탕은 예전 공격형, 업그레이드는 예전 두 형태 것이 모두 붙음
   const C = BOT.classes[cls];
-  const tank = cls === 'tank';
   // 장착한 전리품 효과
   const fx = new Set((meta.equip || []).filter(id => meta.trophies?.[id]).map(id => TROPHIES.find(t => t.id === id)?.fx).filter(Boolean));
   const mate = mateOf(meta), scorp = mate === 'scorpion', dual = mate === 'both';   // [scorpmate] 동료 전갈: 펄리수 전용 기능(구조 프로토콜·방패형 도발)은 끔   // [alpha3] dual = 동료 둘 (펄리수 + 전갈)
@@ -154,15 +153,15 @@ export function computeStats(meta) {
   const botStats = (scorp, dpow = 1) => {
     const b = {
         cls, model: C.model, scale: C.scale,
-        maxHp: C.hp + (tank ? 30 * L('t_hp') : 0),
-        power: C.power * (tank ? 1 : 1 + 0.15 * L('a_pow')),
-        speedMul: tank ? 1 : 1 + 0.1 * L('a_speed'),
+        maxHp: C.hp + 30 * L('t_hp'),
+        power: C.power * (1 + 0.15 * L('a_pow')),
+        speedMul: 1 + 0.1 * L('a_speed'),
         speed: C.speed,
         tactics: 1 + L('b_ai'),
         rescue: !scorp && L('b_rescue') > 0,   // [scorpmate]
-        spin: !tank && L('a_spin') > 0,
-        blade: !tank && L('a_blade') > 0,
-        taunt: !scorp && tank && L('t_taunt') > 0,   // [scorpmate]
+        spin: L('a_spin') > 0,
+        blade: L('a_blade') > 0,
+        taunt: !scorp && L('t_taunt') > 0,   // [scorpmate]
         mate: scorp ? 'scorpion' : 'pearl',   // [scorpmate] 판 시작 때 데려갈 동료 (scorp_mate.js makeBot)
         // [ending] 펄리수 엔딩 뒤 = 인간형 펄리수 (pearl_mate.js) · 전갈 엔딩 뒤 = 전갈 BFG (scorp_bfg.js)
         android: !scorp && !!meta.endings?.pearl ? {
@@ -174,8 +173,8 @@ export function computeStats(meta) {
           maxHp: SCORP_MATE.hp + 40 * L('z_hp'), pow: 1 + .15 * L('z_pow'), rate: L('z_rate'), range: L('z_range'), tail: 1 + .15 * L('z_tail'),
           pierce: L('z_pierce') > 0, blast: L('z_blast') > 0, charge: L('z_charge') > 0, dmgTaken: 1 - .1 * L('z_armor'),
         } : null,
-        bash: tank && L('t_bash') > 0,
-        dmgTaken: tank ? 1 - 0.12 * L('t_guard') : 1,
+        bash: L('t_bash') > 0,
+        dmgTaken: 1 - 0.12 * L('t_guard'),
     };
     if (scorp && ALPHA3_ON) { b.sHp = 30 * L('s_hp'); b.sPow = 1 + .12 * L('s_pow'); }   // [alpha3] 전갈 장갑·꼬리 강화
     if (dpow !== 1) { b.power *= dpow; b.dualPow = dpow; if (b.android) b.android.power *= dpow; if (b.bfg) b.bfg.pow *= dpow; }
@@ -200,8 +199,7 @@ export function computeStats(meta) {
 }
 
 export function botLevel(meta) {
-  const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
-  return 1 + UPGRADES.filter(u => u.group === '펄리수' && (!u.cls || u.cls === cls)).reduce((s, u) => s + (meta.up[u.id] || 0), 0);
+  return 1 + UPGRADES.filter(u => u.group === '펄리수').reduce((s, u) => s + (meta.up[u.id] || 0), 0);
 }
 
 // [ending] 나이트클럽 발전 기금: 지금 단계(0 = 아직 없음)·다음 문턱

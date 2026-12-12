@@ -2016,16 +2016,17 @@ export const UPGRADES = [
   { id: 'p_back',  group: '슈퍼 맥스 · 기술', name: '급소 공격',       desc: '백어택 피해 배율 +0.25 (기본 1.5배)', max: 4, cost: [20, 40, 65, 95] },
   { id: 'b_ai',    group: '펄리수', name: '전술 칩',          desc: '펄리수 전술 해금 — Lv1: 호위 / Lv2: 협공', max: 2, cost: [25, 60] },
   { id: 'b_rescue',group: '펄리수', name: '구조 프로토콜',    desc: '런마다 1회, 펄리수가 쓰러진 슈퍼 맥스를 체력 40%로 부활', max: 1, cost: [80] },
-  // 방패형 전용
-  { id: 't_hp',    group: '펄리수', cls: 'tank',   name: '강화 장갑',       desc: '펄리수 최대 체력 +30',                       max: 5, cost: [12, 25, 40, 60, 85] },
-  { id: 't_taunt', group: '펄리수', cls: 'tank',   name: '도발 모듈',       desc: '주변 적이 슈퍼 맥스 대신 펄리수를 노림',  max: 1, cost: [35] },
-  { id: 't_bash',  group: '펄리수', cls: 'tank',   name: '방패 돌진',       desc: '펄리수가 돌진해서 적을 날려버림 (날아간 적이 다른 적과 충돌)', max: 1, cost: [50] },
-  { id: 't_guard', group: '펄리수', cls: 'tank',   name: '방어 매트릭스',   desc: '펄리수가 받는 피해 -12%',                       max: 3, cost: [20, 40, 65] },
-  // 공격형 전용
+  // [botmerge] 2026-12-12 공격형·방패형 통합 (사용자 "펄리수는 공격형 방어형을 따로 나눌 필요가 없어") — 아래 8개 모두 한 펄리수에 붙음.
+  //  cls 표시는 이제 '로봇 몸 전용'이라는 뜻만 (인간형 펄리수가 되면 안 보임). 바탕 능력치는 BOT.classes.attack
   { id: 'a_pow',   group: '펄리수', cls: 'attack', name: '전투 프로세서',   desc: '펄리수 공격력 +15%',                         max: 5, cost: [15, 30, 45, 65, 90] },
   { id: 'a_speed', group: '펄리수', cls: 'attack', name: '고속 구동기',     desc: '펄리수 이동·공격 속도 +10%',                 max: 3, cost: [20, 40, 65] },
   { id: 'a_spin',  group: '펄리수', cls: 'attack', name: '회전 차기 모듈',  desc: '펄리수가 적 2명 이상 근접 시 광역 회전 차기',   max: 1, cost: [45] },
   { id: 'a_blade', group: '펄리수', cls: 'attack', name: '절단 블레이드',   desc: '펄리수의 공격도 적의 부위를 잘라냄',     max: 1, cost: [55] },
+  // (예전 방패형 전용)
+  { id: 't_hp',    group: '펄리수', cls: 'tank',   name: '강화 장갑',       desc: '펄리수 최대 체력 +30',                       max: 5, cost: [12, 25, 40, 60, 85] },
+  { id: 't_taunt', group: '펄리수', cls: 'tank',   name: '도발 모듈',       desc: '주변 적이 슈퍼 맥스 대신 펄리수를 노림',  max: 1, cost: [35] },
+  { id: 't_bash',  group: '펄리수', cls: 'tank',   name: '방패 돌진',       desc: '펄리수가 돌진해서 적을 날려버림 (날아간 적이 다른 적과 충돌)', max: 1, cost: [50] },
+  { id: 't_guard', group: '펄리수', cls: 'tank',   name: '방어 매트릭스',   desc: '펄리수가 받는 피해 -12%',                       max: 3, cost: [20, 40, 65] },
   // [ending] 펄리수 엔딩 뒤: 인간형(안드로이드) 펄리수 전용 (need.ending = 그 엔딩을 봐야 보임)
   { id: 'q_hp',    group: '인간형 펄리수', need: { ending: 'pearl' }, name: '인공 근육',     desc: '인간형 펄리수 최대 체력 +25',              max: 6, cost: [60, 100, 150, 210, 280, 360] },
   { id: 'q_pow',   group: '인간형 펄리수', need: { ending: 'pearl' }, name: '채찍 숙련',     desc: '채찍 위력 +12%',                          max: 6, cost: [70, 115, 170, 235, 310, 400] },
@@ -3154,7 +3155,7 @@ export const ROBOTPARK_FOES = {
 };
 
 // [scorpmate] 동료 전갈 로봇 (2026-12-04 사용자: '이 스테이지에서 전갈을 타면 이후 전갈을 획득할수 있다' · '동료 로봇 대신 데리고 다닐수 있음')
-//  빈 전갈에 처음 올라타면 영구 해금(meta.unlocks.scorpionMate) → 아지트 '펄리수 업그레이드' 창에서 동료를 펄리수 / 전갈 로봇 중 고름(meta.mate)
+//  빈 전갈에 처음 올라타면 영구 해금(meta.unlocks.scorpionMate) → 아지트 '동료 업그레이드' 창에서 동료를 펄리수 / 전갈 로봇 중 고름(meta.mate)
 //  혼자 따라다니며 싸움(꼬리 휘두르기 → 맞은 적 하반신 파괴), 옆에서 L = 올라타 조종(J 꼬리), 다시 L = 내리면 동료로 돌아감. 쓰러지면 펄리수처럼 자가 수리 뒤 복귀
 export const SCORP_MATE = {   // [scorpmate]
   model: 'rb_scorpion', scale: 1.0, radius: .5,   // 모델 · 크기 배율 · 몸 판정 반경(m)
@@ -3759,14 +3760,14 @@ export const ALPHA3 = {
     p_speed: [195, 245], p_regen: [140, 200], p_scrap: [210, 270], p_dur: [140, 180, 225, 275, 330], p_throw: [140, 180, 225, 275, 330],
     t_hp: [115, 150, 190], t_guard: [95, 130], a_pow: [120, 155, 195, 240, 290], a_speed: [95, 130],
   },
-  // 새 업그레이드 줄 (모두 챕터 5 클리어 뒤)
+  // 새 업그레이드 줄 (모두 챕터 5 클리어 뒤) — [a3cost] 2026-12-12 고어·보급 줄 값 약 2.5배 (사용자 "후반부에 열리는거 치고는 너무 저렴해")
   ups: [
-    { id: 'g_gore',   group: '슈퍼 맥스 · 고어', name: '고어 장인',     desc: '고어 보너스 골드 +12%',                  max: 5, cost: [70, 110, 160, 220, 290] },
-    { id: 'g_sever',  group: '슈퍼 맥스 · 고어', name: '정육 감각',     desc: '부위 절단이 쉬워짐 (절단력 +10%)',        max: 5, cost: [80, 125, 180, 245, 320] },
-    { id: 'g_gib',    group: '슈퍼 맥스 · 고어', name: '부위 무기 장인', desc: '잘린 팔·다리·머리 휘두르기·던지기 위력 +12%', max: 4, cost: [70, 115, 170, 240] },
-    { id: 'g_supply', group: '슈퍼 맥스 · 보급', name: '고물상 연줄',   desc: '구역 정리 보급에 음식이 더 자주 하나 더 (+15%)', max: 3, cost: [90, 150, 230] },
-    { id: 'g_start',  group: '슈퍼 맥스 · 보급', name: '단골 무기상',   desc: '스테이지마다 빈손이면 무기를 들고 시작 — Lv1 쇠파이프 · Lv2 마체테 · Lv3 소방 도끼', max: 3, cost: [120, 200, 320] },
-    { id: 'g_food',   group: '슈퍼 맥스 · 보급', name: '튼튼한 위장',   desc: '음식 회복량 +10%',                        max: 4, cost: [60, 100, 150, 210] },
+    { id: 'g_gore',   group: '슈퍼 맥스 · 고어', name: '고어 장인',     desc: '고어 보너스 골드 +12%',                  max: 5, cost: [180, 280, 400, 550, 720] },
+    { id: 'g_sever',  group: '슈퍼 맥스 · 고어', name: '정육 감각',     desc: '부위 절단이 쉬워짐 (절단력 +10%)',        max: 5, cost: [200, 310, 450, 610, 800] },
+    { id: 'g_gib',    group: '슈퍼 맥스 · 고어', name: '부위 무기 장인', desc: '잘린 팔·다리·머리 휘두르기·던지기 위력 +12%', max: 4, cost: [180, 290, 420, 600] },
+    { id: 'g_supply', group: '슈퍼 맥스 · 보급', name: '고물상 연줄',   desc: '구역 정리 보급에 음식이 더 자주 하나 더 (+15%)', max: 3, cost: [220, 380, 580] },
+    { id: 'g_start',  group: '슈퍼 맥스 · 보급', name: '단골 무기상',   desc: '스테이지마다 빈손이면 무기를 들고 시작 — Lv1 쇠파이프 · Lv2 마체테 · Lv3 소방 도끼', max: 3, cost: [300, 500, 800] },
+    { id: 'g_food',   group: '슈퍼 맥스 · 보급', name: '튼튼한 위장',   desc: '음식 회복량 +10%',                        max: 4, cost: [150, 250, 380, 520] },
     { id: 's_hp',     group: '전갈 로봇', name: '전갈 장갑',   desc: '동료 전갈 로봇 최대 체력 +30', max: 5, cost: [70, 110, 160, 220, 290], need: { scorpMate: true } },
     { id: 's_pow',    group: '전갈 로봇', name: '꼬리 강화',   desc: '동료 전갈 로봇 공격력 +12%',   max: 5, cost: [80, 125, 180, 245, 320], need: { scorpMate: true } },
   ],

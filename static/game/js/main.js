@@ -160,11 +160,17 @@ function preview() {
 }
 
 // ------------------------------------------------------------ 화면들
+// [menunav] 콘솔식 메뉴 이동 상태 (장치는 keydown 앞)
+const NAV_HINT = `<div class="navhint"><span><kbd>↑↓←→</kbd> 이동</span><span><kbd>J</kbd><kbd>Enter</kbd> 선택</span><span><kbd>K</kbd><kbd>Esc</kbd> 뒤로</span></div>`;
+const NAV_HINT_PERK = `<div class="navhint"><span><kbd>←→</kbd> 이동</span><span><kbd>J</kbd><kbd>Enter</kbd> 선택</span></div>`;   // 특성은 꼭 하나 골라야 해서 '뒤로' 없음
+const NAV_LOCK = { hub: 350, perk: 700 };   // 막 들어온 뒤 선택을 받지 않는 시간(밀리초)
+let navEl = null, navIdx = -1, navKey = '', navBack = -1, navLock = 0;
 function setScreen(html, cls = '') {
-  if (IS_MOBILE) html = html.replace(/ \((Enter|Esc|1·2·3)\)/g, ''); // 모바일에선 키보드 안내 숨김
+  if (IS_MOBILE) html = html.replace(/ \((Enter|Esc|K·Esc|1·2·3)\)/g, ''); // 모바일에선 키보드 안내 숨김
   screen.className = 'overlay ' + cls; screen.dataset.panel = '';   // [hubscroll] 다른 화면이 뜨면 기억한 창 지움
   screen.innerHTML = html;
   screen.classList.toggle('hidden', !html);
+  if (mode !== 'hub' && mode !== 'perk') { navKey = ''; navEl = null; }   // [menunav]
 }
 
 // 음악만 끄기/켜기 (효과음은 그대로, 브라우저에 저장) — 타이틀 ♪ 버튼·일시정지 메뉴·N 키
@@ -237,9 +243,8 @@ function upgradeCard(u) {
   </div>`;
 }
 function groupCards(names) {
-  const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
   return names.map(g => {
-    const list = UPGRADES.filter(u => u.group === g && (!u.cls || u.cls === cls));
+    const list = UPGRADES.filter(u => u.group === g);   // [botmerge] 펄리수 형태 구분 없음
     return list.length ? `<div class="ugroup"><h3>${g}</h3>${list.map(upgradeCard).join('')}</div>` : '';
   }).join('');
 }
@@ -262,21 +267,26 @@ function fundHtml() {
 function panelHtml(kind, msg) {
   // [uipulp] 창 짜임: 머리(제목 + 보유 골드) · 알림 · 가운데만 스크롤(.hbody) · 닫기 줄은 늘 아래에 보임
   const bank = `<div class="bank">보유 골드 <b><i class="gc"></i>${Math.floor(meta.scrap)}</b></div>`;
-  const close = `<div class="row"><button class="btn primary" data-act="close">닫기 (Esc)</button></div>`;
+  const close = `<div class="row"><button class="btn primary" data-act="close">닫기 (K·Esc)</button></div>`;
   const wrap = (title, body, side = bank) => `<div class="panel hub hub-${kind}"><div class="hhead"><h1>${title}</h1>${side}</div>${msg ? `<div class="msg">${msg}</div>` : ''}<div class="hbody">${body}</div>${close}</div>`;
   if (kind === 'hero') return wrap('주인공 단련', `<div class="ugrid">${groupCards(['해금 · 무기고', '슈퍼 맥스 · 기본', '슈퍼 맥스 · 무기', ...(ALPHA3_ON ? ['슈퍼 맥스 · 고어', '슈퍼 맥스 · 보급'] : []), '슈퍼 맥스 · 기술'])}</div>`);   // [alpha3] 고어·보급 줄
   if (kind === 'bot') {
-    const cls = meta.botClass === 'tank' ? 'tank' : 'attack';
-    const pick = `<div class="clspick">${Object.entries(BOT.classes).map(([k, c]) => `<button class="cls ${k === cls ? 'on' : ''}" data-cls="${k}"><b>${c.name}</b><span>${c.desc}</span></button>`).join('')}</div>`;
-    const mate = mateOf(meta);   // [scorpmate] 동료 선택 (전갈을 얻은 뒤에만 보임)
-    const matePick = meta.unlocks?.scorpionMate ? `<h3 class="matehd">데리고 갈 동료</h3><div class="clspick matepick">${[['pearl', '펄리수', meta.endings?.pearl ? '기억을 되찾은 여동생 — 인간형 안드로이드, 채찍' : '뇌만 남은 여동생 — 전술·구조·아래 업그레이드'], ['scorpion', meta.endings?.scorpion ? '전갈 로봇 BFG' : '전갈 로봇', meta.endings?.scorpion ? '하이퍼셀을 단 궁극의 병기 — 플라즈마 연발탄 · 꼬리 · L로 올라타 조종' : '공장에서 빼앗은 전갈 — 혼자 꼬리로 하반신 파괴 · 옆에서 L로 올라타 조종'], ...(ALPHA3_ON && meta.unlocks?.dualMate ? [['both', '펄리수 + 전갈 로봇', `진 엔딩 특전 — 둘 다 데려감 (둘 다 공격력 ×${ALPHA3.dual.pow})`]] : [])].map(([k, n, d]) => `<button class="cls ${k === mate ? 'on' : ''}" data-mate="${k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>` : '';
-    // [ending] 펄리수 엔딩 뒤: 인간형 펄리수(클래스 고르기 대신 나이트클럽 발전 기금) · 전갈 엔딩 뒤: BFG 업그레이드
+    // [botmerge] 동료 창 = 두 단: 왼쪽 펄리수 · 오른쪽 전갈 로봇 (2026-12-12 사용자 — 예전엔 동료 고르기·형태 고르기·업그레이드가 섞여 어지러웠음)
+    //  단 머리 카드 = 데리고 갈 동료 고르기(전갈을 얻기 전엔 펄리수만, 전갈 쪽은 '조건 만족 시 해금' — 해금 조건은 일부러 밝히지 않음)
+    const mate = mateOf(meta), scorpOpen = !!meta.unlocks?.scorpionMate;
     const andr = !!meta.endings?.pearl, bfg = !!meta.endings?.scorpion;
+    const head = (k, n, d) => scorpOpen ? `<button class="cls matehead ${k === mate ? 'on' : ''}" data-mate="${k}"><b>${n}</b><span>${d}</span></button>` : `<div class="cls matehead ${k === 'pearl' ? 'on' : ''}"><b>${n}</b><span>${d}</span></div>`;
+    const pearlHead = head('pearl', andr ? '인간형 펄리수' : '펄리수', andr ? '기억을 되찾은 여동생 — 인간형 안드로이드, 채찍' : '뇌만 남은 여동생 — 전술은 판 중 T 키로 바꿈');
+    const scorpHead = scorpOpen ? head('scorpion', bfg ? '전갈 로봇 BFG' : '전갈 로봇', bfg ? '하이퍼셀을 단 궁극의 병기 — 플라즈마 연발탄 · 꼬리 · L로 올라타 조종' : '공장에서 빼앗은 전갈 — 혼자 꼬리로 하반신 파괴 · 옆에서 L로 올라타 조종')
+      : `<div class="cls matehead locked"><b>전갈 로봇</b><span>🔒 조건 만족 시 해금</span></div>`;
+    const both = ALPHA3_ON && meta.unlocks?.dualMate ? `<div class="clspick matepick mateboth"><button class="cls ${mate === 'both' ? 'on' : ''}" data-mate="both"><b>펄리수 + 전갈 로봇</b><span>진 엔딩 특전 — 둘 다 데려감 (둘 다 공격력 ×${ALPHA3.dual.pow})</span></button></div>` : '';   // [alpha3]
+    // [ending] 펄리수 엔딩 뒤: 인간형 펄리수 업그레이드 + 나이트클럽 발전 기금 · 전갈 엔딩 뒤: BFG 업그레이드
     const common = UPGRADES.filter(u => u.group === '펄리수' && !u.cls);
-    const pearlCards = andr ? `<div class="ugroup"><h3>인간형 펄리수</h3>${UPGRADES.filter(u => u.group === '인간형 펄리수').map(upgradeCard).join('')}</div><div class="ugroup"><h3>펄리수 · 공용</h3>${common.map(upgradeCard).join('')}</div>` : groupCards(['펄리수']);
-    const bfgCards = (bfg ? groupCards(['전갈 로봇 BFG']) : '') + (ALPHA3_ON && meta.unlocks?.scorpionMate ? groupCards(['전갈 로봇']) : '');   // [alpha3] 전갈 장갑·꼬리 강화
-    const title = andr ? `펄리수 업그레이드 <small class="dim">인간형 · 채찍</small>` : `펄리수 업그레이드 <small class="dim">Lv ${botLevel(meta)} · ${BOT.classes[cls].name}</small>`;
-    return wrap(title, `${matePick}${andr ? fundHtml() : `${matePick ? '<h3 class="matehd">펄리수 형태</h3>' : ''}${pick}`}<div class="ugrid">${pearlCards}${bfgCards}</div>`);
+    const pearlCards = andr ? `${fundHtml()}<div class="ugroup"><h3>인간형 펄리수</h3>${UPGRADES.filter(u => u.group === '인간형 펄리수').map(upgradeCard).join('')}</div><div class="ugroup"><h3>펄리수 · 공용</h3>${common.map(upgradeCard).join('')}</div>` : groupCards(['펄리수']);
+    const scorpCards = scorpOpen ? (bfg ? groupCards(['전갈 로봇 BFG']) : '') + (ALPHA3_ON ? groupCards(['전갈 로봇']) : '') : '';   // [alpha3] 전갈 장갑·꼬리 강화
+    const scorpBody = scorpCards || (scorpOpen ? `<p class="dim matenote">전갈 엔딩을 보면 BFG 업그레이드가 열립니다.</p>` : '');
+    const title = andr ? `동료 업그레이드 <small class="dim">인간형 펄리수 · 채찍</small>` : `동료 업그레이드 <small class="dim">펄리수 Lv ${botLevel(meta)}</small>`;   // [botmerge] 사용자 "펄리수 업그레이드보다는 동료 업그레이드가 맞는 표현"
+    return wrap(title, `${both}<div class="matecols"><div class="matecol">${pearlHead}${pearlCards}</div><div class="matecol${scorpOpen ? '' : ' off'}">${scorpHead}${scorpBody}</div></div>`);
   }
   if (kind === 'diff') return wrap('난이도 선택', heatRow());
   if (kind === 'trophy') {
@@ -340,17 +350,18 @@ function showHub(msg = '') {
   playMusic('hideout');   // 아지트 곡 (같은 곡이 이미 나오면 그대로 이어짐)
   hud.classList.add('hidden');
   $('banner').classList.add('hidden'); bannerT = 0;
-  hideout.setState(meta, mateOf(meta) === 'scorpion' ? SCORP_MATE.model : meta.endings?.pearl ? PEARL_ANDROID.model : BOT.classes[meta.botClass === 'tank' ? 'tank' : 'attack'].model, unlocked(meta).bosses);   // [scorpmate] 전갈을 고르면 정비소에 전갈 · [pearlvanity] 펄리수 엔딩을 봤으면 인간형 펄리수
+  hideout.setState(meta, mateOf(meta) === 'scorpion' ? SCORP_MATE.model : meta.endings?.pearl ? PEARL_ANDROID.model : BOT.classes.attack.model, unlocked(meta).bosses);   // [scorpmate] 전갈을 고르면 정비소에 전갈 · [pearlvanity] 펄리수 엔딩을 봤으면 인간형 펄리수
   const ch = game.run?.chapter || 1, sv = hubCont ? null : loadSave();   // [continue]
   hubUI.innerHTML = `
     <div class="hinfo"><div class="hbank pp-plate"><span class="hcap">정비소</span><b><i class="gc"></i>${Math.floor(meta.scrap)}</b><span class="hst">출동 ${meta.runs}회 · 최고 챕터 ${meta.bestChapter || 0}${ALPHA3_ON ? ` · ${meta.bestLoop > 1 ? meta.bestLoop + '회차 · ' : ''}<b>ALPHA 3</b>` : ''}</span></div>
       ${hubCont ? `<div class="hcont">${game.run?.resumed ? `이어서 하기 — ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}${game.run.resumeName ? ` · ${game.run.resumeName}` : ''}부터. 업그레이드 후 출발` : `${chapterLabel(game.run)} 클리어! 업그레이드 후 다음 챕터로`}</div>` : ''}${!panel && msg ? `<div class="msg">${msg}</div>` : ''}</div>
     <button class="hbtn" data-open="hero" data-anchor="hero"><span class="hl pp-plate"><i class="hg"></i>주인공 단련</span></button>
-    <button class="hbtn" data-open="bot" data-anchor="bot"><span class="hl pp-plate"><i class="hg"></i>${meta.unlocks?.scorpionMate ? '동료 선택 · 업그레이드' : '펄리수 업그레이드'}</span></button>
+    <button class="hbtn" data-open="bot" data-anchor="bot"><span class="hl pp-plate"><i class="hg"></i>동료 업그레이드</span></button>
     <button class="hbtn" data-open="diff" data-anchor="wanted"><span class="hl pp-plate"><i class="hg"></i>난이도 선택${meta.heat ? ` <span class="hheat">${meta.heat}</span>` : ''}</span></button>
     <button class="hbtn" data-open="trophy" data-anchor="trophy"><span class="hl pp-plate"><i class="hg"></i>전리품 진열대</span></button>
 
     <button class="btn primary hgo" data-act="${!hubCont && sv ? 'cont' : 'start'}">${hubCont ? `다음 스테이지로 ▶ ${chapterLabel(null, nextChapter(game.run).chapter, nextChapter(game.run).loop)}` : sv ? `이어서 하기 ▶ ${saveLabel(sv)}` : '아케이드 모드 시작'} (Enter)</button>
+    ${IS_MOBILE ? '' : NAV_HINT}
     <div class="hside">${!hubCont ? '<button class="btn ghost small htut" data-act="tutagain">튜토리얼 다시 하기</button>' : ''}<button class="btn ghost small hreset" data-act="reset">기록 초기화</button></div>${!hubCont ? `<div class="hdevch">${DEV ? devChapterRow() : ''}<div class="row">${sv ? '<button class="btn ghost small" data-act="fresh">처음부터 하기</button>' : ''}<button class="btn ghost small" data-act="stagesel" ${stageSelAny() ? '' : 'disabled title="아케이드 모드에서 챕터를 깨면 열림"'}>스테이지 선택 ▶</button></div></div>` : ''}`;   // [tutmain] 아지트에서만 다시 하기 ([hubmobile] 오른쪽 아래 .hside, 좁은 화면은 오른쪽 위)   // [chselect] 깬 챕터 고르기 (보통 모드)   // [devch] 개발자 챕터 선택 (새 게임일 때만)
   if (IS_MOBILE) hubUI.innerHTML = hubUI.innerHTML.replace(/ \((Enter|Esc)\)/g, '');
   hubUI.classList.remove('hidden');
@@ -362,9 +373,10 @@ function showHub(msg = '') {
     setScreen(panelHtml(panel, msg), 'wide hubpanel'); screen.dataset.panel = panel;
     if (keep) screen.querySelectorAll(SC).forEach((e, i) => { const [st, top] = keep[i] ?? [0, 0]; e.scrollTop = st + (e.getBoundingClientRect().top - top); });
   } else { setScreen(''); screen.dataset.panel = ''; }
+  navRefresh();   // [menunav]
 }
 function openPanel(kind, msg = '') { panel = kind; showHub(msg); }
-function leaveHub() { panel = null; hubUI.classList.add('hidden'); }
+function leaveHub() { panel = null; hubUI.classList.add('hidden'); navKey = ''; navEl = null; }
 
 // 난이도 선택 (클리어할 때마다 한 단계씩 열림)
 function heatRow() {
@@ -823,11 +835,12 @@ function showPerks(mid = false) {
   setScreen(`
     <div class="panel perkpick">
       <h1>${mid ? `구역 ${game.zoneIdx} / ${game.stage.zones.length} 정리` : `STAGE ${game.run.stage + 1} 클리어!`}</h1>
-      <p class="dim">${mid ? '이번 판에 가져갈 특성을 하나 고르세요' : '다음 스테이지에 가져갈 특성을 하나 고르세요'} (1·2·3)</p>
+      <p class="dim">${mid ? '이번 판에 가져갈 특성을 하나 고르세요' : '다음 스테이지에 가져갈 특성을 하나 고르세요'} (1·2·3)</p>${IS_MOBILE ? '' : NAV_HINT_PERK}
       <div class="perks">${perkChoices.map((p, i) => `
         <button class="perk t-${p.tier ?? 'c'}" data-perk="${i}"><div class="pk"><kbd>${i + 1}</kbd>${p.tier === 'l' ? '<span class="ptier">전설</span>' : p.tier === 'r' ? '<span class="ptier">희귀</span>' : ''}</div><div class="pn">${p.name}</div><div class="pd">${p.desc}</div></button>`).join('')}
       </div>
     </div>`);
+  navRefresh();   // [menunav]
 }
 
 function choosePerk(i) {
@@ -1155,6 +1168,64 @@ function act(a) {
   }
 }
 
+// [menunav] 콘솔식 메뉴 이동 — 아지트(창 안 포함)·특성 고르기 (2026-12-12 사용자 "일반적인 콘솔게임처럼")
+//  방향키·WASD = 옮기기(화면에서 그 방향으로 가장 가까운 버튼), J·Enter·Space = 선택(콘솔 A), K·Esc·Backspace = 뒤로(콘솔 B — 창 닫기)
+//  막 들어온 화면은 잠깐 선택을 받지 않음(싸우다 J를 연타하던 손에 특성이 저절로 골라지지 않게 — 사람은 착각하기 쉬움)
+function navScope() { return mode === 'perk' ? screen.querySelector('.perks') : mode === 'hub' ? (panel ? screen.querySelector('.panel') : hubUI) : null; }
+function navItems() {
+  const s = navScope(); if (!s) return [];
+  return [...s.querySelectorAll(mode === 'perk' ? '.perk' : 'button')].filter(b => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden');
+}
+function navSet(el, scroll = false) {
+  if (navEl && navEl !== el) navEl.classList.remove('kbsel');
+  navEl = el || null;
+  if (!navEl) return;
+  navEl.classList.add('kbsel'); navIdx = navItems().indexOf(navEl);
+  if (scroll) navEl.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+}
+function navCur() { return navEl && navEl.isConnected && navItems().includes(navEl) ? navEl : null; }
+function navRefresh() {
+  if (IS_MOBILE) return;   // 휴대폰은 터치로만
+  const key = mode + ':' + (mode === 'hub' ? panel || '' : '');
+  if (key !== navKey) {
+    const fresh = !navKey.startsWith(mode + ':');   // 다른 화면에서 막 들어옴
+    if (key.startsWith('hub:') && navKey === 'hub:') navBack = navIdx;   // 창을 연 버튼 기억 → 닫으면 그 버튼으로
+    navIdx = key === 'hub:' && navKey.startsWith('hub:') ? navBack : -1;
+    if (fresh) { navBack = -1; navLock = performance.now() + (NAV_LOCK[mode] ?? 0); }
+    navKey = key;
+  }
+  const it = navItems(); navEl = null;
+  navSet(it[navIdx] ?? (mode === 'hub' && !panel ? hubUI.querySelector('.hgo') : null) ?? it[0]);
+}
+function navMove(dx, dy) {
+  const it = navItems(); if (!it.length) return;
+  const cur = navCur();
+  if (!cur) { navRefresh(); return; }
+  const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bs = Infinity;
+  for (const b of it) {
+    if (b === cur) continue;
+    const r = b.getBoundingClientRect(), vx = r.left + r.width / 2 - ax, vy = r.top + r.height / 2 - ay;
+    const along = vx * dx + vy * dy; if (along <= 2) continue;   // 그 방향에 있는 것만
+    const side = Math.abs(vx * dy) + Math.abs(vy * dx), sc = along + side * 2.5;   // 옆으로 벗어난 만큼 멀게 침
+    if (sc < bs) { bs = sc; best = b; }
+  }
+  if (!best && mode === 'perk') best = it[(it.indexOf(cur) + (dx + dy > 0 ? 1 : -1) + it.length) % it.length];   // 특성 줄은 끝에서 돌아감
+  if (best) { navSet(best, true); playSfx('ui'); }
+}
+function navOk() {
+  if (performance.now() < navLock) return;
+  const cur = navCur();
+  if (cur) { cur.click(); return; }
+  if (mode === 'hub' && !panel) act(!hubCont && loadSave() ? 'cont' : 'start');   // [continue]
+}
+function navCancel() { if (mode === 'hub' && panel) { panel = null; showHub(); } }
+for (const el of [screen, hubUI]) el.addEventListener('mousemove', e => {   // 마우스를 '움직여' 올린 버튼이 고른 버튼 (키보드와 마우스를 섞어도 하나만 빛남) — 화면이 바뀌어 가만히 있던 커서 밑에 버튼이 와도 고르지 않음(Enter가 엉뚱한 버튼을 누르지 않게)
+  if (IS_MOBILE || (mode !== 'hub' && mode !== 'perk')) return;
+  const b = e.target.closest('button'); if (b && b !== navEl && navItems().includes(b)) navSet(b);
+});
+const NAV_DIR = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+
 addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'KeyP') {
@@ -1164,6 +1235,11 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'F9') { e.preventDefault(); if (mode === 'pause') { toggleGfx2(); mode = 'run'; togglePause(); } else toggleGfx2(); return; }   // [ps5vis] 그래픽 V2 켬/끔 (어디서나)
   if (e.code === 'Escape' && mode === 'stagesel') { stageBack(); return; }   // [stagesel]
+  if ((mode === 'hub' || mode === 'perk') && !IS_MOBILE && !e.ctrlKey && !e.altKey && !e.metaKey) {   // [menunav]
+    if (NAV_DIR[e.code]) { e.preventDefault(); navMove(...NAV_DIR[e.code]); return; }
+    if (['Enter', 'Space', 'KeyJ'].includes(e.code)) { e.preventDefault(); navOk(); return; }
+    if (['Escape', 'Backspace', 'KeyK'].includes(e.code)) { e.preventDefault(); navCancel(); return; }
+  }
   if (e.code === 'Escape') { if (mode === 'hub' && panel) { panel = null; showHub(); } else togglePause(); }
   if (e.code === 'KeyH' && mode === 'run' && !game.run?.lab) setHelpOff(!helpOff);   // [helpbar] H = 조작법 띠 켜기/끄기 (튜토리얼은 첫 스테이지가 끝나면 저절로 사라짐)
   if (e.code === 'KeyN') toggleMusic();
@@ -1297,7 +1373,7 @@ function updateHud(dt) {
     $('rage-vig').style.opacity = p.berserk ? String(BERSERK.vignette * (0.8 + 0.2 * Math.sin(performance.now() / 160))) : '0';
   }
   setText('weapon', p.grabbing ? '적을 번쩍 듦 (J 내동댕이 · L 던지기)' : p.carry?.kind === 'barrel' ? '폭탄 드럼통 (J/L 던지기)' : p.carry?.kind === 'moto' ? '오토바이 (J/L 던지기 — 폭발!)' : p.carry ? (p.carry.limb ? `${CARRY_NAME[p.carry.part] ?? '조각'} (${p.carry.dur}) J 휘두르기 · L 던지기` : `${CARRY_NAME[p.carry.part] ?? '조각'} 들고 있음 (J/L 던지기)`) : p.weapon ? `${WEAPONS[p.weapon.type].name} (${WEAPONS[p.weapon.type].ammo ? '탄 ' : WEAPONS[p.weapon.type].fuel ? '연료 ' : ''}${WEAPONS[p.weapon.type].noWear ? '∞' : p.weapon.dur})` : '맨손');   // [goldtrophy] 내구도 없는 무기는 ∞
-  setText('bot-name', b.scorpMate ? (b.bfg ? '전갈 로봇 BFG' : '전갈 로봇') : b.pearlAndroid ? '인간형 펄리수 · 채찍' : `펄리수 Lv${botLevel(meta)} ${BOT.classes[game.stats.bot.cls].name}`);   // [scorpmate]   // [ending]
+  setText('bot-name', b.scorpMate ? (b.bfg ? '전갈 로봇 BFG' : '전갈 로봇') : b.pearlAndroid ? '인간형 펄리수 · 채찍' : `펄리수 Lv${botLevel(meta)}`);   // [scorpmate]   // [ending]
   setText('tactic', b.state === 'ko' ? `수리 중 ${Math.ceil(b.koT)}s` : game.rescuePending ? '구조 중!' : b.tacticDef.name);
   setText('scrap-n', String(Math.floor(game.run.scrap)));
   const z = game.stage.zones.length;

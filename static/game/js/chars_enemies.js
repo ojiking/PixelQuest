@@ -674,6 +674,7 @@ function robot(r, k) {
   const BT = (x, y, z) => grime(x, y, z, pick(x, y, z, C.body, shade(C.body, .88), shade(C.body, 1.08), .22, .1), hash3(x, z, y) < .5 ? RUST : RUST_D, .07, 21);
   const AT = (x, y, z) => grime(x, y, z, pick(x, y, z, C.acc, shade(C.acc, .86), shade(C.acc, 1.1), .2, .1), RUST, .06, 23);
   const JT = tone(C.joint, .2, .1);
+  const GT = (x, y, z) => grime(x, y, z, pick(x, y, z, 0x4a4e54, 0x3e4248, 0x565a60, .22, .1), RUST_D, .05, 31);   // [atkarm] 공격형 팔뚝 짙은 쇳빛
   const hazard = (a, b) => ((a + b) >> 1) % 2 ? C.acc : 0x2a2a2c;
   const FIST = k === 'tank' ? 0x4a4c52 : 0x5c5c60, FT = (x, y, z) => grime(x, y, z, pick(x, y, z, FIST, shade(FIST, .85), shade(FIST, 1.15), .22, .1), RUST_D, .06, 29);
   // 볼트는 보통 체형보다 작게 (키 약 0.75배) — 게임 배율은 config 그대로
@@ -714,7 +715,7 @@ function robot(r, k) {
     const a = armShape(AP, (rg, x, y, z) => {
       if (rg === 'fist') return y === AP.f1 ? shade(FIST, .8) : FT(x, y, z);   // [charvis] 원화: 주먹은 몸통색이 아니라 짙은 쇳빛 마디 손 (팔뚝 색 띠와 대비)
       if (rg === 'wrist' || y === AP.fo1 + 1 || y === AP.w1 + 1) return shade(C.joint, .8);
-      if (rg === 'fore') return k === 'tank' ? (z === 0 || z === AP.D - 1 ? hazard(x, y) : BT(x, y, z)) : AT(x, y, z);
+      if (rg === 'fore') return k === 'tank' ? (z === 0 || z === AP.D - 1 ? hazard(x, y) : BT(x, y, z)) : k === 'atk' ? (y === AP.fo1 - 1 ? AT(x, y, z) : GT(x, y, z)) : AT(x, y, z);   // [atkarm] 공격형 팔뚝 = 짙은 쇳빛 + 붉은 띠 하나 (예전: 가슴·어깨와 같은 빨강이라 팔이 몸에 묻힘)
       if (rg === 'sh') return k === 'tank' ? (y >= AP.AH - 3 && (z === 0 || z === AP.D - 1 || x === AP.W - 1) ? hazard(x + z, y) : BT(x, y, z)) : AT(x, y, z);
       return BT(x, y, z);
     }, front);
@@ -725,12 +726,13 @@ function robot(r, k) {
     for (let z = 1; z < Dd - 1; z += 2) for (let y = 1; y < AP.f1; y++) mul(sb, W - 1, y, z, .7);        // 손가락 마디
     if (k === 'atk') {                                                                                      // 팔뚝 강철 칼날: 바깥쪽에서 주먹 밑으로 길게 뻗어 윤곽을 깸
       const oz = front ? Dd : -1, dz = front ? 1 : -1;
-      for (let y = -7; y <= AP.fo1 + 2; y++) {
-        const w = y < -3 ? Math.max(1, y + 8) : y > AP.fo1 ? AP.fo1 + 3 - y : 4;                           // 아래 끝은 뾰족, 위는 팔꿈치에서 줄어듦
+      // [atkarm] 2026-12-12 사용자 "팔부분과 칼날 부분을 조금 더 명확하게": 더 길고(주먹 밑 10칸) 넓게, 날 끝은 하얗게 빛나고 등은 검은 쇳빛 — 크림색 몸과 확실히 갈라 보이게
+      for (let y = -10; y <= AP.fo1 + 2; y++) {
+        const w = y < -5 ? Math.max(1, y + 11) : y > AP.fo1 ? AP.fo1 + 3 - y : 5;                         // 아래 끝은 뾰족, 위는 팔꿈치에서 줄어듦
         const out = y < 0 ? Math.round(-y / 4) : 0;                                                          // 아래로 갈수록 바깥으로 벌어짐
-        for (let i = 0; i < w; i++) { const x = 6 - i; for (let j = 0; j < 2; j++) sb.set(x, y, oz + dz * (j + out), i === 0 ? 0xe8ecf0 : i === 1 ? 0xc4c8cc : y >= 1 && i === w - 1 ? shade(C.acc, .85) : pick(x, y, j, 0x9aa0a6, 0x8a9096, 0xaab0b6)); }
+        for (let i = 0; i < w; i++) { const x = 7 - i; for (let j = 0; j < 2; j++) sb.set(x, y, oz + dz * (j + out), i === 0 ? 0xf6f8fa : i === 1 ? 0xd8dce0 : i === w - 1 && w > 2 ? 0x24272b : y >= 1 && i === w - 2 && w > 3 ? 0x34383d : pick(x, y, j, 0xa4aab0, 0x949aa0, 0xb2b8be)); }   // 날 끝 흰빛 · 몸 쇳빛 · 등 검정
       }
-      for (let y = 1; y <= 3; y++) for (let x = 2; x <= 5; x++) sb.set(x, y, oz, shade(C.joint, 1.2));        // 칼날 받침
+      for (let y = 1; y <= 3; y++) for (let x = 1; x <= 6; x++) sb.set(x, y, oz, y === 2 ? AT(x, y, oz) : 0x24272b);        // 칼날 받침 (검은 죔쇠 + 붉은 줄)
     }
     return a;
   };

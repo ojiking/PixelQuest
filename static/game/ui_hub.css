@@ -214,3 +214,14 @@ html.mobile .hub .cls { min-height: 48px; }
 #hubui.hidden ~ #aichat { display: none; }
 html.mobile #aichat { font-size: 9px; max-width: min(130px, 30%); }
 /* 2026-12-08 사용자 "AI가하는 말은 ui에 비해서 글자 크기가 작아도 상관없어 말풍선을 작게 넣어" → 9px·폭 138px */
+
+/* [botmerge] 동료 창 두 단 — 왼쪽 펄리수 · 오른쪽 전갈 로봇 (단 머리 = 데리고 갈 동료 고르기) */
+.hub .matecols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; text-align: left; }
+.hub .matecol .matehead { width: 100%; margin-bottom: 12px; min-height: 58px; }
+.hub .matecol > .ugroup { break-inside: avoid; }
+.hub .matecol.off .matehead.locked { cursor: default; color: var(--pp-mute); border-left-color: var(--pp-line); background: rgba(0, 0, 0, .3); }
+.hub .matecol.off .matehead.locked b { color: var(--pp-mute); }
+.hub div.matehead { cursor: default; }
+.hub .matenote { font-size: 12px; margin: 4px 2px; }
+.hub .mateboth { grid-template-columns: 1fr; }
+@container (max-width: 640px) { .hub .matecols { grid-template-columns: 1fr; gap: 14px; } }
