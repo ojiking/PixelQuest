@@ -390,6 +390,18 @@ html.mobile .bonusres .goodjob { margin-bottom: 6px; }
 .titlescr .title { z-index: auto; }
 .titlescr .tlogo { z-index: 0; top: 0; width: min(64vw, 90vh, 980px); margin-left: calc(min(64vw, 90vh, 980px) / -2); }
 .titlescr .tmenu, .titlescr .tcontrols { z-index: 2; }
+/* [crt2] 무기방 9번 브라운관 필터가 켜져 있을 때 타이틀도 강하게 (그림 파일은 그대로 — 위에 덮는 무늬와 그림자만):
+   진한 주사선 · RGB 격자 · 둥근 비네트 · 뿌연 번짐 · 로고·주인공 빨강/파랑 어긋남(색 번짐) */
+body.crt-on .titlescr .tbg { filter: blur(.6px) saturate(1.08) contrast(1.06); }
+body.crt-on .titlescr .thero { filter: drop-shadow(2px 0 0 rgba(255, 30, 40, .55)) drop-shadow(-2px 0 0 rgba(30, 140, 255, .5)) blur(.35px); }
+body.crt-on .titlescr .tlogo { filter: drop-shadow(2px 0 0 rgba(255, 30, 40, .6)) drop-shadow(-2px 0 0 rgba(30, 140, 255, .55)) drop-shadow(0 0 14px rgba(255, 190, 60, .35)) drop-shadow(0 6px 0 rgba(0,0,0,.55)); }
+body.crt-on .titlescr .crt {
+  background:
+    linear-gradient(rgba(255,255,255,0) 0, rgba(255,255,255,.08) 50%, rgba(255,255,255,0) 100%) 0 -30vh / 100% 30vh no-repeat,
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.5) 2px 4px),
+    repeating-linear-gradient(to right, rgba(255,40,40,.1) 0 1px, rgba(40,255,40,.07) 1px 2px, rgba(40,80,255,.1) 2px 3px),
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, rgba(0,0,0,.6) 80%, rgba(0,0,0,.95) 100%);
+  box-shadow: inset 0 0 90px rgba(0,0,0,.9), inset 0 0 10px rgba(0,0,0,1); }
 @media (max-height: 520px) {
   .titlescr .tlogo { width: min(64vw, 90vh); margin-left: calc(min(64vw, 90vh) / -2); top: 0; }
 }
