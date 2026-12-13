@@ -1317,11 +1317,11 @@ export const INTRO = {
   textDelay: .5,     // 컷이 나타나고 자막이 시작되기까지(초)
   embers: 46,        // 불티 수
   cuts: [
-    { img: 'img/intro/1_city.png',    dur: 5.0, from: [1.18, 0, 3],   to: [1.02, 0, -1],  embers: true, text: '불타고 무너진 도시, 뉴욕.' },
-    { img: 'img/intro/2_gang.png',    dur: 5.0, from: [1.04, -2, 0],  to: [1.12, 2, 0],   embers: true, text: '폐허의 주인은 놈들이었다.' },
-    { img: 'img/intro/3_skulls.png',  dur: 5.0, from: [1.02, 0, -2],  to: [1.16, 0, 2],   shake: true,  text: '놈들의 발밑엔… 죽은 자들이 깔려 있다.' },
-    { img: 'img/intro/4_shadows.png', dur: 5.0, from: [1.0, 0, 0],    to: [1.14, 0, 1],   embers: true, text: '그날 밤, 두 그림자가 다가왔다.' },
-    { img: 'img/intro/5_face.png',    dur: 4.2, from: [1.05, 0, 0],   to: [1.22, 0, -2],  flash: true,  text: '이제부터는 우리가 이곳의 주인이다.' },
+    { img: 'img/intro/1_city.png?v=20261213',    dur: 5.0, from: [1.18, 0, 3],   to: [1.02, 0, -1],  embers: true, text: '불타고 무너진 도시, 뉴욕.' },
+    { img: 'img/intro/2_gang.png?v=20261213',    dur: 5.0, from: [1.04, -2, 0],  to: [1.12, 2, 0],   embers: true, text: '폐허의 주인은 놈들이었다.' },
+    { img: 'img/intro/3_skulls.png?v=20261213',  dur: 5.0, from: [1.02, 0, -2],  to: [1.16, 0, 2],   shake: true,  text: '놈들의 발밑엔… 죽은 자들이 깔려 있다.' },
+    { img: 'img/intro/4_shadows.png?v=20261213', dur: 5.0, from: [1.0, 0, 0],    to: [1.14, 0, 1],   embers: true, text: '그날 밤, 두 그림자가 다가왔다.' },
+    { img: 'img/intro/5_face.png?v=20261213',    dur: 4.2, from: [1.05, 0, 0],   to: [1.22, 0, -2],  flash: true,  text: '이제부터는 우리가 이곳의 주인이다.' },
   ],
 };
 
@@ -2202,12 +2202,12 @@ export const DEV_CHAPTERS = {
 
 // [stagesel] 스테이지 선택 화면의 챕터 카드 (main.js showStageSelect): 이름·보스·작은 그림(챕터 시작 컷신 그림)
 export const STAGE_SELECT = [
-  { ch: 1, name: '폐허 초원 · 얼어붙은 항구', boss: '보스: 철거반장', img: 'img/intro/1_city.png' },
-  { ch: 2, name: '캐딜락 돌진 · 뉴욕 거리 · 모래 공업지대', boss: '보스: 사이보그 폭주왕', img: 'img/chapters/c2_cadillac.png' },
-  { ch: 3, name: '육포 공장', boss: '보스: 강철 가면 도살자', img: 'img/chapters/c4_factory.png' },
-  { ch: 4, name: '지옥 나이트클럽', boss: '보스: 나이트클럽 여왕', img: 'img/chapters/c4_queen.png' },
-  { ch: 5, name: '뮤턴트 로봇 공장', boss: '보스: 뮤턴트 두목', img: 'img/chapters/c6_head.png' },
-  { ch: 6, name: '대공동', boss: '보스: 트리플 골든 드래곤', img: 'img/chapters/c6_dragon.png' },
+  { ch: 1, name: '폐허 초원 · 얼어붙은 항구', boss: '보스: 철거반장', img: 'img/intro/1_city.png?v=20261213' },
+  { ch: 2, name: '캐딜락 돌진 · 뉴욕 거리 · 모래 공업지대', boss: '보스: 사이보그 폭주왕', img: 'img/chapters/c2_cadillac.png?v=20261213' },
+  { ch: 3, name: '육포 공장', boss: '보스: 강철 가면 도살자', img: 'img/chapters/c4_factory.png?v=20261213' },
+  { ch: 4, name: '지옥 나이트클럽', boss: '보스: 나이트클럽 여왕', img: 'img/chapters/c4_queen.png?v=20261213' },
+  { ch: 5, name: '뮤턴트 로봇 공장', boss: '보스: 뮤턴트 두목', img: 'img/chapters/c6_head.png?v=20261213' },
+  { ch: 6, name: '대공동', boss: '보스: 트리플 골든 드래곤', img: 'img/chapters/c6_dragon.png?v=20261213' },
 ];
 
 // ================= [nightclub] 지옥 나이트클럽 (다음 스테이지, 무기방 O 키 = 시험 플레이) =================
@@ -3200,27 +3200,27 @@ export const ENDING = {
   roll: 16,              // 스텝롤이 다 올라가는 시간(초)
   music: 'title',        // 엔딩 동안 틀 곡 (MUSIC.tracks) — 갈래에 music이 있으면 그 곡 (펄리수 = ending_pearl, 전갈은 아직 전용 곡 없음 → 타이틀 곡)
   common: [
-    { img: 'img/ending/e1_slain.png', dur: 5.5, from: [1.16, 0, 3], to: [1.02, 0, -1], embers: true, lines: [['', '드디어… 트리플 골든 드래곤을 해치웠다.']] },
-    { img: 'img/ending/e2_cell.png',  dur: 6.0, from: [1.04, 0, 0], to: [1.16, 1, -1], lines: [['', '드래곤의 시체 속에서 하이퍼 에너지 셀을 발견했다.']] },
-    { img: 'img/ending/e3_hope.png',  dur: 6.5, from: [1.0, 0, 0], to: [1.12, 0, 2], lines: [['', '이걸로… 문명을 다시 되살릴 수 있다.'], ['', '하지만 내가 왜 그딴 짓을 하겠나.']] },
+    { img: 'img/ending/e1_slain.png?v=20261213', dur: 5.5, from: [1.16, 0, 3], to: [1.02, 0, -1], embers: true, lines: [['', '드디어… 트리플 골든 드래곤을 해치웠다.']] },
+    { img: 'img/ending/e2_cell.png?v=20261213',  dur: 6.0, from: [1.04, 0, 0], to: [1.16, 1, -1], lines: [['', '드래곤의 시체 속에서 하이퍼 에너지 셀을 발견했다.']] },
+    { img: 'img/ending/e3_hope.png?v=20261213',  dur: 6.5, from: [1.0, 0, 0], to: [1.12, 0, 2], lines: [['', '이걸로… 문명을 다시 되살릴 수 있다.'], ['', '하지만 내가 왜 그딴 짓을 하겠나.']] },
   ],
   pearl: {
     music: 'ending_pearl',   // 여동생을 구한 엔딩 곡
     cuts: [
-      { img: 'img/ending/p1_wake.png',  dur: 7.5, from: [1.04, 2, 0], to: [1.14, -1, 0], lines: [['', '하이퍼셀을 펄리수에 장착하자, 펄리수가 갑자기 기억을 되찾았다.'], ['펄리수', '오… 오빠…'], ['슈퍼 맥스', '펄리수! 기억이 돌아왔나!!']] },
-      { img: 'img/ending/p2_body.png',  dur: 5.5, from: [1.02, 0, 0], to: [1.12, 0, -1], lines: [['', '이후, 펄리수에게 인간형 안드로이드 몸을 달아 주었다.']] },
-      { img: 'img/ending/p3_dream.png', dur: 7.0, from: [1.06, 0, 1], to: [1.16, 0, -2], lines: [['펄리수', '오빠, 돈을 더 모아서… 세계 최고의 나이트클럽을 만들고 싶어.'], ['', '채찍을 든 펄리수가 반짝이는 눈으로 먼 하늘을 보며 말했다.']] },
+      { img: 'img/ending/p1_wake.png?v=20261213',  dur: 7.5, from: [1.04, 2, 0], to: [1.14, -1, 0], lines: [['', '하이퍼셀을 펄리수에 장착하자, 펄리수가 갑자기 기억을 되찾았다.'], ['펄리수', '오… 오빠…'], ['슈퍼 맥스', '펄리수! 기억이 돌아왔나!!']] },
+      { img: 'img/ending/p2_body.png?v=20261213',  dur: 5.5, from: [1.02, 0, 0], to: [1.12, 0, -1], lines: [['', '이후, 펄리수에게 인간형 안드로이드 몸을 달아 주었다.']] },
+      { img: 'img/ending/p3_dream.png?v=20261213', dur: 7.0, from: [1.06, 0, 1], to: [1.16, 0, -2], lines: [['펄리수', '오빠, 돈을 더 모아서… 세계 최고의 나이트클럽을 만들고 싶어.'], ['', '채찍을 든 펄리수가 반짝이는 눈으로 먼 하늘을 보며 말했다.']] },
     ],
-    card: { img: 'img/ending/p4_happy.png', title: 'HAPPY ENDING', cls: 'pearl' },
+    card: { img: 'img/ending/p4_happy.png?v=20261213', title: 'HAPPY ENDING', cls: 'pearl' },
     unlockLines: ['인간형 펄리수 해금 — 채찍이 기본 무기인 동료', '아지트 펄리수 창: 안드로이드 업그레이드 · 나이트클럽 발전 기금'],
   },
   scorpion: {
     music: 'title',   // 전갈 로봇 엔딩은 타이틀 곡 (2026-12-06 사용자: '전갈로봇을 선택했을때는 이곡이 안나오고 타이틀곡이 다시 나오게 하자')
     cuts: [
-      { img: 'img/ending/s1_bfg.png',   dur: 7.0, from: [1.04, -1, 0], to: [1.14, 1, 0], lines: [['', '하이퍼셀을 전갈 로봇에 장착하자, 전갈 로봇에게서 갑자기 음성이 들려왔다.'], ['전갈 로봇', '코드네임 BFG. 이제부터 에너지 무기를 발사 가능합니다.']] },
-      { img: 'img/ending/s2_smirk.png', dur: 5.0, from: [1.04, 0, 0], to: [1.2, 0, -2], lines: [['슈퍼 맥스', '오호… 이걸로 세계 정복도 가능하겠군!']] },
+      { img: 'img/ending/s1_bfg.png?v=20261213',   dur: 7.0, from: [1.04, -1, 0], to: [1.14, 1, 0], lines: [['', '하이퍼셀을 전갈 로봇에 장착하자, 전갈 로봇에게서 갑자기 음성이 들려왔다.'], ['전갈 로봇', '코드네임 BFG. 이제부터 에너지 무기를 발사 가능합니다.']] },
+      { img: 'img/ending/s2_smirk.png?v=20261213', dur: 5.0, from: [1.04, 0, 0], to: [1.2, 0, -2], lines: [['슈퍼 맥스', '오호… 이걸로 세계 정복도 가능하겠군!']] },
     ],
-    card: { img: 'img/ending/s3_happy.png', title: 'HAPPY ENDING!!', cls: 'scorp' },
+    card: { img: 'img/ending/s3_happy.png?v=20261213', title: 'HAPPY ENDING!!', cls: 'scorp' },
     unlockLines: ['전갈 로봇 BFG — 플라즈마 연발탄', '아지트 동료 창: BFG 업그레이드'],
   },
   // [trueend] 진 엔딩 (2026-12-12 사용자 글 — 오타만 고침: '수퍼맥스' → 슈퍼 맥스, '복종할 곳이다' → 것이다). 공통 3컷 뒤 이 컷 → 같은 그림 위에 큰 글씨 '슈퍼해피엔딩'(사용자 요청 예외)
@@ -3229,9 +3229,9 @@ export const ENDING = {
   true: {
     music: 'title',   // 전용 곡 없음 → 타이틀 곡
     cuts: [
-      { img: 'img/ending/t1_ruler.png', dur: 9.0, lift: 6, from: [1.2, 0, -8], to: [1.0, 0, 0], embers: true, lines: [['슈퍼 맥스', '보아라, 하찮은 노예들아. 누가 진정한 세계의 정복자인지.'], ['', '슈퍼 맥스는 세계의 지배자가 되었다. 이제 육포가 되고 싶지 않은 모든 이들이 그에게 복종할 것이다.']] },
+      { img: 'img/ending/t1_ruler.png?v=20261213', dur: 9.0, lift: 6, from: [1.2, 0, -8], to: [1.0, 0, 0], embers: true, lines: [['슈퍼 맥스', '보아라, 하찮은 노예들아. 누가 진정한 세계의 정복자인지.'], ['', '슈퍼 맥스는 세계의 지배자가 되었다. 이제 육포가 되고 싶지 않은 모든 이들이 그에게 복종할 것이다.']] },
     ],
-    card: { img: 'img/ending/t1_ruler.png', title: '슈퍼해피엔딩', cls: 'true', from: [1.04, 0, -1.9], to: [1.0, 0, 0] },   // 카드도 엎드린 갱스터(그림 아래쪽)가 잘리지 않게 조금만 확대
+    card: { img: 'img/ending/t1_ruler.png?v=20261213', title: '슈퍼해피엔딩', cls: 'true', from: [1.04, 0, -1.9], to: [1.0, 0, 0] },   // 카드도 엎드린 갱스터(그림 아래쪽)가 잘리지 않게 조금만 확대
     unlockLines: [],
   },
   // 짧은 스텝롤 (제목 · 줄). 이름은 실명 대신 역할만 (사용자가 이름을 주면 바꿈)
@@ -3252,28 +3252,28 @@ export const CHAPTER_CUTS = {
   enabled: true,
   music: 'cuts',    // 컷신 동안 틀 곡 (MUSIC.tracks — 인트로 곡 전체판, null = 음악 없음) → 컷신이 끝나면 서서히 멈추고 챕터 음악
   2: [   // 철거반장의 금고 → 돈은 사이보그 폭주왕에게
-    { img: 'img/chapters/c2_safe.png', dur: 4.5, from: [1.02, 0, 0], to: [1.12, 0, -1], lines: [['슈퍼 맥스', '뭐야, 생각보다 돈이 없잖아.']] },
-    { img: 'img/chapters/c2_gang.png', dur: 7.5, from: [1.12, 0, 2], to: [1.02, 0, 0], lines: [['철거반장', '크흐흐… 너무 늦었어. 돈은 진작에 거의 다 사이보그 폭주왕한테 털렸거든.']] },
-    { img: 'img/chapters/c2_dumb.png', dur: 4.0, from: [1.0, 0, 0], to: [1.14, 0, 0], lines: [['슈퍼 맥스', '너희들… 설마 호구였던 거냐?']] },
-    { img: 'img/chapters/c2_cadillac.png', dur: 5.0, from: [1.16, -2, 0], to: [1.02, 1, 0], embers: true, lines: [['슈퍼 맥스', '할 수 없군. 그 돈은 내가 직접 뺏도록 하지.']] },
+    { img: 'img/chapters/c2_safe.png?v=20261213', dur: 4.5, from: [1.02, 0, 0], to: [1.12, 0, -1], lines: [['슈퍼 맥스', '뭐야, 생각보다 돈이 없잖아.']] },
+    { img: 'img/chapters/c2_gang.png?v=20261213', dur: 7.5, from: [1.12, 0, 2], to: [1.02, 0, 0], lines: [['철거반장', '크흐흐… 너무 늦었어. 돈은 진작에 거의 다 사이보그 폭주왕한테 털렸거든.']] },
+    { img: 'img/chapters/c2_dumb.png?v=20261213', dur: 4.0, from: [1.0, 0, 0], to: [1.14, 0, 0], lines: [['슈퍼 맥스', '너희들… 설마 호구였던 거냐?']] },
+    { img: 'img/chapters/c2_cadillac.png?v=20261213', dur: 5.0, from: [1.16, -2, 0], to: [1.02, 1, 0], embers: true, lines: [['슈퍼 맥스', '할 수 없군. 그 돈은 내가 직접 뺏도록 하지.']] },
   ],
   3: [   // 폭주왕의 머리 → 돈은 인육 육포로
-    { img: 'img/chapters/c3_head.png', dur: 8.0, from: [1.04, 0, 0], to: [1.14, 0, -1], lines: [['슈퍼 맥스', '내 돈 어딨어?'], ['사이보그 폭주왕', '후후후… 늦었군. 내가 가진 돈은 이미 인육 육포를 사는 데 다 썼다. 먹어 볼 자신 있나?']] },
-    { img: 'img/chapters/c3_jerky.png', dur: 5.0, from: [1.02, 0, 0], to: [1.16, 0, 0], lines: [['슈퍼 맥스', '뭐야, 이거 맛있잖아. 공장이 어디야?']] },
+    { img: 'img/chapters/c3_head.png?v=20261213', dur: 8.0, from: [1.04, 0, 0], to: [1.14, 0, -1], lines: [['슈퍼 맥스', '내 돈 어딨어?'], ['사이보그 폭주왕', '후후후… 늦었군. 내가 가진 돈은 이미 인육 육포를 사는 데 다 썼다. 먹어 볼 자신 있나?']] },
+    { img: 'img/chapters/c3_jerky.png?v=20261213', dur: 5.0, from: [1.02, 0, 0], to: [1.16, 0, 0], lines: [['슈퍼 맥스', '뭐야, 이거 맛있잖아. 공장이 어디야?']] },
   ],
   4: [   // 육포 공장 → 진짜 주인은 지옥 나이트클럽 여주인 (슈퍼 맥스의 나레이션)
-    { img: 'img/chapters/c4_factory.png', dur: 7.5, from: [1.12, 0, 1], to: [1.02, 0, -1], lines: [['', '결국 여기에도 돈은 없었다.'], ['', '이 육포 공장의 진짜 주인이 지옥 나이트클럽의 여주인이라는 걸 알아냈다.']] },
-    { img: 'img/chapters/c4_queen.png', dur: 7.0, from: [1.02, 0, 0], to: [1.14, 0, -1], embers: true, lines: [['', '그 여자가 모은 돈으로 금괴를 사서 쌓아 두고 있다는 것도.'], ['', '내 금괴야, 기다려라.']] },
+    { img: 'img/chapters/c4_factory.png?v=20261213', dur: 7.5, from: [1.12, 0, 1], to: [1.02, 0, -1], lines: [['', '결국 여기에도 돈은 없었다.'], ['', '이 육포 공장의 진짜 주인이 지옥 나이트클럽의 여주인이라는 걸 알아냈다.']] },
+    { img: 'img/chapters/c4_queen.png?v=20261213', dur: 7.0, from: [1.02, 0, 0], to: [1.14, 0, -1], embers: true, lines: [['', '그 여자가 모은 돈으로 금괴를 사서 쌓아 두고 있다는 것도.'], ['', '내 금괴야, 기다려라.']] },
   ],
   5: [   // 텅 빈 클럽 금고 → 금괴를 들고 달아나는 뮤턴트
-    { img: 'img/chapters/c5_vault.png', dur: 4.5, from: [1.02, 0, 0], to: [1.16, 0, -1], lines: [['슈퍼 맥스', '도대체 내 금괴는 어디 있는 거야!']] },
-    { img: 'img/chapters/c5_thief.png', dur: 7.0, from: [1.04, 1, 0], to: [1.14, -1, 0], lines: [['', '그때, 숨어서 지켜보던 뮤턴트가 금괴 몇 개를 들고 달아났다.'], ['슈퍼 맥스', '이봐, 거기 너! 딱 봐도 수상하잖아!']] },
+    { img: 'img/chapters/c5_vault.png?v=20261213', dur: 4.5, from: [1.02, 0, 0], to: [1.16, 0, -1], lines: [['슈퍼 맥스', '도대체 내 금괴는 어디 있는 거야!']] },
+    { img: 'img/chapters/c5_thief.png?v=20261213', dur: 7.0, from: [1.04, 1, 0], to: [1.14, -1, 0], lines: [['', '그때, 숨어서 지켜보던 뮤턴트가 금괴 몇 개를 들고 달아났다.'], ['슈퍼 맥스', '이봐, 거기 너! 딱 봐도 수상하잖아!']] },
   ],
   6: [   // 뮤턴트 두목의 머리 → 금괴는 트리플 골든 드래곤의 간식 → 대공동으로
-    { img: 'img/chapters/c6_head.png', dur: 8.0, from: [1.04, 0, 0], to: [1.12, 0, -1], lines: [['뮤턴트 두목', '근면 성실하게 세계 정복을 준비하는 우리를 왜 건드리는 거냐.'], ['슈퍼 맥스', '세계 정복이고 뭐고, 나는 금괴에만 관심 있어.']] },
-    { img: 'img/chapters/c6_head.png', dur: 8.0, from: [1.12, 0, -1], to: [1.2, 0, -2], lines: [['', '뮤턴트 두목이 피식 웃었다.'], ['뮤턴트 두목', '그 금괴는 우리 주인님의 간식이다. 너 따위가 넘볼 물건이 아니야.'], ['슈퍼 맥스', '너희 주인? 그게 누구냐?']] },
-    { img: 'img/chapters/c6_dragon.png', dur: 6.5, from: [1.16, 0, 2], to: [1.02, 0, 0], embers: true, flash: true, lines: [['뮤턴트 두목', '트리플 골든 드래곤. 이 세계의 주인.']] },
-    { img: 'img/chapters/c6_bike.png', dur: 7.0, from: [1.04, -1, 0], to: [1.16, 1, -1], lines: [['', '트리플 골든 드래곤을 찾아, 나는 세상 끝에 있다는 대공동으로 향했다.']] },
+    { img: 'img/chapters/c6_head.png?v=20261213', dur: 8.0, from: [1.04, 0, 0], to: [1.12, 0, -1], lines: [['뮤턴트 두목', '근면 성실하게 세계 정복을 준비하는 우리를 왜 건드리는 거냐.'], ['슈퍼 맥스', '세계 정복이고 뭐고, 나는 금괴에만 관심 있어.']] },
+    { img: 'img/chapters/c6_head.png?v=20261213', dur: 8.0, from: [1.12, 0, -1], to: [1.2, 0, -2], lines: [['', '뮤턴트 두목이 피식 웃었다.'], ['뮤턴트 두목', '그 금괴는 우리 주인님의 간식이다. 너 따위가 넘볼 물건이 아니야.'], ['슈퍼 맥스', '너희 주인? 그게 누구냐?']] },
+    { img: 'img/chapters/c6_dragon.png?v=20261213', dur: 6.5, from: [1.16, 0, 2], to: [1.02, 0, 0], embers: true, flash: true, lines: [['뮤턴트 두목', '트리플 골든 드래곤. 이 세계의 주인.']] },
+    { img: 'img/chapters/c6_bike.png?v=20261213', dur: 7.0, from: [1.04, -1, 0], to: [1.16, 1, -1], lines: [['', '트리플 골든 드래곤을 찾아, 나는 세상 끝에 있다는 대공동으로 향했다.']] },
   ],
 };
 
