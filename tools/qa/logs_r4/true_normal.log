@@ -1,0 +1,183 @@
+[normal charc#0] 0.0분 c1 s0 z0/3 x17/100 hp100/100 쓰러짐0
+[normal arc#0] 쓰러짐 c1 (시도 1)
+[normal arc#0] 구매: -
+[normal charc#0] 0.5분 c1 s0 z1/3 x42/100 hp93/100 쓰러짐1
+[normal charc#0] 특성: 방폭 조끼(c)
+[normal charc#0] 1.1분 c1 s1 z0/4 x29/106 hp54/100 쓰러짐1
+[normal arc#0] 쓰러짐 c1 (시도 2)
+[normal arc#0] 구매: p_hp,p_hp,p_hp
+[normal charc#0] 1.6분 c1 s0 z0/3 x32/100 hp145/145 쓰러짐2
+[normal charc#0] 2.1분 c1 s0 z3/3 x95/100 hp122/145 쓰러짐2
+[normal charc#0] 특성: 가벼운 발(c)
+[normal charc#0] 2.6분 c1 s1 z1/4 x53/106 hp100/145 쓰러짐2
+[normal charc#0] 3.1분 c1 s1 z2/4 x69/106 hp70/145 쓰러짐2
+[normal charc#0] 3.6분 c1 s1 z3/4 x100/106 hp70/145 쓰러짐2
+[normal arc#0] 클리어 c1 (시도 3)
+[normal arc#0] 구매: p_hp,p_hp,p_pow,p_pow,p_wpow,p_wpow
+[normal charc#0] 4.1분 c2 s0 z0/0 x49/500 hp83/175 쓰러짐2 보너스
+[normal charc#0] 4.6분 c2 s0 z1/3 x54/100 hp92/175 쓰러짐2
+[normal charc#0] 5.1분 c2 s0 z2/3 x79/100 hp77/175 쓰러짐2
+[normal charc#0] 특성: 튼튼한 손잡이(c)
+[normal charc#0] 5.6분 c2 s1 z0/4 x13/106 hp103/175 쓰러짐2
+[normal charc#0] 6.1분 c2 s1 z1/4 x46/106 hp22/175 쓰러짐2
+[normal arc#0] 쓰러짐 c2 (시도 4)
+[normal arc#0] 구매: p_hp,p_pow,p_pow
+[normal charc#0] 6.6분 c2 s0 z0/0 x87/500 hp90/190 쓰러짐3 보너스
+[normal charc#0] 7.1분 c2 s0 z1/3 x54/100 hp100/190 쓰러짐3
+[normal charc#0] 7.6분 c2 s0 z3/3 x88/100 hp60/190 쓰러짐3
+[normal charc#0] 특성: 두꺼운 가죽 재킷(c)
+[normal charc#0] 8.1분 c2 s1 z1/4 x50/106 hp82/190 쓰러짐3
+[normal charc#0] 8.7분 c2 s1 z2/4 x65/106 hp40/190 쓰러짐3
+[normal charc#0] 9.2분 c2 s1 z2/4 x64/106 hp21/190 쓰러짐3
+[normal charc#0] 9.7분 c2 s1 z3/4 x92/106 hp68/190 쓰러짐3
+[normal arc#0] 클리어 c2 (시도 5)
+[normal arc#0] 구매: p_pow,p_pow,p_wpow,p_wpow,p_wpow,p_wspd
+[normal charc#0] 10.2분 c3 s0 z0/6 x32/250 hp91/190 쓰러짐3
+[normal charc#0] 10.7분 c3 s0 z2/6 x82/250 hp140/190 쓰러짐3
+[normal charc#0] 특성: 피 묻은 돈(c)
+[normal charc#0] 11.2분 c3 s0 z3/6 x116/250 hp89/190 쓰러짐3
+[normal arc#0] 쓰러짐 c3 (시도 6)
+[normal arc#0] 구매: p_regen,p_regen,p_regen,p_dash,p_dash,p_dash,p_otg,p_combo,p_wspd,p_wspd
+[normal charc#0] 11.7분 c2 s0 z3/6 x3/250 hp53/190 쓰러짐4
+[normal charc#0] 12.2분 c3 s0 z1/6 x68/292 hp162/190 쓰러짐4
+[normal charc#0] 12.7분 c3 s0 z2/6 x99/292 hp186/190 쓰러짐4
+[normal charc#0] 특성: 펄리수 강화 펀치(r)
+[normal charc#0] 13.2분 c3 s0 z3/6 x168/292 hp126/190 쓰러짐4
+[normal charc#0] 13.7분 c3 s0 z3/6 x166/292 hp43/190 쓰러짐4
+  [막힘] {"lock":true,"q":6,"P":{"x":165.7,"y":0,"z":0.5,"st":"attack","w":"cleaver"},"keys":["KeyJ","KeyA"],"foes":["cannibal@164.0,0.0,0.6 hurt hp9 enemy","cannibal@164.0,0.0,-0.2 hurt hp18 enemy","cannibal@165.8,0.0,3.5 walk hp60 enemy","humanpig@165.1,0.0,3.6 walk hp16 enemy","humanpig@164.5,0.0,2.7 walk hp16 enemy"],"traps":0}
+[normal charc#0] 14.2분 c3 s0 z4/6 x226/292 hp52/190 쓰러짐4
+[normal arc#0] 쓰러짐 c3 (시도 7)
+[normal arc#0] 구매: p_wspd,p_back,p_back,p_back,p_back,p_speed,p_dur
+[normal charc#0] 14.8분 c2 s0 z4/6 x3/292 hp53/190 쓰러짐5
+[normal charc#0] 15.3분 c3 s0 z1/7 x47/263 hp141/190 쓰러짐5
+[normal charc#0] 15.8분 c3 s0 z2/7 x89/263 hp136/190 쓰러짐5
+[normal charc#0] 16.3분 c3 s0 z2/7 x95/263 hp94/190 쓰러짐5
+[normal charc#0] 특성: 투척의 달인(r)
+[normal arc#0] 쓰러짐 c3 (시도 8)
+[normal arc#0] 구매: p_speed,p_speed,p_speed,p_throw
+[normal charc#0] 17.0분 c2 s0 z3/7 x3/263 hp53/190 쓰러짐6
+[normal charc#0] 17.5분 c3 s0 z1/6 x81/276 hp153/190 쓰러짐6
+[normal charc#0] 18.0분 c3 s0 z2/6 x133/276 hp149/190 쓰러짐6
+[normal charc#0] 특성: 강인함(c)
+[normal charc#0] 18.5분 c3 s0 z3/6 x173/276 hp215/215 쓰러짐6
+[normal charc#0] 19.0분 c3 s0 z4/6 x199/276 hp195/215 쓰러짐6
+[normal charc#0] 19.5분 c3 s0 z5/6 x226/276 hp195/215 쓰러짐6
+[normal charc#0] 20.0분 c3 s0 z5/6 x269/276 hp157/215 쓰러짐6
+[normal charc#0] 20.5분 c3 s0 z5/6 x265/276 hp69/215 쓰러짐6
+[normal arc#0] 클리어 c3 (시도 9)
+[normal arc#0] 구매: p_speed,p_speed,p_dur,p_dur,p_throw,p_scrap
+[normal charc#0] 21.0분 c4 s0 z0/5 x29/194 hp177/215 쓰러짐6
+[normal charc#0] 21.5분 c4 s0 z2/5 x75/194 hp215/215 쓰러짐6
+[normal charc#0] 특성: 영양 보충(c)
+[normal charc#0] 22.0분 c4 s0 z3/5 x142/194 hp164/215 쓰러짐6
+[normal charc#0] 22.5분 c4 s0 z4/5 x186/194 hp159/215 쓰러짐6
+[normal arc#0] 클리어 c4 (시도 10)
+[normal arc#0] 나이트클럽 손님 기록 {"1":0}
+[normal arc#0] 구매: p_dur,p_dur,p_throw,p_throw,p_throw,p_scrap,p_scrap,p_scrap,p_scrap
+[normal charc#0] 23.3분 c5 s0 z0/9 x4/192 hp196/215 쓰러짐6
+[normal charc#0] 특성: 처형자(l)
+[normal charc#0] 23.8분 c5 s0 z4/9 x105/192 hp120/215 쓰러짐6
+[normal charc#0] 특성: 방폭 조끼(c)
+[normal charc#0] 24.3분 c5 s0 z7/9 x159/192 hp120/215 쓰러짐6
+[normal charc#0] 24.8분 c5 s0 z8/9 x184/192 hp200/215 쓰러짐6
+[normal arc#0] 클리어 c5 (시도 11)
+[normal arc#0] 구매: p_hp,p_hp,p_hp,p_hp,p_pow,p_wpow,a_pow,a_pow,a_speed
+[normal charc#0] 25.5분 c6 s0 z0/0 x81/456 hp275/275 쓰러짐6 보너스
+[normal charc#0] 26.0분 c6 s0 z1/11 x51/290 hp275/275 쓰러짐6
+[normal charc#0] 특성: 피 묻은 돈(c)
+[normal charc#0] 26.5분 c6 s0 z3/11 x104/290 hp243/275 쓰러짐6
+[normal charc#0] 27.0분 c6 s0 z4/11 x108/290 hp163/275 쓰러짐6
+[normal charc#0] 27.5분 c6 s0 z5/11 x137/290 hp169/275 쓰러짐6
+[normal charc#0] 특성: 펄리수 강화 펀치(r)
+[normal charc#0] 28.0분 c6 s0 z7/11 x201/290 hp255/275 쓰러짐6
+[normal arc#0] 쓰러짐 c6 (시도 12)
+[normal arc#0] 구매: p_pow,p_pow,p_pow,p_wspd
+[normal charc#0] 28.6분 c5 s0 z8/11 x3/290 hp219/250 쓰러짐7
+[normal charc#0] 29.1분 c6 s0 z5/11 x129/290 hp236/275 쓰러짐7
+[normal charc#0] 특성: 튼튼한 손잡이(c)
+[normal charc#0] 29.6분 c6 s0 z7/11 x206/290 hp255/275 쓰러짐7
+[normal charc#0] 30.1분 c6 s0 z8/11 x226/290 hp211/275 쓰러짐7
+[normal charc#0] 특성: 펄리수 강화 펀치(r)
+[normal charc#0] 30.6분 c6 s0 z9/11 x241/290 hp85/275 쓰러짐7
+[normal arc#0] 쓰러짐 c6 (시도 13)
+[normal arc#0] 구매: p_wpow,p_wpow,p_regen,p_regen
+[normal charc#0] 31.1분 c6 s0 z9/11 x228/290 hp248/275 쓰러짐8
+[normal charc#0] 31.6분 c6 s0 z9/11 x227/290 hp82/275 쓰러짐8
+  [막힘] {"lock":true,"q":0,"P":{"x":226,"y":-45,"z":1.2,"st":"getup"},"keys":["KeyW"],"foes":["lz_guard@230.8,-45.0,0.7 walk hp216 enemy","lz_spear@232.5,-45.0,1.5 idle hp67 enemy","lz_warrior@230.6,-45.0,1.0 taunt hp55 enemy","lz_spitter@231.6,-45.0,1.5 idle hp48 enemy"],"traps":0}
+[normal charc#0] 32.1분 c6 s0 z10/11 x273/290 hp165/275 쓰러짐8
+[normal arc#0] 쓰러짐 c6 (시도 14)
+[normal arc#0] 구매: p_wspd,p_dur
+[normal charc#0] 32.7분 c5 s0 z10/11 x3/290 hp106/250 쓰러짐9
+[normal charc#0] 33.2분 c6 s0 z10/11 x282/290 hp139/275 쓰러짐9
+[normal arc#0] 엔딩 (1회차): 드디어… 트리플 골든 ▌ Esc 건너뛰기 · 아무 키 다음 ▶
+[normal arc#0] 클리어 c6 (시도 15)
+[normal arc#0] 1회차 엔딩 pearl → 2회차 동료 scorpion (전갈 해금 true)
+[normal arc#0] 구매: p_wspd
+[normal charc#0] 33.7분 c1L2 s0 z0/3 x30/100 hp262/275 쓰러짐9
+[normal charc#0] 34.2분 c1L2 s0 z1/3 x56/100 hp202/275 쓰러짐9
+[normal charc#0] 34.7분 c1L2 s0 z2/3 x74/100 hp232/275 쓰러짐9
+[normal charc#0] 특성: 전투 식량(c)
+[normal charc#0] 35.2분 c1L2 s1 z0/4 x27/106 hp275/275 쓰러짐9
+[normal charc#0] 35.7분 c1L2 s1 z1/4 x48/106 hp258/275 쓰러짐9
+[normal charc#0] 36.2분 c1L2 s1 z2/4 x62/106 hp210/275 쓰러짐9
+[normal arc#0] 클리어 c1 (시도 16)
+[normal arc#0] 구매: p_hp,p_hp,g_food
+[normal charc#0] 36.8분 c2L2 s0 z0/0 x68/500 hp305/305 쓰러짐9 보너스
+[normal charc#0] 37.3분 c2L2 s0 z0/3 x27/100 hp294/305 쓰러짐9
+[normal charc#0] 37.8분 c2L2 s0 z1/3 x57/100 hp303/305 쓰러짐9
+[normal charc#0] 38.3분 c2L2 s0 z2/3 x77/100 hp234/305 쓰러짐9
+[normal charc#0] 특성: 단단한 그립(c)
+[normal charc#0] 38.8분 c2L2 s1 z0/4 x15/106 hp305/305 쓰러짐9
+[normal charc#0] 39.3분 c2L2 s1 z1/4 x50/106 hp212/305 쓰러짐9
+[normal charc#0] 39.9분 c2L2 s1 z2/4 x77/106 hp191/305 쓰러짐9
+[normal charc#0] 40.4분 c2L2 s1 z3/4 x103/106 hp251/305 쓰러짐9
+[normal charc#0] 40.9분 c2L2 s1 z4/4 x101/106 hp206/305 쓰러짐9
+[normal arc#0] 클리어 c2 (시도 17)
+[normal arc#0] 구매: p_hp,p_hp
+[normal charc#0] 41.4분 c3L2 s0 z0/7 x22/305 hp318/335 쓰러짐9
+[normal arc#0] 쓰러짐 c3 (시도 18)
+[normal arc#0] 구매: p_speed
+[normal charc#0] 42.0분 c2L2 s0 z1/7 x3/305 hp209/310 쓰러짐10
+[normal charc#0] 42.5분 c3L2 s0 z1/6 x62/266 hp330/335 쓰러짐10
+[normal charc#0] 43.1분 c3L2 s0 z2/6 x125/266 hp335/335 쓰러짐10
+[normal charc#0] 특성: 고물상(c)
+[normal charc#0] 43.6분 c3L2 s0 z3/6 x158/266 hp281/335 쓰러짐10
+[normal charc#0] 44.1분 c3L2 s0 z4/6 x198/266 hp335/335 쓰러짐10
+[normal charc#0] 44.6분 c3L2 s0 z4/6 x182/266 hp284/335 쓰러짐10
+[normal charc#0] 45.1분 c3L2 s0 z5/6 x219/266 hp320/335 쓰러짐10
+[normal charc#0] 45.6분 c3L2 s0 z5/6 x255/266 hp240/335 쓰러짐10
+[normal charc#0] 46.1분 c3L2 s0 z5/6 x260/266 hp259/335 쓰러짐10
+[normal arc#0] 클리어 c3 (시도 19)
+[normal arc#0] 구매: p_hp,p_wpow,b_rescue
+[normal charc#0] 46.7분 c4L2 s0 z0/5 x17/194 hp350/350 쓰러짐10
+[normal charc#0] 47.2분 c4L2 s0 z1/5 x58/194 hp312/350 쓰러짐10
+[normal charc#0] 47.7분 c4L2 s0 z2/5 x101/194 hp332/350 쓰러짐10
+[normal charc#0] 특성: 펄리수 오버클럭(r)
+[normal charc#0] 48.2분 c4L2 s0 z3/5 x136/194 hp315/350 쓰러짐10
+[normal charc#0] 48.7분 c4L2 s0 z4/5 x172/194 hp350/350 쓰러짐10
+[normal arc#0] 클리어 c4 (시도 20)
+[normal arc#0] 나이트클럽 손님 기록 {"1":0,"2":2}
+[normal arc#0] 구매: p_pow,p_pow,p_pow,p_pow,p_wpow,p_wspd
+[normal charc#0] 49.2분 c5L2 s0 z2/9 x56/192 hp350/350 쓰러짐10
+[normal charc#0] 특성: 마무리 강화(r)
+[normal charc#0] 특성: 오뚝이(r)
+[normal charc#0] 49.7분 c5L2 s0 z6/9 x145/192 hp314/350 쓰러짐10
+[normal charc#0] 50.2분 c5L2 s0 z8/9 x183/192 hp350/350 쓰러짐10
+[normal arc#0] 클리어 c5 (시도 21)
+[normal arc#0] 구매: p_speed,g_start
+[normal charc#0] 50.8분 c6L2 s0 z0/0 x65/456 hp350/350 쓰러짐10 보너스
+[normal charc#0] 51.3분 c6L2 s0 z1/11 x49/290 hp350/350 쓰러짐10
+[normal charc#0] 51.8분 c6L2 s0 z2/11 x73/290 hp350/350 쓰러짐10
+[normal charc#0] 특성: 불꽃 주먹(l)
+[normal charc#0] 52.3분 c6L2 s0 z3/11 x99/290 hp340/350 쓰러짐10
+[normal charc#0] 52.8분 c6L2 s0 z5/11 x145/290 hp340/350 쓰러짐10
+[normal charc#0] 특성: 펄리수 강화 펀치(r)
+[normal charc#0] 53.3분 c6L2 s0 z7/11 x213/290 hp350/350 쓰러짐10
+[normal charc#0] 특성: 무기 숙련자(r)
+[normal charc#0] 53.8분 c6L2 s0 z9/11 x230/290 hp350/350 쓰러짐10
+[normal charc#0] 54.3분 c6L2 s0 z9/11 x231/290 hp296/350 쓰러짐10
+  [막힘] {"lock":true,"q":0,"P":{"x":230.3,"y":-45,"z":1,"st":"walk"},"keys":["KeyD"],"foes":["lz_guard@228.2,-45.0,-2.6 walk hp265 enemy","lz_guard@226.7,-45.0,0.1 walk hp330 enemy","lz_spear@226.4,-45.0,0.5 walk hp108 enemy","lz_warrior@231.7,-45.0,0.7 walk hp132 enemy","lz_warrior@227.9,-45.0,-1.9 walk hp122 enemy","lz_spitter@238.4,-45.0,-0.9 attack hp90 enemy"],"traps":0}
+[normal charc#0] 54.8분 c6L2 s0 z10/11 x286/290 hp299/350 쓰러짐10
+[normal arc#0] 엔딩 (2회차): 드디어… 트리플 골든 ▌ Esc 건너뛰기 · 아무 키 다음 ▶
+[normal arc#0] 클리어 c6 (시도 22)
+== [normal] charc#0 ending | 55.2분 게임 5118초 | 진행 c6 s0 z11/11 x285.1/290 | 쓰러짐 10 | 음식 116(+3902) | 처치 1266 | 골드 0+8025 | trap:other:1252 trap:SpikeTrap:284 butcher/btSpin:284 charger/eCharge:267 rb_skull/rpGatling:255 thrower/eThrow:247

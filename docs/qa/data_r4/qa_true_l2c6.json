@@ -1,0 +1,7115 @@
+[
+ {
+  "opt": {
+   "revive": false,
+   "speed": 3,
+   "profile": "normal",
+   "trueEnd": true
+  },
+  "profile": "normal",
+  "zones": {
+   "c6s0z0": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 0,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 12,
+    "hpLockStart": 190,
+    "hpLockEnd": 178,
+    "max": 190,
+    "minHp": 178,
+    "tLock": 36.71927681145848,
+    "fightSec": 16,
+    "travelSec": 2.249700000000004,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [
+     "pipe"
+    ],
+    "kills": 10,
+    "deaths": [],
+    "src": {
+     "thrower/eThrow": 12
+    },
+    "foes": {
+     "grunt": 1,
+     "thrower": 1,
+     "bomber": 1
+    },
+    "spawned": 10,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [],
+    "lastAct": 15.9,
+    "lastAny": 15.9
+   },
+   "c6s0z1": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 1,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 38,
+    "hpLockStart": 178,
+    "hpLockEnd": 140,
+    "max": 190,
+    "minHp": 140,
+    "tLock": 56.18031691145756,
+    "fightSec": 45.6,
+    "travelSec": 3.449099999999988,
+    "food": 0,
+    "foodHeal": 0,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [
+     "pipe",
+     "bat",
+     "manhole"
+    ],
+    "kills": 11,
+    "deaths": [],
+    "src": {
+     "charger/eCharge": 27,
+     "grunt/eWeaponH": 6,
+     "grunt/eWeapon": 5
+    },
+    "foes": {
+     "biker": 1,
+     "charger": 1,
+     "shield": 1,
+     "brute": 1,
+     "grunt": 1
+    },
+    "spawned": 11,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     6.1,
+     5.9,
+     4.7,
+     7.4
+    ],
+    "lastAct": 66.6,
+    "lastAny": 66.6
+   },
+   "c6s0z2": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 2,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 84,
+    "hpLockStart": 190,
+    "hpLockEnd": 106,
+    "max": 190,
+    "minHp": 106,
+    "tLock": 105.08531691145518,
+    "fightSec": 30.6,
+    "travelSec": 3.349999999999996,
+    "food": 2,
+    "foodHeal": 50,
+    "otherHeal": 0,
+    "crates": 1,
+    "weapons": [
+     "katana"
+    ],
+    "kills": 13,
+    "deaths": [],
+    "src": {
+     "ninja/eShuriken": 24,
+     "ninja/eSlash": 21,
+     "skinner/eHook": 8,
+     "cannibal/eLeap": 31
+    },
+    "foes": {
+     "ninja": 1,
+     "humanpig": 1,
+     "handler": 1,
+     "cannibal": 1,
+     "skinner": 1
+    },
+    "spawned": 13,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [],
+    "lastAct": 98,
+    "lastAny": 98
+   },
+   "c6s0z3": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 3,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 137,
+    "hpLockStart": 166,
+    "hpLockEnd": 29,
+    "max": 190,
+    "minHp": 29,
+    "tLock": 137.3556570114564,
+    "fightSec": 52.8,
+    "travelSec": 1.7000000000000008,
+    "food": 2,
+    "foodHeal": 60,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [
+     "cleaver"
+    ],
+    "kills": 21,
+    "deaths": [],
+    "src": {
+     "skinner/eHook": 16,
+     "skinner/eCleave": 48,
+     "skinner/eCleaverThrow": 16,
+     "brute/eWeapon": 33,
+     "humanpig/eLunge": 24
+    },
+    "foes": {
+     "humanpig": 1,
+     "skinner": 1,
+     "cannibal": 1,
+     "brute": 1
+    },
+    "spawned": 21,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     6.6,
+     4.6,
+     5.2
+    ],
+    "lastAct": 155,
+    "lastAny": 155
+   },
+   "c6s0z4": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 4,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 182,
+    "hpLockStart": 325,
+    "hpLockEnd": 232,
+    "max": 325,
+    "minHp": 29,
+    "tLock": 325.91846731148974,
+    "fightSec": 24,
+    "travelSec": 2.432699999999997,
+    "food": 3,
+    "foodHeal": 90,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [
+     "nc_whip",
+     "axe",
+     "bat"
+    ],
+    "kills": 24,
+    "deaths": [],
+    "src": {
+     "nc_bob/ncCrack": 49,
+     "nc_champ/ncChomp": 26,
+     "nc_shocker": 16,
+     "nc_shocker/ncBomb": 4,
+     "nc_bob/ncPunish": 2,
+     "nc_bob/ncFlipLash": 18,
+     "nc_bob/ncQuick": 10,
+     "nc_pigring/ncChomp": 26,
+     "nc_pig/ncRam": 31
+    },
+    "foes": {
+     "nc_mohawk": 1,
+     "nc_bob": 1,
+     "nc_shocker": 1,
+     "nc_pig": 1,
+     "nc_pigring": 1,
+     "nc_champ": 1
+    },
+    "spawned": 24,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     4.9,
+     7.5
+    ],
+    "lastAct": 314.8,
+    "lastAny": 314.8
+   },
+   "c6s0z5": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 5,
+    "boss": false,
+    "travelDmg": 22,
+    "fightDmg": 63,
+    "hpLockStart": 308,
+    "hpLockEnd": 298,
+    "max": 325,
+    "minHp": 22,
+    "tLock": 354.465547511495,
+    "fightSec": 13.2,
+    "travelSec": 11.448399999999987,
+    "food": 5,
+    "foodHeal": 150,
+    "otherHeal": 0,
+    "crates": 2,
+    "weapons": [
+     "nc_whip"
+    ],
+    "kills": 14,
+    "deaths": [],
+    "src": {
+     "nc_shocker": 8,
+     "nc_dreads/ncKick": 12,
+     "thrower/eThrow": 12,
+     "nc_gate/ncLash": 14,
+     "nc_mohawk/ncQuick": 25,
+     "trap:other": 14
+    },
+    "foes": {
+     "nc_dreads": 1,
+     "thrower": 1,
+     "nc_gate": 1,
+     "nc_mohawk": 1
+    },
+    "spawned": 14,
+    "waves": 2,
+    "idleSec": 0,
+    "gaps": [
+     6.7
+    ],
+    "lastAct": 332.5,
+    "lastAny": 332.6
+   },
+   "c6s0z6": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 6,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 183,
+    "hpLockStart": 325,
+    "hpLockEnd": 231,
+    "max": 325,
+    "minHp": 0,
+    "tLock": 372.5976475114976,
+    "fightSec": 39.4,
+    "travelSec": 10.698299999999847,
+    "food": 3,
+    "foodHeal": 87,
+    "otherHeal": 0,
+    "crates": 2,
+    "weapons": [],
+    "kills": 33,
+    "deaths": [
+     "lz_spitter/lzBite"
+    ],
+    "src": {
+     "rp_skinny/rpClaw": 28,
+     "shock": 90,
+     "rb_drone/rpSnatch": 28,
+     "lz_spitter": 6,
+     "trap:other": 12,
+     "lz_spitter/lzBite": 7,
+     "rp_skinny/rpLeap": 12
+    },
+    "foes": {
+     "rp_skinny": 1,
+     "nc_shocker": 1,
+     "rp_brawler": 1,
+     "rb_drone": 1,
+     "lz_warrior": 1,
+     "lz_spitter": 1
+    },
+    "spawned": 34,
+    "waves": 4,
+    "idleSec": 0,
+    "gaps": [
+     4.1,
+     6.3,
+     4.2,
+     7.2
+    ],
+    "lastAct": 376.8,
+    "lastAny": 376.8,
+    "idle": [
+     4.1
+    ]
+   },
+   "c6s0z7": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 7,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 246,
+    "hpLockStart": 321,
+    "hpLockEnd": 75,
+    "max": 325,
+    "minHp": 75,
+    "tLock": 415.68372471150104,
+    "fightSec": 46.7,
+    "travelSec": 3.7484999999999973,
+    "food": 3,
+    "foodHeal": 90,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [
+     "pickaxe"
+    ],
+    "kills": 11,
+    "deaths": [],
+    "src": {
+     "rb_drill/rpDrillRam": 29,
+     "rp_brute/rpSweep": 38,
+     "rb_horse/rpFlame": 38,
+     "trap:other": 48,
+     "rb_horse/rpPinch": 47,
+     "lz_spear/lzJavelin": 36,
+     "lz_spitter": 10
+    },
+    "foes": {
+     "rb_scorpion": 1,
+     "rp_rider": 1,
+     "rp_remote": 1,
+     "rb_drill": 1,
+     "rp_brute": 1,
+     "rb_horse": 1,
+     "lz_spear": 1,
+     "lz_warrior": 1,
+     "lz_spitter": 1
+    },
+    "spawned": 12,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     5,
+     5.5,
+     4.7
+    ],
+    "lastAct": 425.3,
+    "lastAny": 425.4,
+    "idle": [
+     4.8,
+     5.4,
+     4.7
+    ]
+   },
+   "c6s0z8": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 8,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 47,
+    "hpLockStart": 135,
+    "hpLockEnd": 88,
+    "max": 325,
+    "minHp": 75,
+    "tLock": 464.3296648115105,
+    "fightSec": 27.7,
+    "travelSec": 1.932600000000036,
+    "food": 2,
+    "foodHeal": 60,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [
+     "manhole"
+    ],
+    "kills": 13,
+    "deaths": [],
+    "src": {
+     "rb_drill/rpDrillRam": 29,
+     "lz_spitter": 6,
+     "trap:other": 12
+    },
+    "foes": {
+     "rp_riveter": 1,
+     "rb_skull": 1,
+     "rp_brute": 1,
+     "rb_drill": 1,
+     "rp_wrench": 1,
+     "lz_guard": 1,
+     "lz_warrior": 1,
+     "lz_spitter": 1
+    },
+    "spawned": 13,
+    "waves": 3,
+    "idleSec": 0,
+    "gaps": [
+     6.7,
+     5
+    ],
+    "lastAct": 456.8,
+    "lastAny": 456.8,
+    "idle": [
+     5.8
+    ]
+   },
+   "c6s0z9": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 9,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 418,
+    "hpLockStart": 325,
+    "hpLockEnd": 53,
+    "max": 325,
+    "minHp": 0,
+    "tLock": 549.4843648114869,
+    "fightSec": 76.3,
+    "travelSec": 4.199399999999963,
+    "food": 3,
+    "foodHeal": 90,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [
+     "bat",
+     "axe",
+     "chain",
+     "manhole"
+    ],
+    "kills": 39,
+    "deaths": [
+     "scrap_beast/bsStomp"
+    ],
+    "src": {
+     "handler/eSweep": 9,
+     "scrap_beast": 33,
+     "scrap_beast/bsStomp": 84,
+     "rb_drill/rpDrillRam": 58,
+     "humanpig/eBite": 12,
+     "nc_champ/ncPin": 61,
+     "nc_champ/ncChomp": 36,
+     "scrap_beast/bsRam": 35,
+     "lz_spear/lzThrust": 22,
+     "lz_spear/lzJavelin": 26,
+     "lz_spitter": 4,
+     "trap:other": 10,
+     "lz_guard/lzBash": 22,
+     "lz_warrior/lzClaw": 6
+    },
+    "foes": {
+     "brute": 1,
+     "handler": 1,
+     "humanpig": 1,
+     "nc_champ": 1,
+     "rp_brute": 1,
+     "rp_welder": 1,
+     "scrap_beast": 1,
+     "grunt": 1,
+     "rb_drill": 1,
+     "lz_spear": 1,
+     "lz_warrior": 1,
+     "lz_guard": 1,
+     "lz_spitter": 1
+    },
+    "spawned": 45,
+    "waves": 4,
+    "idleSec": 0,
+    "gaps": [
+     4.3,
+     5.6,
+     5,
+     4.3,
+     5.7
+    ],
+    "lastAct": 590.5,
+    "lastAny": 590.5,
+    "idle": [
+     4.1
+    ]
+   },
+   "c6s0z10": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 10,
+    "boss": true,
+    "travelDmg": 0,
+    "fightDmg": 787,
+    "hpLockStart": 325,
+    "hpLockEnd": 121,
+    "max": 325,
+    "minHp": 0,
+    "tLock": 814.4497386112636,
+    "fightSec": 56.8,
+    "travelSec": 35.41440000000004,
+    "food": 5,
+    "foodHeal": 153,
+    "otherHeal": 52,
+    "crates": 0,
+    "weapons": [],
+    "kills": 1,
+    "deaths": [
+     "tg_dragon",
+     "tg_dragon",
+     "tg_dragon",
+     "tg_dragon",
+     "explosion"
+    ],
+    "src": {
+     "tg_dragon": 195,
+     "explosion:tg_dragon": 62,
+     "trap:other": 115,
+     "tg_dragon/tgBreath": 59,
+     "tg_dragon/tgSnap": 124,
+     "tg_dragon/tgSwoop": 43,
+     "tg_dragon/tgFireball": 15,
+     "tg_dragon/tgStomp": 156,
+     "lz_warrior/lzClaw2": 18
+    },
+    "foes": {
+     "tg_dragon": 1,
+     "lz_warrior": 1,
+     "lz_spear": 1
+    },
+    "spawned": 5,
+    "waves": 1,
+    "idleSec": 0,
+    "gaps": [
+     5.9,
+     6.4,
+     32.5,
+     5,
+     8.3,
+     6.1,
+     16.2,
+     5.8,
+     11.4,
+     6.2,
+     15.2,
+     6.5
+    ],
+    "lastAct": 836,
+    "lastAny": 836.1,
+    "idle": [
+     5.9,
+     6.4,
+     13.7,
+     8.3,
+     5.8,
+     11.4
+    ]
+   },
+   "c6s0z11": {
+    "chapter": 6,
+    "stage": 0,
+    "zone": 11,
+    "boss": false,
+    "travelDmg": 0,
+    "fightDmg": 0,
+    "hpLockStart": null,
+    "hpLockEnd": null,
+    "max": 325,
+    "minHp": 121,
+    "tLock": null,
+    "fightSec": null,
+    "travelSec": 3.0332999999999912,
+    "food": 2,
+    "foodHeal": 66,
+    "otherHeal": 0,
+    "crates": 0,
+    "weapons": [],
+    "kills": 0,
+    "deaths": [],
+    "src": {},
+    "foes": {},
+    "spawned": 0,
+    "waves": 0,
+    "idleSec": 0,
+    "gaps": []
+   }
+  },
+  "deaths": [
+   {
+    "t": 271.1,
+    "by": "lz_spitter/lzBite",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 6,
+    "boss": null,
+    "lock": true,
+    "x": 167.5
+   },
+   {
+    "t": 496.7,
+    "by": "scrap_beast/bsStomp",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 9,
+    "boss": null,
+    "lock": true,
+    "x": 230
+   },
+   {
+    "t": 695.6,
+    "by": "tg_dragon",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 10,
+    "boss": "tg_dragon:rise",
+    "lock": true,
+    "x": 278.5
+   },
+   {
+    "t": 695.9,
+    "by": "tg_dragon",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 10,
+    "boss": "tg_dragon:rise",
+    "lock": true,
+    "x": 277.3
+   },
+   {
+    "t": 696.3,
+    "by": "tg_dragon",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 10,
+    "boss": "tg_dragon:rage",
+    "lock": true,
+    "x": 278.7
+   },
+   {
+    "t": 696.6,
+    "by": "tg_dragon",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 10,
+    "boss": "tg_dragon:rage",
+    "lock": true,
+    "x": 277.4
+   },
+   {
+    "t": 769.3,
+    "by": "explosion",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 10,
+    "boss": "tg_dragon:sky2",
+    "lock": true,
+    "x": 271.7
+   }
+  ],
+  "dmgBy": {
+   "thrower/eThrow": 24,
+   "charger/eCharge": 27,
+   "grunt/eWeaponH": 6,
+   "grunt/eWeapon": 5,
+   "ninja/eShuriken": 24,
+   "ninja/eSlash": 21,
+   "skinner/eHook": 24,
+   "cannibal/eLeap": 31,
+   "skinner/eCleave": 48,
+   "skinner/eCleaverThrow": 16,
+   "brute/eWeapon": 33,
+   "humanpig/eLunge": 24,
+   "nc_bob/ncCrack": 49,
+   "nc_champ/ncChomp": 62,
+   "nc_shocker": 24,
+   "nc_shocker/ncBomb": 4,
+   "nc_bob/ncPunish": 2,
+   "nc_bob/ncFlipLash": 18,
+   "nc_dreads/ncKick": 12,
+   "nc_gate/ncLash": 14,
+   "nc_mohawk/ncQuick": 25,
+   "rp_skinny/rpClaw": 28,
+   "shock": 90,
+   "rb_drone/rpSnatch": 28,
+   "lz_spitter": 26,
+   "trap:other": 211,
+   "lz_spitter/lzBite": 7,
+   "nc_bob/ncQuick": 10,
+   "nc_pigring/ncChomp": 26,
+   "nc_pig/ncRam": 31,
+   "rp_skinny/rpLeap": 12,
+   "rb_drill/rpDrillRam": 116,
+   "rp_brute/rpSweep": 38,
+   "rb_horse/rpFlame": 38,
+   "rb_horse/rpPinch": 47,
+   "lz_spear/lzJavelin": 62,
+   "handler/eSweep": 9,
+   "scrap_beast": 33,
+   "scrap_beast/bsStomp": 84,
+   "humanpig/eBite": 12,
+   "nc_champ/ncPin": 61,
+   "scrap_beast/bsRam": 35,
+   "lz_spear/lzThrust": 22,
+   "lz_guard/lzBash": 22,
+   "lz_warrior/lzClaw": 6,
+   "tg_dragon": 195,
+   "explosion:tg_dragon": 62,
+   "tg_dragon/tgBreath": 59,
+   "tg_dragon/tgSnap": 124,
+   "tg_dragon/tgSwoop": 43,
+   "tg_dragon/tgFireball": 15,
+   "tg_dragon/tgStomp": 156,
+   "lz_warrior/lzClaw2": 18
+  },
+  "dmgByBoss": {
+   "tg_dragon:sky": {
+    "tg_dragon": 71,
+    "explosion:tg_dragon": 57,
+    "trap:other": 54,
+    "tg_dragon/tgBreath": 59,
+    "tg_dragon/tgSwoop": 43,
+    "tg_dragon/tgFireball": 5
+   },
+   "tg_dragon:stagger": {
+    "tg_dragon": 8,
+    "trap:other": 4
+   },
+   "tg_dragon:rage": {
+    "tg_dragon/tgSnap": 97,
+    "trap:other": 22
+   },
+   "tg_dragon:collapse": {
+    "tg_dragon": 48,
+    "trap:other": 16
+   },
+   "tg_dragon:rise": {
+    "trap:other": 9,
+    "tg_dragon": 8
+   },
+   "tg_dragon:down": {
+    "tg_dragon": 52
+   },
+   "tg_dragon:ground": {
+    "tg_dragon/tgStomp": 156,
+    "tg_dragon/tgSnap": 27
+   },
+   "tg_dragon:sky2": {
+    "lz_warrior/lzClaw2": 18,
+    "tg_dragon": 8,
+    "trap:other": 10,
+    "tg_dragon/tgFireball": 10,
+    "explosion:tg_dragon": 5
+   }
+  },
+  "events": [
+   {
+    "t": 2.3,
+    "type": "lock",
+    "z": "c6s0z0",
+    "hp": 190
+   },
+   {
+    "t": 18.3,
+    "type": "clear",
+    "z": "c6s0z0",
+    "hp": 178
+   },
+   {
+    "t": 21.8,
+    "type": "lock",
+    "z": "c6s0z1",
+    "hp": 178
+   },
+   {
+    "t": 67.3,
+    "type": "clear",
+    "z": "c6s0z1",
+    "hp": 140
+   },
+   {
+    "t": 68.4,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 68.5,
+    "type": "eat",
+    "heal": 20
+   },
+   {
+    "t": 70.7,
+    "type": "lock",
+    "z": "c6s0z2",
+    "hp": 190
+   },
+   {
+    "t": 101.2,
+    "type": "clear",
+    "z": "c6s0z2",
+    "hp": 106
+   },
+   {
+    "t": 102.3,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 102.4,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 102.9,
+    "type": "lock",
+    "z": "c6s0z3",
+    "hp": 166
+   },
+   {
+    "t": 155.8,
+    "type": "clear",
+    "z": "c6s0z3",
+    "hp": 29
+   },
+   {
+    "t": 156.8,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 156.9,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 157,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 157.7,
+    "type": "lock",
+    "z": "c6s0z4",
+    "hp": 119
+   },
+   {
+    "t": 198.7,
+    "type": "clear",
+    "z": "c6s0z4",
+    "hp": 30
+   },
+   {
+    "t": 201.7,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 201.8,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 205.5,
+    "type": "lock",
+    "z": "c6s0z5",
+    "hp": 82
+   },
+   {
+    "t": 227.5,
+    "type": "clear",
+    "z": "c6s0z5",
+    "hp": 29
+   },
+   {
+    "t": 228.6,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 228.7,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 233.3,
+    "type": "lock",
+    "z": "c6s0z6",
+    "hp": 89
+   },
+   {
+    "t": 271.1,
+    "type": "death",
+    "by": "lz_spitter/lzBite",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 6,
+    "boss": null,
+    "lock": true,
+    "x": 167.5
+   },
+   {
+    "t": 291.5,
+    "type": "lock",
+    "z": "c6s0z4",
+    "hp": 325
+   },
+   {
+    "t": 315.5,
+    "type": "clear",
+    "z": "c6s0z4",
+    "hp": 232
+   },
+   {
+    "t": 315.7,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 316.6,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 316.6,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 320,
+    "type": "lock",
+    "z": "c6s0z5",
+    "hp": 308
+   },
+   {
+    "t": 333.3,
+    "type": "clear",
+    "z": "c6s0z5",
+    "hp": 298
+   },
+   {
+    "t": 334.3,
+    "type": "eat",
+    "heal": 27
+   },
+   {
+    "t": 338.2,
+    "type": "lock",
+    "z": "c6s0z6",
+    "hp": 325
+   },
+   {
+    "t": 377.5,
+    "type": "clear",
+    "z": "c6s0z6",
+    "hp": 231
+   },
+   {
+    "t": 378.6,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 378.7,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 378.8,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 381.3,
+    "type": "lock",
+    "z": "c6s0z7",
+    "hp": 321
+   },
+   {
+    "t": 428,
+    "type": "clear",
+    "z": "c6s0z7",
+    "hp": 75
+   },
+   {
+    "t": 429,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 429.1,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 429.9,
+    "type": "lock",
+    "z": "c6s0z8",
+    "hp": 135
+   },
+   {
+    "t": 457.6,
+    "type": "clear",
+    "z": "c6s0z8",
+    "hp": 88
+   },
+   {
+    "t": 458.6,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 458.6,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 458.8,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 460.4,
+    "type": "lock",
+    "z": "c6s0z9",
+    "hp": 178
+   },
+   {
+    "t": 496.7,
+    "type": "death",
+    "by": "scrap_beast/bsStomp",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 9,
+    "boss": null,
+    "lock": true,
+    "x": 230
+   },
+   {
+    "t": 515.1,
+    "type": "lock",
+    "z": "c6s0z9",
+    "hp": 325
+   },
+   {
+    "t": 591.4,
+    "type": "clear",
+    "z": "c6s0z9",
+    "hp": 53
+   },
+   {
+    "t": 592.4,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 592.6,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 592.6,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 625.8,
+    "type": "lock",
+    "z": "c6s0z10",
+    "hp": 195
+   },
+   {
+    "t": 679.3,
+    "type": "bossFood",
+    "n": 2
+   },
+   {
+    "t": 680.6,
+    "type": "eat",
+    "heal": 30
+   },
+   {
+    "t": 695.6,
+    "type": "death",
+    "by": "tg_dragon",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 10,
+    "boss": "tg_dragon:rise",
+    "lock": true,
+    "x": 278.5
+   },
+   {
+    "t": 695.9,
+    "type": "death",
+    "by": "tg_dragon",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 10,
+    "boss": "tg_dragon:rise",
+    "lock": true,
+    "x": 277.3
+   },
+   {
+    "t": 696.3,
+    "type": "death",
+    "by": "tg_dragon",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 10,
+    "boss": "tg_dragon:rage",
+    "lock": true,
+    "x": 278.7
+   },
+   {
+    "t": 696.6,
+    "type": "death",
+    "by": "tg_dragon",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 10,
+    "boss": "tg_dragon:rage",
+    "lock": true,
+    "x": 277.4
+   },
+   {
+    "t": 709.6,
+    "type": "tg_dragon"
+   },
+   {
+    "t": 710.1,
+    "type": "lock",
+    "z": "c6s0z10",
+    "hp": 325
+   },
+   {
+    "t": 757.1,
+    "type": "bossFood",
+    "n": 2
+   },
+   {
+    "t": 758.8,
+    "type": "eat",
+    "heal": 33
+   },
+   {
+    "t": 769.3,
+    "type": "death",
+    "by": "explosion",
+    "chapter": 6,
+    "stage": 0,
+    "zone": 10,
+    "boss": "tg_dragon:sky2",
+    "lock": true,
+    "x": 271.7
+   },
+   {
+    "t": 779.6,
+    "type": "tg_dragon"
+   },
+   {
+    "t": 780,
+    "type": "lock",
+    "z": "c6s0z10",
+    "hp": 325
+   },
+   {
+    "t": 817.3,
+    "type": "bossFood",
+    "n": 2
+   },
+   {
+    "t": 836,
+    "type": "tg_dragon"
+   },
+   {
+    "t": 836.8,
+    "type": "clear",
+    "z": "c6s0z10",
+    "hp": 121
+   },
+   {
+    "t": 836.9,
+    "type": "eat",
+    "heal": 33
+   },
+   {
+    "t": 837,
+    "type": "eat",
+    "heal": 33
+   }
+  ],
+  "perks": [
+   "처형자(l)",
+   "무기 숙련자(r)",
+   "튼튼한 손잡이(c)",
+   "펄리수 강화 펀치(r)"
+  ],
+  "weapons": {
+   "pipe": 3,
+   "bat": 3,
+   "manhole": 3,
+   "katana": 1,
+   "cleaver": 2,
+   "nc_whip": 3,
+   "axe": 2,
+   "pickaxe": 1,
+   "chain": 1
+  },
+  "food": {
+   "n": 30,
+   "heal": 896,
+   "supply": 35,
+   "supplyEaten": 29,
+   "other": 1
+  },
+  "crates": 5,
+  "otherHeal": 52,
+  "healBy": {
+   "kill(식량)": 40,
+   "bossRoom": 52
+  },
+  "perkFx": {
+   "corpsebomb": 0,
+   "corpsebombKills": 0,
+   "executioner": 6,
+   "secondwind": 0
+  },
+  "offers": [
+   {
+    "ch": 6,
+    "zone": 3,
+    "offer": [
+     {
+      "name": "고물상",
+      "tier": "c",
+      "id": "0"
+     },
+     {
+      "name": "방폭 조끼",
+      "tier": "c",
+      "id": "1"
+     },
+     {
+      "name": "처형자",
+      "tier": "l",
+      "id": "2"
+     }
+    ],
+    "pick": "처형자(l)"
+   },
+   {
+    "ch": 6,
+    "zone": 6,
+    "offer": [
+     {
+      "name": "무기 숙련자",
+      "tier": "r",
+      "id": "0"
+     },
+     {
+      "name": "튼튼한 손잡이",
+      "tier": "c",
+      "id": "1"
+     },
+     {
+      "name": "방폭 조끼",
+      "tier": "c",
+      "id": "2"
+     }
+    ],
+    "pick": "무기 숙련자(r)"
+   },
+   {
+    "ch": 6,
+    "zone": 6,
+    "offer": [
+     {
+      "name": "튼튼한 손잡이",
+      "tier": "c",
+      "id": "0"
+     },
+     {
+      "name": "맨주먹 대장",
+      "tier": "r",
+      "id": "1"
+     },
+     {
+      "name": "시체 폭탄",
+      "tier": "l",
+      "id": "2"
+     }
+    ],
+    "pick": "튼튼한 손잡이(c)"
+   },
+   {
+    "ch": 6,
+    "zone": 9,
+    "offer": [
+     {
+      "name": "펄리수 강화 펀치",
+      "tier": "r",
+      "id": "0"
+     },
+     {
+      "name": "강인함",
+      "tier": "c",
+      "id": "1"
+     },
+     {
+      "name": "펄리수 오버클럭",
+      "tier": "r",
+      "id": "2"
+     }
+    ],
+    "pick": "펄리수 강화 펀치(r)"
+   }
+  ],
+  "ttk": {
+   "grunt": {
+    "n": 8,
+    "spawn": [
+     3.8,
+     7.3,
+     5.5,
+     7.2,
+     8.8,
+     8,
+     7,
+     8.6
+    ],
+    "hit": [
+     2,
+     4.3,
+     0,
+     1.1,
+     3.8,
+     0.6,
+     0.6,
+     0
+    ],
+    "hp": 114
+   },
+   "biker": {
+    "n": 1,
+    "spawn": [
+     4.6
+    ],
+    "hit": [
+     4.2
+    ],
+    "hp": 165
+   },
+   "charger": {
+    "n": 2,
+    "spawn": [
+     7.5,
+     8.3
+    ],
+    "hit": [
+     1.3,
+     3.7
+    ],
+    "hp": 180
+   },
+   "shield": {
+    "n": 1,
+    "spawn": [
+     10
+    ],
+    "hit": [
+     9.5
+    ],
+    "hp": 210
+   },
+   "brute": {
+    "n": 1,
+    "spawn": [
+     8.1
+    ],
+    "hit": [
+     7.3
+    ],
+    "hp": 390
+   },
+   "humanpig": {
+    "n": 5,
+    "spawn": [
+     1.5,
+     0.8,
+     2.7,
+     2.6,
+     1.6
+    ],
+    "hit": [
+     0,
+     0,
+     2,
+     0,
+     0
+    ],
+    "hp": 39
+   },
+   "skinner": {
+    "n": 1,
+    "spawn": [
+     6.5
+    ],
+    "hit": [
+     1.1
+    ],
+    "hp": 120
+   },
+   "nc_mohawk": {
+    "n": 3,
+    "spawn": [
+     5.2,
+     1.3,
+     4.8
+    ],
+    "hit": [
+     0.5,
+     0.3,
+     3.3
+    ],
+    "hp": 72
+   },
+   "rp_skinny": {
+    "n": 2,
+    "spawn": [
+     3.2,
+     5.9
+    ],
+    "hit": [
+     0,
+     2.6
+    ],
+    "hp": 36
+   },
+   "rp_brawler": {
+    "n": 1,
+    "spawn": [
+     5.6
+    ],
+    "hit": [
+     0
+    ],
+    "hp": 90
+   },
+   "lz_warrior": {
+    "n": 6,
+    "spawn": [
+     5,
+     4.8,
+     5.5,
+     2.2,
+     4.3,
+     10.7
+    ],
+    "hit": [
+     0,
+     2.5,
+     3.3,
+     0.5,
+     3.1,
+     7.4
+    ],
+    "hp": 132
+   },
+   "nc_dreads": {
+    "n": 1,
+    "spawn": [
+     2.1
+    ],
+    "hit": [
+     1
+    ],
+    "hp": 138
+   },
+   "thrower": {
+    "n": 1,
+    "spawn": [
+     3.7
+    ],
+    "hit": [
+     2.3
+    ],
+    "hp": 96
+   },
+   "nc_shocker": {
+    "n": 1,
+    "spawn": [
+     8.1
+    ],
+    "hit": [
+     0
+    ],
+    "hp": 75
+   },
+   "lz_spitter": {
+    "n": 3,
+    "spawn": [
+     6.1,
+     12.4,
+     3.9
+    ],
+    "hit": [
+     2.9,
+     0,
+     0
+    ],
+    "hp": 90
+   },
+   "rp_rider": {
+    "n": 1,
+    "spawn": [
+     1.2
+    ],
+    "hit": [
+     0
+    ],
+    "hp": 78
+   },
+   "rb_drill": {
+    "n": 3,
+    "spawn": [
+     3.1,
+     7.2,
+     3.4
+    ],
+    "hit": [
+     1.9,
+     0.3,
+     0.3
+    ],
+    "hp": 225
+   },
+   "rp_brute": {
+    "n": 3,
+    "spawn": [
+     0.9,
+     8.8,
+     2.9
+    ],
+    "hit": [
+     0.3,
+     3.7,
+     0.8
+    ],
+    "hp": 270
+   },
+   "rb_horse": {
+    "n": 1,
+    "spawn": [
+     13
+    ],
+    "hit": [
+     6.3
+    ],
+    "hp": 450
+   },
+   "rp_riveter": {
+    "n": 2,
+    "spawn": [
+     1.1,
+     1.8
+    ],
+    "hit": [
+     0,
+     0
+    ],
+    "hp": 72
+   },
+   "rb_skull": {
+    "n": 3,
+    "spawn": [
+     0.4,
+     1.6,
+     3.4
+    ],
+    "hit": [
+     0,
+     0,
+     2.7
+    ],
+    "hp": 180
+   },
+   "lz_spear": {
+    "n": 3,
+    "spawn": [
+     6,
+     8.3,
+     19.4
+    ],
+    "hit": [
+     0.3,
+     4.9,
+     15.2
+    ],
+    "hp": 108
+   },
+   "rp_welder": {
+    "n": 1,
+    "spawn": [
+     5.4
+    ],
+    "hit": [
+     0
+    ],
+    "hp": 84
+   }
+  },
+  "gold": {
+   "gore": 1134,
+   "pickup": 691.4999999999993
+  },
+  "goreBy": {
+   "hand": 184,
+   "shatter": 66,
+   "homerun": 12,
+   "leg": 36,
+   "arm": 150,
+   "lower": 144,
+   "head": 80,
+   "blast": 9,
+   "bisect": 90,
+   "shin": 34,
+   "lzScale": 108,
+   "lzStrip": 105.00000000000003,
+   "crushHead": 74,
+   "steal": 5,
+   "tank": 10,
+   "tgDrop": 27
+  },
+  "hpIn": 190,
+  "maxHpIn": 190,
+  "bossDead": true,
+  "stuck": 7,
+  "nudges": 0,
+  "minHpRatio": 0,
+  "t0": 34.41967681145855,
+  "dodges": 56,
+  "throws": 15,
+  "grabs": 6,
+  "dashAtks": 0,
+  "hazardDodges": 110,
+  "punishes": 0,
+  "bossFight": null,
+  "chapterLog": [
+   {
+    "chapter": 6,
+    "loop": 2,
+    "t": 0,
+    "hp": 190,
+    "max": 190,
+    "perks": [],
+    "scrap0": 272.5
+   }
+  ],
+  "lastHit": 870.4654557112142,
+  "chapter": 6,
+  "startPerks": [],
+  "startWeapon": null,
+  "curCh": 6,
+  "_tr": [
+   [
+    832.9,
+    271.84,
+    -1.59,
+    -81.93,
+    -82,
+    0,
+    "down",
+    0,
+    [
+     270.2,
+     -2.4,
+     -82
+    ],
+    0,
+    -82,
+    4,
+    2.1,
+    -4.1,
+    null
+   ],
+   [
+    833,
+    272.04,
+    -1.49,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272,
+     -1.5,
+     -82
+    ],
+    0,
+    -82,
+    3,
+    1.6,
+    0,
+    null
+   ],
+   [
+    833,
+    272.19,
+    -1.41,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.2,
+     -1.4,
+     -82
+    ],
+    0,
+    -82,
+    2.3,
+    1.2,
+    0,
+    null
+   ],
+   [
+    833.1,
+    272.31,
+    -1.35,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.3,
+     -1.3,
+     -82
+    ],
+    0,
+    -82,
+    1.7,
+    0.9,
+    0,
+    null
+   ],
+   [
+    833.1,
+    272.36,
+    -1.32,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.4,
+     -1.3,
+     -82
+    ],
+    0,
+    -82,
+    1.5,
+    0.7,
+    0,
+    null
+   ],
+   [
+    833.2,
+    272.41,
+    -1.29,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.4,
+     -1.3,
+     -82
+    ],
+    0,
+    -82,
+    1.2,
+    0.6,
+    0,
+    null
+   ],
+   [
+    833.2,
+    272.45,
+    -1.27,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.5,
+     -1.3,
+     -82
+    ],
+    0,
+    -82,
+    1,
+    0.5,
+    0,
+    null
+   ],
+   [
+    833.2,
+    272.5,
+    -1.25,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.5,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0.8,
+    0.4,
+    0,
+    null
+   ],
+   [
+    833.3,
+    272.54,
+    -1.23,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.5,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0.6,
+    0.3,
+    0,
+    null
+   ],
+   [
+    833.3,
+    272.57,
+    -1.21,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.6,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0.4,
+    0.2,
+    0,
+    null
+   ],
+   [
+    833.4,
+    272.59,
+    -1.21,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.6,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0.4,
+    0.2,
+    0,
+    null
+   ],
+   [
+    833.4,
+    272.6,
+    -1.2,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.6,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0.3,
+    0.2,
+    0,
+    null
+   ],
+   [
+    833.4,
+    272.61,
+    -1.19,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.6,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0.3,
+    0.1,
+    0,
+    null
+   ],
+   [
+    833.5,
+    272.62,
+    -1.19,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.6,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0.2,
+    0.1,
+    0,
+    null
+   ],
+   [
+    833.5,
+    272.63,
+    -1.18,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.6,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0.1,
+    0.1,
+    0,
+    null
+   ],
+   [
+    833.6,
+    272.64,
+    -1.18,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.6,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0.1,
+    0.1,
+    0,
+    null
+   ],
+   [
+    833.6,
+    272.64,
+    -1.18,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.6,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0.1,
+    0,
+    0,
+    null
+   ],
+   [
+    833.7,
+    272.65,
+    -1.17,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.6,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0.1,
+    0,
+    0,
+    null
+   ],
+   [
+    833.7,
+    272.65,
+    -1.17,
+    -82,
+    -82,
+    1,
+    "down",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    833.8,
+    272.65,
+    -1.17,
+    -82,
+    -82,
+    1,
+    "getup",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    833.8,
+    272.65,
+    -1.17,
+    -82,
+    -82,
+    1,
+    "getup",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    833.9,
+    272.66,
+    -1.17,
+    -82,
+    -82,
+    1,
+    "getup",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    833.9,
+    272.66,
+    -1.17,
+    -82,
+    -82,
+    1,
+    "getup",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    834,
+    272.66,
+    -1.17,
+    -82,
+    -82,
+    1,
+    "getup",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    834,
+    272.66,
+    -1.17,
+    -82,
+    -82,
+    1,
+    "getup",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    834,
+    272.66,
+    -1.17,
+    -82,
+    -82,
+    1,
+    "getup",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    834.1,
+    272.66,
+    -1.17,
+    -82,
+    -82,
+    1,
+    "getup",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    834.1,
+    272.67,
+    -1.16,
+    -82,
+    -82,
+    1,
+    "getup",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    834.2,
+    272.67,
+    -1.16,
+    -82,
+    -82,
+    1,
+    "idle",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    834.2,
+    272.67,
+    -1.16,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     272.7,
+     -1.2,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    834.3,
+    272.67,
+    -1.42,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     272.7,
+     -1.4,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    834.3,
+    272.67,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.7,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.6,
+    0,
+    0,
+    null
+   ],
+   [
+    834.4,
+    272.58,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.6,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.1,
+    0,
+    0,
+    null
+   ],
+   [
+    834.4,
+    272.51,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.5,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.6,
+    0,
+    0,
+    null
+   ],
+   [
+    834.4,
+    272.43,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.4,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.2,
+    0,
+    0,
+    null
+   ],
+   [
+    834.5,
+    272.37,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.4,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -3.2,
+    0,
+    0,
+    null
+   ],
+   [
+    834.5,
+    272.21,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.2,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.3,
+    0,
+    0,
+    null
+   ],
+   [
+    834.6,
+    272.1,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.1,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.6,
+    0,
+    0,
+    null
+   ],
+   [
+    834.6,
+    272.02,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.8,
+    0,
+    0,
+    null
+   ],
+   [
+    834.7,
+    271.88,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.9,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2,
+    0,
+    0,
+    null
+   ],
+   [
+    834.7,
+    271.78,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.8,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.4,
+    0,
+    0,
+    null
+   ],
+   [
+    834.8,
+    271.71,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.7,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1,
+    0,
+    0,
+    null
+   ],
+   [
+    834.8,
+    271.66,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.7,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    2.7,
+    0,
+    0,
+    null
+   ],
+   [
+    834.9,
+    271.8,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.8,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    2.7,
+    0,
+    0,
+    null
+   ],
+   [
+    834.9,
+    273.92,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "idle",
+    0,
+    [
+     271.9,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    2.7,
+    0,
+    0,
+    null
+   ],
+   [
+    835,
+    274.06,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     274.1,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -3.4,
+    0,
+    0,
+    null
+   ],
+   [
+    835,
+    273.89,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.9,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.4,
+    0,
+    0,
+    null
+   ],
+   [
+    835.1,
+    273.77,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.8,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.7,
+    0,
+    0,
+    null
+   ],
+   [
+    835.1,
+    273.68,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.7,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.2,
+    0,
+    0,
+    null
+   ],
+   [
+    835.2,
+    273.62,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.6,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -0.9,
+    0,
+    0,
+    null
+   ],
+   [
+    835.2,
+    273.58,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.6,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    835.3,
+    273.58,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.6,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    835.3,
+    273.58,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.6,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    835.4,
+    273.58,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.6,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    835.4,
+    273.58,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.6,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    835.4,
+    273.58,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "idle",
+    0,
+    [
+     273.6,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    0,
+    0,
+    0,
+    null
+   ],
+   [
+    835.5,
+    273.58,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.6,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.6,
+    0,
+    0,
+    null
+   ],
+   [
+    835.5,
+    273.45,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.4,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.8,
+    0,
+    0,
+    null
+   ],
+   [
+    835.6,
+    273.36,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.4,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.3,
+    0,
+    0,
+    null
+   ],
+   [
+    835.6,
+    273.29,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.3,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -3.2,
+    0,
+    0,
+    null
+   ],
+   [
+    835.7,
+    273.13,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.1,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.3,
+    0,
+    0,
+    null
+   ],
+   [
+    835.7,
+    273.06,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273.1,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.8,
+    0,
+    0,
+    null
+   ],
+   [
+    835.8,
+    273,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     273,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.4,
+    0,
+    0,
+    null
+   ],
+   [
+    835.8,
+    272.95,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.9,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.8,
+    0,
+    0,
+    null
+   ],
+   [
+    835.8,
+    272.81,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.8,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2,
+    0,
+    0,
+    null
+   ],
+   [
+    835.9,
+    272.71,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.7,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.4,
+    0,
+    0,
+    null
+   ],
+   [
+    835.9,
+    272.64,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.6,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -3.4,
+    0,
+    0,
+    null
+   ],
+   [
+    836,
+    272.47,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.5,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.4,
+    0,
+    0,
+    null
+   ],
+   [
+    836,
+    272.35,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.3,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.7,
+    0,
+    0,
+    null
+   ],
+   [
+    836.1,
+    272.33,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.3,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.6,
+    0,
+    0,
+    null
+   ],
+   [
+    836.1,
+    272.32,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.3,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.5,
+    0,
+    0,
+    null
+   ],
+   [
+    836.1,
+    272.3,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.3,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.4,
+    0,
+    0,
+    null
+   ],
+   [
+    836.1,
+    272.29,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.3,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.3,
+    0,
+    0,
+    null
+   ],
+   [
+    836.1,
+    272.28,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.3,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.2,
+    0,
+    0,
+    null
+   ],
+   [
+    836.1,
+    272.27,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.3,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.2,
+    0,
+    0,
+    null
+   ],
+   [
+    836.1,
+    272.26,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.3,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1.1,
+    0,
+    0,
+    null
+   ],
+   [
+    836.1,
+    272.25,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.2,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1,
+    0,
+    0,
+    null
+   ],
+   [
+    836.1,
+    272.24,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.2,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -1,
+    0,
+    0,
+    null
+   ],
+   [
+    836.1,
+    272.23,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.2,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -0.9,
+    0,
+    0,
+    null
+   ],
+   [
+    836.1,
+    272.22,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.2,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -0.9,
+    0,
+    0,
+    null
+   ],
+   [
+    836.2,
+    272.21,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.2,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -0.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.2,
+    272.21,
+    -1.59,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.2,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.2,
+    272.18,
+    -1.61,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.2,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.2,
+    272.16,
+    -1.63,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.2,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.2,
+    272.13,
+    -1.65,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.1,
+     -1.6,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.2,
+    272.11,
+    -1.66,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.1,
+     -1.7,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.2,
+    272.09,
+    -1.68,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.1,
+     -1.7,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.2,
+    272.06,
+    -1.7,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272.1,
+     -1.7,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.2,
+    272.04,
+    -1.72,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272,
+     -1.7,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.2,
+    272.01,
+    -1.74,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272,
+     -1.7,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.2,
+    271.99,
+    -1.76,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272,
+     -1.8,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.3,
+    271.96,
+    -1.77,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     272,
+     -1.8,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.3,
+    271.94,
+    -1.79,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.9,
+     -1.8,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.3,
+    271.92,
+    -1.81,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.9,
+     -1.8,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.3,
+    271.89,
+    -1.83,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.9,
+     -1.8,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.3,
+    271.87,
+    -1.85,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.9,
+     -1.8,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.3,
+    271.84,
+    -1.87,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.8,
+     -1.9,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.3,
+    271.82,
+    -1.89,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.8,
+     -1.9,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.3,
+    271.79,
+    -1.9,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.8,
+     -1.9,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.3,
+    271.77,
+    -1.92,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.8,
+     -1.9,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.3,
+    271.75,
+    -1.94,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.7,
+     -1.9,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.3,
+    271.72,
+    -1.96,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.7,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.4,
+    271.7,
+    -1.98,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.7,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.4,
+    271.67,
+    -2,
+    -82,
+    -82,
+    1,
+    "attack",
+    0,
+    [
+     271.7,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.4,
+    271.65,
+    -2.01,
+    -82,
+    -82,
+    1,
+    "idle",
+    0,
+    [
+     271.6,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    -2.7,
+    -2.1,
+    0,
+    null
+   ],
+   [
+    836.4,
+    271.62,
+    -2.03,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.6,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    836.4,
+    271.56,
+    -2.08,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.6,
+     -2.1,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    836.4,
+    271.5,
+    -2.13,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.5,
+     -2.1,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    836.4,
+    271.44,
+    -2.17,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.4,
+     -2.2,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    836.4,
+    271.38,
+    -2.22,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.4,
+     -2.2,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    836.4,
+    271.32,
+    -2.26,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.3,
+     -2.3,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    836.4,
+    271.26,
+    -2.31,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.3,
+     -2.3,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    836.4,
+    271.2,
+    -2.36,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.2,
+     -2.4,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    836.5,
+    271.14,
+    -2.4,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.1,
+     -2.4,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    836.5,
+    271.06,
+    -2.46,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.1,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    -5.1,
+    0,
+    null
+   ],
+   [
+    836.5,
+    270.97,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.5,
+    270.86,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     270.9,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.5,
+    270.74,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     270.7,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.5,
+    270.6,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     270.6,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.6,
+    270.45,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     270.5,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.6,
+    270.29,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     270.3,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.6,
+    270.11,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     270.1,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.6,
+    269.92,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     269.9,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.7,
+    269.71,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     269.7,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.7,
+    269.49,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     269.5,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.7,
+    269.25,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     269.2,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.8,
+    269,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     269,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.8,
+    268.83,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     268.8,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.8,
+    268.65,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     268.6,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.8,
+    268.46,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     268.5,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.9,
+    268.16,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     268.2,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    836.9,
+    267.86,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     267.9,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837,
+    267.53,
+    -2.53,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     267.5,
+     -2.5,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    5.1,
+    0,
+    null
+   ],
+   [
+    837,
+    267.2,
+    -2.28,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     267.2,
+     -2.3,
+     -82
+    ],
+    0,
+    -82,
+    -6.8,
+    5.1,
+    0,
+    null
+   ],
+   [
+    837.1,
+    266.86,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     266.9,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.1,
+    267.2,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     267.2,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.2,
+    267.42,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     267.4,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.2,
+    267.65,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     267.6,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.2,
+    267.87,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     267.9,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.3,
+    268.1,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     268.1,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.3,
+    268.32,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     268.3,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.3,
+    268.55,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     268.5,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.4,
+    268.88,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     268.9,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.4,
+    269.22,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     269.2,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.5,
+    269.56,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     269.6,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.5,
+    269.78,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     269.8,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.6,
+    270.01,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     270,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.6,
+    270.23,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     270.2,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.6,
+    270.46,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     270.5,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.7,
+    270.68,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     270.7,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.7,
+    270.91,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     270.9,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.7,
+    271.13,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.1,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.8,
+    271.36,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.4,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.8,
+    271.58,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.6,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.8,
+    271.81,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     271.8,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.9,
+    272.03,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     272,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.9,
+    272.26,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     272.3,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    837.9,
+    272.48,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     272.5,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838,
+    272.71,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     272.7,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838,
+    272.93,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     272.9,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838,
+    273.16,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     273.2,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.1,
+    273.38,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     273.4,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.1,
+    273.61,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     273.6,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.1,
+    273.83,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     273.8,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.2,
+    274.06,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     274.1,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.2,
+    274.28,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     274.3,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.2,
+    274.51,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     274.5,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.3,
+    274.73,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     274.7,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.3,
+    274.96,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     275,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.3,
+    275.18,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     275.2,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.4,
+    275.41,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     275.4,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.4,
+    275.63,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     275.6,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.4,
+    275.86,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     275.9,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.5,
+    276.08,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     276.1,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.5,
+    276.31,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     276.3,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.5,
+    276.53,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     276.5,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.6,
+    276.76,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     276.8,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.6,
+    276.98,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     277,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.6,
+    277.21,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     277.2,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.7,
+    277.43,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     277.4,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.7,
+    277.66,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     277.7,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.7,
+    277.88,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     277.9,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.8,
+    278.11,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     278.1,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.8,
+    278.33,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     278.3,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.8,
+    278.56,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     278.6,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.9,
+    278.78,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     278.8,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.9,
+    279.01,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     279,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    838.9,
+    279.23,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     279.2,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839,
+    279.46,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     279.5,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839,
+    279.68,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     279.7,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839,
+    279.91,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     279.9,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.1,
+    280.13,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     280.1,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.1,
+    280.36,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     280.4,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.1,
+    280.58,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     280.6,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.2,
+    280.81,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     280.8,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.2,
+    281.04,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     281,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.2,
+    281.26,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     281.3,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.3,
+    281.48,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     281.5,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.3,
+    281.71,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     281.7,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.3,
+    281.82,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     281.8,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.3,
+    281.93,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     281.9,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.3,
+    282.05,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     282,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.4,
+    282.27,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     282.3,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.4,
+    282.5,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     282.5,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.4,
+    282.72,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     282.7,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.5,
+    282.95,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     282.9,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.5,
+    283.17,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     283.2,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.5,
+    283.4,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     283.4,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.6,
+    283.62,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     283.6,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.6,
+    283.85,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     283.8,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.6,
+    284.07,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     284.1,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.7,
+    284.3,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     284.3,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.7,
+    284.52,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     284.5,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.7,
+    284.75,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     284.7,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.8,
+    284.97,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     285,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ],
+   [
+    839.8,
+    285.2,
+    -2.02,
+    -82,
+    -82,
+    1,
+    "walk",
+    0,
+    [
+     285.2,
+     -2,
+     -82
+    ],
+    0,
+    -82,
+    6.8,
+    0,
+    0,
+    null
+   ]
+  ],
+  "atkCensus": {
+   "grunt/ePunch": 4,
+   "thrower/eThrow": 4,
+   "grunt/eWeaponH": 6,
+   "biker/eWeapon": 1,
+   "biker/eWeaponH": 2,
+   "shield/eBash": 3,
+   "charger/eCharge": 2,
+   "shield/ePunch": 2,
+   "brute/eSlam": 3,
+   "brute/rpCrawlBite": 1,
+   "grunt/eWeapon": 5,
+   "ninja/eShuriken": 3,
+   "ninja/eSlash": 3,
+   "humanpig/eBite": 11,
+   "humanpig/eLatch": 8,
+   "handler/eRoar": 1,
+   "cannibal/eLeap": 2,
+   "skinner/eHook": 6,
+   "skinner/eCleave": 3,
+   "skinner/eCleaverThrow": 2,
+   "cannibal/eFlurry": 2,
+   "brute/eWeapon": 1,
+   "brute/eKick": 1,
+   "humanpig/eLunge": 4,
+   "nc_mohawk/ncKick": 3,
+   "nc_bob/ncAirCrack": 5,
+   "nc_bob/ncCrack": 5,
+   "nc_shocker/ncBomb": 13,
+   "nc_pigring/ncChomp": 2,
+   "nc_champ/ncChomp": 8,
+   "nc_bob/ncKick": 1,
+   "nc_champ/ncPin": 2,
+   "nc_bob/ncPunish": 1,
+   "nc_bob/ncFlipLash": 1,
+   "nc_champ/ePunch": 1,
+   "nc_dreads/ncKick": 1,
+   "nc_dreads/ncHeavy": 4,
+   "nc_gate/ncLash": 2,
+   "nc_mohawk/ncQuick": 4,
+   "nc_gate/ncHeavy": 1,
+   "rp_skinny/rpClaw": 8,
+   "rp_skinny/rpLeap": 2,
+   "rp_brawler/rpJab": 4,
+   "rb_drone/rpSnatch": 4,
+   "lz_warrior/lzTail": 5,
+   "lz_spitter/lzSpit": 12,
+   "lz_warrior/lzClaw": 5,
+   "lz_spitter/lzBite": 1,
+   "nc_mohawk/ncLash": 1,
+   "nc_bob/ncQuick": 1,
+   "nc_shocker/ePunch": 2,
+   "nc_pig/ncRam": 1,
+   "nc_mohawk/ncAirCrack": 1,
+   "nc_mohawk/rpCrawlBite": 1,
+   "rb_drone/rpPeck": 1,
+   "rb_scorpion/rpScPinch": 1,
+   "rb_drill/rpDrillRam": 7,
+   "rb_drill/rpDrillJab": 2,
+   "rp_brute/rpSweep": 2,
+   "rb_horse/rpFlame": 1,
+   "rb_horse/rpPinch": 2,
+   "lz_spear/lzJavelin": 6,
+   "rb_skull/rpSaw": 3,
+   "rp_riveter/ePunch": 1,
+   "rp_brute/rpClub": 3,
+   "rp_wrench/rpWrench": 1,
+   "lz_guard/lzMace": 1,
+   "handler/eSweep": 4,
+   "rp_welder/rpTorch": 2,
+   "scrap_beast/bsStomp": 7,
+   "scrap_beast/bsGuns": 2,
+   "lz_spear/lzThrust": 5,
+   "scrap_beast/bsMissile": 1,
+   "brute/eWeaponH": 1,
+   "rp_welder/ePunch": 1,
+   "scrap_beast/bsRam": 1,
+   "lz_guard/lzBash": 1,
+   "lz_guard/lzTail": 1,
+   "lz_warrior/lzClaw2": 2,
+   "tg_dragon/tgFireball": 7,
+   "tg_dragon/tgBreath": 15,
+   "tg_dragon/tgBite": 7,
+   "tg_dragon/tgSnap": 13,
+   "tg_dragon/tgRoar": 3,
+   "tg_dragon/tgSwoop": 3,
+   "tg_dragon/tgStomp": 6
+  },
+  "scorpMount": 9,
+  "tgPick": 19,
+  "tgAirThrows": 15,
+  "tgDodge": 458,
+  "bossFights": [
+   {
+    "type": "tg_dragon",
+    "chapter": 6,
+    "t0": 626.3,
+    "hp0": 195,
+    "phases": [
+     {
+      "ph": "base",
+      "t": 626.3,
+      "bossHp": 1
+     },
+     {
+      "ph": "intro",
+      "t": 626.3,
+      "bossHp": 1
+     },
+     {
+      "ph": "sky",
+      "t": 628.8,
+      "bossHp": 0.97
+     },
+     {
+      "ph": "fall",
+      "t": 666.8,
+      "bossHp": 0.9
+     },
+     {
+      "ph": "down",
+      "t": 666.9,
+      "bossHp": 0.9
+     },
+     {
+      "ph": "rise",
+      "t": 671.1,
+      "bossHp": 0.72
+     },
+     {
+      "ph": "ground",
+      "t": 672.1,
+      "bossHp": 0.69
+     },
+     {
+      "ph": "stagger",
+      "t": 673.3,
+      "bossHp": 0.66
+     },
+     {
+      "ph": "ground",
+      "t": 674.7,
+      "bossHp": 0.64
+     },
+     {
+      "ph": "stagger",
+      "t": 676.1,
+      "bossHp": 0.6
+     },
+     {
+      "ph": "ground",
+      "t": 677.5,
+      "bossHp": 0.56
+     },
+     {
+      "ph": "collapse",
+      "t": 678.1,
+      "bossHp": 0.55
+     },
+     {
+      "ph": "rise",
+      "t": 681.4,
+      "bossHp": 0.4
+     },
+     {
+      "ph": "ground",
+      "t": 682.4,
+      "bossHp": 0.36
+     },
+     {
+      "ph": "stagger",
+      "t": 682.7,
+      "bossHp": 0.34
+     },
+     {
+      "ph": "rage",
+      "t": 684.1,
+      "bossHp": 0.32
+     },
+     {
+      "ph": "stagger",
+      "t": 685.9,
+      "bossHp": 0.26
+     },
+     {
+      "ph": "rage",
+      "t": 687.3,
+      "bossHp": 0.24
+     },
+     {
+      "ph": "collapse",
+      "t": 691.7,
+      "bossHp": 0.16
+     },
+     {
+      "ph": "rise",
+      "t": 695.1,
+      "bossHp": 0.05
+     }
+    ],
+    "downs0": 2,
+    "dmg": 224,
+    "last": {
+     "ph": "rise",
+     "bossHp": 0.05,
+     "t": 695.5
+    },
+    "t1": 695.6,
+    "sec": 69.3,
+    "downs": 1,
+    "dead": false
+   },
+   {
+    "type": "tg_dragon",
+    "chapter": 6,
+    "t0": 695.6,
+    "hp0": 0,
+    "phases": [
+     {
+      "ph": "rise",
+      "t": 695.6,
+      "bossHp": 0.05
+     }
+    ],
+    "downs0": 3,
+    "dmg": 1,
+    "last": {
+     "ph": "rise",
+     "bossHp": 0.05,
+     "t": 695.9
+    },
+    "t1": 695.9,
+    "sec": 0.3,
+    "downs": 1,
+    "dead": false
+   },
+   {
+    "type": "tg_dragon",
+    "chapter": 6,
+    "t0": 695.9,
+    "hp0": 0,
+    "phases": [
+     {
+      "ph": "rise",
+      "t": 695.9,
+      "bossHp": 0.05
+     },
+     {
+      "ph": "rage",
+      "t": 696.1,
+      "bossHp": 0.05
+     }
+    ],
+    "downs0": 4,
+    "dmg": 0,
+    "last": {
+     "ph": "rage",
+     "bossHp": 0.05,
+     "t": 696.2
+    },
+    "t1": 696.3,
+    "sec": 0.4,
+    "downs": 1,
+    "dead": false
+   },
+   {
+    "type": "tg_dragon",
+    "chapter": 6,
+    "t0": 696.3,
+    "hp0": 0,
+    "phases": [
+     {
+      "ph": "rage",
+      "t": 696.3,
+      "bossHp": 0.05
+     }
+    ],
+    "downs0": 5,
+    "dmg": 0,
+    "last": {
+     "ph": "rage",
+     "bossHp": 0.05,
+     "t": 696.5
+    },
+    "t1": 696.6,
+    "sec": 0.3,
+    "downs": 1,
+    "dead": false
+   },
+   {
+    "type": "tg_dragon",
+    "chapter": 6,
+    "t0": 696.6,
+    "hp0": 0,
+    "phases": [
+     {
+      "ph": "rage",
+      "t": 696.6,
+      "bossHp": 0.05
+     }
+    ],
+    "downs0": 6,
+    "dmg": 0,
+    "last": {
+     "ph": "rage",
+     "bossHp": 0.05,
+     "t": 699.2
+    },
+    "t1": 709.6,
+    "sec": 13,
+    "downs": 0,
+    "dead": true,
+    "loop": 2
+   },
+   {
+    "type": "tg_dragon",
+    "chapter": 6,
+    "t0": 710.5,
+    "hp0": 325,
+    "phases": [
+     {
+      "ph": "base",
+      "t": 710.5,
+      "bossHp": 1
+     },
+     {
+      "ph": "intro",
+      "t": 710.6,
+      "bossHp": 1
+     },
+     {
+      "ph": "sky",
+      "t": 713,
+      "bossHp": 0.97
+     },
+     {
+      "ph": "fall",
+      "t": 735.1,
+      "bossHp": 0.9
+     },
+     {
+      "ph": "down",
+      "t": 735.2,
+      "bossHp": 0.9
+     },
+     {
+      "ph": "rise",
+      "t": 739.4,
+      "bossHp": 0.85
+     },
+     {
+      "ph": "ground",
+      "t": 740.4,
+      "bossHp": 0.82
+     },
+     {
+      "ph": "stagger",
+      "t": 752.3,
+      "bossHp": 0.68
+     },
+     {
+      "ph": "ground",
+      "t": 753.6,
+      "bossHp": 0.63
+     },
+     {
+      "ph": "stagger",
+      "t": 753.8,
+      "bossHp": 0.61
+     },
+     {
+      "ph": "ground",
+      "t": 755.1,
+      "bossHp": 0.57
+     },
+     {
+      "ph": "collapse",
+      "t": 756,
+      "bossHp": 0.53
+     },
+     {
+      "ph": "rise",
+      "t": 759.3,
+      "bossHp": 0.39
+     },
+     {
+      "ph": "ground",
+      "t": 760.3,
+      "bossHp": 0.36
+     },
+     {
+      "ph": "stagger",
+      "t": 761.3,
+      "bossHp": 0.34
+     },
+     {
+      "ph": "sky2",
+      "t": 762.6,
+      "bossHp": 0.31
+     }
+    ],
+    "downs0": 6,
+    "dmg": 353,
+    "last": {
+     "ph": "sky2",
+     "bossHp": 0.31,
+     "t": 769.2
+    },
+    "t1": 769.3,
+    "sec": 58.8,
+    "downs": 1,
+    "dead": false
+   },
+   {
+    "type": "tg_dragon",
+    "chapter": 6,
+    "t0": 769.3,
+    "hp0": 0,
+    "phases": [
+     {
+      "ph": "sky2",
+      "t": 769.3,
+      "bossHp": 0.31
+     }
+    ],
+    "downs0": 7,
+    "dmg": 5,
+    "last": {
+     "ph": "sky2",
+     "bossHp": 0.31,
+     "t": 771.9
+    },
+    "t1": 779.6,
+    "sec": 10.3,
+    "downs": 0,
+    "dead": true,
+    "loop": 2
+   },
+   {
+    "type": "tg_dragon",
+    "chapter": 6,
+    "t0": 780.5,
+    "hp0": 325,
+    "phases": [
+     {
+      "ph": "base",
+      "t": 780.5,
+      "bossHp": 1
+     },
+     {
+      "ph": "intro",
+      "t": 780.5,
+      "bossHp": 1
+     },
+     {
+      "ph": "sky",
+      "t": 782.9,
+      "bossHp": 0.97
+     },
+     {
+      "ph": "fall",
+      "t": 800.4,
+      "bossHp": 0.9
+     },
+     {
+      "ph": "down",
+      "t": 800.5,
+      "bossHp": 0.9
+     },
+     {
+      "ph": "rise",
+      "t": 804.8,
+      "bossHp": 0.82
+     },
+     {
+      "ph": "ground",
+      "t": 805.8,
+      "bossHp": 0.8
+     },
+     {
+      "ph": "stagger",
+      "t": 810.4,
+      "bossHp": 0.72
+     },
+     {
+      "ph": "ground",
+      "t": 811.7,
+      "bossHp": 0.69
+     },
+     {
+      "ph": "stagger",
+      "t": 812.3,
+      "bossHp": 0.66
+     },
+     {
+      "ph": "ground",
+      "t": 813.7,
+      "bossHp": 0.63
+     },
+     {
+      "ph": "collapse",
+      "t": 814.8,
+      "bossHp": 0.59
+     },
+     {
+      "ph": "rise",
+      "t": 818.2,
+      "bossHp": 0.44
+     },
+     {
+      "ph": "ground",
+      "t": 819.2,
+      "bossHp": 0.39
+     },
+     {
+      "ph": "stagger",
+      "t": 819.6,
+      "bossHp": 0.38
+     },
+     {
+      "ph": "rage",
+      "t": 821,
+      "bossHp": 0.35
+     },
+     {
+      "ph": "stagger",
+      "t": 825.6,
+      "bossHp": 0.26
+     },
+     {
+      "ph": "rage",
+      "t": 827,
+      "bossHp": 0.23
+     },
+     {
+      "ph": "collapse",
+      "t": 827.2,
+      "bossHp": 0.19
+     },
+     {
+      "ph": "rise",
+      "t": 830.6,
+      "bossHp": 0.09
+     },
+     {
+      "ph": "rage",
+      "t": 831.6,
+      "bossHp": 0.07
+     }
+    ],
+    "downs0": 7,
+    "dmg": 204,
+    "last": {
+     "ph": "rage",
+     "bossHp": 0,
+     "t": 836
+    },
+    "t1": 836,
+    "sec": 55.5,
+    "downs": 0,
+    "dead": true,
+    "loop": 2
+   }
+  ],
+  "stuckSnaps": [
+   {
+    "lock": true,
+    "q": 0,
+    "P": {
+     "x": 272.7,
+     "y": -82,
+     "z": -2.4,
+     "st": "attack"
+    },
+    "keys": [],
+    "foes": [
+     "tg_dragon@270.3,-82.0,-2.4 attack hp1031 enemy"
+    ],
+    "traps": 0
+   }
+  ],
+  "nKills": 190,
+  "endChapter": 6,
+  "endLoop": 2,
+  "endStage": 0,
+  "endZone": 11,
+  "nZones": 11,
+  "endX": 285.2,
+  "L": 290,
+  "hpOut": 187,
+  "maxHpOut": 325,
+  "gameSec": 849,
+  "kills": 751,
+  "scrap": 0,
+  "banked": 146,
+  "perksEnd": [
+   "executioner",
+   "durable",
+   "botpower"
+  ],
+  "tgLog": {
+   "aimThrow": 15,
+   "wingHit": 12,
+   "ph_sky": 3,
+   "fireball": 42,
+   "hint": 4,
+   "ballBoom": 42,
+   "drum": 15,
+   "burn": 65,
+   "breath": 14,
+   "ph_fall": 3,
+   "ph_down": 3,
+   "ph_rise": 8,
+   "crotch": 202,
+   "ph_ground": 12,
+   "ph_stagger": 11,
+   "pain": 11,
+   "ghint": 6,
+   "ph_collapse": 5,
+   "collapse": 5,
+   "ph_rage": 6,
+   "goldfall": 15,
+   "goldHit": 10,
+   "snap": 7,
+   "swoop": 3,
+   "swoopHit": 4,
+   "armored": 1,
+   "fallHit": 3,
+   "stomp": 5,
+   "roar": 1,
+   "ph_sky2": 1
+  },
+  "foeLog": {
+   "hop": 4,
+   "roar": 1,
+   "enraged": 0,
+   "leap": 2,
+   "hook": 5,
+   "hookHit": 3,
+   "leapHit": 1,
+   "hookPull": 2,
+   "comboNone": 2,
+   "cleaveHit": 2,
+   "cleaver": 2,
+   "cleaverHit": 1,
+   "lunge": 4,
+   "lungeHit": 4,
+   "ncHit": 16,
+   "rpHit": 11,
+   "sweepHit": 2,
+   "hopOver": 3
+  },
+  "bossNow": null,
+  "meta": {
+   "scrap": 190,
+   "up": {
+    "u_flex": 1,
+    "u_heavy": 1,
+    "u_guns": 1,
+    "p_hp": 15,
+    "p_pow": 15,
+    "p_speed": 7,
+    "p_regen": 5,
+    "p_scrap": 5,
+    "p_wpow": 10,
+    "p_wspd": 8,
+    "p_dur": 5,
+    "p_throw": 5,
+    "p_flykick": 1,
+    "p_djump": 1,
+    "p_stomp": 1,
+    "p_otg": 1,
+    "p_combo": 1,
+    "p_dash": 3,
+    "p_back": 4,
+    "b_ai": 2,
+    "b_rescue": 1,
+    "a_pow": 5,
+    "a_speed": 3,
+    "a_spin": 1,
+    "a_blade": 1,
+    "t_hp": 5,
+    "t_taunt": 1,
+    "t_bash": 1,
+    "t_guard": 3,
+    "g_food": 1
+   },
+   "bestChapter": 6,
+   "runs": 19,
+   "wins": 7
+  },
+  "end": "ending",
+  "wallMin": 8.1,
+  "tallies": [
+   "GOOD JOB!!",
+   "BOSS DOWN!!"
+  ],
+  "errs": [],
+  "ch": "arc",
+  "run": 0,
+  "mode": "arcade",
+  "attempts": [
+   {
+    "result": "dead",
+    "ch": 6,
+    "loop": 2,
+    "t": 274,
+    "scrap": 914,
+    "wallMin": 2.7,
+    "death": {
+     "t": 271.1,
+     "by": "lz_spitter/lzBite",
+     "chapter": 6,
+     "stage": 0,
+     "zone": 6,
+     "boss": null,
+     "lock": true,
+     "x": 167.5
+    }
+   },
+   {
+    "result": "dead",
+    "ch": 6,
+    "loop": 2,
+    "t": 500,
+    "scrap": 602,
+    "wallMin": 4.9,
+    "death": {
+     "t": 496.7,
+     "by": "scrap_beast/bsStomp",
+     "chapter": 6,
+     "stage": 0,
+     "zone": 9,
+     "boss": null,
+     "lock": true,
+     "x": 230
+    }
+   },
+   {
+    "result": "dead",
+    "ch": 6,
+    "loop": 2,
+    "t": 699,
+    "scrap": 314,
+    "wallMin": 6.7,
+    "death": {
+     "t": 696.6,
+     "by": "tg_dragon",
+     "chapter": 6,
+     "stage": 0,
+     "zone": 10,
+     "boss": "tg_dragon:rage",
+     "lock": true,
+     "x": 277.4
+    }
+   },
+   {
+    "result": "dead",
+    "ch": 6,
+    "loop": 2,
+    "t": 772,
+    "scrap": 9,
+    "wallMin": 7.4,
+    "death": {
+     "t": 769.3,
+     "by": "explosion",
+     "chapter": 6,
+     "stage": 0,
+     "zone": 10,
+     "boss": "tg_dragon:sky2",
+     "lock": true,
+     "x": 271.7
+    }
+   },
+   {
+    "result": "clear",
+    "ch": 6,
+    "loop": 2,
+    "t": 849,
+    "scrap": 146,
+    "wallMin": 8.1,
+    "death": null
+   }
+  ],
+  "shop": [
+   {
+    "after": 1,
+    "ch": 6,
+    "loop": 2,
+    "result": "dead",
+    "bought": [
+     "p_hp",
+     "p_hp",
+     "p_hp",
+     "p_hp",
+     "p_hp",
+     "p_hp",
+     "p_hp",
+     "p_hp",
+     "p_hp",
+     "p_pow",
+     "p_pow",
+     "p_pow",
+     "p_pow",
+     "p_pow",
+     "p_pow",
+     "p_pow",
+     "p_pow",
+     "p_pow",
+     "p_wpow",
+     "p_wpow",
+     "p_regen"
+    ],
+    "meta": 44
+   },
+   {
+    "after": 2,
+    "ch": 6,
+    "loop": 2,
+    "result": "dead",
+    "bought": [
+     "p_wpow",
+     "p_wpow",
+     "p_wpow",
+     "p_regen",
+     "p_wspd",
+     "p_wspd",
+     "p_wspd",
+     "p_wspd"
+    ],
+    "meta": 66
+   },
+   {
+    "after": 3,
+    "ch": 6,
+    "loop": 2,
+    "result": "dead",
+    "bought": [
+     "p_speed",
+     "g_food"
+    ],
+    "meta": 35
+   },
+   {
+    "after": 4,
+    "ch": 6,
+    "loop": 2,
+    "result": "dead",
+    "bought": [],
+    "meta": 44
+   }
+  ],
+  "trueLog": [
+   {
+    "at": "ending",
+    "loop": 2,
+    "card": "Esc 건너뛰기 · 아무 키 다음 ▶ 슈퍼해피엔딩"
+   }
+  ],
+  "crowdKills": [],
+  "finalA3": {
+   "endLoop": {
+    "1": "pearl",
+    "2": "scorpion"
+   },
+   "nc": {
+    "1": 0,
+    "2": 0
+   },
+   "trueEnd": true,
+   "dual": true,
+   "mate": "scorpion"
+  }
+ }
+]

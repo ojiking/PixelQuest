@@ -1,0 +1,32 @@
+[normal charc#0] 0.0분 c5L2 s0 z0/3 x3/100 hp190/190 쓰러짐0
+[normal charc#0] 0.5분 c6L2 s0 z1/11 x52/290 hp178/190 쓰러짐0
+[normal charc#0] 1.1분 c6L2 s0 z2/11 x81/290 hp145/190 쓰러짐0
+[normal charc#0] 특성: 처형자(l)
+[normal charc#0] 1.6분 c6L2 s0 z3/11 x94/290 hp53/190 쓰러짐0
+[normal charc#0] 2.1분 c6L2 s0 z4/11 x110/290 hp36/190 쓰러짐0
+[normal charc#0] 특성: 무기 숙련자(r)
+[normal charc#0] 2.6분 c6L2 s0 z6/11 x180/290 hp45/190 쓰러짐0
+[normal arc#0] 쓰러짐 c6 (시도 1)
+[normal arc#0] 구매: p_hp,p_hp,p_hp,p_hp,p_hp,p_hp,p_hp,p_hp,p_hp,p_pow,p_pow,p_pow,p_pow,p_pow,p_pow,p_pow,p_pow,p_pow,p_wpow,p_wpow,p_regen
+[normal charc#0] 3.1분 c5L2 s0 z6/11 x3/290 hp203/325 쓰러짐1
+[normal charc#0] 특성: 튼튼한 손잡이(c)
+[normal charc#0] 3.6분 c6L2 s0 z6/11 x179/290 hp293/325 쓰러짐1
+[normal charc#0] 4.1분 c6L2 s0 z7/11 x199/290 hp99/325 쓰러짐1
+[normal charc#0] 특성: 펄리수 강화 펀치(r)
+[normal charc#0] 4.6분 c6L2 s0 z9/11 x235/290 hp169/325 쓰러짐1
+[normal arc#0] 쓰러짐 c6 (시도 2)
+[normal arc#0] 구매: p_wpow,p_wpow,p_wpow,p_regen,p_wspd,p_wspd,p_wspd,p_wspd
+[normal charc#0] 5.2분 c5L2 s0 z9/11 x3/290 hp178/325 쓰러짐2
+[normal charc#0] 5.7분 c6L2 s0 z9/11 x229/290 hp121/325 쓰러짐2
+[normal charc#0] 6.2분 c6L2 s0 z10/11 x273/290 hp195/325 쓰러짐2
+[normal arc#0] 쓰러짐 c6 (시도 3)
+[normal arc#0] 구매: p_speed,g_food
+[normal charc#0] 6.9분 c5L2 s0 z10/11 x3/290 hp143/325 쓰러짐6
+[normal charc#0] 7.4분 c6L2 s0 z10/11 x274/290 hp0/325 쓰러짐7
+[normal arc#0] 쓰러짐 c6 (시도 4)
+[normal arc#0] 구매: -
+[normal charc#0] 7.9분 c6L2 s0 z10/11 x273/290 hp220/325 쓰러짐7
+  [막힘] {"lock":true,"q":0,"P":{"x":272.7,"y":-82,"z":-2.4,"st":"attack"},"keys":[],"foes":["tg_dragon@270.3,-82.0,-2.4 attack hp1031 enemy"],"traps":0}
+[normal arc#0] 엔딩 카드 (2회차): Esc 건너뛰기 · 아무 키 다음 ▶ 슈퍼해피엔딩
+[normal arc#0] 클리어 c6 (시도 5)
+== [normal] charc#0 ending | 8.1분 게임 849초 | 진행 c6 s0 z11/11 x285.2/290 | 쓰러짐 7 | 음식 30(+896) | 처치 751 | 골드 0+146 | trap:other:211 tg_dragon:195 tg_dragon/tgStomp:156 tg_dragon/tgSnap:124 rb_drill/rpDrillRam:116 shock:90
