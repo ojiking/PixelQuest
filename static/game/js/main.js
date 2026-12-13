@@ -212,7 +212,7 @@ function showTitle() {
       <img class="tlogo" src="img/title_logo.png" alt="트리플 골든드래곤 TRIPLE GOLDEN DRAGON">
       <div class="tcenter">
         <div class="tcoin">INSERT COIN</div>
-        <div class="tstart${sv ? ' three' : ''}">${sv ? `<button class="tplate on tcont" data-act="cont"><b>이어서 하기</b><small>${saveLabel(sv)}부터 · Enter</small></button><button class="tplate" data-act="fresh"><b>처음부터 하기</b><small>챕터 1부터 (저장 지움)</small></button>` : `<button class="tplate on" data-act="start"><b>아케이드 모드</b><small>챕터 1부터 끝까지 · Enter</small></button>`}<button class="tplate" data-act="stagesel" ${stageSelAny() ? '' : 'disabled'}><b>스테이지 선택</b><small class="tmode">${stageSelAny() ? '깬 챕터 하나만' : '<i class="pp-lock"></i>아케이드에서 챕터를 깨면 열림'}</small></button></div>
+        <div class="tstart${sv ? ' three' : ''}">${sv ? `<button class="tplate on tcont" data-act="cont"><b>이어서 하기</b><small>${saveLabel(sv)}부터 · Enter</small></button><button class="tplate" data-act="fresh"><b>처음부터 하기</b><small>챕터 1부터 · 업그레이드는 그대로</small></button>` : `<button class="tplate on" data-act="start"><b>아케이드 모드</b><small>챕터 1부터 끝까지 · Enter</small></button>`}<button class="tplate" data-act="stagesel" ${stageSelAny() ? '' : 'disabled'}><b>스테이지 선택</b><small class="tmode">${stageSelAny() ? '깬 챕터 하나만' : '<i class="pp-lock"></i>아케이드에서 챕터를 깨면 열림'}</small></button></div>
       </div>
       ${DEV ? `<div class="tmenu">
         <div class="row"><button class="btn ghost small" data-act="lab">무기방 <small>(개발자 전용)</small></button><a class="btn ghost small" href="editor.html" target="_blank" rel="noopener">복셀 편집기</a></div>
@@ -1186,7 +1186,7 @@ function act(a) {
       if (game.run?.lab) { leaveLab(); showTitle(); break; } game.running = false; finishRun(false); break;
     case 'reset':
       if (resetArmed) { resetArmed = false; meta = resetMeta(); clearSave(); hubCont = false; showHub('기록을 초기화했습니다.'); }
-      else { resetArmed = true; showHub('한 번 더 누르면 골드와 업그레이드 기록이 모두 지워집니다.'); }
+      else { resetArmed = true; showHub('한 번 더 누르면 골드·업그레이드·전갈 해금·엔딩 기록이 모두 지워집니다 (완전 초기화).'); }
       break;
   }
 }

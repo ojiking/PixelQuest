@@ -143,6 +143,7 @@ export function installScorpMate(Game) {
   const G = Game.prototype, ls = G.loadStage, sb = G.startBonus;
   // 빈 전갈에 처음 올라탐 (robotpark_foes.js mountScorp) → 영구 해금
   G.scorpUnlock = function () {
+    if (this.run?.lab || this.run?.dev) return false;   // [scorplab] 무기방·개발자 챕터 선택 판에서 탄 건 본 저장에 해금하지 않음 (2026-12-13 — 기록 초기화 뒤에도 전갈 업그레이드가 열려 있던 원인)
     const got = this.hooks.onScorpUnlock?.();
     if (!got) return false;
     const p = this.player;

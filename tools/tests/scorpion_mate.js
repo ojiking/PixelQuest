@@ -46,6 +46,13 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   console.log('\n[빈 전갈 탑승 → 해금]');
   await page.keyboard.press('Enter'); await page.waitForTimeout(1200);
   await helpers();
+  r = await ev(() => {   // [scorplab] 무기방·개발자 챕터 판에서는 본 저장에 해금 안 함
+    const g = window.__game, T = window.__T, run = g.run, o = { lab: run.lab, dev: run.dev };
+    run.lab = true; const a = g.scorpUnlock(); run.lab = o.lab;
+    run.dev = { chapter: 5, loop: 1 }; const b = g.scorpUnlock(); run.dev = o.dev;
+    return { a, b, unlock: !!T.meta().unlocks?.scorpionMate };
+  });
+  check(!r.a && !r.b && !r.unlock, '무기방·개발자 판에서 탄 건 해금 안 됨');
   r = await ev(async () => {
     const g = window.__game, T = window.__T, p = g.player;
     T.clearFoes();
