@@ -627,3 +627,26 @@ body.crt-on .bossintro .crt { background:
 .endscr:has(.happy.true.go) .ibar.bot { opacity: 0; transition: opacity .6s; }   /* 카드 동안은 자막이 없으니 아래 띠를 걷어 엎드린 갱스터까지 보이게 */
 .endscr .endcard:has(.happy.true) .endmore { position: fixed; left: 0; right: 0; bottom: 2.5vh; margin: 0; }   /* 안내는 아래 검은 띠로 (도끼를 가리지 않게) */
 .endscr .happy.true { font-size: clamp(28px, 5.6vw, 72px); font-family: 'PulpTitle', sans-serif; letter-spacing: 2px; color: #ffe27a; text-shadow: 0 0 2px #000, 5px 5px 0 #8a5a00, 9px 9px 0 #000, 0 0 28px #ffc21a; }
+/* [crtmobile] 휴대폰(낮은 화면)에서는 브라운관 무늬가 그림에 비해 굵어 보임 — 주사선은 CSS 픽셀 단위라 화면 높이 400px대면
+   PC(900px대)보다 줄 수가 절반 → 줄 간격을 좁히고 옅게, 번짐·색 어긋남도 절반 (사용자 "모바일에서 타이틀에 브라운관 효과가 지나친 느낌") */
+@media (max-height: 520px) {
+  .titlescr .crt { background:
+    linear-gradient(rgba(255,255,255,0) 0, rgba(255,255,255,.05) 50%, rgba(255,255,255,0) 100%) 0 -30vh / 100% 30vh no-repeat,
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 1px, rgba(0,0,0,.16) 1px 2px),
+    linear-gradient(transparent, transparent),
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 60%, rgba(0,0,0,.45) 90%, rgba(0,0,0,.85) 100%);
+    box-shadow: inset 0 0 36px rgba(0,0,0,.7), inset 0 0 4px rgba(0,0,0,.9); }
+  body.crt-on .titlescr .crt, body.crt-on .introscr .crt, body.crt-on .bossintro .crt { background:
+    linear-gradient(rgba(255,255,255,0) 0, rgba(255,255,255,.06) 50%, rgba(255,255,255,0) 100%) 0 -30vh / 100% 30vh no-repeat,
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 1px, rgba(0,0,0,.26) 1px 2px),
+    repeating-linear-gradient(to right, rgba(255,40,40,.04) 0 1px, rgba(40,255,40,.03) 1px 2px, rgba(40,80,255,.04) 2px 3px),
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,0,0,.5) 85%, rgba(0,0,0,.9) 100%);
+    box-shadow: inset 0 0 50px rgba(0,0,0,.8), inset 0 0 6px rgba(0,0,0,1); }
+  .introscr .crt, .bossintro .crt { background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 1px, rgba(0,0,0,.16) 1px 2px), radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,.5) 90%, rgba(0,0,0,.85) 100%); }
+  body.crt-on .clearscr .clearbg::after { background:
+    repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 1px, rgba(0,0,0,.26) 1px 2px),
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(0,0,0,.5) 85%, rgba(0,0,0,.9) 100%); }
+  body.crt-on .titlescr .tbg, body.crt-on .introscr .istage, body.crt-on .clearscr .clearbg { filter: blur(.3px) saturate(1.06) contrast(1.04); }
+  body.crt-on .titlescr .thero { filter: drop-shadow(1px 0 0 rgba(255, 30, 40, .45)) drop-shadow(-1px 0 0 rgba(30, 140, 255, .4)); }
+  body.crt-on .titlescr .tlogo { filter: drop-shadow(1px 0 0 rgba(255, 30, 40, .5)) drop-shadow(-1px 0 0 rgba(30, 140, 255, .45)) drop-shadow(0 0 10px rgba(255, 190, 60, .3)) drop-shadow(0 4px 0 rgba(0,0,0,.55)); }
+}
