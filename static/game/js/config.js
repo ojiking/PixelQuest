@@ -1721,9 +1721,9 @@ export const GOLD_RUSH = {
 export const BOSS_INTRO = {
   time: 3.2,           // 소개 화면 길이(초)
   skipAfter: .6,       // 이 시간이 지나야 키로 건너뛸 수 있음 (공격하던 키가 바로 건너뛰지 않게)
-  boss:   { img: 'img/boss/boss.png',   tag: '모든 걸 박살 내는 철거반의 우두머리' },
-  cyborg: { img: 'img/boss/cyborg.png', tag: '피로 달리는 폭주족의 왕' },
-  butcher: { img: 'img/boss/butcher.png', tag: '시체 구덩이에서 인간 육포를 써는 도살장의 주인' },   // 2026-12-02 (원본 docs/art/boss/butcher_*_src.webp, 생성 generate_butcher.sh)
+  boss:   { img: 'img/boss/boss.png?v=20261213',   tag: '모든 걸 박살 내는 철거반의 우두머리' },
+  cyborg: { img: 'img/boss/cyborg.png?v=20261213', tag: '피로 달리는 폭주족의 왕' },
+  butcher: { img: 'img/boss/butcher.png?v=20261213', tag: '시체 구덩이에서 인간 육포를 써는 도살장의 주인' },   // 2026-12-02 (원본 docs/art/boss/butcher_*_src.webp, 생성 generate_butcher.sh)
 };
 
 export const TRAPS = {
@@ -2579,7 +2579,7 @@ export const QUEEN = {
 GORE_BONUS.pancake = { label: '납작', v: 3 };   // [queen] 여왕 엉덩이에 깔려 납작해진 적·관객 — 작은 노란 골드 글씨
 MUSIC.boss.queen = 'boss_queen';   // [queen] 여왕 전용 곡 (2026-12-03 사용자 Suno)
 SCREAM.voice.queen = .8;             // [queen] 비명 목소리 높낮이 (여자지만 거구 — 조금 낮게)
-BOSS_INTRO.queen = { img: 'img/boss/queen.png', tag: '성당 꼭대기 오르간 제단의 주인 — 전기 철구와 거대한 엉덩이' };   // [queen] 등장 일러스트 (2026-12-03, 원본 docs/art/boss/queen_1_src.webp, 생성 generate_queen.sh)
+BOSS_INTRO.queen = { img: 'img/boss/queen.png?v=20261213', tag: '성당 꼭대기 오르간 제단의 주인 — 전기 철구와 거대한 엉덩이' };   // [queen] 등장 일러스트 (2026-12-03, 원본 docs/art/boss/queen_1_src.webp, 생성 generate_queen.sh)
 // 전기 쇠창살 함정 + 전기 바닥 (nightclub_lights.js spawnElectricZone — 다음 작업의 전류 폭탄도 이 함수를 씀)
 //  grate: w×d 쇠창살, idle 쉼 → warn 예고(파란 불꽃·지지직) → shock 감전(그 위에 선 몸 경직) · 수치는 초·m
 //  zone: 전기 바닥 기본값 — warn 예고 시간, stun 경직 시간(주인공·펄리수), dmg 주인공 피해, enemyDmg 적 피해, crowdDmg 관객 피해, tick 다시 감전시키는 간격, hitY 이보다 높이 뜬 몸은 안전
@@ -3052,7 +3052,7 @@ GORE_BONUS.rpShred = { label: '벌집', v: 2 };        // [rpboss] 회전포·�
 GORE_BONUS.rpPilot = { label: '두목 끝장', v: 8 };    // [rpboss] 조종석에서 나온 두목을 마무리
 MUSIC.boss.rp_boss = 'boss_mutant';   // [rpboss] 뮤턴트 두목 전용 곡 (2026-12-05 사용자 Suno '뮤턴트-놀이공원-보스전')
 SCREAM.voice.rp_boss = .55;            // [rpboss] 비명 목소리 높낮이 (거구 — 낮게)
-BOSS_INTRO.rp_boss = { img: 'img/boss/rp_boss.png', tag: '놀이공원을 로봇 공장으로 바꾼 파란 뮤턴트들의 우두머리 — 맨주먹, 그리고 거대 로봇' };   // [rpboss] 등장 일러스트 (2026-12-04 사용자 "2번으로 가자" — 외골격 탑승·회전포, 원본 docs/art/boss/rpboss_1_src.webp, 생성 generate_rpboss.sh rpboss_b)
+BOSS_INTRO.rp_boss = { img: 'img/boss/rp_boss.png?v=20261213', tag: '놀이공원을 로봇 공장으로 바꾼 파란 뮤턴트들의 우두머리 — 맨주먹, 그리고 거대 로봇' };   // [rpboss] 등장 일러스트 (2026-12-04 사용자 "2번으로 가자" — 외골격 탑승·회전포, 원본 docs/art/boss/rpboss_1_src.webp, 생성 generate_rpboss.sh rpboss_b)
 // ================================================================ [rpfoes] 뮤턴트 로봇 공장 적 (2026-12-04, 챕터 5 예정)
 //  기획: "피부색이 파랗고 강철 팬티만 입고 있는 근육질 뮤턴트들이 전투용 로봇을 제조하는 곳", "딱 80년대나 90년대 초반에 상상할만한 살인 로봇 디자인"
 //  사용자 추가(2026-12-04): "뮤턴트가 타고 다니면서, 몸통을 돌려 꼬리치기로 공격하는 전갈 로봇 … 뮤턴트를 공격하면, 그 전갈로봇을 탈수 잇게 … 상대방의 하반신을 파괴"
@@ -3727,7 +3727,7 @@ Object.assign(ENEMIES, {
   tg_dragon: { name: '트리플 골든 드래곤', model: 'tg_dragon', hp: 1100, speed: 2.3, scale: 2.8, ai: 'tgd', tgd: true, boss: true, noGrab: true, attacks: ['tgBreath', 'tgFireball', 'tgSwoop', 'tgBite', 'tgFan', 'tgSnap', 'tgTail', 'tgStomp'], scrap: [60, 80], poise: 999 },   // hp 1100 × 챕터 6 배율 2 ≈ 2200 (땅에서는 아래 머리만 제대로 들어감) · 배율 2.8 — 싸우는 동안 카메라가 뒤로 빠짐(TGD.cam)
 });
 BURN.noPanic.push('tg_dragon');
-BOSS_INTRO.tg_dragon = { img: 'img/boss/tg_dragon.webp', tag: '세계를 무너뜨린 최흉의 병기 — 하늘을 나는 머리 셋 황금용, 아래 머리가 약점' };   // 원화 docs/art/chapter6/ch6_boss4.webp
+BOSS_INTRO.tg_dragon = { img: 'img/boss/tg_dragon.png?v=20261213', tag: '세계를 무너뜨린 최흉의 병기 — 하늘을 나는 머리 셋 황금용, 아래 머리가 약점' };   // 원화 docs/art/chapter6/ch6_boss4.webp
 GORE_BONUS.tgDrop = { label: '용 추락', v: 6 };   // 드럼통으로 용을 떨어뜨림
 
 // [uipulp] 전투 HUD 체력바 '방금 깎인 양'(뼈색 조각): 맞은 뒤 잠깐 멈췄다가 줄어듦 — main.js updateHud
