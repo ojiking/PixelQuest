@@ -20,6 +20,7 @@ const CHS = (process.env.CH || '1').split(',').map(Number), RUNS = +(process.env
 const REVIVE = process.env.REVIVE !== '0', SPEED = +(process.env.SPEED || 3), TAG = process.env.TAG || 'run', PROFILE = process.env.PROFILE || 'normal';
 const MODE = process.env.MODE || 'chapter', RETRIES = +(process.env.RETRIES || 6);
 const A3 = process.env.A3 !== '0', LOOPS = +(process.env.LOOPS || 1);   // [alpha3][a3official] 기본 = 공식 알파3 · A3=0 = 예전 게임 비교 (저장 pixelquest_meta_old) · LOOPS=2 = 2회차 챕터 6까지 계속
+const TRUE = process.env.TRUE === '1';   // [trueend-qa] 진 엔딩 노리기 (빈 전갈 해금 → 1회차 엔딩 뒤 동료 바꿈 → 2회차 나이트클럽 손님 0)
 const MKEY = A3 ? 'pixelquest_meta_v1' : 'pixelquest_meta_old';   // [a3official] 공식 알파3 = 원래 자리
 
 // ---------------------------------------------------------------- 브라우저 안: 측정 + 조작
@@ -359,7 +360,7 @@ function pageBot(opt) {
     }
     // 5) 맨손이면 근처 무기
     if (!w && (M.wDecide == null || T > M.wDecide)) { M.wDecide = T + 2; M.wWant = Math.random() < PR.weaponP; }
-    if (!w && M.wWant) {
+    if (!w && M.wWant && !(opt.trueEnd && g.run?.nightclub && (g.run.loop || 1) >= 2)) {
       const it = g.items.filter(i => i.kind === 'weapon' && !i.remove && !i.qaGiveUp && Math.abs(i.x - P.x) < 5 && Math.abs(i.z - P.z) < 3 && okFloor(i.x, i.z)).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x))[0];
       if (it && (!foes[0] || Math.abs(foes[0].x - P.x) > 2)) {
         if (it.qaChase == null) it.qaChase = T; else if (T - it.qaChase > 5) it.qaGiveUp = true;
@@ -368,6 +369,18 @@ function pageBot(opt) {
         return terrain(Math.abs(dx) > .25 ? Math.sign(dx) : 0, Math.abs(dz) > .2 ? Math.sign(dz) : 0);
       }
     }
+    // [trueend-qa] TRUE=1: 진 엔딩 노리기 — ① 1회차 챕터 5에서 빈 전갈에 올라타 해금(바로 내림) ② 2회차 나이트클럽은 관객이 앞에 있으면 때리지 않음
+    if (opt.trueEnd) {
+      if (P.rpRide && !P.rpRide.rpMate) { PT.scorpMount = (PT.scorpMount || 0) + 1; if (T > M.lT) { M.lT = T + .6; tap('KeyL'); } move(0, 0); return; }
+      const es = !PT.scorpMount && g.actors.find(a => a.rpEmpty && !a.dead && !a.remove && Math.abs(a.x - P.x) < 8);
+      if (es && (!foes[0] || Math.abs(foes[0].x - P.x) > 1.6)) {
+        const dx = es.x - P.x, dz = es.z - P.z;
+        if (Math.abs(dx) < 1.2 && Math.abs(dz) < .5) { if (T > M.lT) { M.lT = T + .4; tap('KeyL'); } move(0, 0); return; }
+        return terrain(Math.abs(dx) > .4 ? Math.sign(dx) : 0, Math.abs(dz) > .25 ? Math.sign(dz) : 0);
+      }
+    }
+    const careful = opt.trueEnd && g.run?.nightclub && (g.run.loop || 1) >= 2;
+    const crowdIn = (side, rng) => careful && g.actors.find(d => d.neutral && d.type === 'dancer' && !d.dead && !d.remove && (d.x - P.x) * side > -.6 && (d.x - P.x) * side < rng && Math.abs(d.z - P.z) < .8);
     // 6) 싸움
     let t = foes[0];
     if (PR.punish) { const st = foes.find(e => e.isBoss && (e.btStuck || e.qStuck || e.rpStuck)); if (st) { t = st; if (!M.pun || M.pun !== st.attack) { M.pun = st.attack; PT.punishes++; } } }
@@ -385,10 +398,12 @@ function pageBot(opt) {
         if (P.facing !== side) mx = side;
         else {
           const hold = w && (w.type === 'chainsaw' || w.type === 'flamer');
+          const dn = crowdIn(side, reach + 1.4);
+          if (dn) { holdKey('KeyJ', false); PT.crowdHold = (PT.crowdHold || 0) + 1; mz = Math.sign(P.z - dn.z) || 1; mx = -side; return terrain(mx, mz); }
           if (hold) { holdKey('KeyJ', true); }
           else if (T > M.atkT) {
             M.atkT = T + rr(PR.atk);
-            if (!w && !t.isBoss && sc <= 1.1 && Math.abs(dx) < .85 && Math.random() < PR.grabP) { tap('KeyL'); PT.grabs++; }
+            if (!careful && !w && !t.isBoss && sc <= 1.1 && Math.abs(dx) < .85 && Math.random() < PR.grabP) { tap('KeyL'); PT.grabs++; }
             else if (air && P.grounded && T > M.kT) { M.kT = T + .8; tap('KeyK'); }
             else tap('KeyJ');
           }
@@ -496,10 +511,10 @@ async function shop(page) {
     await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); const ok = f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile(); r.fulfill({ status: ok ? 200 : 404, contentType: TYPES[path.extname(f)], body: ok ? fs.readFileSync(f) : '' }); });
     await page.addInitScript(() => { window.__flat = true; try { localStorage.setItem('pq_god', '0'); localStorage.removeItem('pq_god'); } catch {} });
     await page.addInitScript(a3 => { window.__alpha3 = a3; }, A3);   // [alpha3] 기본 켬 · A3=0이면 끔
-    await page.addInitScript(pageBot, { revive: MODE === 'arcade' ? false : REVIVE, speed: SPEED, profile: PROFILE });
+    await page.addInitScript(pageBot, { revive: MODE === 'arcade' ? false : REVIVE, speed: SPEED, profile: PROFILE, trueEnd: TRUE });
     await page.goto(`http://game.test/index.html${MODE === 'arcade' ? '' : '?dev=1'}`); await page.waitForTimeout(1500);
     await page.evaluate(() => { if (window.__game) window.__game.god = false; });
-    const w0 = Date.now(); let end = 'timeout', lastLog = 0; const tallies = [], attempts = [], shopLog = [];
+    const w0 = Date.now(); let end = 'timeout', lastLog = 0; const tallies = [], attempts = [], shopLog = [], trueLog = []; let endShot = 0;
     if (MODE === 'arcade') { await page.click('[data-act="start"]'); }
     else { await page.click(`[data-act="devch${ch}"]`); }
     await page.waitForTimeout(800);
@@ -512,7 +527,9 @@ async function shop(page) {
         stuckN = Math.abs(st.x - (lastX ?? -99)) < 1.5 && !st.bonus ? stuckN + 1 : 0; lastX = st.x;
         if (stuckN === 3) { const snap = await page.evaluate(() => { const g = window.__game, P = g.player; return { lock: !!g.lock, q: g.lock?.queue?.length, P: { x: +P.x.toFixed(1), y: +P.y.toFixed(1), z: +P.z.toFixed(1), st: P.state, carry: P.carry?.kind, w: P.weapon?.type }, keys: [...g.input.down], foes: g.enemies.filter(e => !e.dead && !e.remove).map(e => `${e.type}@${e.x.toFixed(1)},${e.y.toFixed(1)},${e.z.toFixed(1)} ${e.state} hp${Math.round(e.hp)} ${e.team}`).slice(0, 12), traps: (g.traps || []).filter(t => t.zones?.length).length }; }); console.log('  [막힘] ' + JSON.stringify(snap)); await page.evaluate(s => window.__pt.stuckSnaps = [...(window.__pt.stuckSnaps || []), s], snap); }
       }
-      if (st.ending) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.keyboard.press('Enter'); continue; }
+      if (st.ending) {   // [trueend-qa] 어느 엔딩인지 기록 (Esc = 카드로 → 카드 글씨·스크린샷)
+        if (Date.now() - endShot > 20000) { endShot = Date.now(); await page.keyboard.press('Escape'); await page.waitForTimeout(900); const card = await page.evaluate(() => document.querySelector('.endscr')?.innerText?.slice(0, 120)); const loop = await page.evaluate(() => window.__game?.run?.loop || 1); trueLog.push({ at: 'ending', loop, card }); console.log(`[${PROFILE} arc#${run}] 엔딩 (${loop}회차): ${card?.replace(/\s+/g, ' ')}`); await page.screenshot({ path: `${SHOTS}/qa_${TAG}_ending_L${loop}.png` }).catch(() => {}); }
+        await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.keyboard.press('Enter'); continue; }
       if (st.tally) {
         tallies.push(st.tally);
         const boss = /BOSS/i.test(st.tally);
@@ -534,6 +551,20 @@ async function shop(page) {
         if (st.lose) { tries++; if (tries > RETRIES) { end = 'dead'; break; } }
         if (st.win && c.ch === 6 && c.loop >= LOOPS) { end = 'ending'; break; }   // [alpha3] LOOPS=2면 2회차 챕터 6까지
         await page.evaluate(() => document.querySelector('#screen [data-act="hub"]')?.click()); await page.waitForTimeout(700);
+        if (TRUE && st.win && c.ch === 6 && c.loop === 1) {   // [trueend-qa] 1회차 엔딩과 다른 동료로
+          const sw = await page.evaluate(async k => {
+            const m = JSON.parse(localStorage.getItem(k) || '{}'); const first = m.a3?.endLoop?.[1];
+            document.querySelector('[data-open="bot"]')?.click(); await new Promise(r => setTimeout(r, 400));
+            const want = first === 'scorpion' ? 'pearl' : 'scorpion';
+            document.querySelector(`[data-mate="${want}"]`)?.click(); await new Promise(r => setTimeout(r, 300));
+            const m2 = JSON.parse(localStorage.getItem(k) || '{}');
+            return { first, want, mate: m2.mate, unlock: !!m2.unlocks?.scorpionMate };
+          }, MKEY);
+          await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+          console.log(`[${PROFILE} arc#${run}] 1회차 엔딩 ${sw.first} → 2회차 동료 ${sw.mate} (전갈 해금 ${sw.unlock})`);
+          trueLog.push({ at: 'loop1end', ...sw });
+        }
+        if (c.ch === 4) { const nc = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}').a3?.nc, MKEY); trueLog.push({ at: 'nc', loop: c.loop, nc }); console.log(`[${PROFILE} arc#${run}] 나이트클럽 손님 기록 ${JSON.stringify(nc)}`); }
         const b = await shop(page); shopLog.push({ after: attempts.length, ch: c.ch, loop: c.loop, result: st.win ? 'clear' : 'dead', bought: b, meta: await page.evaluate(k => JSON.parse(localStorage.getItem(k))?.scrap, MKEY) });
         console.log(`[${PROFILE} arc#${run}] 구매: ${b.join(',') || '-'}`);
         await page.waitForTimeout(300);
@@ -545,7 +576,7 @@ async function shop(page) {
       if (st.hgo && !st.running) { await page.evaluate(() => document.querySelector('.hgo')?.click()); await page.waitForTimeout(1500); continue; }
     }
     const res = await page.evaluate(RESULT);
-    res.end = end; res.wallMin = +((Date.now() - w0) / 60000).toFixed(1); res.tallies = tallies; res.errs = errs.slice(0, 5); res.ch = ch; res.run = run; res.mode = MODE; res.attempts = attempts; res.shop = shopLog;
+    res.end = end; res.wallMin = +((Date.now() - w0) / 60000).toFixed(1); res.tallies = tallies; res.errs = errs.slice(0, 5); res.ch = ch; res.run = run; res.mode = MODE; res.attempts = attempts; res.shop = shopLog; res.trueLog = trueLog; res.finalA3 = await page.evaluate(k => { const m = JSON.parse(localStorage.getItem(k) || '{}'); return { endLoop: m.a3?.endLoop, nc: m.a3?.nc, trueEnd: m.a3?.trueEnd, dual: m.unlocks?.dualMate, mate: m.mate }; }, MKEY);
     await page.screenshot({ path: `${SHOTS}/qa_${TAG}_${ch}_${run}.png` }).catch(() => {});
     all.push(res);
     const dm = Object.entries(res.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k}:${Math.round(v)}`).join(' ');
