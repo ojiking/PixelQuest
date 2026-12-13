@@ -53,6 +53,7 @@ function pageBot(opt) {
   const bossPhase = e => e.tg?.ph ?? e.rpPhase ?? (e.btRage || e.qRage || e.rpRage ? 'rage' : 'base');
   function install() {
     g = window.__game; p = g.player;
+    if (opt.trueEnd && !g.__qaCrowd) { g.__qaCrowd = true; const ok = g.kill; g.kill = function (v, h, ...r) { if (v?.neutral && v.type === 'dancer' && !v.counted) { const at = h?.attacker; (PT.crowdKills ||= []).push({ loop: g.run?.loop || 1, by: at ? (at === g.player ? 'player' : at === g.bot ? 'bot:' + (at.scorpMate ? 'scorp' : 'pearl') : at.type || at.team) : 'none', atk: h?.attack?.key || h?.kind || h?.attack?.def?.anim || (h?.explosion ? 'explosion' : h?.thrown ? 'thrown' : '?'), heroSide: !!at && (at.team === 'hero' || at === g.player || at === g.bot) }); } return ok.call(this, v, h, ...r); }; }
     const inp = g.input;
     const od = g.onDamage;
     g.onDamage = function (v, dmg, h, back) {
@@ -510,12 +511,13 @@ async function shop(page) {
     const errs = []; page.on('pageerror', e => errs.push(e.message));
     await page.route('http://game.test/**', r => { const rel = new URL(r.request().url()).pathname.replace(/^\/+/, '') || 'index.html'; const f = path.join(ROOT, rel); const ok = f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isFile(); r.fulfill({ status: ok ? 200 : 404, contentType: TYPES[path.extname(f)], body: ok ? fs.readFileSync(f) : '' }); });
     await page.addInitScript(() => { window.__flat = true; try { localStorage.setItem('pq_god', '0'); localStorage.removeItem('pq_god'); } catch {} });
-    await page.addInitScript(a3 => { window.__alpha3 = a3; }, A3);   // [alpha3] 기본 켬 · A3=0이면 끔
+    await page.addInitScript(a3 => { window.__alpha3 = a3; }, A3);
+    if (process.env.INIT) await page.addInitScript(d => { if (!sessionStorage.getItem('qaInit')) { sessionStorage.setItem('qaInit', 1); for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v); } }, JSON.parse(fs.readFileSync(process.env.INIT, 'utf8')));   // [trueend-qa] 이전 판 저장에서 이어 하기   // [alpha3] 기본 켬 · A3=0이면 끔
     await page.addInitScript(pageBot, { revive: MODE === 'arcade' ? false : REVIVE, speed: SPEED, profile: PROFILE, trueEnd: TRUE });
     await page.goto(`http://game.test/index.html${MODE === 'arcade' ? '' : '?dev=1'}`); await page.waitForTimeout(1500);
     await page.evaluate(() => { if (window.__game) window.__game.god = false; });
     const w0 = Date.now(); let end = 'timeout', lastLog = 0; const tallies = [], attempts = [], shopLog = [], trueLog = []; let endShot = 0;
-    if (MODE === 'arcade') { await page.click('[data-act="start"]'); }
+    if (MODE === 'arcade') { await page.click(process.env.INIT ? '[data-act="cont"]' : '[data-act="start"]'); }
     else { await page.click(`[data-act="devch${ch}"]`); }
     await page.waitForTimeout(800);
     let tries = 0, stuckN = 0, lastX = null;
@@ -576,8 +578,9 @@ async function shop(page) {
       if (st.hgo && !st.running) { await page.evaluate(() => document.querySelector('.hgo')?.click()); await page.waitForTimeout(1500); continue; }
     }
     const res = await page.evaluate(RESULT);
-    res.end = end; res.wallMin = +((Date.now() - w0) / 60000).toFixed(1); res.tallies = tallies; res.errs = errs.slice(0, 5); res.ch = ch; res.run = run; res.mode = MODE; res.attempts = attempts; res.shop = shopLog; res.trueLog = trueLog; res.finalA3 = await page.evaluate(k => { const m = JSON.parse(localStorage.getItem(k) || '{}'); return { endLoop: m.a3?.endLoop, nc: m.a3?.nc, trueEnd: m.a3?.trueEnd, dual: m.unlocks?.dualMate, mate: m.mate }; }, MKEY);
+    res.end = end; res.wallMin = +((Date.now() - w0) / 60000).toFixed(1); res.tallies = tallies; res.errs = errs.slice(0, 5); res.ch = ch; res.run = run; res.mode = MODE; res.attempts = attempts; res.shop = shopLog; res.trueLog = trueLog; res.crowdKills = await page.evaluate(() => window.__pt.crowdKills || []); res.finalA3 = await page.evaluate(k => { const m = JSON.parse(localStorage.getItem(k) || '{}'); return { endLoop: m.a3?.endLoop, nc: m.a3?.nc, trueEnd: m.a3?.trueEnd, dual: m.unlocks?.dualMate, mate: m.mate }; }, MKEY);
     await page.screenshot({ path: `${SHOTS}/qa_${TAG}_${ch}_${run}.png` }).catch(() => {});
+    if (TRUE) { const dump = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))); fs.writeFileSync(`${OUT}/qa_${TAG}_storage.json`, JSON.stringify(dump)); }
     all.push(res);
     const dm = Object.entries(res.dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k}:${Math.round(v)}`).join(' ');
     console.log(`== [${PROFILE}] ch${ch}#${run} ${end} | ${res.wallMin}분 게임 ${res.gameSec}초 | 진행 c${res.endChapter} s${res.endStage} z${res.endZone}/${res.nZones} x${res.endX}/${res.L} | 쓰러짐 ${res.deaths.length} | 음식 ${res.food.n}(+${Math.round(res.food.heal)}) | 처치 ${res.kills} | 골드 ${res.scrap}+${res.banked} | ${dm}${res.policyErr ? ' | ERR ' + res.policyErr : ''}`);
