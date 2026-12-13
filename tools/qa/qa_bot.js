@@ -529,9 +529,12 @@ async function shop(page) {
         stuckN = Math.abs(st.x - (lastX ?? -99)) < 1.5 && !st.bonus ? stuckN + 1 : 0; lastX = st.x;
         if (stuckN === 3) { const snap = await page.evaluate(() => { const g = window.__game, P = g.player; return { lock: !!g.lock, q: g.lock?.queue?.length, P: { x: +P.x.toFixed(1), y: +P.y.toFixed(1), z: +P.z.toFixed(1), st: P.state, carry: P.carry?.kind, w: P.weapon?.type }, keys: [...g.input.down], foes: g.enemies.filter(e => !e.dead && !e.remove).map(e => `${e.type}@${e.x.toFixed(1)},${e.y.toFixed(1)},${e.z.toFixed(1)} ${e.state} hp${Math.round(e.hp)} ${e.team}`).slice(0, 12), traps: (g.traps || []).filter(t => t.zones?.length).length }; }); console.log('  [막힘] ' + JSON.stringify(snap)); await page.evaluate(s => window.__pt.stuckSnaps = [...(window.__pt.stuckSnaps || []), s], snap); }
       }
-      if (st.ending) {   // [trueend-qa] 어느 엔딩인지 기록 (Esc = 카드로 → 카드 글씨·스크린샷)
-        if (Date.now() - endShot > 20000) { endShot = Date.now(); await page.keyboard.press('Escape'); await page.waitForTimeout(900); const card = await page.evaluate(() => document.querySelector('.endscr')?.innerText?.slice(0, 120)); const loop = await page.evaluate(() => window.__game?.run?.loop || 1); trueLog.push({ at: 'ending', loop, card }); console.log(`[${PROFILE} arc#${run}] 엔딩 (${loop}회차): ${card?.replace(/\s+/g, ' ')}`); await page.screenshot({ path: `${SHOTS}/qa_${TAG}_ending_L${loop}.png` }).catch(() => {}); }
-        await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.keyboard.press('Enter'); continue; }
+      if (st.ending) {   // [trueend-qa] 엔딩: Esc만 (Enter는 결과 화면을 넘겨 버림) · 카드 글씨·스크린샷 기록
+        await page.keyboard.press('Escape'); await page.waitForTimeout(1200);
+        const card = await page.evaluate(() => { const e = document.querySelector('.endscr'); return e && /HAPPY|해피|엔딩/i.test(e.innerText) ? e.innerText.replace(/\s+/g, ' ').slice(0, 160) : null; });
+        if (card && Date.now() - endShot > 20000) { endShot = Date.now(); const loop = await page.evaluate(() => window.__game?.run?.loop || 1); trueLog.push({ at: 'ending', loop, card }); console.log(`[${PROFILE} arc#${run}] 엔딩 카드 (${loop}회차): ${card}`); await page.screenshot({ path: `${SHOTS}/qa_${TAG}_ending_L${loop}.png` }).catch(() => {}); }
+        continue;
+      }
       if (st.tally) {
         tallies.push(st.tally);
         const boss = /BOSS/i.test(st.tally);
