@@ -320,11 +320,13 @@ function panelHtml(kind, msg) {
       // [trophy2] 등급 별 · 보상 · 진행률 막대
       const tier = TR_ON ? tierOf(t.id) : 0, pr = TR_ON && !has ? progOf(t, st) : null;
       const stars = tier ? `<span class="tstar t${tier}" title="${TROPHY_REWARD.starName[tier]}">${'★'.repeat(tier)}</span>` : '';
+      const ggDone = TR_ON && t.id === 'goodguest' ? Object.entries(meta.a3?.nc || {}).filter(([, v]) => v === 0).map(([k]) => `${k}회차`) : [];   // [goodguest] 달성한 회차만 (못 한 회차·손님 수는 안 보임)
+      const ggLine = ggDone.length ? `<div class="treward got">달성: ${ggDone.join(' · ')}</div>` : '';
       const bar = pr && pr[1] > 1 ? `<div class="tprog"><i style="width:${Math.round(pr[0] / pr[1] * 100)}%"></i><span>${pr[0].toLocaleString()} / ${pr[1].toLocaleString()}</span></div>` : '';
       const rw = TR_ON ? `<div class="treward ${has ? 'got' : ''}">${has ? '받음' : '보상'}: ${rewardText(t.id)}</div>` : '';
       return `<div class="ucard tcard ${has ? '' : 'locked'} ${on ? 'on' : ''}">
         <div class="uname">${stars}<span class="un">${has ? t.name : '???'}</span><span class="utag">${t.kind === 'title' ? '호칭' : '전리품'}</span>${on ? '<span class="utag eq">장착</span>' : ''}${isTitle ? '<span class="utag eq">다는 중</span>' : ''}</div>
-        <div class="udesc">${has ? '' : '조건: '}${t.cond}${t.fx ? `<br><span class="fx">효과: ${t.fxDesc}</span>` : ''}</div>${bar}${rw}
+        <div class="udesc">${has ? '' : '조건: '}${t.cond}${t.fx ? `<br><span class="fx">효과: ${t.fxDesc}</span>` : ''}</div>${bar}${ggLine}${rw}
         <div class="tbtns">${has && t.fx ? `<button class="btn small" data-equip="${t.id}" ${!on && meta.equip.length >= TROPHY_SLOTS ? 'disabled' : ''}>${on ? '장착 해제' : '장착'}</button>` : ''}
         ${has && t.kind === 'title' ? `<button class="btn small ghost" data-title="${t.id}">${isTitle ? '호칭 해제' : '호칭 달기'}</button>` : ''}</div>
       </div>`;
@@ -938,11 +940,13 @@ function bankRun(bonus) {
   r.scrap = 0;
   return gained;
 }
+let ggNote = 0;   // [goodguest] 이번 회차 나이트클럽을 관객 0명으로 깼으면 그 회차 (결과 화면에 한 번 알림)
 function trophyLine(got) {
   // [trophy2] 등급 골드는 이름 옆 작은 노란 글씨 · 맨 아래 '곧 얻을 전리품' 한 줄 (착한 손님처럼 숨은 것은 안 나옴)
   const line = got.length ? `<div class="newt"><span class="pp-tag">새 전리품</span> ${got.map(t => `<b>${t.name}</b>${t.gold ? ` <span class="tgold">+${t.gold}골드</span>` : ''}`).join(', ')} <span class="dim">(아지트 진열대에서 확인)</span></div>` : '';
   const so = soonOf(meta);
-  return line + (so ? `<div class="tsoon dim">곧: ${meta.trophies[so.t.id] ? so.t.name : so.t.cond} <b>${so.cur.toLocaleString()} / ${so.n.toLocaleString()}</b></div>` : '');
+  const gg = ggNote ? `<div class="tsoon"><span class="tgold">착한 손님</span> — ${ggNote}회차 나이트클럽을 관객 한 명도 해치지 않고 깸</div>` : ''; ggNote = 0;
+  return line + gg + (so ? `<div class="tsoon dim">곧: ${meta.trophies[so.t.id] ? so.t.name : so.t.cond} <b>${so.cur.toLocaleString()} / ${so.n.toLocaleString()}</b></div>` : '');
 }
 function runStats(r) {
   const t = Math.floor(r.time);
@@ -1088,13 +1092,16 @@ function finishChapter() {
   const gained = bankRun(25);
   meta.wins++;
   if (!devSkipped(r)) meta.bestChapter = Math.max(meta.bestChapter || 0, r.chapter);   // [devch]
+  let ncClean = false;
   if (ALPHA3_ON && !devSkipped(r)) {   // [alpha3] 회차·나이트클럽 손님·맨주먹 신사
     if (isArcade(r)) meta.bestLoop = Math.max(meta.bestLoop || 1, r.loop || 1, nextChapter(r).loop);
+    ncClean = r.chapter === A3_NC.chapter && !(r.stat?.innocents || 0);   // [goodguest] 이번 회차 나이트클럽 관객 0명 (달성했을 때만 알려 줌 — 못 했을 땐 숫자 없음)
     if (r.chapter === A3_NC.chapter) a3NightclubClear(meta, r.loop || 1, r.stat?.innocents || 0);
     if (!r.a3?.chWpn) game.stat('nowpn');
     if (r.a3) r.a3.chWpn = false;
   }
   const got = mergeRunStats(meta, r);
+  ggNote = ALPHA3_ON && !devSkipped(r) && ncClean ? (r.loop || 1) : 0;   // [goodguest] 결과 화면 한 줄 (trophyLine)
   saveMeta(meta);
   aiCtx = { kind: 'clear', ch: chapterLabel(r) };   // [aichat] 다음 아지트 한마디
   if (isArcade(r)) writeSave(r);   // [continue] 다음 챕터 시작 직전을 저장 (아지트에서 창을 닫아도, 다음 챕터에서 쓰러져도 거기부터)

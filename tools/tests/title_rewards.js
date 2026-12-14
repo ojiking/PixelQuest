@@ -92,10 +92,17 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   console.log('재미:', JSON.stringify(r1));
   ok(r1.trailOff === 0 && r1.trailOn > 5, '금빛 발자국이 안 나옴');
   ok(r1.coinOn >= r1.coinOff * 2.5 && r1.coinOff > 0, '동전 비가 안 늘어남');
+  // [goodguest] 한 회차에서 관객 0명으로 나이트클럽을 깨면 결과 화면에 알려 줌
+  await p1.evaluate(() => { const g = window.__game, r = g.run; r.chapter = 4; r.loop = 2; r.stat = { ...(r.stat || {}), innocents: 0 }; g.running = false; g.hooks.onStageClear(true); });
+  let gg = '';
+  for (let i = 0; i < 8 && !/2회차 나이트클럽을 관객 한 명도/.test(gg); i++) { await p1.keyboard.press('Enter'); await p1.waitForTimeout(500); gg = await p1.evaluate(() => document.getElementById('screen')?.textContent || ''); }
+  console.log('착한 손님 알림:', /2회차 나이트클럽을 관객 한 명도/.test(gg));
+  ok(/2회차 나이트클럽을 관객 한 명도/.test(gg), '관객 0명으로 깼는데 결과 화면에 알림이 없음');
+  await p1.screenshot({ path: `${SP}/title_rewards_goodguest.png` });
   await p1.close();
 
   // ⑧ 진열대 · 꾸미기 탭 · 아지트 주인공 옷
-  const hubMeta = { ...base, stats: { kills: 160, severs: 120, blast: 3, g_homerun: 1 }, trophies: { rookie: true, hundred: true, homer1: true, firstcut: true, demo: true, saw: true }, tr: { paid: { rookie: 1, hundred: 1, homer1: 1, firstcut: 1, demo: 1, saw: 1 } } };
+  const hubMeta = { ...base, stats: { kills: 160, severs: 120, blast: 3, g_homerun: 1 }, trophies: { rookie: true, hundred: true, homer1: true, firstcut: true, demo: true, saw: true, goodguest: true }, a3: { nc: { 1: 0, 2: 3 } }, tr: { paid: { rookie: 1, hundred: 1, homer1: 1, firstcut: 1, demo: 1, saw: 1, goodguest: 1 } } };
   const hp = await open(hubMeta, { hq: true });
   await toHub(hp);
   await hp.evaluate(() => document.querySelector('[data-open="trophy"]')?.click()); await hp.waitForTimeout(400);
@@ -104,6 +111,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     return { n: cards.length, stars: cards.map(c => (c.querySelector('.tstar')?.textContent || '').length), bars: document.querySelectorAll('.tprog').length,
       reward: cards[0]?.querySelector('.treward')?.textContent, ms: document.querySelectorAll('.tms').length, tab: !!document.querySelector('[data-open="look"]') };
   });
+  const ggCard = await hp.evaluate(() => [...document.querySelectorAll('.tcard')].map(c => c.textContent).find(t => t.includes('착한 손님')) || '');
+  console.log('착한 손님 카드:', ggCard.replace(/\s+/g, ' ').trim());
+  ok(/달성: 1회차/.test(ggCard) && !/2회차/.test(ggCard), '착한 손님 카드에 달성 회차가 틀림 (못 한 회차는 안 보여야 함)');
   console.log('진열대:', JSON.stringify({ ...r2, stars: r2.stars.join('') }));
   ok(r2.n > 60 && r2.bars > 10 && r2.ms === 5 && r2.tab, '진열대 카드·막대·이정표·꾸미기 탭이 없음');
   ok(r2.stars.every((v, i) => i === 0 || v >= r2.stars[i - 1]), '쉬운 것부터 줄 서지 않음');
