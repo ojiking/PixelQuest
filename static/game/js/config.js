@@ -3925,3 +3925,116 @@ export const TROPHIES_A3 = [
   A3T('showoff',   '진짜 슈퍼 맥스',     '알파3 칭호 30개 얻기',                           s => (s.a3titles || 0) >= 30),
 ];
 if (ALPHA3_ON) TROPHIES.push(...TROPHIES_A3);
+
+// [trophy2] 전리품 개정 (2026-12-14 사용자 "전리품 시스템은 네가 한번 책임지고 개정해봐 — 모으는 게 실리적·심리적으로 이익이 되게, 쉬운 것부터 어려운 것까지 고루,
+//  게임 밸런스보다는 잔재미를" — 기획·결정 docs/plans/title_rewards.md). 알파3가 켜져 있을 때만 (예전 게임 ?a3=0은 그대로)
+//  ① 모든 전리품에 등급 ★1~★4 → 얻는 순간 골드 한 번 ② 일부는 슈퍼 맥스 옷 색(겉모습만) · 재미 설정(켜고 끄는 눈요기) ③ 모은 개수 이정표 보상
+//  ④ 진열대 카드에 진행률 막대 · 결과 화면에 '곧 얻을 전리품' 한 줄. 새 능력치 효과는 없음 (기본 13개의 장착 효과는 예전 그대로)
+// 쉬운 전리품 (처음 한 시간 안에 몇 개씩 손에 들어오게) + 보스 전리품 빈칸 채우기 — test는 아래 TROPHY_REWARD.list의 p로 만듦
+const R2T = (id, name, cond, key, n) => ({ id, kind: 'title', name, model: 'medal', cond, test: s => (s[key] || 0) >= n, r2: true });
+export const TROPHIES_R2 = [
+  R2T('firstcut',  '첫 해체',          '부위 절단 10번',                       'severs', 10),
+  R2T('hundred',   '백인참',           '적 100명 처치',                        'kills', 100),
+  R2T('homer1',    '첫 홈런',          '홈런으로 머리를 날림',                  'g_homerun', 1),
+  R2T('boom5',     '불꽃놀이',         '폭발로 적 5명 처치',                    'blast', 5),
+  R2T('ch1clear',  '동네 해결사',      '챕터 1을 깸',                           'bestCh', 1),
+  R2T('head10',    '머리 쓰기 연습',    '잘린 머리로 적의 머리를 10번 부숨',      'headbash', 10),
+  R2T('pig30',     '돼지 몰이',        '인간돼지 30마리 처치',                  'pigkill', 30),
+  R2T('road20',    '로드킬',           '캐딜락으로 적 20명을 깔아뭉갬',          'roadkill', 20),
+  R2T('mate50',    '든든한 동료',      '동료가 적 50명 처치',                   'matekill', 50),
+  R2T('ride10',    '첫 승마',          '전갈 로봇을 타고 적 10명 처치',          'ridekill', 10),
+  R2T('maskoff',   '가면 벗기기',      '강철 가면 도살자 처치',                  'boss_butcher', 1),
+  R2T('dethrone',  '여왕 폐위',        '지옥 나이트클럽 여왕 처치',              'boss_queen', 1),
+  R2T('bossrp',    '고철 두목',        '뮤턴트 두목 처치',                      'boss_rp_boss', 1),
+];
+if (ALPHA3_ON) TROPHIES.push(...TROPHIES_R2);
+// 보상표
+//  gold: 등급별 골드 [★1, ★2, ★3, ★4] (업그레이드 전체 약 48,000골드 — 다 모아도 그 15%쯤, 대부분은 2회차 뒤라 판이 쉬워지지 않게)
+//  list: 전리품 id → { t 등급, p 진행률 [기록 키, 목표] 또는 (s) => [지금, 목표] (없으면 0/1), look 옷 색 id, fun 재미 설정 id, hide 진행률 숫자 숨김 }
+//  milestones: 모은 개수 이정표 → 골드·옷·재미 (n = 전리품 개수, all = 전부)
+const MLV = k => s => [s['mlv_' + k] || 0, 30];
+export const TROPHY_REWARD = {
+  gold: [0, 30, 80, 150, 300],
+  starName: ['', '쉬움', '보통', '어려움', '전설'],
+  list: {
+    // 기본 13개 (장착 효과는 그대로)
+    rookie: { t: 1, p: ['runs', 1] }, butcher: { t: 1, p: ['severs', 150] }, homerun: { t: 2, p: ['golf', 5] }, kneeking: { t: 1, p: ['knee', 30] },
+    pyro: { t: 2, p: ['blast', 30] }, biker: { t: 2, p: ['moto', 5] }, manhole: { t: 1, p: ['manhole', 3] }, demo: { t: 1, p: ['boss_boss', 1] },
+    saw: { t: 1, p: ['boss_cyborg', 1] }, clutch: { t: 2, p: ['clutch', 1] }, bath: { t: 2, p: ['bath', 1] }, goldaxe: { t: 3, p: ['ending', 1] },
+    faller: { t: 1, p: ['fall', 5], look: 'shoe_brown' },
+    // 새 쉬운 전리품 · 보스
+    firstcut: { t: 1, p: ['severs', 10], look: 'band_khaki' }, hundred: { t: 1, p: ['kills', 100], look: 'band_black' },
+    homer1: { t: 1, p: ['g_homerun', 1], fun: 'headRocket' }, boom5: { t: 1, p: ['blast', 5], look: 'vest_grey' },
+    ch1clear: { t: 1, p: ['bestCh', 1], look: 'wrap_white' }, head10: { t: 1, p: ['headbash', 10] }, pig30: { t: 1, p: ['pigkill', 30] },
+    road20: { t: 1, p: ['roadkill', 20], look: 'jean_grey' }, mate50: { t: 1, p: ['matekill', 50] }, ride10: { t: 2, p: ['ridekill', 10] },
+    maskoff: { t: 2, p: ['boss_butcher', 1], look: 'vest_apron' }, dethrone: { t: 2, p: ['boss_queen', 1], look: 'jean_black' }, bossrp: { t: 2, p: ['boss_rp_boss', 1], look: 'wrap_steel' },
+    // 알파3 엽기 칭호 43개
+    headuse: { t: 2, p: ['headbash', 100] }, handful: { t: 2, p: ['armkill', 100] }, legwork: { t: 2, p: ['legkill', 100] }, recycle: { t: 2, p: ['gibkill', 50] },
+    bowling: { t: 2, p: ['bodykill', 100] }, homerun2: { t: 3, p: ['g_homerun', 50] }, crusher: { t: 2, p: ['g_crushHead', 200] }, halfhalf: { t: 2, p: ['g_bisect', 200], look: 'jean_rust' },
+    confetti: { t: 2, p: ['g_shatter', 100] }, bbq: { t: 3, p: ['g_burn', 100] }, skewer: { t: 2, p: ['g_impale', 50] },
+    minced: { t: 2, p: s => [(s.g_mince || 0) + (s.g_press || 0) + (s.g_saw || 0), 100] }, slammer: { t: 2, p: ['knee', 300], look: 'vest_black' },
+    pigdiet: { t: 2, p: ['pigkill', 300] }, dinner: { t: 2, p: ['g_pigFeast', 50], fun: 'helium' }, pancake: { t: 3, p: ['g_pancake', 30] },
+    goodguest: { t: 3, hide: true, look: 'shoe_white' },   // 나이트클럽 손님 수는 화면 어디에도 안 나옴 — 진행률 숫자 없음
+    scrapking: { t: 2, p: ['robohead', 100] }, derail: { t: 3, p: s => [(s.g_rpDerail || 0) + (s.g_rpSpin || 0) + (s.g_rpBump || 0) + (s.g_rpCrush || 0), 100], look: 'jean_prison' },
+    rider: { t: 3, p: ['ridekill', 200], look: 'vest_brown' }, elevator: { t: 3, p: ['g_cvDrop', 30], look: 'jean_olive' }, drumroll: { t: 3, p: ['g_cvDrum', 50] },
+    bill: { t: 3, p: ['g_cvShock', 50] }, scales: { t: 2, p: ['g_lzStrip', 100], look: 'vest_goldscale' }, dragonfall: { t: 3, p: ['g_tgDrop', 10], look: 'vest_khaki' },
+    gentleman: { t: 3, p: ['nowpn', 1] }, bareboss: { t: 3, p: ['nowpnBoss', 5], look: 'wrap_black' }, fistlv: { t: 4, p: MLV('fist') }, sawlv: { t: 4, p: MLV('saw') },
+    alllv: { t: 4, p: s => [Math.min(...['fist', 'blunt', 'blade', 'saw', 'gun', 'gib'].map(k => s['mlv_' + k] || 0)), 15], look: 'wrap_gold' },
+    goldfinger: { t: 4, p: ['star5', 10], look: 'shoe_gold' }, taxider: { t: 3, p: ['dexPct', 100] }, thousand: { t: 2, p: ['kills', 1000] },
+    tenk: { t: 4, p: ['kills', 10000], look: 'band_gold' }, severmax: { t: 3, p: ['severs', 3000], look: 'band_maroon' }, diehard: { t: 2, p: ['downs', 50], look: 'band_bandage' },
+    falling: { t: 2, p: ['fall', 30], look: 'shoe_black' }, teamwork: { t: 2, p: ['matekill', 500] }, ohoho: { t: 3, p: ['pqkill', 300] }, bfg: { t: 3, p: ['bfgkill', 300] },
+    loop2: { t: 3, p: ['loop2end', 1] }, trueend: { t: 4, p: ['trueend', 1], look: 'set_white' }, showoff: { t: 4, p: ['a3titles', 30], look: 'set_gold' },
+  },
+  milestones: [
+    { n: 10, gold: 100, fun: 'coinRain' },
+    { n: 25, gold: 150, fun: 'goldTrail' },
+    { n: 40, gold: 200, look: 'set_noir' },
+    { n: 55, gold: 300 },
+    { all: true, gold: 500 },
+  ],
+  owedLine: '전리품 보상 제도가 생겼어요. 밀린 보상 {n}골드, 방금 입금했어요.',   // 예전 저장 소급 지급 때 아지트 AI 한마디 (한 번)
+  soon: .5,     // 결과 화면 '곧': 목표의 이 비율을 넘은 것 중 가장 가까운 하나
+};
+// 슈퍼 맥스 옷 색 (hero_model.js 색 이름을 바꿔 끼움 — 모양·동작·절단·핏자국 그대로, 게임 속 복셀 모델만 · 그린 그림은 그대로)
+//  part: 'band' 머리띠 · 'vest' 조끼(denim) · 'jean' 청바지 · 'shoe' 신발 · 'wrap' 손 붕대 · 'set' 전신(여러 부위 한 번에)
+//  c: 기본 색 (진한·밝은 단계는 자동) · 아트 규칙: 흙빛·채도 낮게, 선명한 건 금뿐 (금은 주인공 이펙트와 같은 흰금 쪽)
+export const OUTFITS = {
+  band_khaki:    { part: 'band', name: '카키',        c: 0x8a7a52 },
+  band_black:    { part: 'band', name: '검정',        c: 0x2a2624 },
+  band_bandage:  { part: 'band', name: '흰 붕대',      c: 0xd8d0bc },
+  band_maroon:   { part: 'band', name: '적갈색',      c: 0x6a2a20 },
+  band_gold:     { part: 'band', name: '흰금',        c: 0xf0d27a },
+  vest_grey:     { part: 'vest', name: '바랜 회색',    c: 0x6e6e6a },
+  vest_apron:    { part: 'vest', name: '정육 앞치마',  c: 0xb8ab90 },
+  vest_black:    { part: 'vest', name: '검은 가죽',    c: 0x2c2826 },
+  vest_brown:    { part: 'vest', name: '갈색 가죽',    c: 0x6a4428 },
+  vest_khaki:    { part: 'vest', name: '카키 군복',    c: 0x6c6a44 },
+  vest_goldscale:{ part: 'vest', name: '황금 비늘빛',  c: 0xc9a248 },
+  jean_grey:     { part: 'jean', name: '먼지 회색',    c: 0x7a7670 },
+  jean_black:    { part: 'jean', name: '검정',        c: 0x2e2c2c },
+  jean_rust:     { part: 'jean', name: '녹슨 갈색',    c: 0x7a4a30 },
+  jean_prison:   { part: 'jean', name: '회백 죄수복',  c: 0xa8a49a },
+  jean_olive:    { part: 'jean', name: '올리브',      c: 0x5a5a38 },
+  shoe_brown:    { part: 'shoe', name: '갈색 군화',    c: 0x5a3a24 },
+  shoe_black:    { part: 'shoe', name: '검은 군화',    c: 0x262322 },
+  shoe_white:    { part: 'shoe', name: '흰 운동화',    c: 0xe0dacc },
+  shoe_gold:     { part: 'shoe', name: '흰금',        c: 0xf0d27a },
+  wrap_white:    { part: 'wrap', name: '흰 붕대',      c: 0xd8d0bc },
+  wrap_steel:    { part: 'wrap', name: '쇳빛',        c: 0x7c8086 },
+  wrap_black:    { part: 'wrap', name: '검정',        c: 0x2a2624 },
+  wrap_gold:     { part: 'wrap', name: '흰금',        c: 0xf0d27a },
+  set_noir:      { part: 'set', name: '느와르 정장',  set: { vest: 0x2c2826, jean: 0x2e2c2c, shoe: 0x262322 } },
+  set_white:     { part: 'set', name: '흰 승리복',    set: { vest: 0xe2dccc, jean: 0xd8d2c2, shoe: 0xe8e2d4, band: 0xe8e2d4 } },
+  set_gold:      { part: 'set', name: '전신 황금',    set: { vest: 0xe8c45e, jean: 0xd8b04c, shoe: 0xf0d27a, band: 0xf0d27a, wrap: 0xf0d27a } },
+};
+export const OUTFIT_PARTS = [['band', '머리띠'], ['vest', '조끼'], ['jean', '청바지'], ['shoe', '신발'], ['wrap', '손 붕대'], ['set', '전신']];
+// 재미 설정 (켜고 끄는 눈요기 — 장착 칸을 안 씀, 능력치 그대로)
+//  headRocket: 잘린 머리가 날아가는 빠르기 배율 · coinRain: 고어 보너스 동전 반짝이 개수 배율(골드 양은 그대로)
+//  helium: 적 비명 재생 빠르기 배율 (새 소리가 아니라 같은 녹음을 빠르게 — 기본 꺼짐, 사용자가 들어 보고 판단)
+//  goldTrail: 달리기·대쉬할 때 발밑 흰금 불티 (초당 개수)
+export const FUN = {
+  headRocket: { name: '머리 로켓',  desc: '잘린 머리가 훨씬 높이·멀리 날아감', up: 1.9, side: 1.3 },
+  coinRain:   { name: '동전 비',    desc: '고어 보너스 동전이 세 배로 쏟아짐 (골드 양은 그대로)', mul: 3 },
+  helium:     { name: '헬륨 비명',  desc: '적 비명이 헬륨 마신 목소리로', rate: 1.6 },
+  goldTrail:  { name: '금빛 발자국', desc: '달릴 때 발밑에 흰금 불티', rate: 26, speed: 4.2 },
+};

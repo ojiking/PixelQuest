@@ -557,6 +557,7 @@ export class Hideout {
     // 골든 드래곤(뱀돌이) + 역기
     this.heroPose();
     const yaw = -1.05;
+    { const hk = heroModelKey(); if (this.hero.modelKey !== hk) this.hero = new Actor(this.hero.game, hk, { hp: 1, team: 'hero' }); }   // [trophy2] 옷장에서 옷을 바꾸면 바로 입음
     const root = this.drawActor(this.hero, HERO[0], HERO[1], yaw);
     const hm = this.hero.model;
     this.hero.partMatrix('handF', root, PM); mat4.point(TMP, PM, 0, -hm.handLen, 0);

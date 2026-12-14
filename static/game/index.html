@@ -38,6 +38,7 @@
   <link rel="modulepreload" href="js/fx.js">
   <link rel="modulepreload" href="js/game.js">
   <link rel="modulepreload" href="js/config.js">
+  <link rel="modulepreload" href="js/trophy_rewards.js">
   <link rel="modulepreload" href="js/alpha3.js">
   <link rel="modulepreload" href="js/boss_mutant.js">
   <link rel="modulepreload" href="js/hideout.js">
@@ -133,7 +134,7 @@
   <script>
     // [bootbar] 진행: 프로그램 파일(js)을 받은 개수로 0~80%, 그다음은 main.js가 bootStep으로 알려 줌. JS_N = 대략의 파일 수(늘어도 80%에서 멈출 뿐)
     (function () {
-      var JS_N = 96, el = document.getElementById('boot'), f = el.querySelector('.bf'), s = el.querySelector('.bs'), p = 0, seen = {};
+      var JS_N = 97, el = document.getElementById('boot'), f = el.querySelector('.bf'), s = el.querySelector('.bs'), p = 0, seen = {};
       function set(v, t) { if (v > p) { p = v; f.style.width = Math.round(p * 100) + '%'; } if (t != null) s.textContent = t; }
       window.__boot = { set: set, done: function () { set(1); el.classList.add('done'); setTimeout(function () { el.remove(); }, 400); } };
       try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (/\/js\/[^/]+\.js/.test(e.name) && !seen[e.name]) { seen[e.name] = 1; var n = Object.keys(seen).length; set(Math.min(n / JS_N, 1) * .8, '프로그램 받는 중 ' + Math.min(n, JS_N) + '/' + JS_N); } }); }).observe({ type: 'resource', buffered: true }); } catch (e) { set(.3); }

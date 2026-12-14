@@ -2,7 +2,7 @@
 import { fuseBlink } from './bomber.js';   // [bomberfuse]
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
-import { HERO_VIS, FACTORY_FOES, BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE, WALL_BODY } from './config.js';
+import { HERO_VIS, FACTORY_FOES, BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE, WALL_BODY, FUN } from './config.js';
 const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
 import { getModel, WEAPON_MODEL } from './models.js';
@@ -1176,6 +1176,7 @@ export class Actor {
       const fl = h.fling ?? 1;
       const v = gibVelocity(k, dir, this.vx);
       v[0] *= fl; v[1] *= 0.6 + 0.4 * fl;
+      if (k === 'head' && g.stats?.fun?.has('headRocket')) { v[0] *= FUN.headRocket.side; v[1] *= FUN.headRocket.up; }   // [trophy2] 재미 설정 '머리 로켓'
       g.gibs.spawnGroup(members, v, k);
       g.bleed(jx, jy, jz, dir, h.mode === 'saw' ? 40 : 26);
     }

@@ -10,15 +10,27 @@ import { FACTORY_PROP_BUILDERS } from './factory_props.js';
 
 // 뱀돌이 모델 선택: 'player' = 새 고밀도 모델(v2, 기본), 'player_v1' = 예전 모델. 무기방 6번으로 바꿔 비교 (브라우저에 저장)
 export function heroModelKey() {
-  try { return localStorage.getItem('pq_hero_model') === 'v1' ? 'player_v1' : 'player'; } catch { return 'player'; }
+  let k = 'player';
+  try { k = localStorage.getItem('pq_hero_model') === 'v1' ? 'player_v1' : 'player'; } catch { /* 저장 불가 */ }
+  return k === 'player' && heroOutfitSig ? 'player#' + heroOutfitSig : k;   // [trophy2] 옷 색이 있으면 따로 만든 모델
+}
+// [trophy2] 슈퍼 맥스 옷 색 (main.js가 meta에서 정해 줌 — trophy_rewards.js outfitColors) — 모델 열쇠에 옷 서명을 넣어 캐시가 섞이지 않게
+let heroOutfitSig = '';
+const OUTFIT_BY_SIG = {};
+export function setHeroOutfit(colors) {
+  const ks = Object.keys(colors || {}).sort();
+  heroOutfitSig = ks.map(k => k + colors[k].toString(16)).join('_');
+  if (heroOutfitSig) OUTFIT_BY_SIG[heroOutfitSig] = { ...colors };
+  return heroModelKey();
 }
 
 const cache = new Map();
 export function getModel(r, key) {
   if (!cache.has(key)) {
-    const b = BUILDERS[key];
+    const sig = key.startsWith('player#') ? key.slice(7) : null;   // [trophy2] 옷 색 모델 (편집기 고친 격자는 'player' 것을 씀)
+    const b = sig ? (r => buildHeroV2(r, OUTFIT_BY_SIG[sig])) : BUILDERS[key];
     if (!b) throw new Error('모델 없음: ' + key);
-    const k0 = VX.key; VX.key = key;   // [voxedit] 조립기가 이 키로 고친 격자를 찾음
+    const k0 = VX.key; VX.key = sig ? 'player' : key;   // [voxedit] 조립기가 이 키로 고친 격자를 찾음
     try { cache.set(key, b(r)); } finally { VX.key = k0; }
   }
   return cache.get(key);

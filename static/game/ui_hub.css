@@ -167,6 +167,39 @@
 .hub .tcard.locked .un { color: var(--pp-mute); }
 .hub .tcard.on { border-color: #6e5420; border-left-color: var(--pp-gold); box-shadow: none; background: linear-gradient(90deg, rgba(233, 182, 48, .12), rgba(0, 0, 0, .38) 60%); }
 .hub .tcard .fx { color: var(--pp-bone); }
+/* [trophy2] 등급 별 · 진행률 막대 · 보상 줄 · 이정표 · 꾸미기(옷장) */
+.hub .tcard .tprog, .hub .tcard .treward { grid-column: 1; }
+.hub .tcard .tbtns { grid-column: 2; grid-row: 1 / span 4; }
+.hub .tstar { font-size: 12px; letter-spacing: -1px; color: var(--pp-gold); text-shadow: 1px 1px 0 #000; }
+.hub .tstar.t1 { color: #b8a27a; } .hub .tstar.t2 { color: #d8b45a; } .hub .tstar.t3 { color: var(--pp-gold); } .hub .tstar.t4 { color: var(--pp-gold2); text-shadow: 0 0 4px rgba(255, 215, 106, .5), 1px 1px 0 #000; }
+.hub .tcard.locked .tstar { opacity: 1; }
+.hub .tprog { position: relative; height: 13px; margin-top: 3px; background: #120d09; border: 1px solid var(--pp-line); }
+.hub .tprog i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #7a5a18, var(--pp-gold)); }
+.hub .tprog span { position: relative; display: block; text-align: right; padding-right: 4px; font-size: 10px; line-height: 11px; color: var(--pp-ink); text-shadow: 1px 1px 0 #000; }
+.hub .treward { font-size: 11px; color: #c9a35a; }
+.hub .treward.got { color: var(--pp-mute); }
+.hub .tcard.locked:has(.tprog) { opacity: .62; }
+.hub .tmsrow { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0 0 8px; }
+.hub .tms { font-size: 11px; color: var(--pp-mute); border: 1px solid var(--pp-line); padding: 1px 7px; background: rgba(0, 0, 0, .35); }
+.hub .tms b { color: var(--pp-dim); }
+.hub .tms.ok { color: var(--pp-ink); border-color: #6e5420; background: rgba(233, 182, 48, .1); }
+.hub .tms.ok b { color: var(--pp-gold); }
+.hub .owrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.hub .orow h4 { margin: 0 0 4px; font: 400 14px var(--pp-title); color: var(--pp-ink); }
+.hub .ocells { display: flex; flex-wrap: wrap; gap: 6px; }
+.hub .ocell { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 92px; min-height: 64px; padding: 6px 4px; border: 1px solid var(--pp-line); background: rgba(0, 0, 0, .38); color: var(--pp-ink); font: 700 11px var(--font); cursor: pointer; }
+.hub button.ocell:hover { border-color: var(--pp-gold); }
+.hub .ocell.on { border-color: var(--pp-gold); background: linear-gradient(rgba(233, 182, 48, .16), rgba(0, 0, 0, .38)); box-shadow: inset 0 0 0 1px var(--pp-gold); }
+.hub .ocell.locked { cursor: default; color: var(--pp-mute); border-style: dashed; }
+.hub .ocell.locked .osw { opacity: .35; }
+.hub .ocell small { font-size: 9px; font-weight: 400; line-height: 1.25; color: var(--pp-mute); text-align: center; }
+.hub .osw { display: block; width: 30px; height: 18px; border: 1px solid #000; box-shadow: 0 0 0 1px var(--pp-line2); }
+.hub .osw.set { display: flex; } .hub .osw.set em { flex: 1; }
+.hub .osw.none { background: repeating-linear-gradient(45deg, #2a2118 0 4px, #15100c 4px 8px); }
+.hub .osub { margin: 4px 0 8px; font-size: 16px; }
+html.mobile .hub .ocell { min-height: 48px; }
+.tgold { color: var(--pp-gold2); font-size: 12px; }
+.tsoon { font-size: 12px; margin-top: 4px; }
 
 /* ================= 낮은 화면 (휴대폰 가로) ================= */
 @media (max-height: 520px) {

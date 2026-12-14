@@ -6,7 +6,7 @@ import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
 import { Game, pickPerks, nextChapter, chapterLabel } from './game.js';   // [loop] 회차
-import { PERKS, PERK_PICK, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, WHIP_SFX, BOSS_INTRO, BONUS_ROAD, AI_CHAT } from './config.js';   // [whipsfx] WHIP_SFX
+import { PERKS, PERK_PICK, UPGRADES, WEAPONS, BOT, HEAT, TROPHIES, TROPHY_SLOTS, BERSERK, CAMERA, ENEMIES, MUSIC, INTRO, KIAI, WHIP_SFX, BOSS_INTRO, BONUS_ROAD, AI_CHAT, TROPHY_REWARD, OUTFITS, OUTFIT_PARTS, FUN } from './config.js';   // [whipsfx] WHIP_SFX
 import { BUTCHER, HIT_ASSIST, HERO_VO } from './config.js';   // 무기방 Y 키 = 도살자 바로 격노
 import { QUEEN } from './config.js';   // [queen] 무기방 R 키 = 여왕 바로 격노
 import { TUT_LEVEL } from './config.js';   // [tutmain] 튜토리얼 이름
@@ -14,13 +14,14 @@ import { ENDING, NC_FUND } from './config.js';   // [ending] 엔딩·나이트�
 import { SCORP_MATE } from './config.js';   // [scorpmate] 정비소에 세울 전갈 모델
 import { HUD_TRAIL } from './config.js';
 import { ALPHA3_ON, ALPHA3, NIGHTCLUB_CHAPTER as A3_NC, SAVE_KEYS } from './config.js';   // [alpha3] 성장 확장
+import { TR_ON, tierOf, progOf, rewardText, lookName, lookOpen, funOpen, sourceOf, outfitColors, outfitBase, setOutfit, toggleFun, soonOf } from './trophy_rewards.js';   // [trophy2]
 import { FAMS, mastLevel, starsOf, dexList, dexPct, famOfWeapon } from './alpha3.js';   // [alpha3]   // [uipulp] 체력바 뼈색 '방금 깎인 양'
 import { PEARL_ANDROID } from './config.js';   // [pearlvanity] 펄리수 엔딩 뒤 정비소엔 거울 앞 인간형 펄리수
 import { DEV_CHAPTERS, CHAPTER_CUTS, STAGE_SELECT } from './config.js';   // [chcuts] 챕터 시작 컷신
 import { DEV_CHAPTERS as _DC } from './config.js';   // [devch] 개발자 챕터 선택
 import { spawnRpBoss, rpbossSkipToExo } from './boss_mutant.js';   // [rpboss] 무기방 Shift+Q = 뮤턴트 두목 소환, Shift+R = 바로 2차전(외골격)
 import { Hideout } from './hideout.js';
-import { getModel } from './models.js';
+import { getModel, setHeroOutfit } from './models.js';   // [trophy2] setHeroOutfit
 import { STAGE_COUNT, stageCount } from './level.js';
 import { loadMeta, saveMeta, resetMeta, computeStats, upgradeCost, buyUpgrade, level, botLevel, heatMax, mergeRunStats, toggleEquip, unlocked, needMet, mateOf, unlockScorpMate, goldAxeOpen, setGoldAxeOpen, markEndingSeen, ncFundLevel, investFund, needText, a3Ending, a3NightclubClear } from './meta.js';   // [ending] markEndingSeen·나이트클럽 발전 기금   // [scorpmate] mateOf·unlockScorpMate
 import { shuffle } from './math.js';
@@ -68,6 +69,7 @@ setupFullscreen(IS_MOBILE);   // [fullscreen] 첫 터치에 전체 화면 (안�
 addEventListener('pqfullscreen', () => { if (!booted) return; if (mode === 'title') showTitle(); else if (mode === 'pause') { mode = 'run'; togglePause(); } });
 const texts = new Texts($('texts'));
 let meta = loadMeta();
+setHeroOutfit(outfitColors(meta));   // [trophy2] 슈퍼 맥스 옷 색
 let mode = 'title';
 let pausedFrom = null;
 let perkChoices = [];
@@ -311,19 +313,28 @@ function panelHtml(kind, msg) {
   if (kind === 'diff') return wrap('난이도 선택', heatRow());
   if (kind === 'trophy') {
     const got = TROPHIES.filter(t => meta.trophies[t.id]).length;
-    const cards = TROPHIES.map(t => {
+    const st = { ...(meta.stats || {}), bestCh: meta.bestChapter || 0 };
+    const list = TR_ON ? TROPHIES.map((t, i) => [t, i]).sort((a, b) => tierOf(a[0].id) - tierOf(b[0].id) || a[1] - b[1]).map(a => a[0]) : TROPHIES;   // [trophy2] 쉬운 것부터
+    const cards = list.map(t => {
       const has = meta.trophies[t.id], on = meta.equip.includes(t.id), isTitle = meta.title === t.id;
+      // [trophy2] 등급 별 · 보상 · 진행률 막대
+      const tier = TR_ON ? tierOf(t.id) : 0, pr = TR_ON && !has ? progOf(t, st) : null;
+      const stars = tier ? `<span class="tstar t${tier}" title="${TROPHY_REWARD.starName[tier]}">${'★'.repeat(tier)}</span>` : '';
+      const bar = pr && pr[1] > 1 ? `<div class="tprog"><i style="width:${Math.round(pr[0] / pr[1] * 100)}%"></i><span>${pr[0].toLocaleString()} / ${pr[1].toLocaleString()}</span></div>` : '';
+      const rw = TR_ON ? `<div class="treward ${has ? 'got' : ''}">${has ? '받음' : '보상'}: ${rewardText(t.id)}</div>` : '';
       return `<div class="ucard tcard ${has ? '' : 'locked'} ${on ? 'on' : ''}">
-        <div class="uname"><span class="un">${has ? t.name : '???'}</span><span class="utag">${t.kind === 'title' ? '호칭' : '전리품'}</span>${on ? '<span class="utag eq">장착</span>' : ''}${isTitle ? '<span class="utag eq">다는 중</span>' : ''}</div>
-        <div class="udesc">${has ? '' : '조건: '}${t.cond}${t.fx ? `<br><span class="fx">효과: ${t.fxDesc}</span>` : ''}</div>
+        <div class="uname">${stars}<span class="un">${has ? t.name : '???'}</span><span class="utag">${t.kind === 'title' ? '호칭' : '전리품'}</span>${on ? '<span class="utag eq">장착</span>' : ''}${isTitle ? '<span class="utag eq">다는 중</span>' : ''}</div>
+        <div class="udesc">${has ? '' : '조건: '}${t.cond}${t.fx ? `<br><span class="fx">효과: ${t.fxDesc}</span>` : ''}</div>${bar}${rw}
         <div class="tbtns">${has && t.fx ? `<button class="btn small" data-equip="${t.id}" ${!on && meta.equip.length >= TROPHY_SLOTS ? 'disabled' : ''}>${on ? '장착 해제' : '장착'}</button>` : ''}
         ${has && t.kind === 'title' ? `<button class="btn small ghost" data-title="${t.id}">${isTitle ? '호칭 해제' : '호칭 달기'}</button>` : ''}</div>
       </div>`;
     }).join('');
+    const ms = TR_ON ? msLine(got) : '';
     return wrap(`전리품 진열대 <small class="dim">${got} / ${TROPHIES.length}</small>`,
-      `${a3Tabs('trophy')}<div class="tnote dim">호칭은 체력바 옆에 표시됩니다</div><div class="ugrid tgrid">${cards}</div>`,
+      `${a3Tabs('trophy')}${ms}<div class="tnote dim">호칭은 체력바 옆에 표시됩니다${TR_ON ? ' · 얻으면 골드, 일부는 옷 색·재미 설정이 열림 (꾸미기 탭)' : ''}</div><div class="ugrid tgrid">${cards}</div>`,
       `<div class="bank">효과 장착 <b>${meta.equip.length} / ${TROPHY_SLOTS}</b></div>`);
   }
+  if (TR_ON && kind === 'look') return lookPanel(wrap);   // [trophy2] 꾸미기 (옷장 · 재미 설정)
   if (ALPHA3_ON && (kind === 'mast' || kind === 'wpn' || kind === 'dex')) return a3Panel(kind, wrap);   // [alpha3]
   return '';
 }
@@ -331,8 +342,37 @@ function panelHtml(kind, msg) {
 // [alpha3] 전리품 진열대 창의 탭: 전리품 · 숙련도 · 무기 달성도 · 도감
 function a3Tabs(cur) {
   if (!ALPHA3_ON) return '';
-  return `<div class="a3tabs">${[['trophy', '전리품'], ['mast', '숙련도'], ['wpn', '무기 달성도'], ['dex', '도감']].map(([k, n]) => `<button class="btn small ${k === cur ? 'primary' : 'ghost'}" data-open="${k}">${n}</button>`).join('')}</div>`;
+  return `<div class="a3tabs">${[['trophy', '전리품'], ...(TR_ON ? [['look', '꾸미기']] : []), ['mast', '숙련도'], ['wpn', '무기 달성도'], ['dex', '도감']].map(([k, n]) => `<button class="btn small ${k === cur ? 'primary' : 'ghost'}" data-open="${k}">${n}</button>`).join('')}</div>`;
 }
+// [trophy2] 모은 개수 이정표 줄 (진열대 위)
+function msLine(got) {
+  const T = meta.tr || {}, L = TROPHY_REWARD.milestones;
+  const cells = L.map((m, i) => { const n = m.all ? TROPHIES.length : m.n, ok = T.ms & (1 << i); const extra = [m.look ? lookName(m.look) : '', m.fun ? FUN[m.fun].name : ''].filter(Boolean).join(' · ');
+    return `<span class="tms ${ok ? 'ok' : got >= n ? 'ok' : ''}"><b>${m.all ? '전부' : n + '개'}</b> ${m.gold}골드${extra ? ' · ' + extra : ''}</span>`; }).join('');
+  return `<div class="tmsrow">${cells}</div>`;
+}
+// [trophy2] 꾸미기 탭: 옷장(부위별 색 칸 — 잠긴 칸은 얻는 조건) + 재미 설정(켜기/끄기)
+function lookPanel(wrap) {
+  const T = meta.tr || {}, cur = T.outfit || {};
+  const rows = OUTFIT_PARTS.map(([part, pname]) => {
+    const ids = Object.keys(OUTFITS).filter(id => OUTFITS[id].part === part);
+    const sw = (c, set) => set ? `<i class="osw set">${Object.values(set).slice(0, 3).map(v => `<em style="background:#${v.toString(16).padStart(6, '0')}"></em>`).join('')}</i>` : `<i class="osw" style="background:#${c.toString(16).padStart(6, '0')}"></i>`;
+    const base = part === 'set' ? `<button class="ocell ${!cur.set ? 'on' : ''}" data-outfit="set:">${sw(0, null).replace('osw"', 'osw none"')}<span>없음</span></button>`
+      : `<button class="ocell ${!cur[part] ? 'on' : ''}" data-outfit="${part}:">${sw(outfitBase(part))}<span>기본</span></button>`;
+    const cells = ids.map(id => { const o = OUTFITS[id], open = lookOpen(meta, id);
+      return open ? `<button class="ocell ${cur[part] === id ? 'on' : ''}" data-outfit="${part}:${id}">${sw(o.c, o.set)}<span>${o.name}</span></button>`
+        : `<div class="ocell locked" title="${sourceOf('look', id)}">${sw(o.c ?? 0, o.set)}<span>🔒 ${o.name}</span><small>${sourceOf('look', id)}</small></div>`; }).join('');
+    return `<div class="orow"><h4>${pname}</h4><div class="ocells">${base}${cells}</div></div>`;
+  }).join('');
+  const funs = Object.keys(FUN).map(id => { const F = FUN[id], open = funOpen(meta, id), on = open && T.fun?.[id];
+    return `<div class="ucard tcard ${open ? '' : 'locked'} ${on ? 'on' : ''}"><div class="uname"><span class="un">${F.name}</span>${on ? '<span class="utag eq">켬</span>' : ''}</div>
+      <div class="udesc">${F.desc}${open ? '' : `<br><span class="dim">얻는 법: ${sourceOf('fun', id)}</span>`}</div>
+      <div class="tbtns">${open ? `<button class="btn small ${on ? '' : 'primary'}" data-fun="${id}">${on ? '끄기' : '켜기'}</button>` : ''}</div></div>`; }).join('');
+  return wrap(`꾸미기 <small class="dim">옷장 · 재미 설정</small>`,
+    `${a3Tabs('look')}<div class="tnote dim">겉모습만 바뀝니다 — 능력치는 그대로. 아지트의 슈퍼 맥스가 바로 갈아입어요</div><div class="owrap">${rows}</div><h3 class="osub">재미 설정 <small class="dim">장착 칸을 쓰지 않음</small></h3><div class="ugrid tgrid">${funs}</div>`);
+}
+function applyOutfit() { setHeroOutfit(outfitColors(meta)); }   // [trophy2] 옷 색 → 모델 열쇠
+
 function a3Panel(kind, wrap) {
   const A = meta.a3 || {}, M = ALPHA3.mastery, loopOk = (meta.bestLoop || 1) >= M.loop;
   if (kind === 'mast') {
@@ -417,6 +457,7 @@ const labTags = document.createElement('div');
 labTags.id = 'labtags'; labTags.className = 'hidden';
 $('stage').appendChild(labTags);
 
+const labFunLabel = () => { const f = [...(game.stats?.fun || [])]; return !f.length ? '끔' : f.length > 1 ? '모두' : FUN[f[0]].name; };   // [trophy2]
 const voLabel = k => { const m = heroVoMode(k); return m === 'rand' ? '무작위' : m === 'off' ? '끔' : `${m}번`; };   // [herovo]
 function renderLabUI() {
   const L = game.lab;
@@ -451,7 +492,8 @@ function renderLabUI() {
       B('tgd', '챕터 6 · 트리플 골든 드래곤 — 하늘부터 (Delete)'), B('tgdGround', '　└ 용 땅 싸움부터 / 있으면 격노 (Shift+Delete)'), B('beast', '챕터 6 · 고철 짐승 — 보스급 중립 (Insert)'),
       B('boss', `보스 차례로 소환: ${{ cyborg: '사이보그 폭주왕', butcher: '강철 가면 도살자' }[L.nextBoss] ?? '철거반장'} (0)`), B('bonus', '보너스 스테이지: 캐딜락 돌진 (=)'), B('bike', '보너스 스테이지: 대공동으로 (Shift+=)')]],
     ['그래픽', [B('light', `조명: <b>${game.r.lightMode ? '새 조명' : '예전'}</b> (7)`), B('hq', `그림자·후처리: <b>${game.r.hq ? '켬' : '끔'}</b> (8)`),
-      B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `슈퍼 맥스 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`)]],
+      B('crt', `브라운관 효과: <b>${game.r.crt ? '켬' : '끔'}</b> (9)`), B('model', `슈퍼 맥스 모델: <b>${game.player.modelKey === 'player_v1' ? '예전' : '새 모델'}</b> (6)`),
+      ...(TR_ON ? [B('trOutfit', `전리품 옷 색 시험: <b>${L.trOut ? lookName(L.trOut) : '지금 옷'}</b>`), B('trFun', `재미 설정 시험: <b>${labFunLabel()}</b>`)] : [])]],   // [trophy2] 잠금 무시하고 입혀 보기 · 켜 보기
     ['소리', [B('scream', `비명: <b>${screamOn() ? '켬' : '끔'}</b> (;)`), B('laugh', `여전사 웃음: <b>${laughLabel()}</b> (Shift+;)`), B('laughRate', `웃음 속도: <b>${getLaughRate()}배</b>`),   // [ncfoes] B('kiai', `주인공 기합: <b>${kiaiVoice() ? KIAI.names[kiaiVoice()] : '끔'}</b> (,)`),
       B('rechits', `타격음 녹음: <b>${recHitsOn() ? '켬' : '끔'}</b> (/)`), B('punchy', `타격음: <b>${['예전 합성음', '강화 합성음', '강화2 합성음'][soundSet()]}</b> ([)`),
       B('voDeath', `죽음 비명: <b>${voLabel('death')}</b>`), B('voDeathTest', '죽음 비명 들어 보기'), B('voGogo', `GO 외침: <b>${voLabel('gogo')}</b>`), B('voGogoTest', 'GO 외침 들어 보기'),   // [herovo]
@@ -553,6 +595,15 @@ function labOption(k) {
   if (k === 'gfx2') toggleGfx2();   // [ps5vis] 그래픽 V2 켬/끔 (본 게임에도 적용)
   if (k === 'crt') { game.r.crt = game.r.crt ? 0 : 1; try { localStorage.setItem('pq_crt', game.r.crt ? '1' : '0'); } catch {} document.body.classList.toggle('crt-on', !!game.r.crt); }   // 레트로 브라운관 효과 (본 게임에도 적용)
   if (k === 'hq') game.r.hq = game.r.hq ? 0 : 1;   // 고품질 렌더링(그림자·윤곽선·빛 번짐·색 보정) 켜고 끄기 비교
+  if (k === 'trOutfit' && TR_ON) {   // [trophy2] 옷 색 차례로 입혀 보기 (잠금 무시 · 무기방에서만 — 나가면 저장된 옷으로)
+    const ids = [null, ...Object.keys(OUTFITS)], i = (ids.indexOf(L.trOut ?? null) + 1) % ids.length; L.trOut = ids[i];
+    const o = L.trOut ? OUTFITS[L.trOut] : null, key = setHeroOutfit(o ? (o.set || { [o.part]: o.c }) : outfitColors(meta));
+    const p = game.player; if (p.modelKey !== 'player_v1') { p.modelKey = key; p.model = getModel(game.r, key); }
+  }
+  if (k === 'trFun' && TR_ON) {   // [trophy2] 재미 설정 차례로: 끔 → 하나씩 → 모두
+    const ks = Object.keys(FUN), opts = [[], ...ks.map(x => [x]), ks];
+    L.trFunI = ((L.trFunI ?? 0) + 1) % opts.length; game.stats.fun = new Set(opts[L.trFunI]);
+  }
   if (k === 'light') game.r.lightMode = game.r.lightMode ? 0 : 1;   // 새/예전 조명 비교 (틈새 그늘은 모델에 구워져 있어 그대로)
   if (k === 'model') {   // 새/예전 뱀돌이 모델 바꿔 보기 (선택은 브라우저에 저장 → 본 게임에도 적용)
     const p = game.player, key = p.modelKey === 'player_v1' ? 'player' : 'player_v1';
@@ -613,6 +664,7 @@ function startLab() {
 }
 function leaveLab() {
   labUI.classList.add('hidden'); labTags.classList.add('hidden');
+  if (TR_ON) { applyOutfit(); if (game.lab) game.lab.trOut = null; }   // [trophy2] 무기방에서 입혀 본 옷은 저장된 옷으로 되돌림
   restorePunchy();   // 무기방을 나가면 본 게임 설정(저장된 값, 기본 = 강화2 타격음 SOUNDS3)으로
   game.aggro = game.savedAggro();
   game.hitfeel = game.savedHitfeel();   // 타격감도 본 게임 설정(저장된 값, 기본 = 새 방식)으로
@@ -887,7 +939,10 @@ function bankRun(bonus) {
   return gained;
 }
 function trophyLine(got) {
-  return got.length ? `<div class="newt"><span class="pp-tag">새 전리품</span> ${got.map(t => `<b>${t.name}</b>`).join(', ')} <span class="dim">(아지트 진열대에서 확인)</span></div>` : '';
+  // [trophy2] 등급 골드는 이름 옆 작은 노란 글씨 · 맨 아래 '곧 얻을 전리품' 한 줄 (착한 손님처럼 숨은 것은 안 나옴)
+  const line = got.length ? `<div class="newt"><span class="pp-tag">새 전리품</span> ${got.map(t => `<b>${t.name}</b>${t.gold ? ` <span class="tgold">+${t.gold}골드</span>` : ''}`).join(', ')} <span class="dim">(아지트 진열대에서 확인)</span></div>` : '';
+  const so = soonOf(meta);
+  return line + (so ? `<div class="tsoon dim">곧: ${meta.trophies[so.t.id] ? so.t.name : so.t.cond} <b>${so.cur.toLocaleString()} / ${so.n.toLocaleString()}</b></div>` : '');
 }
 function runStats(r) {
   const t = Math.floor(r.time);
@@ -1126,12 +1181,14 @@ function showBanner(text, dur, err = false) {
 
 // ------------------------------------------------------------ 입력 (메뉴)
 screen.addEventListener('click', e => {
-  const t = e.target.closest('[data-act],[data-buy],[data-perk],[data-cls],[data-mate],[data-heat],[data-open],[data-equip],[data-title],[data-fund]');   // [ending] data-fund
+  const t = e.target.closest('[data-act],[data-buy],[data-perk],[data-cls],[data-mate],[data-heat],[data-open],[data-equip],[data-title],[data-fund],[data-outfit],[data-fun]');   // [ending] data-fund
   if (!t) return;
   playSfx('ui');
   if (t.dataset.act === 'tallynext') { tallyNext(); return; }
   if (t.dataset.open) { openPanel(t.dataset.open); return; }
   if (t.dataset.equip) { toggleEquip(meta, t.dataset.equip); showHub(); return; }
+  if (t.dataset.outfit != null && TR_ON) { const [part, id] = t.dataset.outfit.split(':'); setOutfit(meta, part, id || null); saveMeta(meta); applyOutfit(); showHub(); return; }   // [trophy2]
+  if (t.dataset.fun && TR_ON) { toggleFun(meta, t.dataset.fun); saveMeta(meta); showHub(); return; }
   if (t.dataset.title) { meta.title = meta.title === t.dataset.title ? null : t.dataset.title; saveMeta(meta); showHub(); return; }
   if (t.dataset.mate) { meta.mate = t.dataset.mate === 'scorpion' ? 'scorpion' : t.dataset.mate === 'both' && ALPHA3_ON ? 'both' : 'pearl'; saveMeta(meta); showHub(`동료: ${mateOf(meta) === 'scorpion' ? '전갈 로봇' : '펄리수'}를 데려갑니다.`); return; }   // [scorpmate]
   if (t.dataset.cls) { meta.botClass = t.dataset.cls; saveMeta(meta); showHub(`펄리수를 ${BOT.classes[t.dataset.cls].name}으로 바꿨습니다.`); return; }
@@ -1185,7 +1242,7 @@ function act(a) {
       if (game.bonus && !game.bonus.done) { mode = 'run'; setScreen(''); game.bonus.skip(); break; }   // 보너스 스테이지: 건너뛰기만 (챕터 클리어는 그대로)
       if (game.run?.lab) { leaveLab(); showTitle(); break; } game.running = false; finishRun(false); break;
     case 'reset':
-      if (resetArmed) { resetArmed = false; meta = resetMeta(); clearSave(); hubCont = false; showHub('기록을 초기화했습니다.'); }
+      if (resetArmed) { resetArmed = false; meta = resetMeta(); applyOutfit(); clearSave(); hubCont = false; showHub('기록을 초기화했습니다.'); }
       else { resetArmed = true; showHub('한 번 더 누르면 골드·업그레이드·전갈 해금·엔딩 기록이 모두 지워집니다 (완전 초기화).'); }
       break;
   }
@@ -1428,6 +1485,7 @@ const aiPick = v => (Array.isArray(v) ? v[IS_MOBILE ? 1 : 0] : v);
 function aiRecent() { try { return JSON.parse(localStorage.getItem('pq_ai_recent') || '[]'); } catch { return []; } }
 function aiChoose(ctxOk) {
   const C = AI_CHAT, rec = aiRecent(), ctx = [];
+  if (ctxOk && TR_ON && meta.tr?.owed > 0) { const n = meta.tr.owed; meta.tr.owed = 0; saveMeta(meta); return TROPHY_REWARD.owedLine.replace('{n}', n.toLocaleString()); }   // [trophy2] 예전 저장 소급 골드 알림 (한 번)
   if (ctxOk && aiCtx) ctx.push(...(C.ctx[aiCtx.kind] || []).map(t => t.replace('{ch}', aiCtx.ch || '')));
   if (ctxOk && !meta.runs && !meta.wins) ctx.push(...C.ctx.first);
   if (meta.scrap >= C.rich) ctx.push(...C.ctx.rich);

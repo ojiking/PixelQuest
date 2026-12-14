@@ -1,6 +1,6 @@
 // 게임 월드: 스테이지 진행, 카메라, 웨이브, 투사체, 폭발, 렌더링
 import { mat4, clamp, rand, randi, sign, shuffle, pick, weightedPick } from './math.js';
-import { CH_EASE } from './config.js';   // [ch2ease]
+import { CH_EASE, FUN } from './config.js';   // [ch2ease]
 import { BFG, CAMERA, LIGHT, GORE_BONUS, CHAPTER, STAGE_HEAL, ZONE_HEAL, EARLY_CHARGER_MAX, HERO_BLAST, HEAT, BLOOD, BIOMES, BOT, LANE, WEAPONS, ENEMIES, LIMB_WEAPONS, limbKind, TRAPS, PARKED_CAR, LIFT, HEAD_KILL, BOSS_DEATH, HITSTOP, HITFEEL, HEADLESS, BONUS_ROAD, BIKE_CLIMB, BURN, TAUNT, AGGRO, FACTORY, FACTORY_PROPS, BOSS_FF, LAB_RACK, GOLD_AXE, AIR_THROW, HIT_ASSIST, SUPPLY, PERK_PICK, FIREFX } from './config.js';
 import { BonusRoad } from './bonus.js';
 import { BikeClimb } from './bike_climb.js';   // [bikeclimb] 챕터 6 앞 보너스 스테이지 '대공동으로'
@@ -588,6 +588,7 @@ export class Game {
     for (const a of this.actors) if (!(this.bonus && a.team === 'hero') && !((a === this.bot || a === this.bot2) && a.hidden)) a.update(dt);   // [labghost] 쉬는(숨긴) 동료는 움직이지 않음 — 무기방에서 인간형 펄리수 나노 수리가 쓰러짐을 풀어 안 보이는 채로 싸우던 버그   // 보너스: 골든 드래곤·펄리수는 차에 앉아 있음 (bonus.js가 자리에 앉힘)
     if (this.bonus) this.bonus.update(dt);
     const P = this.player;
+    if (this.stats?.fun?.has('goldTrail')) this.funTrail(P, dt);   // [trophy2] 재미 설정 '금빛 발자국'
     // 새 지형 구간에 들어서면 짧게 안내
     const seg = this.stage.segments.find(sg => P.x >= sg.a && P.x < sg.b);
     // 지형 안내는 한 판에 종류별로 처음 한 번만 (같은 종류 구간이 여러 번 나오거나 경계를 오가도 다시 안 뜸)
@@ -1318,7 +1319,8 @@ export class Game {
     this.run.scrap += n;
     const y = (v.y ?? 0) + 2.2 * (v.scale ?? 1);
     this.texts.add(v.x, y, v.z, `${b.label} +${n}`, 'coin');
-    for (let i = 0; i < 3 + n; i++) this.debris.spawn(v.x, y - 0.4, v.z, (Math.random() - .5) * 2.5, 3 + Math.random() * 2.5, (Math.random() - .5) * 1.2, 1, .84, 0, .09, .7, .8);
+    const coinN = (3 + n) * (this.stats?.fun?.has('coinRain') ? FUN.coinRain.mul : 1);   // [trophy2] 재미 설정 '동전 비' (반짝이만, 골드 양은 그대로)
+    for (let i = 0; i < coinN; i++) this.debris.spawn(v.x, y - 0.4, v.z, (Math.random() - .5) * 2.5, 3 + Math.random() * 2.5, (Math.random() - .5) * 1.2, 1, .84, 0, .09, .7, .8);
     this.sfx?.('coin');
   }
 
@@ -2217,6 +2219,15 @@ export class Game {
     });
     this.texts.add(p.x + p.facing * SUPPLY.ahead, p.y + 2.6, p.z, '보급', 'item');
     this.supplyLog = (this.supplyLog ?? 0) + 1;   // 확인용 (테스트)
+  }
+
+  // [trophy2] 재미 설정 '금빛 발자국': 땅에서 빠르게 움직이면 발밑에 흰금 불티 (눈요기만)
+  funTrail(P, dt) {
+    const F = FUN.goldTrail;
+    if (!P.alive || !P.grounded || Math.hypot(P.vx || 0, P.vz || 0) < F.speed) return;
+    this.trailAcc = (this.trailAcc || 0) + dt * F.rate;
+    for (; this.trailAcc >= 1; this.trailAcc--) this.debris.spawn(P.x + (Math.random() - .5) * .4, (P.floor > -90 ? P.floor : P.y) + .05, P.z + (Math.random() - .5) * .3,
+      (Math.random() - .5) * .8, 1 + Math.random() * 1.6, (Math.random() - .5) * .5, 1, .9, .55, .06, .45, .5);
   }
 
   collectScrap(v) {

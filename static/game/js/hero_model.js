@@ -194,7 +194,15 @@ function leg() {
 }
 
 // ---------------------------------------------------------------- 조립
-export function buildHeroV2(r) {
+// [trophy2] 옷 색: over = { band, vest, jean, shoe, wrap: 색 } → 그 부위의 색 이름(진한·밝은 단계 포함)을 잠깐 바꿔 만들고 되돌림
+const OUT_KEYS = { band: ['band', 'bandD'], vest: ['denim', 'denimD', 'denimL'], jean: ['jean', 'jeanD', 'jeanL'], shoe: ['shoe', 'shoeD'], wrap: ['wrap', 'wrapD'] };
+const OUT_K = { band: 1, bandD: .8, denim: 1, denimD: .79, denimL: 1.27, jean: 1, jeanD: .79, jeanL: 1.35, shoe: 1, shoeD: .78, wrap: 1, wrapD: .77 };
+export function buildHeroV2(r, over = null) {
+  if (over && Object.keys(over).length) {
+    const keep = { ...C };
+    for (const [p, c] of Object.entries(over)) for (const k of OUT_KEYS[p] || []) C[k] = shade(c, OUT_K[k]);
+    try { return buildHeroV2(r); } finally { Object.assign(C, keep); }
+  }
   const opt = { ao: true };
   const mk = (grid, origin, joint, far = null) => {
     const paint = (g, y) => { for (let z = 0; z < grid.d; z++) for (let x = 0; x < grid.w; x++) if (grid.get(x, y, z) >= 0) g.set(x, y, z, WOUND[(x * 7 + z * 3 + y) % WOUND.length]); };

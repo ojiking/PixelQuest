@@ -1,4 +1,5 @@
 // 영구 성장(로그라이트 메타) 저장/계산
+import { retroPay, payTrophies, funSet } from './trophy_rewards.js';   // [trophy2]
 import { PLAYER, BOT, UPGRADES, BASE_UNLOCKS, HEAT, TROPHIES, TROPHY_SLOTS, PEARL_ANDROID, NC_FUND, SCORP_MATE, ALPHA3_ON, ALPHA3, SAVE_KEYS } from './config.js';
 import { a3Default, a3PlayerStats, mergeA3, payDex } from './alpha3.js';   // [alpha3]
 
@@ -24,6 +25,7 @@ export function loadMeta() {
   if (m.endingSeen && !m.trophies.goldaxe) { m.trophies.goldaxe = true; m.stats.ending ||= 1; }   // [goldtrophy] 예전에 엔딩을 본 저장에도 진열대 황금 대도끼
   m.unlocks ||= {}; if (m.mate !== 'scorpion' && !(ALPHA3_ON && m.mate === 'both')) m.mate = 'pearl';   // [scorpmate]   // [alpha3] 'both' = 동료 둘
   m.endings ||= {}; m.ncFund ||= 0;   // [ending]
+  if (ALPHA3_ON) { m.stats.bestCh = Math.max(m.stats.bestCh || 0, m.bestChapter || 0); retroPay(m); }   // [trophy2] 예전 저장: 얻은 전리품 골드 소급 (한 번)
   if (ALPHA3_ON) { m.a3 = { ...a3Default(), ...(m.a3 || {}) }; m.bestLoop = Math.max(1, m.bestLoop || 1); if (m.mate === 'both' && !m.unlocks.dualMate) m.mate = 'pearl'; }   // [alpha3]
   return m;
 }
@@ -34,11 +36,13 @@ export function mergeRunStats(m, run) {
   for (const [k, v] of Object.entries(run.stat || {})) s[k] = (k.startsWith('boss_') || k === 'clutch' || k === 'bath') ? Math.max(s[k] || 0, 0) + v : (s[k] || 0) + v;
   run.stat = {};
   s.runs = m.runs;
+  s.bestCh = Math.max(s.bestCh || 0, m.bestChapter || 0);   // [trophy2] '동네 해결사' (챕터 1 깸)
   mergeA3(m, run);   // [alpha3] 숙련도·무기 달성도·도감 합치기 + 계산 기록
   for (const t of run.seen || []) if (!m.seen.includes(t)) m.seen.push(t);
   const got = [];
   for (const t of TROPHIES) if (!m.trophies[t.id] && t.test(s)) { m.trophies[t.id] = true; got.push(t); }
   if (ALPHA3_ON && got.some(t => t.a3)) { mergeA3(m, run); for (const t of TROPHIES) if (!m.trophies[t.id] && t.test(s)) { m.trophies[t.id] = true; got.push(t); } }   // [alpha3] 칭호 개수 칭호
+  if (ALPHA3_ON) payTrophies(m, got);   // [trophy2] 등급 골드 · 모은 개수 이정표
   if (ALPHA3_ON) for (const rw of payDex(m)) got.push({ name: `도감 ${Math.round(rw.at * 100)}% — 골드 +${rw.gold}`, a3: true, dex: true });   // [alpha3] 도감 완성률 보상
   return got;
 }
@@ -191,6 +195,7 @@ export function computeStats(meta) {
   return {
     title: meta.title && meta.trophies?.[meta.title] ? TROPHIES.find(t => t.id === meta.title)?.name : null,
     unlocked: unlocked(meta),
+    fun: funSet(meta),   // [trophy2] 켜 둔 재미 설정
     heat: meta.heat || 0,
     player: {
       maxHp: PLAYER.hp + 15 * L('p_hp') + (fx.has('hp15') ? 15 : 0), power: 1 + 0.08 * L('p_pow'),

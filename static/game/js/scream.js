@@ -3,7 +3,7 @@
 //   pain(맞음: 앞부분만 짧게) · death(단말마) · sever(팔다리 잘림: 높게) · headOff(머리 날아감: 뚝 끊기고 꾸르륵)
 //   burn(불붙어 패닉: 떨리는 비명 반복) · fall(낭떠러지: 음이 떨어지며 멀어짐) · boss(보스 최후: 아주 낮고 길게)
 // 소리는 sfx.js의 같은 출력(M 키 음소거 따라감)으로 냄
-import { SCREAM, NIGHTCLUB_FOES, FVOICE } from './config.js';   // [ncfoes] 웃음 목소리 수치 · [fvoice] 여성 목소리
+import { SCREAM, NIGHTCLUB_FOES, FVOICE, FUN } from './config.js';   // [ncfoes] 웃음 목소리 수치 · [fvoice] 여성 목소리
 import { audioOut } from './sfx.js';
 
 // 2026-12-01 사용자 승인: 기본 = 켬. 저장 키를 pq_scream2로 바꿔 시험 때 '끔'으로 저장된 값은 무시 (무기방 ; 키로 끄면 저장)
@@ -70,7 +70,7 @@ export function scream(kind, a, force = false) {
   const f = pool[Math.floor(Math.random() * pool.length)], b = bufs[f];
   if (!b || b === 'loading') { if (!b) loadScreams(); return 0; }
 
-  const rate = (S.rate ?? 1) * (a ? voiceOf(a) : 1) * (1 + rnd(-1, 1) * (fem ? FVOICE.jitter : SCREAM.jitter));
+  const rate = (S.rate ?? 1) * (a ? voiceOf(a) : 1) * (1 + rnd(-1, 1) * (fem ? FVOICE.jitter : SCREAM.jitter)) * (a?.game?.stats?.fun?.has('helium') && a.team !== 'hero' ? FUN.helium.rate : 1);   // [trophy2] 재미 설정 '헬륨 비명'
   const src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = b; src.playbackRate.value = rate;
   let dest = g, len = b.duration / rate;
