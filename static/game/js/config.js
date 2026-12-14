@@ -3966,10 +3966,10 @@ export const TROPHY_REWARD = {
     firstcut: { t: 1, p: ['severs', 10], look: 'band_khaki' }, hundred: { t: 1, p: ['kills', 100], look: 'band_black' },
     homer1: { t: 1, p: ['g_homerun', 1], fun: 'headRocket' }, boom5: { t: 1, p: ['blast', 5], look: 'vest_grey' },
     ch1clear: { t: 1, p: ['bestCh', 1], look: 'wrap_white' }, head10: { t: 1, p: ['headbash', 10] }, pig30: { t: 1, p: ['pigkill', 30] },
-    road20: { t: 1, p: ['roadkill', 20], look: 'jean_grey' }, mate50: { t: 1, p: ['matekill', 50] }, ride10: { t: 2, p: ['ridekill', 10] },
+    road20: { t: 1, p: ['roadkill', 20], look: 'jean_grey' }, mate50: { t: 1, p: ['matekill', 50], fun: 'bigChest' }, ride10: { t: 2, p: ['ridekill', 10] },
     maskoff: { t: 2, p: ['boss_butcher', 1], look: 'vest_apron' }, dethrone: { t: 2, p: ['boss_queen', 1], look: 'jean_black' }, bossrp: { t: 2, p: ['boss_rp_boss', 1], look: 'wrap_steel' },
     // 알파3 엽기 칭호 43개
-    headuse: { t: 2, p: ['headbash', 100] }, handful: { t: 2, p: ['armkill', 100] }, legwork: { t: 2, p: ['legkill', 100] }, recycle: { t: 2, p: ['gibkill', 50] },
+    headuse: { t: 2, p: ['headbash', 100], fun: 'tinyHead' }, handful: { t: 2, p: ['armkill', 100] }, legwork: { t: 2, p: ['legkill', 100] }, recycle: { t: 2, p: ['gibkill', 50] },
     bowling: { t: 2, p: ['bodykill', 100] }, homerun2: { t: 3, p: ['g_homerun', 50] }, crusher: { t: 2, p: ['g_crushHead', 200] }, halfhalf: { t: 2, p: ['g_bisect', 200], look: 'jean_rust' },
     confetti: { t: 2, p: ['g_shatter', 100] }, bbq: { t: 3, p: ['g_burn', 100] }, skewer: { t: 2, p: ['g_impale', 50] },
     minced: { t: 2, p: s => [(s.g_mince || 0) + (s.g_press || 0) + (s.g_saw || 0), 100] }, slammer: { t: 2, p: ['knee', 300], look: 'vest_black' },
@@ -4036,5 +4036,9 @@ export const FUN = {
   headRocket: { name: '머리 로켓',  desc: '잘린 머리가 훨씬 높이·멀리 날아감', up: 1.9, side: 1.3 },
   coinRain:   { name: '동전 비',    desc: '고어 보너스 동전이 세 배로 쏟아짐 (골드 양은 그대로)', mul: 3 },
   helium:     { name: '헬륨 비명',  desc: '적 비명이 헬륨 마신 목소리로', rate: 1.6 },
+  tinyHead:   { name: '소두 모드',  desc: '모두의 머리가 조그매짐 (판정은 그대로)', scale: .55 },   // 2026-12-14 사용자 "대두모드도 좋기는 한데 이미 상당히 대두이네" "아예 소두 모드도 재밌겠다" — scale: 머리 크기 배율
+  // 2026-12-14 사용자 "펄리수에게 매우 어색한 큰 가슴을 달아주는것도 재밌겠다" "움직일때 중력에 맞춰서 흔들리면 더 좋고"
+  //  size: 공 반지름(몸통 폭 배율) · height: 몸통 아래에서 높이 비율 · apart: 좌우 간격(몸통 폭 배율) · k·damp: 스프링 세기·감쇠 · push: 몸 가속도에 끌려가는 정도 · sag: 늘 아래로 처지는 힘 · max: 흔들림 최대(m)
+  bigChest:   { name: '펄리수 대왕 가슴', desc: '펄리수에게 매우 어색한 큰 가슴 (움직이면 출렁)', size: .46, height: .6, apart: .27, k: 140, damp: 5, push: .1, sag: 1.2, max: .09 },
   goldTrail:  { name: '금빛 발자국', desc: '달릴 때 발밑에 흰금 불티', rate: 26, speed: 4.2 },
 };

@@ -2,6 +2,7 @@
 import { fuseBlink } from './bomber.js';   // [bomberfuse]
 import { settleK } from './gibs.js';
 import { mat4, clamp, rand } from './math.js';
+import { headScale, drawChest } from './fun_fx.js';   // [trophy2] 재미 설정
 import { HERO_VIS, FACTORY_FOES, BLOOD, BERSERK, SETTLE, GRAVITY, LANE, ATTACKS, WEAPONS, LIMB_WEAPONS, FLEX, KILL_BREAK, HEADLESS, TRAPS, LIFT, BURN as FIRE, GOLD_RUSH, FACTORY, CRAWL, NIGHTCLUB, ONSCREEN, DASH_HIT, GOLD_AXE, WALL_BODY, FUN } from './config.js';
 const PIT_H = -100;   // level.js PIT (순환 import를 피해 값만)
 import { hexToRgb } from './voxel.js';
@@ -998,6 +999,7 @@ export class Actor {
     mat4.translate(out, piv[0], piv[1], piv[2]);
     mat4.rotateZ(out, p.rz);
     mat4.rotateX(out, p.rx);
+    if (k === 'head') { const hs = headScale(this); if (hs !== 1) mat4.scale(out, hs, hs, hs); }   // [trophy2] 재미 설정 '소두 모드'
     return out;
   }
 
@@ -1107,6 +1109,7 @@ export class Actor {
       }
       this.partMatrix(k, root, PM);
       r.drawMesh(mp.mesh, PM, tint, 0, 1, this.splatFor(k));
+      if (k === 'torso' && this.game?.stats?.fun?.has('bigChest') && (this === this.game.bot || this === this.game.bot2) && !this.scorpMate) drawChest(this, r, PM, tint);   // [trophy2] 재미 설정 '펄리수 대왕 가슴'
       if (k === 'handF' && this.weapon) {
         mat4.copy(WM, PM);
         mat4.translate(WM, 0, -this.model.handLen, 0);

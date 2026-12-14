@@ -36,6 +36,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     out.total = C.TROPHIES.length;
     out.badLook = Object.values(C.TROPHY_REWARD.list).filter(i => i.look && !C.OUTFITS[i.look]).length + C.TROPHY_REWARD.milestones.filter(m => m.look && !C.OUTFITS[m.look]).length;
     out.badFun = Object.values(C.TROPHY_REWARD.list).filter(i => i.fun && !C.FUN[i.fun]).length;
+    out.funSrc = Object.keys(C.FUN).filter(k => !Object.values(C.TROPHY_REWARD.list).some(i => i.fun === k) && !C.TROPHY_REWARD.milestones.some(m => m.fun === k));   // 모든 재미 설정에 여는 길이 있어야 함
     // ② 골드 한 번
     const m = M.loadMeta(); const s0 = m.scrap;
     m.stats.kills = 100; const got = M.mergeRunStats(m, { stat: {} });
@@ -69,6 +70,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   ok(r0.retro === 30 + 30 + 300 && r0.owed === r0.retro && r0.retro2 === 0, '예전 저장 소급이 틀림');
   ok(!r0.ms.before && r0.ms.after && r0.ms.line.length === 1 && r0.ms.gold >= 100, '이정표 10개 보상이 틀림');
   ok(r0.funStats.join() === 'coinRain' && r0.funLocked.join() === 'coinRain', '재미 설정 켜기·잠금이 틀림');
+  ok(!r0.funSrc.length, '여는 전리품이 없는 재미 설정: ' + r0.funSrc);
   ok(r0.ggProg === null, "'착한 손님' 진행률이 보임");
   ok(r0.soon && r0.soon.id === 'butcher' && r0.soon.cur === 120, "'곧' 후보가 틀림");
   await p0.close();
@@ -92,6 +94,20 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   console.log('재미:', JSON.stringify(r1));
   ok(r1.trailOff === 0 && r1.trailOn > 5, '금빛 발자국이 안 나옴');
   ok(r1.coinOn >= r1.coinOff * 2.5 && r1.coinOff > 0, '동전 비가 안 늘어남');
+  // 소두 모드 · 펄리수 대왕 가슴 (그림만 — 판정 그대로)
+  const r1b = await p1.evaluate(async () => {
+    const g = window.__game, P = g.player, B = g.bot, { headScale } = await import('./js/fun_fx.js');
+    g.stats.fun = new Set(); const off = headScale(P);
+    g.stats.fun = new Set(['tinyHead', 'bigChest']); const on = headScale(P);
+    B.update = () => {}; B.x = P.x + 2; B.z = P.z; B.y = 0;
+    const seen = [];
+    for (let i = 0; i < 40; i++) { B.y = i < 8 ? i * .15 : Math.max(0, 1.2 - (i - 8) * .3); await new Promise(r => requestAnimationFrame(r)); if (B._chest) seen.push(B._chest.b[0].o[1]); }
+    g.stats.fun = new Set();
+    return { off, on, frames: seen.length, span: seen.length ? Math.max(...seen) - Math.min(...seen) : 0 };
+  });
+  console.log('소두·가슴:', JSON.stringify(r1b));
+  ok(r1b.off === 1 && r1b.on < .7, '소두 모드 머리 배율이 틀림');
+  ok(r1b.frames > 10 && r1b.span > .01, '펄리수 가슴이 안 그려지거나 안 흔들림');
   // [goodguest] 한 회차에서 관객 0명으로 나이트클럽을 깨면 결과 화면에 알려 줌
   await p1.evaluate(() => { const g = window.__game, r = g.run; r.chapter = 4; r.loop = 2; r.stat = { ...(r.stat || {}), innocents: 0 }; g.running = false; g.hooks.onStageClear(true); });
   let gg = '';

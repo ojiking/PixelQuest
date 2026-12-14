@@ -61,6 +61,8 @@
 |---|---|---|
 | 머리 로켓 | 잘린 머리가 훨씬 높이·멀리 날아감 | 첫 홈런 (★1) |
 | 헬륨 비명 | 적 비명을 빠르게 재생 (새 녹음 아님 — **기본 꺼짐, 직접 들어 보고 판단**) | 식사 방해죄 (★2) |
+| 소두 모드 | 모두의 머리가 조그매짐 (×0.55, 판정 그대로 · 용은 뺌 — 2026-12-14 사용자 "이미 상당히 대두이네 / 아예 소두 모드도 재밌겠다") | 머리를 쓰세요 (★2) |
+| 펄리수 대왕 가슴 | 펄리수(로봇·인간형)에게 매우 어색한 큰 가슴, 움직임·점프 가속도를 받아 스프링으로 출렁 (양쪽 살짝 다르게) — 사용자 "움질일때 중력에 맞춰서 흔들리면 더 좋고" | 든든한 동료 (★1) |
 | 동전 비 | 고어 보너스 동전 반짝이 세 배 (골드 양 그대로) | 이정표 10개 |
 | 금빛 발자국 | 달릴 때 발밑에 흰금 불티 | 이정표 25개 |
 
@@ -69,7 +71,7 @@
 - 수치: `config.js` `TROPHIES_R2`·`TROPHY_REWARD`(등급·진행률·보상·이정표)·`OUTFITS`·`OUTFIT_PARTS`·`FUN`.
 - 계산: `trophy_rewards.js`(골드·소급·이정표·해금·옷 색·재미·'곧') — `meta.js`가 `mergeRunStats`·`loadMeta`·`computeStats`(stats.fun)에서 부름. 저장 `meta.tr`.
 - 옷: `hero_model.js` `buildHeroV2(r, over)`(색 이름을 잠깐 바꿔 만듦) · `models.js` `setHeroOutfit`(모델 열쇠 `player#…`) · 아지트 `hideout.js`가 열쇠가 바뀌면 다시 만듦.
-- 재미: `actor.js` severPart(머리 로켓) · `game.js` `goreBonus`(동전 비)·`funTrail`(금빛 발자국) · `scream.js`(헬륨).
+- 재미: `actor.js` severPart(머리 로켓) · `game.js` `goreBonus`(동전 비)·`funTrail`(금빛 발자국) · `scream.js`(헬륨) · `fun_fx.js`(소두 `headScale` → actor.js partMatrix, 가슴 `drawChest` — 몸통 복셀 색·크기에서 공을 만들고 몸통 위치의 가속도로 흔듦).
 - 화면: `main.js` 진열대 카드·`msLine`·`lookPanel`·`trophyLine`('곧' 한 줄), CSS `ui_hub.css` [trophy2].
 - 무기방: 그래픽 탭 '전리품 옷 색 시험'(잠금 무시하고 27벌 차례로 입혀 봄, 나가면 저장된 옷으로) · '재미 설정 시험'(끔 → 하나씩 → 모두).
 - 테스트 `tools/tests/title_rewards.js`.
