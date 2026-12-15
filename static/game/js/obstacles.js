@@ -1,3 +1,4 @@
+import { masonry, coach } from './ny_blocks.js';
 // 지형 장애물(높이 맵의 벽·잔해 더미·바리케이드)과 낭떠러지 가장자리를 바이옴에 맞는 '그럴듯한 물건'으로 그림
 // 판정은 그대로 높이 맵 칸(1m)이 정함. 겉모습은 그 칸을 꽉 채우도록 0.1m 복셀로 만든다:
 //  - 윗면은 칸 높이(1 / 2m)에 맞춤 → 올라서는 높이와 핏자국 위치가 맞음
@@ -493,6 +494,8 @@ function paintPiece(ch, kind, biome, x, z, w, d, h, long, seed, type) {
   const g = grid(c.W + 2 * P + 1, c.H + (kind === 'containers' ? 21 : h === 2 ? CROWN : 4), c.D + 2 * P);
   PAINT[kind](g, c);
   weather(g, c, type);
+  if (ch.ny && kind==='facade') masonry(ch.mb(x,x+w,z),g,c,x,z);
+  if (ch.ny && kind==="bus") coach(ch.mb(x,x+w,z),c,x,z,h3(seed,1,1)<.5);
   ch.add(g, S, x - P * S, 0, z - P * S, { seed });
 }
 
@@ -636,6 +639,7 @@ function carHull(ch, p, seed) {
 // deck: 다리 상판 칸(밑이 비어 있음). 반환: { chunks (핏자국 묻는 장애물), edges (낭떠러지 단면·다리 구조) }
 export function buildObstacles(r, st, biome, deck) {
   const K = KINDS[biome] ?? KINDS.city, ch = new Chunks(8), ed = new Chunks(12);
+  ch.ny = r.pcGraphics && st.biome.nyc;
   let seed = 1, lastPlat = null;
   for (const p of rects(st.hmap)) {
     seed += 17;

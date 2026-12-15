@@ -1,7 +1,6 @@
 // PC voxel materials. Coordinates follow the object for actors and the world for scenery.
 export const surface = `
 uniform int uDistrict;
-uniform sampler2D uCityAtlas;
 vec3 carvedSurface(vec3 light, vec3 base, vec3 n, float edge) {
   vec3 view = normalize(uCam - vWorld);
   float facing = clamp(dot(n, view), 0.0, 1.0);
@@ -16,7 +15,6 @@ vec3 carvedSurface(vec3 light, vec3 base, vec3 n, float edge) {
     cloth += base * bounce * 0.29 + skin * vec3(0.07,0.022,0.012);
     return mix(cloth,base*1.09,0.69) + (0.045 + 0.065 * grazing + 0.03 * edge) * key;
   }
-  if (vStrip < -0.5) return mix(light,base,0.64);
   if (uDistrict == 0) return light;
   if (uDistrict == 1 && vWorld.z < -4.6 && base.r > 0.81 && base.g > 0.49 && base.b < 0.44)
     return base * vec3(1.23,0.91,0.70);
@@ -34,13 +32,13 @@ vec3 carvedSurface(vec3 light, vec3 base, vec3 n, float edge) {
       light = mix(light, vec3(0.66,0.81,0.94), frost * 0.36);
     }
   } else if (uDistrict == 1 && vWorld.z < -4.65 && abs(n.z) > 0.8) {
-    vec2 brick = vWorld.xy * vec2(2.5,5.0);
-    brick.x += 0.5 * mod(floor(brick.y),2.0);
-    vec2 joint = min(fract(brick),1.0-fract(brick));
-    float mortar = 1.0-smoothstep(0.018,0.065,min(joint.x*2.0,joint.y));
-    float clay = smoothstep(0.055,0.15,base.r-base.b);
-    light *= 1.0 + grit*0.24 - clay*mortar*0.55;
-    light += vec3(0.1,0.055,0.03)*clay*step(0.88,fract(brick.y));
+    // Fine soot accumulates in stepped patches beneath sills.
+    float patina = vn2(floor(vWorld.xy*18.0)/vec2(9.0,23.0));
+    light *= 0.91 + grit*.13 + patina*.19;
+  }
+  if (uDistrict == 1) {
+    float sky = smoothstep(-1.0,6.0,height);
+    light += base * vec3(.095,.125,.155) * (.7+.3*sky);
   }
   return light;
 }
@@ -62,6 +60,14 @@ vec3 streetLight(vec3 c, vec2 uv) {
   float alley = smoothstep(0.0,1.0,sin(world.x*0.78 + world.y*0.64 - world.z*0.24));
   float distanceFade = smoothstep(1.0,19.0,-world.z);
   c = mix(c,haze,(0.17 + 0.16*alley)*distanceFade);
+  if (!winter) {
+    float farRow=smoothstep(6.0,31.0,-world.z);
+    c=mix(c,vec3(.98,.88,.86),farRow*.49);
+    c += vec3(.14,.14,.15)*smoothstep(16.,37.,-world.z);
+    float sun=smoothstep(.17,.92,sin(world.x*.73-world.y*.54+world.z*.18)*.5+.5);
+    c+=vec3(.075,.064,.05)*sun*smoothstep(0.0,7.0,-world.z);
+    c=mix(vec3(dot(c,vec3(.25,.62,.13))),c,.88);
+  }
   if (abs(world.y)>0.035 || norm.y < 0.96*length(norm) || abs(world.z)>5.4) return c;
   vec2 q = floor(world.xz * 30.0)/30.0;
   float grain = hash(q);

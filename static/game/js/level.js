@@ -1,3 +1,4 @@
+import { taxiTrim } from './ny_blocks.js';
 // 블록 지형 생성 + 스테이지 구성(전투 구역, 오브젝트, 함정 배치)
 import { initBikeStage } from './bike_climb.js';   // [bikeclimb]
 import { initTutRoom } from './tut_room.js';   // [tutroom]
@@ -90,22 +91,18 @@ function buildTerrain(r, L, biome, seed, hmap, plan, deck, period = 0) {
     if (r.pcGraphics && !period) {
       // Open cross streets behind the combat boundary. Keep original procedural draws
       // for every shop so decoration choices cannot change the random encounter stream.
-      let nextCrossing = 12;
-      for (const f of nyc.facades) {
-        if (f.alley || f.x + f.w <= nextCrossing) continue;
-        f.crossing = true;
-        nextCrossing = f.x + f.w + 13;
-        for (let x = f.x; x < f.x + f.w; x++) {
-          for (let z = -16; z <= -7; z++) for (let y = 0; y < 18; y++) w.set(x,y,z,AIR);
-        }
-      }
-      for (const sign of nyc.signs) sign.crossing = nyc.facades.some(f =>
-        f.crossing && sign.x >= f.x && sign.x < f.x + f.w);
-      const shop = nyc.facades.find(f => !f.crossing && !f.alley && f.x >= 0 &&
-        !nyc.signs.some(s => !s.vertical && s.x >= f.x && s.x < f.x+f.w));
-      if (shop) shop.pcShop = true;
-      nyc.towers = nyc.towers.filter(t => !nyc.facades.some(f =>
-        f.crossing && t.x >= f.x && t.x < f.x + f.w));
+      const end = nyc.facades.find(f=>f.x>=21)?.x ?? 22;
+      for (let x=-12;x<end;x++)
+        for(let z=-32;z<=-7;z++) for(let y=0;y<18;y++) w.set(x,y,z,AIR);
+      for(const f of nyc.facades) f.replaced=f.x<end;
+      for(const sign of nyc.signs) sign.crossing=sign.x<end;
+      nyc.towers=nyc.towers.filter(t=>t.x>=end);
+      nyc.facades.push(
+        {x:-12,w:7,seed:16,street:'front',store:'door'},
+        {x:-5,w:8,seed:22,street:'front',store:'shutter'},
+        {x:3,w:6,seed:33,street:'front',store:'deli'},
+        {x:9,w:end-9,seed:18,street:'avenue'}
+      );
     }
     signSpecs = nyc.signs;
   } else if (city) {
@@ -287,6 +284,11 @@ export class Stage {
     this.buildMs = { terrain: Math.round(t1 - t0), obstacles: Math.round(t2 - t1), env: Math.round(performance.now() - t2) };   // 스테이지 생성 시간 (테스트 확인용)
     if (this.biome.nyc) {   // 폐허 뉴욕: 0.2m 외벽·영어 간판·바랜 도로·거리 장식·물탱크·안개막
       const isPit = (x, z) => this.heightAt(x, z) === PIT;
+      if (game.r.pcGraphics && this.solids.some(s=>s.model==='car0'||s.model==='car1')) {
+        const trim=new MeshBuilder();
+        taxiTrim(trim);
+        this.taxiTrim=trim.build(game.r);
+      }
       this.facades = makeFacades(game.r, built.nyc.facades);
       this.signs = makeNYCSigns(game.r, built.signSpecs);
       this.roadMarks = buildNYCRoad(game.r, this.L, isPit, this.period);
@@ -564,6 +566,7 @@ export class Stage {
     if (this.roadMarks) r.deleteMesh(this.roadMarks);
     for (const s of this.signs ?? []) r.deleteMesh(s.mesh);
     for (const f of this.facades ?? []) r.deleteMesh(f.mesh);
+    if(this.taxiTrim) r.deleteMesh(this.taxiTrim);
     for (const f of this.fogCards ?? []) r.deleteMesh(f.mesh);
   }
 }

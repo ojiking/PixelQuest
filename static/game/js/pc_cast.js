@@ -1,5 +1,5 @@
 import { readPaint } from './pc_paint.js';
-import { VoxGrid } from './voxel.js';
+import { VoxGrid, meshGrid } from './voxel.js';
 import { assemble, H, shade } from './chars_hd.js';
 
 const paints = [0, 0xe2a271, 0xc4875a, 0xffc491, 0x966448, 0x442416, 0x6e3821,
@@ -10,17 +10,17 @@ const paints = [0, 0xe2a271, 0xc4875a, 0xffc491, 0x966448, 0x442416, 0x6e3821,
 export async function loadCast() {
   const response = await fetch('pc-figures.bin');
   const bytes = new Uint8Array(await response.arrayBuffer());
-  if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'TGD2') throw Error('PC model file missing');
+  if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'TGD3') throw Error('PC model file missing');
   let pos = 4;
   const cast = [];
-  for (let kind = 0; kind < 3; kind++) {
+  for (let kind = 0; kind < 4; kind++) {
     const parts = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (kind===3?8:5); i++) {
       const w = bytes[pos++], h = bytes[pos++], d = bytes[pos++];
       const ids = new Uint8Array(w*h*d);
       for (let j = 0; j < ids.length;) {
         const count = bytes[pos++], code = bytes[pos++];
-        if (!count || j+count > ids.length || code === undefined || (code & 31) >= paints.length)
+        if (!count || j+count > ids.length || code === undefined || (code & 31) >= (kind===3?pearlPaint:paints).length)
           throw Error('Invalid PC voxel run');
         ids.fill(code, j, j+count);
         j += count;
@@ -30,7 +30,7 @@ export async function loadCast() {
     cast.push(parts);
   }
   if (pos !== bytes.length) throw Error('Invalid PC model data');
-  cast.paint = await Promise.all(cast.map((_,kind)=>readPaint(kind)));
+  cast.paint = await Promise.all(cast.slice(0,3).map((_,kind)=>readPaint(kind)));
   return cast;
 }
 
@@ -79,4 +79,36 @@ export function pcFighter(renderer, kind, outfit) {
     model.legSpread = .12;
   }
   return model;
+}
+
+// The attack companion retains its simulation rig. Only draw calls use these
+// pivots and meshes. Each renderer owns one set shared by all NY encounters.
+const pearlPaint = [0,0xb8aa98,0xdbd1c0,0x8c7967,0x39363a,0x716961,0x251f1b,
+  0xb73225,0x6a2920,0xffa520,0xff251b,0xffb89d,0x200e12,0x7a432c,0xaba49e,0xe5ddd2];
+export function pearlDisplay(r) {
+  if(r.pearl) return r.pearl;
+  const cell=.017;
+  const pieces=r.cast[3];
+  const parts={};
+  function piece(key,index,origin,pivot,parent) {
+    const {w,h,d,ids}=pieces[index], grid=new VoxGrid(w,h,d);
+    for(let i=0;i<ids.length;i++) if(ids[i]){
+      const id=ids[i]&31;
+      grid.data[i]=shade(pearlPaint[id],id>=9&&id<=11?1:1-(ids[i]>>5)*.06);
+    }
+    const mesh=meshGrid(r,grid,cell,origin,{ao:true}).mesh;
+    parts[key]={mesh,pivot:pivot.map(x=>x*cell),parent};
+  }
+  piece('head',0,[16,0,17.5],[2,73,0]);
+  piece('torso',1,[19,0,24],[0,44,0]);
+  for(const side of ['F','B']) {
+    const front=side==='F', s=front?1:-1;
+    piece('arm'+side,front?2:3,[16,19,16],[0,70,25*s]);
+    piece('hand'+side,front?4:5,[17,34,16],[0,-19,0],'arm'+side);
+  }
+  piece('legF',6,[14,20,12],[0,44,12]);
+  piece('shinF',7,[14,24,12],[0,-20,0],'legF');
+  parts.legB={...parts.legF,pivot:[0,44*cell,-12*cell]};
+  parts.shinB={...parts.shinF,parent:'legB'};
+  return r.pearl={parts,legLen:44*cell,legULen:20*cell,pcGuard:.42};
 }

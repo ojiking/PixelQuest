@@ -141,6 +141,7 @@ export class Game {
       chapter: 1, stat: {}, stage: 0, scrap: 0, kills: 0, severs: 0, maxCombo: 0, time: 0,
       perks: new Set(), biomes: chapterBiomes(1, U), boss: bossFor(1, U.bosses), introduced: new Set(), seen: new Set(), rescueUsed: false, // 바이옴 순서·최종 보스 무작위
     };
+    if (this.r.nyStudy) this.run.biomes = ['city','city'];
     this.player = new Player(this, stats.player);
     this.bot = makeBot(this, stats.bot); this.bot2 = makeBot2(this, stats);   // [scorpmate] 고른 동료 (펄리수 / 전갈)
     this.giveStartWeapon();
@@ -2464,6 +2465,8 @@ export class Game {
       }
       const m0 = r.mat; r.mat = s.car ? (s.wreck ? 2 | 8 : 2 | 4) : m0;   // [ps5vis-r] 차: 칠한 몸체 광택 + 크롬 · 부서진 차는 쇠만
       r.drawMesh(getModel(r, s.model).mesh, M, tint, 0, 1, null, true);
+      if(st.taxiTrim && !s.wreck && (s.model==='car0'||s.model==='car1'))
+        r.drawMesh(st.taxiTrim,M,tint,0,1,null,true);
       r.mat = m0;
     }
   }
@@ -2548,7 +2551,7 @@ export class Game {
     const f = st.biome.fog;
     for (const c of st.fogCards) {
       mat4.identity(M); mat4.translate(M, 0, c.y, 0);
-      r.drawMesh(c.mesh, M, [f[0], f[1], f[2], 1], 0, c.a);
+      r.drawMesh(c.mesh, M, [f[0], f[1], f[2], 1], 0, r.pcGraphics && st.biome.nyc ? c.a*.56 : c.a);
     }
   }
   // 공중에 떠다니는 입자: 먼지(도시·초원) / 모래바람(사막) / 눈송이(항구). 카메라를 따라 순환
@@ -2569,6 +2572,27 @@ export class Game {
       b.set([wx, d.y + (this.stage.cavern ? this.camY ?? 0 : 0), d.z, P.size * (1 + (i % 3) * .4), c[0], c[1], c[2]], i * 7);
     });
     r.drawInstances(b, N, P.alpha, true);
+    if (r.pcGraphics && this.stage.biome.nyc && !this.stage.period) {
+      // Each vent is anchored to a recessed street drain. Quantised motion
+      // keeps individual puffs square without consuming gameplay randomness.
+      const steam=this.nyMist ??= new Float32Array(7*96);
+      let count=0;
+      for(let x=-10.6;x<this.stage.L+12;x+=10.8) {
+        if(Math.abs(x-this.camX)>10 || this.stage.heightAt(x,4.6)<0) continue;
+        for(let i=0;i<44;i++) {
+          const t=(i*.618+this.time*.61)%1, a=i*13.71+this.time;
+          const q=v=>Math.round(v*32)/32;
+          const radius=.11+.24*t;
+          const k=count++*7;
+          steam[k]=x+q(Math.cos(a)*radius+t*t*.38);
+          steam[k+1]=q(.04+1.28*t);
+          steam[k+2]=4.6+q(radius*Math.sin(a));
+          steam[k+3]=q(.05+.20*Math.sin(t*Math.PI));
+          steam[k+4]=.88;steam[k+5]=.83;steam[k+6]=.79;
+        }
+      }
+      if(count) r.drawInstances(steam,count,.115,true);
+    }
   }
 
   // ------------------------------------------------ 렌더링

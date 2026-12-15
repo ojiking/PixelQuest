@@ -528,9 +528,6 @@ void main() {
   }
   vec3 n = normalize(vNormal);
   vec3 col = vColor;
-#ifdef PC_ART
-  if (vStrip < -0.5) col = texture(uCityAtlas,vColor2.xy).rgb;
-#endif
   float edgeW = 0.0;                                 // [voxshade] 이 픽셀이 드러난 모서리에 얼마나 가까운지 (0~1)
 #ifdef BEVEL
   if (uBevel.x > 0.0 && vEdge.z > 0.5) {
@@ -925,7 +922,7 @@ void main() {
     }
 #ifdef MAT3
 #ifdef PC_ART
-    c = streetLight(c, uv);
+    if (uDistrict != 1) c = streetLight(c, uv);
 #endif
     float kd = 0.0;
     if (uDof.w > 0.0) {                                               // [ps5vis-r] 원경 흐림: 이 픽셀의 깊이로 먼 정도 → 흐린 그림과 섞음 (걷는 길 위는 0 = 그대로)
@@ -938,6 +935,9 @@ void main() {
       }
     }
     if (uAOOn > 0.5) c *= texture(uAOTex, uv).r;                    // [voxshade] 틈새 그늘
+#ifdef PC_ART
+    if (uDistrict == 1) c = streetLight(c, uv);
+#endif
     if (uL3.x > 0.0) {
       // [ps5vis-r] 윤곽선 위계: 살아 있는 캐릭터 둘레는 진하고 굵게(아주 어두운 흙빛), 캐릭터 안쪽 겹침(팔·다리 앞뒤)도 옅게, 배경 경계는 멀수록·흐릴수록 옅게 (시체·파편은 배경 취급 → 살아 있는 쪽이 먼저 읽힘)
       float m0 = texture(uCMask, uv).r, eb = 0.0, ec = 0.0;
@@ -1107,15 +1107,6 @@ export class Renderer {
   // 실제로 V2로 그리는지: 가벼운 화면(소프트웨어)·고품질 끔·예전 조명이면 예전 그대로
   get v2Active() { return !!(this._v2 && !this.software && this.hq && this.lightMode && !this.v2Fail); }
   _meshProgs() { return this.v2P ? [this.v1P.mesh, this.v2P.mesh] : [this.v1P.mesh]; }
-  installCityAtlas(image) {
-    const gl=this.gl;
-    this.cityAtlas=gl.createTexture();
-    gl.activeTexture(gl.TEXTURE8);
-    gl.bindTexture(gl.TEXTURE_2D,this.cityAtlas);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.activeTexture(gl.TEXTURE0);
-  }
   _v2Progs() {
     if (this.v2P || this.v2Fail) return this.v2P;
     const gl = this.gl;
@@ -1126,7 +1117,6 @@ export class Renderer {
         mask: link(gl, PVS, MASK_FS), dofDown: link(gl, PVS, DOFDOWN_FS), dofBlur: link(gl, PVS, DOFBLUR_FS) };
       for (const pr of [P.mesh, P.inst]) { gl.useProgram(pr.p); gl.uniform1i(pr.u.uShadowMap, 2); }
       gl.useProgram(P.mesh.p); gl.uniform1i(P.mesh.u.uStain, 1);
-      if(this.pcGraphics) gl.uniform1i(P.mesh.u.uCityAtlas,8);
       if (this.stainU) { gl.uniform3fv(P.mesh.u.uStainO, this.stainU[0]); gl.uniform3fv(P.mesh.u.uStainS, this.stainU[1]); }
       this.current = null;
       this.v2P = P;

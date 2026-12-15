@@ -58,12 +58,9 @@ const hud = $('hud');
 let renderer;
 try {
   renderer = new Renderer($('view'));
-  if (renderer.pcGraphics) {
-    const atlas=new Image();
-    atlas.src='pc/keyart_ny.webp';
-    [renderer.cast]=await Promise.all([loadCast(),atlas.decode()]);
-    renderer.installCityAtlas(atlas);
-  }
+  renderer.nyStudy = location.hostname === '127.0.0.1' && location.port === '8766' &&
+    new URLSearchParams(location.search).get('scene') === 'nyc';
+  if (renderer.pcGraphics) renderer.cast = await loadCast();
   renderer.pixelScale = renderer.software ? 3 : CAMERA.pixelScale;   // 소프트웨어 렌더러면 예전처럼 큰 픽셀로 (가볍게)
 } catch (e) {
   screen.innerHTML = `<div class="panel"><h1>실행 불가</h1><p>${e.message}</p></div>`;
@@ -1616,7 +1613,11 @@ function frameBody(now) {
 
 await bootStep(.95, '거의 다 됐어요');
 booted = true;
-showTitle(); window.__boot?.done(); // 타이틀 → 바로 게임 (정비소는 런이 끝난 뒤에)
+if (renderer.nyStudy) {
+  if (renderer.pcGraphics) startRun(true);
+  else setScreen('<div class="panel"><h1>뉴욕 PC 시험판</h1><p>데스크톱 브라우저에서 하드웨어 가속을 켜고 다시 열어 주세요.</p></div>');
+} else showTitle();
+window.__boot?.done(); // 타이틀 → 바로 게임 (정비소는 런이 끝난 뒤에)
 requestAnimationFrame(frame);
 // [bootbar] 타이틀이 뜬 뒤 쉬는 틈에 미리 만들어 둠: 뒤에 깔아 두는 첫 거리(preview — 예전엔 타이틀 전에 만들어 타이틀이 늦게 떴음) → 아지트 장면
 //  그 사이 시작을 눌렀으면 시작한 판이 거리를 만들었으므로 preview는 건너뜀
