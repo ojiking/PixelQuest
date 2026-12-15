@@ -2605,6 +2605,12 @@ export class Game {
     const Z = this.camZoom, ly = CAMERA.look[0], lz = this.camLookZ;   // 바라보는 점에서 카메라까지의 거리를 zoom만큼 줄임
     const cy = this.stage.elev ? (this.camY ?? 0) : 0;   // 층 높이 (각도는 그대로, 위아래로만 평행 이동)
     let eye = [this.camX + sx, cy + ly + (CAMERA.eye[0] - ly) / Z + sy, lz + (CAMERA.eye[1] - lz) / Z], look = [this.camX + sx * .5, cy + ly, lz];
+    // Lower the city view around the same focal point. Keep the entire combat lane in frame.
+    if (r.pcGraphics && this.stage.biome.nyc && !this.bonus && !this.stage.elev && !this.run.lab) {
+      eye[1] = cy + 1.7 + 3.85 / Z + sy;
+      eye[2] = lz + 17.75 / Z;
+      look[1] = cy + 1.7;
+    }
     const bv = this.bonus?.view?.(this.frameDt);   // [bikeclimb] 오토바이 '대공동으로'만: 뒤 시점 (사용자 "오토바이를 뒤에서 보는뷰")
     if (bv) { eye = [bv.eye[0], bv.eye[1] + sy, bv.eye[2] + sx]; look = bv.look; }
     mat4.perspective(this.proj, CAMERA.fov * Math.PI / 180, this.aspect, 0.3, this.stage.biome.far ?? 140);   // [bikescene] 먼 구름이 잘리지 않게 바이옴이 더 멀리 볼 수 있음

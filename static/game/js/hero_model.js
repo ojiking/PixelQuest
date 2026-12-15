@@ -1,3 +1,4 @@
+import { pcFighter } from './pc_cast.js';
 // 뱀돌이 v2 고밀도 복셀 모델 — 기준: docs/art/hero_turnaround.webp
 // 기존 인간형과 같은 부위 구조(머리·몸통·위팔/아래팔·허벅지/정강이)라 모든 모션이 그대로 동작한다.
 // 복셀 1칸 = 기존(V)의 절반. 짜리몽땅한 보통 체형: 큰 머리, 넓은 어깨, 굵은 팔에 큰 주먹, 짧고 굵은 다리.
@@ -203,6 +204,7 @@ export function buildHeroV2(r, over = null) {
     for (const [p, c] of Object.entries(over)) for (const k of OUT_KEYS[p] || []) C[k] = shade(c, OUT_K[k]);
     try { return buildHeroV2(r); } finally { Object.assign(C, keep); }
   }
+  if (r.cast) return pcFighter(r, 0, C);
   const opt = { ao: true };
   const mk = (grid, origin, joint, far = null) => {
     const paint = (g, y) => { for (let z = 0; z < grid.d; z++) for (let x = 0; x < grid.w; x++) if (grid.get(x, y, z) >= 0) g.set(x, y, z, WOUND[(x * 7 + z * 3 + y) % WOUND.length]); };

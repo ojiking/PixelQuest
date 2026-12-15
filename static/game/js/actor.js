@@ -993,13 +993,35 @@ export class Actor {
     return m;
   }
 
-  partMatrix(k, root, out) {
+  partMatrix(k, root, out, stance = 0) {
     const p = this.parts[k], mp = this.model.parts[k], piv = mp.pivot;
-    if (mp.parent) this.partMatrix(mp.parent, root, out); else mat4.copy(out, root);
+    if (mp.parent) this.partMatrix(mp.parent, root, out, stance); else mat4.copy(out, root);
     mat4.translate(out, piv[0], piv[1], piv[2]);
-    mat4.rotateZ(out, p.rz);
-    mat4.rotateX(out, p.rx);
-    if (k === 'head') { const hs = headScale(this); if (hs !== 1) mat4.scale(out, hs, hs, hs); }   // [trophy2] 재미 설정 '소두 모드'
+    let rz = p.rz, rx = p.rx;
+    if (stance) {
+      const side = k.endsWith('F') ? 1 : -1;
+      if (k.startsWith('leg')) {
+        rz += (.42 - rz) * stance;
+        rx += (-side * this.model.pcGuard - rx) * stance;
+      } else if (k.startsWith('shin')) {
+        rz += (-.42 - rz) * stance;
+        rx += (side * this.model.pcGuard - rx) * stance;
+      } else if (this.model.lowGuard && k.startsWith('arm')) {
+        rz -= (side > 0 ? .74 : .25) * stance;
+      } else if (k === 'head') {
+        mat4.rotateY(out, .16 * stance);
+        mat4.translate(out, .08 * stance, 0, 0);
+      }
+    }
+    // Reverse the hip rotation order at the knee so the sole stays level.
+    if (stance && k.startsWith('shin')) {
+      mat4.rotateX(out, rx);
+      mat4.rotateZ(out, rz);
+    } else {
+      mat4.rotateZ(out, rz);
+      mat4.rotateX(out, rx);
+    }
+    if (k === 'head') { const hs = headScale(this) * (this.model.pcHead ?? 1); if (hs !== 1) mat4.scale(out, hs, hs, hs); }   // [trophy2] 재미 설정 '소두 모드'
     return out;
   }
 
@@ -1082,6 +1104,15 @@ export class Actor {
       [this.x, this.y, this.z, this.flip, this.roll, this.facing] = s0;
     }
     const root = this.rootMatrix(M);
+    let stance = 0;
+    // Show the torso in three-quarter view only while drawing an unarmed stance.
+    if (r.cast && this.model.pcSculpt && !this.weapon && !this.carry && !this.heldU && !this.mounted) {
+      const guard = this.state === 'idle' || this.state === 'walk';
+      const weight = guard ? 1 : this.state === 'attack' ? Math.max(0, 1 - this.st * 10) : 0;
+      stance = this.state === 'walk' || this.acro ? 0 : weight;
+      mat4.translate(root, 0, -this.model.pcDrop * this.scale * stance, 0);
+      mat4.rotateY(root, -.61 * weight);
+    }
     const tint = this.tint();
     if (this.mounted) {
       // 타고 있는 오토바이 (몸 아래)
@@ -1107,7 +1138,7 @@ export class Actor {
         }
         continue;
       }
-      this.partMatrix(k, root, PM);
+      this.partMatrix(k, root, PM, stance);
       r.drawMesh(mp.mesh, PM, tint, 0, 1, this.splatFor(k));
       if (k === 'torso' && this.game?.stats?.fun?.has('bigChest') && (this === this.game.bot || this === this.game.bot2) && !this.scorpMate) drawChest(this, r, PM, tint);   // [trophy2] 재미 설정 '펄리수 대왕 가슴'
       if (k === 'handF' && this.weapon) {

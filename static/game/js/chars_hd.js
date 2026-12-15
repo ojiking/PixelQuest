@@ -220,18 +220,19 @@ export function legShape(P, paint) {
 //      leg (격자), LU, LL, legO:[ox,oz], hipZ(m), shZ(복셀), shUp(몸통 위로 솟은 어깨 칸), THn, opts }
 // [voxedit] 조립 직전 부위 격자를 편집기에 내주고, 고친 격자가 있으면 바꿔 끼움 (구조·관절은 그대로)
 function vxAssemble(s) {
-  const { AU, AL, LU, LL, THn } = s, AH = AU + AL, LHn = LU + LL, LH = LHn * H, TH = THn * H;
-  const shY = LH + TH + (s.shUp ?? 3) * H, shZ = s.shZ * H, lo = s.legO ?? [5.5, 4.5];
+  const cell = s.cellSize ?? H;
+  const { AU, AL, LU, LL, THn } = s, AH = AU + AL, LHn = LU + LL, LH = LHn * cell, TH = THn * cell;
+  const shY = LH + TH + (s.shUp ?? 3) * cell, shZ = s.shZ * cell, lo = s.legO ?? [5.5, 4.5];
   const armO = a => [a.W / 2 + a.px, (a.py ?? 0) + AH, a.D / 2 + a.pz];
   const sharedA = s.armB === s.armF, sharedL = !s.legB;
   const parts = { head: s.head.g, torso: s.torso.g, armF: s.armF.g, armB: sharedA ? null : s.armB.g, legF: s.leg, legB: sharedL ? null : s.legB };
   const place = {
-    head: { origin: s.head.origin, pivot: [0, LH + TH + (s.headUp ?? 0) * H, 0], size: H },
-    torso: { origin: s.torso.origin, pivot: [0, LH, 0], size: H },
-    armF: { origin: armO(s.armF), pivot: [0, shY, shZ], pivot2: sharedA ? [0, shY, -shZ] : null, size: H },
-    armB: { origin: armO(s.armB), pivot: [0, shY, -shZ], size: H },
-    legF: { origin: [lo[0], LHn, lo[1]], pivot: [0, LH, s.hipZ], pivot2: sharedL ? [0, LH, -s.hipZ] : null, size: H },
-    legB: { origin: [lo[0], LHn, lo[1]], pivot: [0, LH, -s.hipZ], size: H },
+    head: { origin: s.head.origin, pivot: [0, LH + TH + (s.headUp ?? 0) * cell, 0], size: cell },
+    torso: { origin: s.torso.origin, pivot: [0, LH, 0], size: cell },
+    armF: { origin: armO(s.armF), pivot: [0, shY, shZ], pivot2: sharedA ? [0, shY, -shZ] : null, size: cell },
+    armB: { origin: armO(s.armB), pivot: [0, shY, -shZ], size: cell },
+    legF: { origin: [lo[0], LHn, lo[1]], pivot: [0, LH, s.hipZ], pivot2: sharedL ? [0, LH, -s.hipZ] : null, size: cell },
+    legB: { origin: [lo[0], LHn, lo[1]], pivot: [0, LH, -s.hipZ], size: cell },
   };
   const o = vxHook(parts, place);
   const armF = o.armF === parts.armF ? s.armF : { ...s.armF, g: o.armF };
@@ -245,8 +246,9 @@ function vxAssemble(s) {
 }
 
 export function assemble(r, s) {
+  const cell = s.cellSize ?? H;
   s = vxAssemble(s);
-  const opt = { ao: true };
+  const opt = { ao: true, sculpt: true };
   const LOD = s.opts?.lod, K = LOD?.down ?? 1;   // [crowdlod] 가벼운 메시(관객): K배 굵은 복셀 + 같은 색 면 합치기
   let k = K;   // 지금 만드는 부위의 굵기 배수 (grid.lodDown이 있으면 그 값 — 상자 머리는 1: 줄이지 않아도 면이 몇 개 안 됨)
   const mg = LOD ? (rr, g, sz, o) => meshGridGreedy(rr, k > 1 ? downsampleGrid(g, k, LOD.min ?? 3) : g, sz * k, k > 1 ? o.map(v => v / k) : o, LOD.quant ?? 0) : meshGrid;   // [crowdlod] 가벼운 메시(관객)
@@ -256,12 +258,12 @@ export function assemble(r, s) {
     const copy = () => { const g = new VoxGrid(grid.w, grid.h, grid.d); g.data.set(grid.data); return g; };
     const cut = copy(); paint(cut, joint);
     const stump = new VoxGrid(grid.w, grid.h, grid.d); paint(stump, joint);
-    const out = { ...mg(r, grid, H, origin, opt), cut: mg(r, cut, H, origin, opt), stump: mg(r, stump, H, origin).mesh };
+    const out = { ...mg(r, grid, cell, origin, opt), cut: mg(r, cut, cell, origin, opt), stump: mg(r, stump, cell, origin).mesh };
     if (far != null) {
       const tb = copy(); paint(tb, joint); paint(tb, far);
       const b = copy(); paint(b, far);
-      out.cutTB = mg(r, tb, H, origin, opt);
-      out.cutB = mg(r, b, H, origin, opt);
+      out.cutTB = mg(r, tb, cell, origin, opt);
+      out.cutB = mg(r, b, cell, origin, opt);
     }
     return out;
   };
@@ -271,7 +273,7 @@ export function assemble(r, s) {
     return o;
   };
   const { AU, AL, LU, LL, THn } = s, AH = AU + AL, LHn = LU + LL;
-  const LH = LHn * H, TH = THn * H;
+  const LH = LHn * cell, TH = THn * cell;
   const armPart = a => {
     const ox = a.W / 2 + a.px, oz = a.D / 2 + a.pz, py = a.py ?? 0;   // armShape의 둘레 여유
     return { U: mk(slice(a.g, py + AL, py + AH - 1), [ox, AU, oz], AU - 1, 0), L: mk(slice(a.g, 0, py + AL - 1), [ox, py + AL, oz], py + AL - 1) };
@@ -282,28 +284,28 @@ export function assemble(r, s) {
   const legB = s.legB ? { U: mk(slice(s.legB, LL, LHn - 1), [lo[0], LU, lo[1]], LU - 1, 0), L: mk(slice(s.legB, 0, LL - 1), [lo[0], LL, lo[1]], LL - 1) } : legF;
   const headM = mk(s.head.g, s.head.origin, 0);
   const torsoM = mk(s.torso.g, s.torso.origin, s.torso.joint ?? THn - 1, s.torso.far ?? 0);
-  const shZ = s.shZ * H, shY = LH + TH + (s.shUp ?? 3) * H, hipZ = s.hipZ;
+  const shZ = s.shZ * cell, shY = LH + TH + (s.shUp ?? 3) * cell, hipZ = s.hipZ;
   // 머리 꼭대기 높이 (머리 격자에서 실제로 찬 가장 높은 줄)
   let top = 0; const hg = s.head.g;
   for (let y = hg.h - 1; y >= 0 && !top; y--) for (let i = 0; i < hg.w * hg.d && !top; i++) if (hg.data[i % hg.w + hg.w * (y + hg.h * Math.floor(i / hg.w))] >= 0) top = y + 1;
   const headTop = top - s.head.origin[1];
   return {
-    height: s.height ?? (LHn + THn) * H + headTop * H,
-    armLen: AH * H, armULen: AU * H, handLen: AL * H,
-    legLen: LH, legULen: LU * H,
+    height: s.height ?? (LHn + THn) * cell + headTop * cell,
+    armLen: AH * cell, armULen: AU * cell, handLen: AL * cell,
+    legLen: LH, legULen: LU * cell,
     brawl: { arm: .15, hand: .75, leg: .24 }, armSpread: .34, legSpread: .1,   // 적 기본 싸움 자세 (actor.js idle)
     ...s.opts,
     parts: {
       legB:  { ...legB.U, pivot: [0, LH, -hipZ] },
-      shinB: { ...legB.L, pivot: [0, -LU * H, 0], parent: 'legB' },
+      shinB: { ...legB.L, pivot: [0, -LU * cell, 0], parent: 'legB' },
       armB:  { ...aB.U, pivot: [0, shY, -shZ] },
-      handB: { ...aB.L, pivot: [0, -AU * H, 0], parent: 'armB' },
+      handB: { ...aB.L, pivot: [0, -AU * cell, 0], parent: 'armB' },
       torso: { ...torsoM, pivot: [0, LH, 0] },
-      head:  { ...headM, pivot: [0, LH + TH + (s.headUp ?? 0) * H, 0] },
+      head:  { ...headM, pivot: [0, LH + TH + (s.headUp ?? 0) * cell, 0] },
       legF:  { ...legF.U, pivot: [0, LH, hipZ] },
-      shinF: { ...legF.L, pivot: [0, -LU * H, 0], parent: 'legF' },
+      shinF: { ...legF.L, pivot: [0, -LU * cell, 0], parent: 'legF' },
       armF:  { ...aF.U, pivot: [0, shY, shZ] },
-      handF: { ...aF.L, pivot: [0, -AU * H, 0], parent: 'armF' },
+      handF: { ...aF.L, pivot: [0, -AU * cell, 0], parent: 'armF' },
     },
   };
 }

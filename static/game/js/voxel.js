@@ -97,6 +97,34 @@ export function faceAO(grid, x, y, z, f, solid = (gx, gy, gz) => grid.get(gx, gy
 }
 
 // 앰비언트 오클루전은 기본으로 켬 (opts.ao === false 면 끔)
+// One shared offset per lattice point keeps neighbouring quads watertight.
+// Round only outside corners, leaving the coarse voxel silhouette intact.
+function sculptCorners(mb, grid, origin, size) {
+  const offsets = new Map();
+  const stride = grid.w + 1, layer = stride * (grid.h + 1);
+  for (let i = 0; i < mb.pos.length; i += 3) {
+    const x = Math.round(mb.pos[i] / size + origin[0]);
+    const y = Math.round(mb.pos[i+1] / size + origin[1]);
+    const z = Math.round(mb.pos[i+2] / size + origin[2]);
+    const index = x + y * stride + z * layer;
+    let delta = offsets.get(index);
+    if (!delta) {
+      let count = 0, dx = 0, dy = 0, dz = 0;
+      for (let a = -1; a <= 0; a++) for (let b = -1; b <= 0; b++) for (let c = -1; c <= 0; c++) {
+        if (grid.get(x+a, y+b, z+c) < 0) continue;
+        dx += a + .5;
+        dy += b + .5;
+        dz += c + .5;
+        count++;
+      }
+      const k = count > 0 && count < 4 ? size * .38 / count : 0;
+      delta = [dx*k, dy*k, dz*k];
+      offsets.set(index, delta);
+    }
+    for (let axis = 0; axis < 3; axis++) mb.pos[i+axis] += delta[axis];
+  }
+}
+
 export function meshGrid(renderer, grid, size, origin = [0, 0, 0], opts = null) {
   const mb = new MeshBuilder();
   const voxels = [];
@@ -119,6 +147,7 @@ export function meshGrid(renderer, grid, size, origin = [0, 0, 0], opts = null) 
       }
     }
   }
+  if (renderer.pcGraphics && opts?.sculpt) sculptCorners(mb, grid, origin, size);
   return { mesh: mb.build(renderer), voxels: new Float32Array(voxels) };
 }
 

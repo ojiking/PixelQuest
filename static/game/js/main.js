@@ -2,6 +2,7 @@
 import { LAB_FOE_SETS } from './factory_foes.js';   // [foevar] 무기방 V 키 묶음 이름
 import { VX_OFF_KEY } from './voxedit.js';   // [voxedit]
 const vxOffNow = () => { try { return localStorage.getItem(VX_OFF_KEY) === '1'; } catch { return false; } };
+import { loadCast } from './pc_cast.js';
 import { Renderer } from './gl.js';
 import { Input } from './input.js';
 import { Texts } from './fx.js';
@@ -57,6 +58,12 @@ const hud = $('hud');
 let renderer;
 try {
   renderer = new Renderer($('view'));
+  if (renderer.pcGraphics) {
+    const atlas=new Image();
+    atlas.src='pc/keyart_ny.webp';
+    [renderer.cast]=await Promise.all([loadCast(),atlas.decode()]);
+    renderer.installCityAtlas(atlas);
+  }
   renderer.pixelScale = renderer.software ? 3 : CAMERA.pixelScale;   // 소프트웨어 렌더러면 예전처럼 큰 픽셀로 (가볍게)
 } catch (e) {
   screen.innerHTML = `<div class="panel"><h1>실행 불가</h1><p>${e.message}</p></div>`;

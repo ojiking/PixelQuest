@@ -4,6 +4,8 @@
 //   2) 해 방향에서 그림자 맵을 그리고 (실시간 그림자)
 //   3) 원래 해상도(×기기 픽셀 비율)·다중 표본(MSAA)으로 장면을 그린 뒤
 //   4) 후처리: 윤곽선(깊이 경계) · 빛 번짐(불·동전·눈빛) · 색 보정 · 가장자리 어둡게
+import { surface, street } from './pc_art.js';
+import { mat4 } from './math.js';
 import { FACES } from './voxel.js';
 import { RENDER, NIGHTCLUB } from './config.js';
 const TL = NIGHTCLUB.tile, gf = v => (+v).toFixed(4), gv = a => `vec3(${a.map(gf).join(', ')})`;   // [torch] 바닥 돌 판 수치 → 셰이더 상수
@@ -483,6 +485,9 @@ vec3 clubCarpet(vec2 p, float kind) {
   m *= length(vec2(g.x > 0.5 ? g.x - 1.0 : g.x, g.y) * vec2(1.0, 1.1)) < 0.06 ? 1.0 + k * .8 : 1.0;
   return old * pile * m;
 }
+#ifdef PC_ART
+${surface}
+#endif
 void main() {
   if (uBeam.x > 0.5) {
     // [clublight] 빛 도형 (더하기 혼합): 정점색 xy = 판 안 좌표 (빛줄기·레이저·연기: x 옆 -1~1, y 시작에서 끝까지 0~1 / 빛망울: 가운데 기준 -1~1)
@@ -523,6 +528,9 @@ void main() {
   }
   vec3 n = normalize(vNormal);
   vec3 col = vColor;
+#ifdef PC_ART
+  if (vStrip < -0.5) col = texture(uCityAtlas,vColor2.xy).rgb;
+#endif
   float edgeW = 0.0;                                 // [voxshade] 이 픽셀이 드러난 모서리에 얼마나 가까운지 (0~1)
 #ifdef BEVEL
   if (uBevel.x > 0.0 && vEdge.z > 0.5) {
@@ -638,6 +646,10 @@ void main() {
   col = mix(col * uM3.y, col, bloodAmt);             // [ps5vis-r] 시체·파편: 한 톤 어둡게 (피는 그대로 선명 — '누가 살아 있나'가 읽히게)
 #endif
   vec3 lit = shade(col, n, vWorld);
+#ifdef PC_ART
+  if (!cFloor && uWater.y <= 0.0 && uAlpha >= 1.0 && uTint.a >= 0.0 && bloodAmt < 0.5)
+    lit = carvedSurface(lit, col, n, edgeW);
+#endif
   if (cFloor && !cCarpet && uRSN > 0) {   // [clublight-lite] 반사 목록이 비면(가벼운 화면) 통째로 건너뜀 · [carpet] 카페트엔 비치지 않음
     // [clublight] 젖은 바닥에 비친 빛: 밝은 것(렌즈·네온·창·촛불)의 거울 위치에서 카메라 쪽으로 세로로 번진 줄무늬 (젖을수록 또렷, 결 노이즈로 끊김)
     vec3 refl = vec3(0.0);
@@ -878,6 +890,9 @@ uniform vec2 uDofPx;       //   절반 해상도 한 칸(uv)
 out vec4 o;
 float lin(float d) { float z = d * 2.0 - 1.0; return 2.0 * uNF.x * uNF.y / (uNF.y + uNF.x - z * (uNF.y - uNF.x)); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+#ifdef PC_ART
+${street}
+#endif
 void main() {
   vec2 uv = vUV, cc = vUV * 2.0 - 1.0;
   if (uCRT.x > 0.5) {
@@ -909,6 +924,9 @@ void main() {
       if (gap > max(0.25, d0 * uOutline.z)) edge = max(edge, clamp(1.0 - dn / uOutline.w, 0.0, 1.0));
     }
 #ifdef MAT3
+#ifdef PC_ART
+    c = streetLight(c, uv);
+#endif
     float kd = 0.0;
     if (uDof.w > 0.0) {                                               // [ps5vis-r] 원경 흐림: 이 픽셀의 깊이로 먼 정도 → 흐린 그림과 섞음 (걷는 길 위는 0 = 그대로)
       kd = pow(smoothstep(uDof.x, uDof.y, d0), uDof.z) * uDof.w;
@@ -1070,6 +1088,7 @@ export class Renderer {
     this.pcGraphics = !this.mobile && !this.software &&
       new URLSearchParams(window.location.search).get('graphics') === 'pc';
     if (this.pcGraphics) {
+      this.inverseVP = new Float32Array(16);
       this._v2 = true;
       this.cfg.shadowSize = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
       this.cfg.ssao = { ...this.cfg.ssao, rings: 3 };
@@ -1088,14 +1107,26 @@ export class Renderer {
   // 실제로 V2로 그리는지: 가벼운 화면(소프트웨어)·고품질 끔·예전 조명이면 예전 그대로
   get v2Active() { return !!(this._v2 && !this.software && this.hq && this.lightMode && !this.v2Fail); }
   _meshProgs() { return this.v2P ? [this.v1P.mesh, this.v2P.mesh] : [this.v1P.mesh]; }
+  installCityAtlas(image) {
+    const gl=this.gl;
+    this.cityAtlas=gl.createTexture();
+    gl.activeTexture(gl.TEXTURE8);
+    gl.bindTexture(gl.TEXTURE_2D,this.cityAtlas);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.activeTexture(gl.TEXTURE0);
+  }
   _v2Progs() {
     if (this.v2P || this.v2Fail) return this.v2P;
-    const gl = this.gl, m3 = src => src.replace('#version 300 es', '#version 300 es\n#define MAT3 1');
+    const gl = this.gl;
+    const flags = this.pcGraphics ? '#define MAT3 1\n#define PC_ART 1' : '#define MAT3 1';
+    const m3 = src => src.replace('#version 300 es', '#version 300 es\n' + flags);
     try {
       const P = { mesh: link(gl, m3(this._def(VS)), m3(this._def(FS))), inst: link(gl, m3(IVS), m3(IFS)), comp: link(gl, PVS, m3(COMP_FS)),
         mask: link(gl, PVS, MASK_FS), dofDown: link(gl, PVS, DOFDOWN_FS), dofBlur: link(gl, PVS, DOFBLUR_FS) };
       for (const pr of [P.mesh, P.inst]) { gl.useProgram(pr.p); gl.uniform1i(pr.u.uShadowMap, 2); }
       gl.useProgram(P.mesh.p); gl.uniform1i(P.mesh.u.uStain, 1);
+      if(this.pcGraphics) gl.uniform1i(P.mesh.u.uCityAtlas,8);
       if (this.stainU) { gl.uniform3fv(P.mesh.u.uStainO, this.stainU[0]); gl.uniform3fv(P.mesh.u.uStainS, this.stainU[1]); }
       this.current = null;
       this.v2P = P;
@@ -1371,6 +1402,12 @@ export class Renderer {
     gl.uniform3fv(u.uCam, this.cam);
     gl.uniform1f(u.uLightMode, this.lightMode);
     if (env.light) { gl.uniform3fv(u.uSky, env.light.sky); gl.uniform3fv(u.uGround, env.light.ground); gl.uniform3fv(u.uSun, env.light.sun); }
+    if (u.uDistrict) gl.uniform1i(u.uDistrict, this.district);
+    if (this.district === 1) {
+      gl.uniform3f(u.uSky, .52, .59, .76);
+      gl.uniform3f(u.uGround, .35, .25, .24);
+      gl.uniform3f(u.uSun, 1.18, .76, .46);
+    }
     const ls = this.lightMode ? (env.lights || []) : [], n = Math.min(8, ls.length);
     for (let i = 0; i < n; i++) { const l = ls[i]; this.plBuf.set([l.x, l.y, l.z, l.r], i * 4); this.plcBuf.set([l.c[0] * l.k, l.c[1] * l.k, l.c[2] * l.k, 0], i * 4); }
     gl.uniform1i(u.uPLN, n);
@@ -1428,7 +1465,9 @@ export class Renderer {
     if (!this.recording) return;
     this.recording = false;
     const gl = this.gl, env = this.env, cfg = this.cfg, W = this.canvas.width, H = this.canvas.height;
-    const L = [-0.42, 0.85, 0.55], ll = Math.hypot(...L);
+    this.district = this.pcGraphics ? ({city: 1, snow: 2, desert: 3, plains: 3}[env.look] || 0) : 0;
+    const L = this.district === 1 ? [-0.85, 0.72, 0.38] : [-0.42, 0.85, 0.55];
+    const ll = Math.hypot(...L);
     this.sunDir = [L[0] / ll, L[1] / ll, L[2] / ll];
     const hq = this.hq && this.lightMode;
     // [ps5vis-r] 그래픽 V2: 켜져 있고 고품질이면 MAT3 셰이더 세트로 (아니면 예전 세트 — 픽셀까지 같음)
@@ -1559,6 +1598,13 @@ export class Renderer {
       // 합성: 윤곽선 + 빛 번짐 + 색 보정 + 비네트
       u = full(v2 ? this.v2P.comp : this.pComp, null, W, H);
       if (v2) {   // [ps5vis-r] 윤곽선 위계 · 원경 흐림
+        if (u.uDistrict) {
+          gl.uniform1i(u.uDistrict, this.district);
+          mat4.invert(this.inverseVP, this.vp);
+          gl.uniformMatrix4fv(u.uWorldFromClip, false, this.inverseVP);
+          gl.uniformMatrix4fv(u.uClipFromWorld, false, this.vp);
+          gl.uniform3fv(u.uEye, this.cam);
+        }
         const L3 = this.look.line3;
         gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, T.cmask); gl.uniform1i(u.uCMask, 6);
         gl.uniform4f(u.uL3, l3 ? L3.char : 0, L3.charPx, L3.inner, L3.innerRel); gl.uniform4f(u.uL3b, L3.bg ?? cfg.outline.k, L3.bgFar, L3.bgNear, L3.bgFarD); gl.uniform3fv(u.uL3c, L3.charCol);

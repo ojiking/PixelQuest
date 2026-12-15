@@ -329,22 +329,140 @@ function alleyGrid(f) {
   return g;
 }
 // 카메라 반대쪽(뒤)·눈높이 아래 아랫면은 빼고 메시로 (env.js emitGrid) → 디테일을 늘려도 면 수는 예전보다 적음
+// Each rectangular patch is an architectural material cut from clear areas of
+// the NY painting, excluding figures and UI. The second colour stores UVs.
+function panel(mb,x,y,z,w,h,u,v,sw,sh) {
+  const face=FACES[4];
+  mb.quad(face,x,y,z,w,h,0,[.43,.37,.32],[0,0,0],-1);
+  for (let i=0;i<4;i++) {
+    const j=(mb.n-4+i)*3;
+    mb.col2[j]=(u+face.c[i][0]*sw)/1280;
+    mb.col2[j+1]=(v+(1-face.c[i][1])*sh)/716;
+  }
+}
+function buildViaduct(mb, f) {
+  const steel = 0x484346, oxide = 0x734d3d, rail = 0x363134;
+  const span = f.w;
+  const box = (x,y,z,w,h,d,color) => {
+    const rgb = hexToRgb(color);
+    for (const face of FACES) mb.quad(face,x,y,z,w,h,d,rgb,rgb,0,null,15);
+  };
+  box(0,-.22,-12,span,.2,12,0x56504f);
+  for (const x of [.3,span-.75]) {
+    box(x,0,-6,.46,5.1,.55,steel);
+    box(x-.12,0,-6.12,.7,.7,.79,0x756457);
+    for (let i=0;i<9;i++) {
+      const offset = (x<1?1:-1)*i*.14;
+      box(x+offset,3.67+i*.145,-5.97,.43,.19,.49,oxide);
+    }
+    for (let y=.8;y<4.9;y+=.45) box(x-.04,y,-6.02,.54,.06,.64,oxide);
+  }
+  box(-.2,4.97,-7.2,span+.4,.82,1.96,steel);
+  for (const y of [4.95,5.74,6.28]) box(-.2,y,-5.27,span+.4,.1,.15,oxide);
+  for (let x=.1;x<span;x+=.54) {
+    box(x,5,-5.26,.08,1.36,.12,rail);
+    for (let i=0;i<3;i++) box(x,5.11+.26*i,-5.12,.065,.065,.05,0xaa7c59);
+  }
+  // Abandoned subway carriage with boarded windows and a rooftop conduit.
+  box(0,5.95,-7.4,span,1.95,1.78,0x776e63);
+  box(0,7.9,-7.41,span,.16,1.85,steel);
+  for (let x=.16;x<span-.75;x+=.93) {
+    box(x,6.59,-5.6,.74,.92,.05,0x322f31);
+    box(x+.05,6.65,-5.54,.62,.78,.04,0x485158);
+    box(x+.35,6.6,-5.49,.045,.88,.04,steel);
+  }
+  panel(mb,0,5.97,-5.43,span,1.9,1000,48,271,54);
+  panel(mb,0,5.03,-5.22,span,.68,956,164,160,33);
+  panel(mb,-1,0,-9.9,span+2,9.6,728,0,182,140);
+  for (let i=0;i<5;i++) {
+    const x=span*i/5, h=2+hash3(i,2,f.seed)*6;
+    box(x,0,-12,span/5,h,1.5,0x73676a);
+    for (let y=.5;y<h-.4;y+=.68) box(x+.22,y,-10.48,.34,.36,.1,0x443f43);
+  }
+}
+
+// Fine metalwork shares the existing facade mesh and its culling/disposal.
+function dressTenement(mb, f) {
+  const iron = 0x28262a, copper = 0x88533b;
+  function block(x, y, z, w, h, d, color) {
+    const rgb = hexToRgb(color);
+    for (const face of FACES) {
+      if (face.n[2] === -1) continue;
+      mb.quad(face, x, y, z, w, h, d, rgb, rgb, 0, null, 15);
+    }
+  }
+  if (f.pcShop || f.store==='shutter') {
+    const width=f.w-1.06;
+    for(let i=0;i<16;i++) {
+      panel(mb,.53,.05+i*.134,.63,width,.131,36,281+(15-i)*9,311,9);
+    }
+    if(f.pcShop) panel(mb,.44,2.2,.68,width+.18,.87,461,254,267,65);
+  }
+  const pipe = f.w - .26;
+  block(pipe, .14, .48, .115, f.h - .24, .13, copper);
+  for (let y = .34; y < f.h; y += 1.18) {
+    block(pipe - .043, y, .43, .2, .075, .23, iron);
+    block(pipe + .02, y, .66, .055, .05, .025, 0xa99b87);
+  }
+  for (let y = 3.4; y + 1.6 < f.h; y += 2.6) {
+    for (let x = .6; x + .8 <= f.w - .59; x += 1.4) {
+      const pane = hash3(x*10, y*10, f.seed);
+      if (pane < .22) continue;
+      panel(mb,x,y,.295,.8,1.2,658,154,37,75);
+      block(x, y, .23, .8, 1.2, .028, pane > .76 ? 0xffad53 : 0x334350);
+      block(x+.37, y, .26, .055, 1.2, .06, iron);
+      for (let row = 1; row <= 2; row++) block(x, y+row*.39, .27, .8, .046, .055, iron);
+      block(x-.1, y-.09, .25, 1, .09, .29, 0x857369);
+    }
+    const unitX = y % 5.2 > 2.5 ? 1.04 : f.w - 1.99;
+    block(unitX,y+.04,.31,.72,.43,.41,0x999083);
+    block(unitX+.04,y+.08,.72,.57,.34,.02,iron);
+    for (let i=0;i<6;i++) block(unitX+.05,y+.1+.053*i,.742,.55,.017,.02,0x918a7d);
+    if (!f.fire) continue;
+    if (y+3.9<f.h) for (let i=0;i<17;i++) {
+      const dx = .6 + i*.15, dy = y-.24+i*2.6/17;
+      block(dx,dy,1.43,.21,.05,.46,iron);
+      block(dx,dy,1.87,.037,.54,.04,copper);
+      block(dx,dy+.54,1.87,.165,.06,.055,iron);
+    }
+    block(.5, y-.25, .8, f.w-1, .09, .64, iron);
+    block(.5, y+.49, 1.4, f.w-1, .06, .055, copper);
+    for (let x = .5; x < f.w-.45; x += .18) block(x, y-.16, 1.4, .036, .65, .04, iron);
+  }
+  // Caged tungsten fixtures over the storefront.
+  for (const x of [.48, f.w-.76]) {
+    block(x, 2.72, .43, .27, .07, .49, iron);
+    block(x+.04, 2.53, .68, .19, .19, .17, 0xffb55a);
+    block(x, 2.5, .65, .27, .04, .23, iron);
+  }
+  if (f.store === 'shutter') {
+    for (let y = .12; y < 2.35; y += .115)
+      block(.6, y, .215, f.w-1.2, .033, .044, 0x44454a);
+  }
+}
+
 export function makeFacades(r, specs) {
   return specs.map(f => {
     const mb = new MeshBuilder();
     if (f.alley) emitGrid(mb, alleyGrid(f), FV, 0, 0, -NYC_ALLEY.depth * FV, { jitter: 0.14, seed: f.seed });
-    else emitGrid(mb, facadeGrid(f), FV, 0, 0, 0, { jitter: 0.12, seed: f.seed });
+    else if (f.crossing) {
+      facadeGrid(f);
+      buildViaduct(mb, f);
+    } else emitGrid(mb, facadeGrid(f), FV, 0, 0, 0, { jitter: 0.12, seed: f.seed });
+    if (r.pcGraphics && !f.alley && !f.crossing) dressTenement(mb, f);
     return { x: f.x, mesh: mb.build(r), w: f.w, alley: !!f.alley };
   });
 }
 
 export function makeNYCSigns(r, specs) {
   const names = shuffle([...SIGN_TEXT]);
-  return specs.map((s, i) => {
+  const signs = specs.map((s, i) => {
     const [bg, fg] = s.big ? [0x8a3a2a, 0xe0d0b0] : pick(SIGN_COL);
     const text = s.big ? 'BODEGA' : names[i % names.length];
+    if (s.crossing) return null;
     return { ...s, mesh: makeSign(r, text, s.w, s.h, bg, fg, s.vertical) };
-  });
+  }).filter(Boolean);
+  return signs;
 }
 
 // [nycvis] 인도 (z 구간 m): 뒤 인도(건물 벽 ~ 연석) / 앞 인도(화면 아래). 보도블록 한 판 크기, 깨진·바랜·금 간 판 비율, 유리 조각 무리(1m당)
@@ -447,6 +565,38 @@ export function buildNYCRoad(r, L, isPit, period = 0) {
     const cx = rand(A, B), cz = rand(-5.6, -3.6);
     if (isPit(cx, cz)) continue;
     for (let i = 0; i < 9; i++) mb.quad(top, cx + rand(-.4, .4), y + .0022 - 1, cz + rand(-.25, .25), rand(.03, .07), 1, rand(.03, .06), hexToRgb(i % 3 ? 0x6a767a : 0x9aa4a6));
+  }
+  if (r.pcGraphics) {
+    // Local hashes keep debris placement independent of the stage RNG.
+    const chip = (x,y,z,w,h,d,c) => {
+      const rgb=hexToRgb(c);
+      for (const face of FACES) if (face.n[1]>=0) mb.quad(face,x,y,z,w,h,d,rgb,rgb,0,null,15);
+    };
+    for(let i=X0;i<X1-1;i++) {
+      const z=4.79+hash3(i,12,3)*.44;
+      if (isPit(i,z) || isPit(i+1,z)) continue;
+      for(let j=0;j<8;j++) {
+        const u=hash3(i,j,3), v=hash3(i,j,9);
+        chip(i+u,.021,z+v*.55-.3,.045+.12*v,.025+.054*u,.08,v>.5?0x875247:0x635953);
+      }
+      if (i%4===0) {
+        chip(i,.033,z-.4,.58,.009,.4,0xc6b6a0);
+        chip(i+.03,.043,z-.38,.51,.005,.065,0x524540);
+        for(let j=0;j<3;j++) for(let k=0;k<6;k++)
+          chip(i+.035+j*.18,.043,z-.29+k*.04,.14,.004,.017,0x736a61);
+      }
+      if (i%3===1) for(let j=0;j<7;j++)
+        chip(i+j*.032,.025,z,.024,.06+.16*hash3(i,j,5),.03,0x746338);
+    }
+    // Recessed iron drains and chipped curb seams. No physics bodies.
+    for (let x = X0 + 1; x < X1 - 1; x += 5.4) {
+      for (const z of [4.45, -2.17]) {
+        if (isPit(x, z) || isPit(x+.85, z+.32)) continue;
+        mb.quad(top, x, -.976, z, .85, 1, .32, hexToRgb(0x19191b));
+        for (let i = 0; i < 12; i++)
+          mb.quad(top, x+.025+i*.069, -.972, z+.02, .032, 1, .28, hexToRgb(0x666162));
+      }
+    }
   }
   return mb.build(r);
 }

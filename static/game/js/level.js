@@ -87,6 +87,26 @@ function buildTerrain(r, L, biome, seed, hmap, plan, deck, period = 0) {
   let signSpecs = [], nyc = null;
   if (city && biome.nyc) {
     nyc = buildNYCBlocks(w, L, { build: biome.build.map((_, i) => BUILD0 + i), trim: TRIM, far: FAR, rail: RAIL }, period);
+    if (r.pcGraphics && !period) {
+      // Open cross streets behind the combat boundary. Keep original procedural draws
+      // for every shop so decoration choices cannot change the random encounter stream.
+      let nextCrossing = 12;
+      for (const f of nyc.facades) {
+        if (f.alley || f.x + f.w <= nextCrossing) continue;
+        f.crossing = true;
+        nextCrossing = f.x + f.w + 13;
+        for (let x = f.x; x < f.x + f.w; x++) {
+          for (let z = -16; z <= -7; z++) for (let y = 0; y < 18; y++) w.set(x,y,z,AIR);
+        }
+      }
+      for (const sign of nyc.signs) sign.crossing = nyc.facades.some(f =>
+        f.crossing && sign.x >= f.x && sign.x < f.x + f.w);
+      const shop = nyc.facades.find(f => !f.crossing && !f.alley && f.x >= 0 &&
+        !nyc.signs.some(s => !s.vertical && s.x >= f.x && s.x < f.x+f.w));
+      if (shop) shop.pcShop = true;
+      nyc.towers = nyc.towers.filter(t => !nyc.facades.some(f =>
+        f.crossing && t.x >= f.x && t.x < f.x + f.w));
+    }
     signSpecs = nyc.signs;
   } else if (city) {
     signSpecs = buildCityBlocks(w, L, { build: biome.build.map((_, i) => BUILD0 + i), glass: GLASS, trim: TRIM, far: FAR });
