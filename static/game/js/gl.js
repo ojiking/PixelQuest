@@ -788,11 +788,14 @@ void main() {
   float z0 = lin(texture(uDepth, vUV).r);
   if (z0 > uNF.y * 0.8) { o = vec4(1.0); return; }      // 하늘
   float occ = 0.0;
-  for (int k = 0; k < 2; k++) {
+  for (int k = 0; k < 3; k++) {
     if (k >= uAORings) break;
     float r = k == 0 && uAORings > 1 ? uAO.y * 0.38 : uAO.y * (uAORings > 1 ? 1.0 : 0.7);
+    // PC: 두 고리 사이를 22.5도 회전한 추가 표본으로 채운다.
+    if (k == 2) r = uAO.y * 0.67;
     for (int i = 0; i < 4; i++) {
       vec2 d = (i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(0.0, 1.0) : i == 2 ? vec2(0.7071, 0.7071) : vec2(0.7071, -0.7071)) * r * uPx;
+      if (k == 2) d = (mat2(0.92388, 0.38268, -0.38268, 0.92388) * (d / uPx)) * uPx;
       float gap = z0 - 2.0 / (iz(vUV + d) + iz(vUV - d));   // 가운데가 두 점이 이루는 평면보다 얼마나 뒤에 있는지(m)
       occ += smoothstep(uAO.w, uAO.w * 5.0, gap) * (1.0 - smoothstep(uAO.z * 0.5, uAO.z, gap));
     }
@@ -1063,6 +1066,14 @@ export class Renderer {
     this.software = /swiftshader|llvmpipe|software|basic render/i.test(gpu) && !(typeof window !== 'undefined' && window.__forceHQ);
     if (this.software) this.hq = 0;
     this.mobile = IS_MOBILE || !!(typeof window !== 'undefined' && window.__forceMobile);   // [mobperf] 휴대폰·태블릿 (나이트클럽이 가벼운 설정을 씀, 시험: window.__forceMobile)
+    // PC 전용 실행 주소에서만 고해상도 조명 적용. 기존 그래픽 설정은 저장하지 않는다.
+    this.pcGraphics = !this.mobile && !this.software &&
+      new URLSearchParams(window.location.search).get('graphics') === 'pc';
+    if (this.pcGraphics) {
+      this._v2 = true;
+      this.cfg.shadowSize = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+      this.cfg.ssao = { ...this.cfg.ssao, rings: 3 };
+    }
     this._buildCube();
     this._initShadow();
     gl.enable(gl.DEPTH_TEST);
@@ -1248,7 +1259,10 @@ export class Renderer {
     T.b1 = this._tex(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbB1 = this._fb(T.b1, null);
     T.b2 = this._tex(bw, bh, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbB2 = this._fb(T.b2, null);
     T.aw = Math.max(1, w >> 1); T.ah = Math.max(1, h >> 1);   // [voxshade] 틈새 그늘은 절반 해상도
-    T.ao = this._tex(T.aw, T.ah, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbAO = this._fb(T.ao, null);
+    // 원경 흐림의 절반 해상도와 독립적으로 접촉부의 깊이를 표본화한다.
+    T.aoWidth = this.pcGraphics ? w : T.aw;
+    T.aoHeight = this.pcGraphics ? h : T.ah;
+    T.ao = this._tex(T.aoWidth, T.aoHeight, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbAO = this._fb(T.ao, null);
     if (v2) {   // [ps5vis-r] 살아 있는 캐릭터 자리(장면 깊이·스텐실을 같이 붙여 스텐실 시험으로 칠함) · 원경 흐림 절반 해상도 두 장
       T.cmask = this._tex(w, h, gl.R8, gl.RED, gl.UNSIGNED_BYTE, gl.NEAREST); T.fbMask = this._fb(T.cmask, T.depth);
       T.d1 = this._tex(T.aw, T.ah, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR); T.fbD1 = this._fb(T.d1, null);
@@ -1524,7 +1538,7 @@ export class Renderer {
       // [voxshade] 틈새 그늘 (절반 해상도, 깊이만 읽음)
       const AO = cfg.ssao, aoOn = !!(hq && AO && AO.k > 0 && (PO.ssao ?? 1) > 0);
       if (aoOn) {
-        u = full(this.pAO, T.fbAO, T.aw, T.ah);
+        u = full(this.pAO, T.fbAO, T.aoWidth, T.aoHeight);
         gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, T.depth); gl.uniform1i(u.uDepth, 4); gl.activeTexture(gl.TEXTURE0);
         gl.uniform2f(u.uPx, 1 / W, 1 / H); gl.uniform2f(u.uNF, env.near ?? 0.3, env.far ?? 140);
         gl.uniform4f(u.uAO, AO.k * (PO.ssao ?? 1), AO.r * H / 720, AO.range, AO.min); gl.uniform1i(u.uAORings, AO.rings ?? 2);

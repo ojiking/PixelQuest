@@ -1,0 +1,15 @@
+/docs export-ignore
+/tools export-ignore
+/PixelQuest export-ignore
+/templates export-ignore
+/static/game_v1 export-ignore
+/static/image export-ignore
+/app.py export-ignore
+/CLAUDE.md export-ignore
+/index.html export-ignore
+/requirements.txt export-ignore
+/start-game.bat export-ignore
+/start-game.sh export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
+/.nojekyll export-ignore
