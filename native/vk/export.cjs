@@ -8,29 +8,33 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
   page.on('pageerror',console.error);
   await page.route("http://game.test/**",r=>{
     const file=path.join(process.cwd(),'static/game',new URL(r.request().url()).pathname);
-    if(file.endsWith('/gl.js')) return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(file,'utf8').replace('return { vao, count:','return { cpu:d, vao, count:')});
+    const body=require('./materials.cjs')(file);
+    if(body)return r.fulfill({contentType:'text/javascript',body});
     return r.fulfill({path:file});
   });
   await page.addInitScript(()=>{window.__forceHQ=true});
   await page.goto('http://game.test/index.html?dev=1&graphics=pc');
   await page.waitForFunction(()=>window.__game?.stage,null,{timeout:180000});
-  const info=await page.evaluate(async()=>{
+  const avenue=process.argv.includes("--avenue");
+  const info=await page.evaluate(async(avenue)=>{
     const g=window.__game,r=g.r;
-    let seed=425; Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
+    let seed=avenue?56002:425; Math.random=()=>((seed=seed*16807%2147483647)/2147483647);
     g.run.biomes=['city','city'];g.loadStage(0);
-    g.zoomK=1.45;g.camX=g.camMax=3.5;
+    g.zoomK=avenue?1.29:1.45;g.camX=g.camMax=avenue?8.3:3.5;
     g.player.x=3;g.player.z=1;g.bot.x=1.15;g.bot.z=.8;
-    for(const [type,x,z] of [['brute',6.3,.8],['grunt',8,.3],['grunt',-1.1,.7]]){
-      const e=g.spawnEnemy(type,1);e.x=x;e.z=z;e.facing=x<3?1:-1;
+    if(avenue){g.player.x=7;g.player.z=1.7;g.bot.x=5;g.bot.z=1.4}
+    for(const [type,x,z] of avenue?[['brute',10.8,1.4],['grunt',13.1,.9],['grunt',2.8,1.4]]:[['brute',6.3,.8],['grunt',8,.3],['grunt',-1.1,.7]]){
+      const e=g.spawnEnemy(type,1);e.x=x;e.z=z;e.facing=x<g.player.x?1:-1;
     }
     const actors=[g.player,g.bot,...g.enemies];
     for(const a of actors){a.weapon=null;a.invuln=0;for(let i=0;i<16;i++)a.pose(1/60)}
     r.end=()=>{r.recording=false};
     const sample=()=>{g.render();return r.cmds.filter(c=>!c.k&&!c.pass&&c.alpha>=.99&&c.mesh.cpu?.positions.length)};
     const draws=sample(), frames=24;
-    console.log("scene draws",draws.length);const out=[new Uint32Array([0x31595150,draws.length,frames]),new Float32Array(r.cam),new Float32Array(r.vp)];
+    console.log("scene draws",draws.length);const out=[new Uint32Array([0x33595150,draws.length,frames]),new Float32Array(r.cam),new Float32Array(r.vp)];
     let total=0;
     for(const c of draws){
+      const crate=g.props.some(a=>a.kind==='crate' && Math.abs(a.x-c.model[12])<.0001 && Math.abs(a.z-c.model[14])<.0001);
       const d=c.mesh.cpu,n=d.positions.length/12;
       if(!Number.isInteger(n))throw Error('non-quad mesh');
       const data=new ArrayBuffer(n*20),v=new DataView(data);
@@ -54,7 +58,10 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
           const a=mx?Math.min(15,Math.round(15*lum*255/mx)):15;
           const off=o+17+(j>>1);v.setUint8(off,v.getUint8(off)|(a<<((j%2)*4)));
         }
-        v.setUint8(o+19,c.live?1:c.tex?2:0);
+        const finish=d.strip[i*4];
+
+        const material=crate?13:c.mesh===g.stage.roadMarks?14:c.live?(finish||3):finish>=9?finish:0;
+        v.setUint8(o+19,material|(c.live?128:0));
       }
       total+=n;out.push(new Uint32Array([n]),new Uint8Array(data));
     }
@@ -68,9 +75,9 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
     const stream=new Blob(out).stream().pipeThrough(new CompressionStream('deflate'));
     window.packed=new Uint8Array(await new Response(stream).arrayBuffer());
     return [total,draws.length,packed.length,...r.cam];
-  });
+  },avenue);
   console.log(info);
-  const dst=process.cwd()+'/native/vk/ny.pqz';
+  const dst=process.cwd()+'/native/vk/'+(avenue?'avenue':'ny')+'.pqz';
   fs.writeFileSync(dst,Buffer.alloc(0));
   for(let p=0;p<info[2];p+=262144){
     const str=await page.evaluate(p=>{let s='';for(let i=p;i<Math.min(p+262144,packed.length);i++)s+=String.fromCharCode(packed[i]);return btoa(s)},p);

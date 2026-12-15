@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <chrono>
 #include "shaders.inc"
+#include "irradiance.hpp"
 
 using namespace glm;
 using std::vector;
@@ -34,7 +35,7 @@ struct Image{
     VkDeviceMemory memory{};
 };
 struct Buffer{VkBuffer buf{};VkDeviceMemory memory{};void* data{};};
-struct Camera{mat4 vp,light;vec4 eye,sun;};
+struct Camera{mat4 vp,light;vec4 eye,sun;mat4 inverseVP;vec4 contact[12];};
 struct Renderer{
     VkInstance instance{};
     VkPhysicalDevice gpu{};
@@ -48,7 +49,7 @@ struct Renderer{
     VkExtent2D internal{};
     vector<Image> targets;
     Image shadow,hdr,depth;
-    Buffer camera,geometry,readback;
+    Buffer camera,geometry,readback,probes;
     VkDescriptorPool pool{};
     VkDescriptorSetLayout layout{};
     VkDescriptorSet sets[3]{};
@@ -61,6 +62,9 @@ struct Renderer{
     VkCommandBuffer cmd{};
     VkSemaphore ready{},done{};
     vector<uint32_t> counts;
+    struct Footprint { size_t draw;vec3 center;float radius; };
+    vector<Footprint> feet;
+    vector<mat4> models;
     const uint8_t* poses{};
     uint32_t frames{};
     vec3 origin{};
@@ -210,6 +214,24 @@ struct Renderer{
             memcpy((uint8_t*)geometry.data+offset,data+p,20*n);offset+=20*n;p+=20*n;
         }
         poses=data+p;
+        // Infer sole centres once from the animated meshes, never from screen positions.
+        size_t start=88;
+        models.resize(draws);
+        for(uint32_t i=0;i<draws;i++){
+            start+=4;
+            mat4 pose;memcpy(&pose,poses+64*i,64);
+            vec3 lo(1000),hi(-1000);
+            for(size_t k=0;k<counts[i];k++){
+                indirect::Quad q;memcpy(&q,data+start+20*k,20);
+                if(!(q.material&128))break;
+                vec3 local=vec3(q.origin[0],q.origin[1],q.origin[2])/512.f;
+                if((pose*vec4(local,1)).y<.085f){lo=min(lo,local);hi=max(hi,local);}
+            }
+            if(hi.x>lo.x && feet.size()<12)feet.push_back({i,(lo+hi)*.5f,std::clamp(.6f*(hi.x-lo.x),.18f,.38f)});
+            start+=20*counts[i];
+        }
+        probes=buffer(indirect::bytes,VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+        indirect::bake(geometry.data,counts,poses,probes.data);
         printf("%zu draws, %zu quads, %d poses\n",counts.size(),offset/20,frames);
         camera=buffer(sizeof(Camera),VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
         const auto ds=VK_IMAGE_USAGE_SAMPLED_BIT|VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
@@ -219,19 +241,25 @@ struct Renderer{
         VkSamplerCreateInfo si{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
         si.addressModeU=si.addressModeV=si.addressModeW=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
         CHECK(vkCreateSampler(dev,&si,nullptr,&sampler));
-        VkDescriptorSetLayoutBinding bindings[4]{};
+        VkDescriptorSetLayoutBinding bindings[5]{};
         for(uint32_t i=0;i<4;i++)bindings[i]={i,i?VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER:VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
             1,VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT,nullptr};
         VkDescriptorSetLayoutCreateInfo li{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
-        li.bindingCount=4;li.pBindings=bindings;CHECK(vkCreateDescriptorSetLayout(dev,&li,nullptr,&layout));
-        VkDescriptorPoolSize sizes[]={{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,3},{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,9}};
+        bindings[4]={4,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_VERTEX_BIT,nullptr};
+        li.bindingCount=5;li.pBindings=bindings;CHECK(vkCreateDescriptorSetLayout(dev,&li,nullptr,&layout));
+        VkDescriptorPoolSize sizes[]={{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,3},{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,9},{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,3}};
         VkDescriptorPoolCreateInfo pi{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
-        pi.poolSizeCount=2;pi.pPoolSizes=sizes;pi.maxSets=3;CHECK(vkCreateDescriptorPool(dev,&pi,nullptr,&pool));
+        pi.poolSizeCount=3;pi.pPoolSizes=sizes;pi.maxSets=3;CHECK(vkCreateDescriptorPool(dev,&pi,nullptr,&pool));
         VkDescriptorSetAllocateInfo ai{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO};
         ai.descriptorPool=pool;ai.descriptorSetCount=1;ai.pSetLayouts=&layout;
         for(auto& set:sets){
             CHECK(vkAllocateDescriptorSets(dev,&ai,&set));
             VkDescriptorBufferInfo bi{camera.buf,0,sizeof(Camera)};
+            VkDescriptorBufferInfo indirectLight{probes.buf,0,indirect::bytes};
+            VkWriteDescriptorSet storage{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+            storage.dstSet=set;storage.dstBinding=4;storage.descriptorCount=1;
+            storage.descriptorType=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;storage.pBufferInfo=&indirectLight;
+            vkUpdateDescriptorSets(dev,1,&storage,0,nullptr);
             VkImageView views[]={nullptr,shadow.view,hdr.view,depth.view};
             for(uint32_t i=0;i<4;i++){
                 VkDescriptorImageInfo ii{sampler,views[i],VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
@@ -320,17 +348,32 @@ struct Renderer{
         uint32_t index=0;
         if(swap)CHECK(vkAcquireNextImageKHR(dev,swap,UINT64_MAX,ready,{},&index));
         const vec3 focus(origin.x+pan,1.7f,-.6f);
-        vec3 eye=focus+vec3(12.24f*std::sin(yaw),origin.y-1.7f,12.24f*std::cos(yaw))*zoom;
-        vec3 dir=normalize(vec3(-.57f,.89f,.52f));
+        float distance=origin.z-focus.z;
+        vec3 eye=focus+vec3(distance*std::sin(yaw),origin.y-1.7f,distance*std::cos(yaw))*zoom;
+        vec3 dir=normalize(vec3(-.68f,.88f,.38f));
         auto proj=perspective(fov,float(extent.width)/extent.height,.1f,120.f);
         auto ort=ortho(-12.f,12.f,-12.f,12.f,.1f,65.f);
         proj[1][1]*=-1;ort[1][1]*=-1;
-        Camera c{proj*lookAt(eye,focus,vec3(0,1,0)),ort*lookAt(focus+dir*30.f,focus,vec3(0,1,0)),vec4(eye,1),vec4(dir,1)};
+        Camera c{proj*lookAt(eye,focus,vec3(0,1,0)),ort*lookAt(focus+dir*30.f,focus,vec3(0,1,0)),vec4(eye,1),vec4(dir,1),mat4(1)};c.inverseVP=inverse(c.vp);
+        // Share identical poses across the light and camera passes.
+        float t=frames>1?std::abs(std::fmod(time*12,2.f*(frames-1))-(frames-1)):0;
+        size_t frame=size_t(t);
+        for(size_t j=0;j<counts.size();j++){
+            mat4 a,b;
+            memcpy(&a,poses+(frame*counts.size()+j)*64,64);
+            memcpy(&b,poses+((frame+1)%frames*counts.size()+j)*64,64);
+            models[j]=a+(b-a)*(t-float(frame));
+        }
+        for(auto& point:c.contact)point=vec4(0);
+        for(size_t i=0;i<feet.size();i++){
+            auto& foot=feet[i];vec4 point=models[foot.draw]*vec4(foot.center,1);
+            c.contact[i]=vec4(point.x,point.z,foot.radius,1.f-smoothstep(.07f,.2f,point.y));
+        }
         memcpy(camera.data,&c,sizeof(c));
         VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
         CHECK(vkBeginCommandBuffer(cmd,&begin));
         for(int i=0;i<3;i++){
-            VkClearValue values[2]{};values[0].color={{.64f,.55f,.51f,1}};
+            VkClearValue values[2]{};values[0].color={{.64f,.55f,.51f,0}};
             values[i==1?1:0].depthStencil={1,0};
             VkRenderPassBeginInfo rp{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
             rp.renderPass=passes[i];rp.framebuffer=fb[i+(i==2?index:0)];
@@ -347,15 +390,8 @@ struct Renderer{
             }else{
                 VkDeviceSize offset=0;vkCmdBindVertexBuffers(cmd,0,1,&geometry.buf,&offset);
                 uint32_t first=0;
-                // Loop back through the same key poses without a discontinuity.
-                float t=frames>1?std::abs(std::fmod(time*12,2.f*(frames-1))-(frames-1)):0;
-
-                size_t frame=size_t(t);
                 for(size_t j=0;j<counts.size();j++){
-                    mat4 a,b;
-                    memcpy(&a,poses+(frame*counts.size()+j)*64,64);
-                    memcpy(&b,poses+((frame+1)%frames*counts.size()+j)*64,64);
-                    mat4 model=a+(b-a)*(t-float(frame));
+                    auto& model=models[j];
                     vkCmdPushConstants(cmd,pipeLayout,flags,0,64,&model);
                     vkCmdDraw(cmd,6,counts[j],0,first);first+=counts[j];
                 }
@@ -415,7 +451,7 @@ struct Renderer{
         vkDestroyCommandPool(dev,commands,nullptr);vkDestroyDescriptorPool(dev,pool,nullptr);
         vkDestroyPipelineLayout(dev,pipeLayout,nullptr);vkDestroyDescriptorSetLayout(dev,layout,nullptr);
         vkDestroySampler(dev,sampler,nullptr);
-        for(auto b:{camera,geometry,readback})if(b.buf){
+        for(auto b:{camera,geometry,readback,probes})if(b.buf){
             vkUnmapMemory(dev,b.memory);vkDestroyBuffer(dev,b.buf,nullptr);vkFreeMemory(dev,b.memory,nullptr);}
         for(auto a:{depth,hdr,shadow})targets.push_back(a);
         for(auto a:targets){
