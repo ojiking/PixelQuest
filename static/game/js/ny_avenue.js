@@ -1,18 +1,24 @@
+import { garage } from './ny_garage.js';
 // New York opening vista. All dimensions are 25 mm cells, facing +Z.
 // Occluding buildings end behind the sidewalk. Nothing enters the height map.
-import { blocks, type, storefront, shopBays, signBoard } from './ny_blocks.js';
+import { blocks, type, shopBays, signBoard } from './ny_blocks.js';
 import { hash3 } from './voxel.js';
 import { shadeC } from './env.js';
 
 export function tenement(mb,f) {
   const b=blocks(mb), w=f.w*40, seed=f.seed;
   const iron=0x332c2b, oxide=0x744635;
-  b(0,0,-118,w,428,123,0x513932);
+  const bay=f.store==='shutter';
+  if(bay){
+    b(0,88,-118,w,340,123,0x513932);
+    for(const x of [0,w-18]) b(x,0,-118,18,88,127,0x513932);
+  } else b(0,0,-118,w,428,123,0x513932);
   // Alternating, chipped brick bonds. The openings are actual recesses.
   for(let j=0;j<79;j++){
     const y=5*j;
     for(let x=-(j%2)*6;x<w;x+=12){
       const u=Math.max(0,x), len=Math.min(w,x+12)-u;
+      if(bay && y<88 && u+len>16 && u<w-16) continue;
       const n=hash3(j,x,seed), soot=.94+.1*Math.sin(x*.042+y*.035);
       const color=shadeC(n<.09?0x614033:n>.96?0x966a56:0x864f3d,(.81+n*.32)*soot);
       if(y>=135 && (y-135)%103<53 && (x+6+60)%80<35) continue;
@@ -45,7 +51,7 @@ export function tenement(mb,f) {
         b(x+28,y+9,25,2,3,1,0x433831);
       }
     }
-    const left=f.store==='shutter'?32:5, end=Math.min(w-14,left+112);
+    const left=bay?Math.floor(w/2)-56:5, end=Math.min(w-14,left+112);
     b(left,y-8,9,end-left,4,36,iron);
     b(left,y+24,44,end-left,2,2,oxide);
     for(let x=left;x<end;x+=6) b(x,y-5,44,1,30,2,hash3(x,j,6)>.56?oxide:iron);
@@ -58,7 +64,7 @@ export function tenement(mb,f) {
   }
   b(0,123,7,w,5,12,0x594438);
   b(0,120,8,w,3,10,iron);
-  if(f.store==='shutter') storefront(mb,f);
+  if(bay) garage(mb,w);
   else { shopBays(mb,f); signBoard(mb,f); }
   for(const x of [5,w-10]){
     b(x,0,9,4,400,5,oxide);

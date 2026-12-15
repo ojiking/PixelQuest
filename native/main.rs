@@ -6,11 +6,11 @@ unsafe extern "C" {
 
 // Bake directional cavity shading into the palette stream without changing occupancy.
 fn figures() -> Vec<u8> {
-    let mut bytes = b"TGD3".to_vec();
-    for kind in 0..4 {
-        let big = kind == 2;
+    let mut bytes = b"TGD4".to_vec();
+    for kind in 0..7 {
+        let big = kind % 4 == 2;
         let arm = (32, if big {45} else {38}, 32);
-        let sizes = [(if kind==0 {96} else {64},52,40), (40,39,76), arm, arm, (36,if big {48} else {42},26)];
+        let sizes = [(if kind%4==0 {96} else {64},52,40), (40,39,76), arm, arm, (36,if big {48} else {42},26)];
         let pearl=[(32,32,36),(36,32,48),(32,22,32),(32,22,32),
                    (36,38,34),(36,38,34),(28,20,24),(34,24,24)];
         let parts=if kind==3 {&pearl[..]} else {&sizes[..]};

@@ -56,6 +56,13 @@ vec3 streetLight(vec3 c, vec2 uv) {
   vec3 world = p.xyz/p.w;
   vec3 norm = cross(dFdx(world),dFdy(world));
   bool winter = uDistrict == 2;
+  // Interior of the recessed first bay is shielded from the outdoor haze.
+  if (!winter && world.x > -4.5 && world.x < 2.5 && world.z < -5.47 &&
+      world.z > -10.9 && world.y > 0.0 && world.y < 2.18) {
+    float paint=smoothstep(.06,.23,c.r-max(c.g,c.b));
+    vec3 interior=max(vec3(0.),c-.075)*.68;
+    return mix(interior,c*vec3(1.36,.86,.89),paint);
+  }
   vec3 haze = winter ? vec3(0.61,0.77,0.91) : vec3(0.88,0.79,0.73);
   float alley = smoothstep(0.0,1.0,sin(world.x*0.78 + world.y*0.64 - world.z*0.24));
   float distanceFade = smoothstep(1.0,19.0,-world.z);

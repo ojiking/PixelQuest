@@ -1014,13 +1014,18 @@ export class Actor {
       } else if (k.startsWith('shin')) {
         rz += (-.42 - rz) * stance;
         rx += (side * spread - rx) * stance;
-      } else if (rig!==this.model && k.startsWith('arm')) {
+      } else if (rig!==this.model && !rig.pcSculpt && k.startsWith('arm')) {
         rx += (-side*.31-rx)*stance;
         rz += (-.17-rz)*stance;
-      } else if (rig!==this.model && k.startsWith('hand')) {
+      } else if (rig!==this.model && !rig.pcSculpt && k.startsWith('hand')) {
         rz += (.40-rz)*stance;
       } else if (this.model.lowGuard && k.startsWith('arm')) {
-        rz -= (side > 0 ? .74 : .25) * stance;
+        if (rig.pcSculpt && rig!==this.model) {
+          rz += ((side>0?-.24:-.08)-rz)*stance;
+          rx += (-side*.43-rx)*stance;
+        } else rz -= (side > 0 ? .74 : .25) * stance;
+      } else if (this.model.lowGuard && rig!==this.model && k.startsWith('hand')) {
+        rz += ((side>0?1.18:1.23)-rz)*stance;
       } else if (k === 'head') {
         mat4.rotateY(out, .16 * stance);
         mat4.translate(out, .08 * stance, 0, 0);
@@ -1034,7 +1039,7 @@ export class Actor {
       mat4.rotateZ(out, rz);
       mat4.rotateX(out, rx);
     }
-    if (k === 'head') { const hs = headScale(this) * (this.model.pcHead ?? 1); if (hs !== 1) mat4.scale(out, hs, hs, hs); }   // [trophy2] 재미 설정 '소두 모드'
+    if (k === 'head') { const hs = headScale(this) * (rig.pcHead ?? 1); if (hs !== 1) mat4.scale(out, hs, hs, hs); }   // [trophy2] 재미 설정 '소두 모드'
     return out;
   }
 
@@ -1091,7 +1096,8 @@ export class Actor {
   draw(r) {
     if (this.hidden) return;
     const pearl=r.cast && this.game.stage?.biome.nyc && this.modelKey==='bot_atk';
-    const rig=pearl ? pearlDisplay(r) : this.model;
+    const nyFighter=this.game.stage?.biome.nyc && this.model.nyDisplay;
+    const rig=pearl ? pearlDisplay(r) : nyFighter ? nyFighter() : this.model;
     if (this.invuln > 0 && this.team === 'hero' && !this.game.herovis && Math.floor(this.game.time * 20) % 2) return;   // [herovis] 켜면 숨기지 않고 흰금빛 맥박 (tint)
     // 숄더 태클: 뒤로 늘어지는 잔상 — 주인공은 '골드러쉬'라 금빛, 뒤로 갈수록 반투명하게 사라짐 (수치 config.js GOLD_RUSH) / 다른 캐릭터는 예전 청백색
     if (this.attack?.def.anim === 'dashAtk' && this.attack.t < this.attack.def.startup + this.attack.def.active) {
@@ -1129,7 +1135,7 @@ export class Actor {
       stance = this.state === 'walk' || this.acro ? 0 : weight;
       const drop=nyBot ? rig.legULen*(1-Math.cos(.42)*Math.cos(rig.pcGuard)) : this.model.pcDrop;
       mat4.translate(root, 0, -drop * this.scale * stance, 0);
-      mat4.rotateY(root, -.61 * weight);
+      mat4.rotateY(root, (nyFighter && rig.lowGuard ? -.81 : -.61) * weight);
       if (this.game.stage?.biome.nyc && stance) {
         // Pivot the rib cage over the supporting foot, without moving hit boxes.
         const breath=Math.sin(this.game.time*3.6+this.x*.37);
@@ -1162,6 +1168,8 @@ export class Actor {
         continue;
       }
       this.partMatrix(k, root, PM, stance, rig);
+      if(nyFighter && k==='torso') mat4.scale(PM,1,1.055,1);
+      if(nyFighter && k==='head') mat4.translate(PM,0,.038,0);
       r.drawMesh(rig.parts[k].mesh, PM, tint, 0, 1, this.splatFor(k));
       if (k === 'torso' && this.game?.stats?.fun?.has('bigChest') && (this === this.game.bot || this === this.game.bot2) && !this.scorpMate) drawChest(this, r, PM, tint);   // [trophy2] 재미 설정 '펄리수 대왕 가슴'
       if (k === 'handF' && this.weapon) {

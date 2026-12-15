@@ -10,10 +10,10 @@ const paints = [0, 0xe2a271, 0xc4875a, 0xffc491, 0x966448, 0x442416, 0x6e3821,
 export async function loadCast() {
   const response = await fetch('pc-figures.bin');
   const bytes = new Uint8Array(await response.arrayBuffer());
-  if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'TGD3') throw Error('PC model file missing');
+  if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'TGD4') throw Error('PC model file missing');
   let pos = 4;
   const cast = [];
-  for (let kind = 0; kind < 4; kind++) {
+  for (let kind = 0; kind < 7; kind++) {
     const parts = [];
     for (let i = 0; i < (kind===3?8:5); i++) {
       const w = bytes[pos++], h = bytes[pos++], d = bytes[pos++];
@@ -34,7 +34,7 @@ export async function loadCast() {
   return cast;
 }
 
-export function pcFighter(renderer, kind, outfit) {
+export function pcFighter(renderer, kind, outfit, ny=false) {
   const big = kind === 2;
   const colors = [...paints];
   if (outfit) {
@@ -49,11 +49,15 @@ export function pcFighter(renderer, kind, outfit) {
   }
   const palette = Array.from({length: 96}, (_, i) =>
     (i & 31) ? shade(colors[i & 31], 1.04 - (i >> 5) * .074) : -1);
-  const [head, torso, front, back, leg] = renderer.cast[kind].map(({w,h,d,ids},part) => {
+  const [head, torso, front, back, leg] = renderer.cast[ny?4+kind:kind].map(({w,h,d,ids},part) => {
     const grid = new VoxGrid(w,h,d);
     const sample=renderer.cast.paint[kind];
     for (let i=0; i<ids.length; i++) if(ids[i]) {
-      grid.data[i]=sample(part,i%w,Math.floor(i/w)%h,Math.floor(i/(w*h)),h,ids[i]&31,palette[ids[i]],outfit);
+      const pigment=ids[i]&31;
+      const trim=ny && ((part===1 && [16,17,18,27].includes(pigment)) ||
+        (kind===0 && ((part===1 && [8,12,13,19].includes(pigment)) || (part===2 || part===3) ||
+        (part===4 && [8,19,13,20,2].includes(pigment)))) || (big && pigment===27));
+      grid.data[i]=trim?palette[ids[i]]:sample(part,i%w,Math.floor(i/w)%h,Math.floor(i/(w*h)),h,ids[i]&31,palette[ids[i]],outfit);
     }
     return grid;
   });
@@ -67,7 +71,11 @@ export function pcFighter(renderer, kind, outfit) {
     armF:arm(front), armB:arm(back), leg, legO:[14,13],
   });
   model.pcSculpt = true;
-  model.pcHead = big ? .75 : hero ? .86 : .86;
+  if(!ny) {
+    let display;
+    model.nyDisplay=()=>display??=pcFighter(renderer,kind,outfit,true);
+  }
+  model.pcHead = ny ? (big ? .79 : hero ? .86 : .83) : big ? .75 : .86;
   model.pcGuard = big ? .55 : hero ? .61 : .5;
   model.pcDrop = model.legULen * (1 - Math.cos(.42) * Math.cos(model.pcGuard));
   model.brawl = {arm:-.09, hand:1.03, leg:.24};

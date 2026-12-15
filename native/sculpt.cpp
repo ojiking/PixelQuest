@@ -186,13 +186,17 @@ void leg(Volume& v,int kind) {
 }
 }
 
+#include "ny_cast.hpp"
 extern "C" void sculpt(uint8_t* cells,int kind,int part,int w,int h,int d) {
     Volume volume{cells,w,h,d};
+    const bool ny=kind>=4;
+    if(ny) kind-=4;
     switch(part) {
         case 0: volume.shiftX=kind==0?32:0; portrait(volume,kind); break;
         case 1: volume.shiftZ=10; chest(volume,kind); break;
         case 2: case 3: arm(volume,kind,part==2?1:-1); break;
         case 4: leg(volume,kind); break;
     }
+    if(ny) ny_details(volume,kind,part);
 }
 #include "pearl.hpp"
