@@ -137,7 +137,6 @@ void main(){
         else hdr+=vec3(.034,.054,.078)*smoothstep(.34,.78,R.y);
     }
     if(mat==11u)hdr+=base*vec3(1.4,1.15,.71);
-    if(pos.z< -5.5 && pos.z> -11. && pos.x<2.5 && pos.y<1.92 && mat==0u)hdr*=.60;
     if(!actor && pos.y<.06 && pos.z> -3.){
         float contact=0.;
         for(int i=0;i<12;i++){
@@ -154,5 +153,18 @@ void main(){
     if(pos.z< -12.)hdr*=.76+.24*valueNoise(pos.xy*vec2(3.,1.));
     hdr=mix(hdr,vec3(.63,.54,.51),fog*.46);
     hdr+=vec3(.083,.066,.052)*sunlit*smoothstep(8.,29.,length(pos-v.eye.xyz));
+    // The garage opening runs from x=-4.5 to 2.5, behind the shutter rails.
+    // Allow 2 cm beyond the inner walls for interpolated position error.
+    // Attenuate outdoor scattering as well as the surface light in the recess.
+    if(pos.x> -4.52 && pos.x<2.52 && pos.z> -10.9 && pos.z< -5.33 &&
+       pos.y> -.01 && pos.y<2.16 && !actor){
+        float inside=smoothstep(5.33,5.65,-pos.z);
+        float deep=smoothstep(5.55,8.9,-pos.z);
+        float light=mix(.16,.024,deep);
+        if(mat==9u) light=mix(.84,.24,deep); // red lacquer at the entrance
+        if(mat==10u) light=.22;              // windshield
+        if(mat==11u) light=1.;               // headlamps
+        hdr*=mix(1.,light,inside);
+    }
     color=vec4(hdr,wet);
 }
