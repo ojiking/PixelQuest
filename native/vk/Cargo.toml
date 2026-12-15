@@ -1,0 +1,9 @@
+[package]
+name="ny-vulkan"
+version="0.1.0"
+edition="2021"
+[dependencies]
+miniz_oxide="0.8"
+[profile.release]
+strip=true
+panic="abort"
