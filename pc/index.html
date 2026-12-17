@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <script>
+    // Start buffering while the engine and voxel models load. Playback still requires user input.
+    try {
+      if (localStorage.getItem('pq_music_off') !== '1' && localStorage.getItem('pixelquest_mute') !== '1') {
+        const title = window.__pqTitleAudio = new Audio();
+        title.preload = 'auto';
+        title.src = 'audio/bgm/title.mp3';
+      }
+    } catch {}
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- [fullscreen] 홈 화면에 추가하면 주소창 없는 전체 화면·가로로 열림 (아이폰은 이 방법만 됨) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0c0907">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="골든 드래곤">
+  <link rel="apple-touch-icon" href="img/icon_180.png">
+  <link rel="icon" type="image/png" href="img/icon_180.png">
+  <title>트리플 골든 드래곤 · 개발자용</title>
+  <link rel="stylesheet" href="style.css?v=20261212l">
+  <link rel="stylesheet" href="ui.css"><!-- [uipulp] 느와르 펄프 공용 바탕 -->
+  <link rel="stylesheet" href="ui_hud.css">
+  <link rel="stylesheet" href="ui_menus.css">
+  <link rel="stylesheet" href="ui_hub.css">
+  <link rel="stylesheet" href="ui_mobile.css">
+  <!-- [bootbar] 로딩 바 (2026-12-12 사용자 "로딩바를 넣어줘"): 프로그램(js) 받기 → 거리·아지트 만들기 동안 타이틀 그림 위에 금빛 바. main.js가 타이틀을 띄우면 사라짐 -->
+  <style>
+    #boot { position: fixed; inset: 0; z-index: 9999; background: #0c0907; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 14vh; transition: opacity .35s; }
+    #boot::before { content: ''; position: absolute; inset: 0; background: url(img/title_bg.png?v=20261212h) center 70% / cover no-repeat; image-rendering: pixelated; filter: brightness(.38) saturate(.8); }
+    #boot > * { position: relative; }
+    #boot .bt { font: bold 15px/1 monospace; letter-spacing: .5em; color: #e8c46a; text-shadow: 0 2px 0 #000; margin-bottom: 12px; padding-left: .5em; }
+    #boot .bb { width: min(360px, 70vw); height: 10px; border: 1px solid #c9a24a; background: #1a1410; box-shadow: 0 0 0 2px #000, 0 4px 14px #000; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+    #boot .bf { height: 100%; width: 0; background: linear-gradient(#ffe7a0, #d8a73a 55%, #9c6e1c); transition: width .25s ease-out; }
+    #boot .bs { margin-top: 9px; font: 12px/1 monospace; color: #a8916a; text-shadow: 0 1px 0 #000; min-height: 12px; }
+    #boot.done { opacity: 0; pointer-events: none; }
+  </style>
+
+</head>
+<body>
+  <div id="boot"><div class="bt">LOADING</div><div class="bb"><div class="bf"></div></div><div class="bs">프로그램 받는 중</div></div>
+  <script>
+    // [bootbar] 진행: 프로그램 파일(js)을 받은 개수로 0~80%, 그다음은 main.js가 bootStep으로 알려 줌. JS_N = 대략의 파일 수(늘어도 80%에서 멈출 뿐)
+    (function () {
+      var JS_N = 98, el = document.getElementById('boot'), f = el.querySelector('.bf'), s = el.querySelector('.bs'), p = 0, seen = {};
+      function set(v, t) { if (v > p) { p = v; f.style.width = Math.round(p * 100) + '%'; } if (t != null) s.textContent = t; }
+      window.__boot = { set: set, done: function () { set(1); el.classList.add('done'); setTimeout(function () { el.remove(); }, 400); } };
+      try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (/\/js\/[^/]+\.js/.test(e.name) && !seen[e.name]) { seen[e.name] = 1; var n = Object.keys(seen).length; set(Math.min(n / JS_N, 1) * .8, '프로그램 받는 중 ' + Math.min(n, JS_N) + '/' + JS_N); } }); }).observe({ type: 'resource', buffered: true }); } catch (e) { set(.3); }
+    })();
+  </script>
+  <div id="stage">
+<canvas id="view"></canvas>
+  <div id="rage-vig"></div>
+  <div id="texts"></div>
+
+  <div id="hud" class="hidden">
+    <div class="bars">
+      <!-- [uipulp] 주인공 판: 얼굴(타이틀 그림에서 자름 img/hud_face.png) · 이름 · 피 빨강 체력바(뼈색 = 방금 깎인 양) · 뼈색 광폭 게이지 · 무기 -->
+      <div class="unit hero">
+        <div class="hface"></div>
+        <div class="hcol">
+          <div class="label"><span class="hname">슈퍼 맥스</span> <span id="ptitle" class="ptitle"></span></div>
+          <div class="bar"><div id="hp-player-trail" class="trail"></div><div id="hp-player" class="fill p"></div><span id="hp-player-t" class="bart"></span></div>
+          <div id="rage-bar" class="bar rage" title="광폭 게이지: 몸에 묻은 피"><div id="rage-fill" class="fill r"></div></div>
+          <div class="hwpn"><span id="weapon">맨손</span></div>
+        </div>
+      </div>
+      <div class="unit mate">
+        <div class="label"><span id="bot-name">펄리수 Lv1</span> · <span id="tactic">돌격</span></div><!-- [scorpmate] 동료 이름 (전갈 로봇일 때 바뀜) -->
+        <div class="bar small"><div id="hp-bot" class="fill b"></div></div>
+      </div>
+      <div id="perks-hud" class="perks-hud"></div>
+    </div>
+    <div id="stage-info"></div>
+    <div id="scrap"><i class="gc"></i><span id="scrap-n">0</span></div>
+    <div id="boss" class="hidden">
+      <div class="label" id="boss-name"></div>
+      <div class="bar big"><div id="hp-boss-trail" class="trail"></div><div id="hp-boss" class="fill e"></div></div>
+    </div>
+    <div id="go" class="hidden">GO ▶</div>
+    <div id="combo" class="hidden"></div>
+    <div id="bonus-hud" class="hidden">
+      <div class="label"><span id="bh-name">캐딜락</span> <span id="bh-hp" class="bh-hp"></span> <span id="bh-biker" class="bh-biker"></span></div>
+      <div class="bar small"><div id="bh-prog" class="fill b"></div></div>
+      <div class="label bh-count" id="bh-count"></div>
+      <div class="bh-hint" id="bh-hint">W/S 차선 · D 가속 · A 감속</div>
+    </div>
+  </div>
+  <div id="banner" class="hidden"></div>
+</div>
+
+  <div id="screen" class="overlay"></div>
+  <script type="module">
+    const boot=document.getElementById('boot');
+    const retry=()=>{
+      if(!boot.isConnected||boot.querySelector('a'))return;
+      const a=document.createElement('a'),url=new URL(location.href);
+      url.searchParams.set('sw','0');url.searchParams.set('retry',Date.now());
+      a.href=url.href;a.textContent='저장 유지하고 다시 연결';a.style.cssText='margin-top:14px;padding:10px 16px;background:#e8c46a;color:#20180e';
+      boot.append(a);
+    };
+    const timer=setTimeout(retry,18000);
+    try {
+      window.__boot?.set(.1,'게임 프로그램 불러오는 중');
+      await import('./pc-728f24c5645a.js');
+    }catch(e){
+      console.error(e);
+      boot.querySelector('.bs').textContent=String(e.message||e).slice(0,160);
+      retry();
+    }finally{clearTimeout(timer)}
+  </script>
+</body>
+</html>
