@@ -871,6 +871,13 @@ vec3 streetLight(vec3 c, vec2 uv) {
         float valley=smoothstep(7.,12.,layer)*(1.-smoothstep(-6.,-1.2,q.y/q.w));
         mist=.03*smoothstep(5.,10.,layer)+.26*smoothstep(12.,23.,layer)+.52*smoothstep(24.,39.,layer);
         mist=mix(mist,.79,valley);
+        // Soft backlight through the broken span. Project onto the far bank
+        // so the opening tracks the gorge while the camera moves.
+        vec3 ray=q.xyz/q.w-uEye;
+        vec2 bank=uEye.xy+ray.xy*((uEye.z+18.)/max(.1,-ray.z));
+        vec2 gap=(bank-vec2(15.,-2.6))/vec2(6.8,4.2);
+        float glow=exp(-dot(gap,gap))*max(valley,smoothstep(23.,35.,layer));
+        haze+=vec3(.155,.144,.116)*glow;
       }
       c=mix(c,haze,mist);
     }else if(uDistrict<9){
