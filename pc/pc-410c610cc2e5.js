@@ -524,16 +524,37 @@ void finishMaterial(inout vec3 albedo, inout vec3 n) {
     albedo*=.75+.43*grainLine+.08*grain;
     gRgh=.91;gSpk=.1;gEnv=.06;
   }
-  if(mat==21){
-    vec2 sheet=abs(n.y)>.65?vLocal.xz:vec2(vLocal.x+vLocal.z,vLocal.y);
-    float rust=vn2(sheet*3.8)*.55+vn2(sheet*11.)*.31+.14*grain;
-    rust+=.21*(1.-smoothstep(.29,.56,vLocal.y))+.055*max(n.y,0.);
-    float oxide=smoothstep(.68,.74,rust);
-    albedo=mix(albedo,vec3(.46,.25,.13)*(.7+.45*grain),oxide);
-    gMet=.38*(1.-oxide);gRgh=mix(.32,.88,oxide);gKeep=.84;
-    gSpk=.94-.82*oxide;gEnv=.82-.68*oxide;
+  if(mat==21 || mat==22){
+    // The car spins when thrown. All paint loss and water streaks stay local.
+    vec3 p=floor(vLocal*72.)/72.;
+    vec2 panel=vec2(p.x+.71*p.z,p.y-.46*p.z);
+    float paintNoise=vn2(panel*3.8)*.54+vn2(panel*12.)*.31+.15*grain;
+    float drip=vn2(vec2(p.x+p.z*.67,p.y)*vec2(29.,2.2));
+    float dust=smoothstep(.48,.92,paintNoise+.17*drip);
+    if(mat==22){
+      float haze=.14+.44*dust+.16*drip;
+      albedo=mix(albedo,vec3(.36,.32,.25),haze*.54);
+      gRgh=.19+.58*haze;gF0=.10;gEnv=.94-.65*haze;gSpk=.7-.52*haze;
+      n=normalize(n+vec3(0,.18,0));
+    }else{
+      float arch=abs(length(vec2(min(abs(p.x-.78),abs(p.x-3.15)),p.y-.34))-.45);
+      float wheel=1.-smoothstep(.02,.15,arch);
+      float sill=1.-smoothstep(.31,.74,p.y);
+      float seam=1.-smoothstep(.012,.043,abs(p.y-.78));
+      float rust=paintNoise+.11*drip+.16*sill+.145*wheel+.108*seam;
+      float oxide=smoothstep(.665,.747,rust);
+      float chip=smoothstep(.62,.69,rust)-oxide;
+      float mud=smoothstep(.52,.86,.44*sill+.29*wheel+.23*drip+.31*grain);
+      vec3 paint=mix(albedo,vec3(.56,.46,.33),.23*dust);
+      paint=mix(paint,vec3(.45,.39,.31)*(.72+.45*grain),chip*.72);
+      paint=mix(paint,vec3(.39,.177,.079)*(.57+.63*grain),oxide);
+      albedo=mix(paint,vec3(.265,.19,.119)*(.64+.63*grain),mud);
+      float wear=max(max(mud,oxide),.52*dust);
+      gMet=.32*(1.-wear);gRgh=mix(.43,.96,wear);gKeep=.88;
+      gSpk=.71-.65*wear;gEnv=.61-.54*wear;
+    }
   }
-  if(mat==22 || mat==10){
+  if(mat==10){
     gRgh=.16;gF0=.12;gEnv=1.05;gSpk=.68;
     n=normalize(n+vec3(0,.18,0));
   }
