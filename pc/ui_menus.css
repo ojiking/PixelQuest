@@ -242,6 +242,11 @@ body.crt-on .titlescr .tbg,body.crt-on .introscr .istage {filter:saturate(1.04) 
   .pq-options label{min-height:28px}.pq-options button{padding:5px}.pq-options p{margin:5px 0}
 }
 
+body.crt-on.crt-classic :is(.titlescr,.introscr,.bossintro) .crt {
+  background:repeating-linear-gradient(180deg,transparent 0 2px,rgba(10,5,8,.30) 3px,transparent 4px),
+    radial-gradient(ellipse,transparent 45%,rgba(8,3,6,.54));
+}
+
 /* Eight chapter cards, in campaign order. Keep the existing narrow layout. */
 @media (min-width: 701px) {
   .overlay.wide .panel.stagesel { max-width: 980px; }
