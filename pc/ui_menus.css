@@ -248,6 +248,19 @@ body.crt-on.crt-classic :is(.titlescr,.introscr,.bossintro) .crt {
     radial-gradient(ellipse,transparent 45%,rgba(8,3,6,.54));
 }
 
+.pq-options.pad-guide {width:min(740px,96vw);font-size:clamp(12px,1.65vw,16px)}
+.pad-guide header,.pad-guide section div {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pad-guide header b {color:#ffc52b}
+.pad-layout {display:grid;grid-template-columns:1fr 1fr;gap:4%;margin:1vh 0}
+.pad-guide section div {border-bottom:1px solid #ffffff15;padding:.52vh 0}
+.pad-guide svg {display:block;width:100%;height:clamp(100px,30vh,202px)}
+.pad-guide svg text {fill:#ffe2a0;stroke:none;text-anchor:middle;font:bold 17px sans-serif}
+.pad-guide kbd {font:bold 1em var(--font);padding:2px 6px;border:1px solid #80693c;color:#ffd470;background:#100e0b}
+.pad-guide .lit,.pad-guide .lit circle {background:#ffcb32;color:#19140c;fill:#ffcb32;stroke:#ffe292}
+.pad-guide .lit text {fill:#19140c}
+.pad-guide footer {font-size:.9em;color:#decca7;text-align:center;margin:1.6vh 0}
+@media(max-width:560px){.pad-layout {grid-template-columns:1fr;gap:0}.pad-guide svg{height:142px}}
+
 /* Eight chapter cards, in campaign order. Keep the existing narrow layout. */
 @media (min-width: 701px) {
   .overlay.wide .panel.stagesel { max-width: 980px; }
