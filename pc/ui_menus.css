@@ -132,7 +132,8 @@ html.mobile .pausemenu .pp-row kbd { display: none; }
 .perkpick .perk.t-r .ptier { color: #1a1206; background: var(--pp-bone); }
 .perkpick .pn { font: 400 18px/1.2 var(--pp-title); color: var(--pp-ink); margin: 8px 0 6px; letter-spacing: .5px; }
 .perkpick .perk.t-l .pn { color: var(--pp-gold2); }
-.perkpick .pd { font-size: 12px; line-height: 1.45; }
+.perkpick .pd { font-size: 13px; line-height: 1.55; word-break: keep-all; color: #d4c5ae; }
+.perkpick .pd strong { color: var(--pp-gold2); white-space: nowrap; }
 html.mobile .perkpick .pk kbd { display: none; }
 html.mobile .perkpick .pk { min-height: 0; }
 @media (max-height: 520px) {
