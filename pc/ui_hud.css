@@ -183,8 +183,8 @@
 .mobile #aibox .ai-text { font-size: 12px; line-height: 1.35; }
 .mobile #aibox .ai-hint { font-size: 10.5px; }
 
-/* [bonusskip] 한 번 깬 미니게임 넘기기 버튼: 화면 위 가운데 (휴대폰 터치 층 위) */
-.bonusskip { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 20; pointer-events: auto; }
+/* [bonusskip] 보너스 스킵 버튼 (휴대폰 터치 층 위) */
+.bonusskip { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 51%; z-index: 20; pointer-events: auto; min-height: 36px; touch-action: manipulation; white-space: nowrap; }
 /* PC 튜토리얼: 게임 영역 기준으로 크기를 잡고 조작 안내는 건너뛰기 아래까지 사용한다. */
 html:not(.mobile) #aibox {
   top: 15.5cqh; width: 74cqw; display: grid;
