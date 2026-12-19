@@ -258,3 +258,15 @@ html.mobile #aichat { font-size: 9px; max-width: min(130px, 30%); }
 .hub .matenote { font-size: 12px; margin: 4px 2px; }
 .hub .mateboth { grid-template-columns: 1fr; }
 @container (max-width: 640px) { .hub .matecols { grid-template-columns: 1fr; gap: 14px; } }
+
+/* Reserve the complete line while typing so the balloon stays still. */
+html:not(.mobile) #aichat {
+  box-sizing: border-box; max-width: min(21em, 40%);
+  padding: .38em .7em; font-size: clamp(16px, 1.3vw, 22px);
+  line-height: 1.42; word-break: keep-all; overflow-wrap: anywhere;
+}
+html:not(.mobile) #aichat .ac-text { display: grid; }
+html:not(.mobile) #aichat .ac-text::before {
+  content: attr(data-line); visibility: hidden; grid-area: 1 / 1;
+}
+html:not(.mobile) #aichat .ac-text span { grid-area: 1 / 1; }
