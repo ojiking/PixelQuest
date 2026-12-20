@@ -444,11 +444,19 @@ body.crt-on .titlescr .crt {
 .introscr .iskip { position: absolute; right: 2.2vw; top: 2.6vh; z-index: 3; font-size: 12px; color: #bfb4a0; letter-spacing: 1px; opacity: .75; }
 .introscr .iembers { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .8s; }
 .introscr .iembers.on { opacity: 1; }
-.introscr .iembers i { position: absolute; bottom: -10px; background: #ffb03a; box-shadow: 0 0 6px #ff6a1a; animation: iember linear infinite; }
-@keyframes iember { from { transform: translate(0, 0); opacity: 1; } to { transform: translate(6vw, -110vh); opacity: 0; } }
+.introscr .iembers i { position: absolute; bottom: -10px; border-radius: 50%; background: #ffb03a; box-shadow: 0 0 6px #ff6a1a; animation: iember linear infinite; }
+.introscr .iembers i:nth-child(3n) { --drift: -3vw; }
+.introscr .iembers i:nth-child(3n+1) { --drift: 5vw; }
+@keyframes iember {
+  0% { transform: translate(0,0); opacity: 0; }
+  12% { opacity: .92; }
+  38% { transform: translate(var(--drift,2vw),-44vh) scale(.86); opacity: .62; }
+  67% { transform: translate(1vw,-72vh) scale(.68); opacity: .38; }
+  100% { transform: translate(calc(4vw + var(--drift,2vw)),-110vh) scale(.32); opacity: 0; }
+}
 .introscr .iflash { position: absolute; inset: 0; z-index: 4; background: #fff; opacity: 0; pointer-events: none; }
 .introscr .iflash.go { animation: iflash .5s ease-out forwards; }
-@keyframes iflash { 0% { opacity: 0; } 30% { opacity: 1; background: #fff; } 100% { opacity: 1; background: #000; } }
+@keyframes iflash { 0% { opacity: 0; } 30% { opacity: .26; background: #fff4df; } 100% { opacity: 1; background: #000; } }
 .introscr .crt { position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: 18px / 26px;
   background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.3) 2px 3px), radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 88%, rgba(0,0,0,.92) 100%);
   box-shadow: inset 0 0 60px rgba(0,0,0,.8); }
@@ -576,7 +584,7 @@ body.crt-on .bossintro .crt { background:
 .fund .fundbar i { display: block; height: 100%; background: linear-gradient(90deg, #c0207a, #ffd21a); }
 .fund .btn { margin-top: 6px; }
 .endscr .iflash.go { animation: endflash .9s ease-out forwards; }   /* [ending] 인트로 번쩍(검게 끝남)과 달리 하얗게 번쩍 → 사라짐 */
-@keyframes endflash { 0% { opacity: 0; background: #fff; } 20% { opacity: 1; background: #fff; } 100% { opacity: 0; background: #fff; } }
+@keyframes endflash { 0% { opacity: 0; background: #fff; } 20% { opacity: .24; background: #fff4df; } 100% { opacity: 0; background: #fff; } }
 
 /* [godmode] 개발자 모드 전용 무적 켬/끔 버튼 — 화면 왼쪽 아래 (휴대폰은 조이스틱을 피해 체력바 아래) */
 #god-btn { position: absolute; left: 16px; bottom: 16px; pointer-events: auto; z-index: 5; font: inherit; font-size: 12px; padding: 4px 10px; color: #cfc6b8; background: rgba(0,0,0,.55); border: 2px solid #6d6355; border-radius: 4px; cursor: pointer; opacity: .8; }

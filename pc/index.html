@@ -107,7 +107,7 @@
     const timer=setTimeout(retry,18000);
     try {
       window.__boot?.set(.1,'게임 프로그램 불러오는 중');
-      await import('./pc-106741e48c5f.js');
+      await import('./pc-c5bfe07cf4d4.js');
     }catch(e){
       console.error(e);
       boot.querySelector('.bs').textContent=String(e.message||e).slice(0,160);
