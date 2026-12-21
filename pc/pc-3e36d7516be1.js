@@ -2817,14 +2817,21 @@ void main(){
   float dolly=1.-cos(age*.39269908);
   float shift=sin(age*.39269908);
   world.z-=gain*edge*depth*2.5*dolly;
-  world.x+=gain*depth*7.1*shift;
-  if(layer>2.5 && layer<3.5)world.x-=gain*1.7*shift;
-  // Rotate Max and the nearer fist about one projected waist pivot.
   if(layer>1.5 && layer<3.5){
-   float roll=.01047*gain*sin(age*.39269908-1.57079633);
-   vec2 pivot=vec2(119.,-107.)*(world.z/cam.x);
-   float cr=cos(roll),sr=sin(roll);
-   world.xy=pivot+mat2(cr,sr,-sr,cr)*(world.xy-pivot);
+   // Y is up in this camera. Turn the body and foreground fist together
+   // around the sternum, retaining the fist's shorter camera distance.
+   float turn=.19*gain*shift;
+   float c=cos(turn),s=sin(turn);
+   vec2 pivot=vec2(107.,378.-gain*2.5*dolly);
+   vec2 offset=world.xz-pivot;
+   vec2 turned=mat2(c,-s,s,c)*offset;
+   world.xz=pivot+turned;
+   // Align the off-centre projection with the chest rather than the logo.
+   world.x+=pivot.x*(turned.y-offset.y)/pivot.y;
+   norm.xz=mat2(c,s,-s,c)*norm.xz;
+   color*=1.+clamp((offset.y-turned.y)*.006,-.11,.11);
+  }else{
+   world.x+=gain*depth*7.1*shift;
   }
   float haze=layer<.5?.24:layer>3.5?.19:0.;
   color=mix(color,vec3(.27,.20,.22),haze*gain);
@@ -2918,7 +2925,7 @@ void main(){
     if(layer<2.5){
       // Soft contact shadow on the vest behind the knuckles.
       float shift=sin(max(0.,age-.25)*.39269908);
-      vec2 q=(pos.xy-vec2(59.+3.*shift,-87.))/vec2(74.,47.);
+      vec2 q=(pos.xy-vec2(59.-9.*shift,-87.))/vec2(74.,47.);
       c*=1.-.42*(1.-smoothstep(.76,1.22,length(q)));
     }
     float bounce=exp(-length((xy-vec2(.09,-.32))*vec2(2.,1.)));
