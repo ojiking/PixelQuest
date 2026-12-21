@@ -29,29 +29,18 @@
   <link rel="stylesheet" href="ui_menus.css">
   <link rel="stylesheet" href="ui_hub.css">
   <link rel="stylesheet" href="ui_mobile.css">
-  <!-- [bootbar] 로딩 바 (2026-12-12 사용자 "로딩바를 넣어줘"): 프로그램(js) 받기 → 거리·아지트 만들기 동안 타이틀 그림 위에 금빛 바. main.js가 타이틀을 띄우면 사라짐 -->
   <style>
     #boot { position: fixed; inset: 0; z-index: 9999; background: #0c0907; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 14vh; transition: opacity .35s; }
     #boot::before { content: ''; position: absolute; inset: 0; background: url(img/title_bg.png?v=20261212h) center 70% / cover no-repeat; image-rendering: pixelated; filter: brightness(.38) saturate(.8); }
     #boot > * { position: relative; }
-    #boot .bt { font: bold 15px/1 monospace; letter-spacing: .5em; color: #e8c46a; text-shadow: 0 2px 0 #000; margin-bottom: 12px; padding-left: .5em; }
-    #boot .bb { width: min(360px, 70vw); height: 10px; border: 1px solid #c9a24a; background: #1a1410; box-shadow: 0 0 0 2px #000, 0 4px 14px #000; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
-    #boot .bf { height: 100%; width: 0; background: linear-gradient(#ffe7a0, #d8a73a 55%, #9c6e1c); transition: width .25s ease-out; }
     #boot .bs { margin-top: 9px; font: 12px/1 monospace; color: #a8916a; text-shadow: 0 1px 0 #000; min-height: 12px; }
-    #boot.done { opacity: 0; pointer-events: none; }
   </style>
 
 </head>
 <body>
-  <div id="boot"><div class="bt">LOADING</div><div class="bb"><div class="bf"></div></div><div class="bs">프로그램 받는 중</div></div>
+  <div id="boot"><div class="bs" role="alert"></div></div>
   <script>
-    // [bootbar] 진행: 프로그램 파일(js)을 받은 개수로 0~80%, 그다음은 main.js가 bootStep으로 알려 줌. JS_N = 대략의 파일 수(늘어도 80%에서 멈출 뿐)
-    (function () {
-      var JS_N = 98, el = document.getElementById('boot'), f = el.querySelector('.bf'), s = el.querySelector('.bs'), p = 0, seen = {};
-      function set(v, t) { if (v > p) { p = v; f.style.width = Math.round(p * 100) + '%'; } if (t != null) s.textContent = t; }
-      window.__boot = { set: set, done: function () { set(1); el.classList.add('done'); setTimeout(function () { el.remove(); }, 400); } };
-      try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { if (/\/js\/[^/]+\.js/.test(e.name) && !seen[e.name]) { seen[e.name] = 1; var n = Object.keys(seen).length; set(Math.min(n / JS_N, 1) * .8, '프로그램 받는 중 ' + Math.min(n, JS_N) + '/' + JS_N); } }); }).observe({ type: 'resource', buffered: true }); } catch (e) { set(.3); }
-    })();
+    window.__boot = { done() { document.getElementById('boot')?.remove(); } };
   </script>
   <div id="stage">
 <canvas id="view"></canvas>
@@ -106,8 +95,7 @@
     };
     const timer=setTimeout(retry,18000);
     try {
-      window.__boot?.set(.1,'게임 프로그램 불러오는 중');
-      await import('./pc-05e0919e3254.js');
+      await import('./pc-22b93e597984.js');
     }catch(e){
       console.error(e);
       boot.querySelector('.bs').textContent=String(e.message||e).slice(0,160);
