@@ -2758,9 +2758,10 @@ void main(){
    world.z+=77.*reach;
    world.xy+=vec2(47.,0.)*reach;
  }else if(layer>2.5){
-   float push=111.*reach;
+   float push=48.*reach;
    world.z-=push;
-   world.xy-=vec2(68.,-120.)*(push/383.);
+   world.xy-=vec2(68.,-104.)*(push/383.);
+   world.x-=4.*reach;
  }else if(layer>1.5){
    world.x-=6.*reach;
  }else if(layer<.5){
@@ -2772,7 +2773,7 @@ void main(){
 
   float age=cam.y-9.65;
   float gain=smoothstep(0.,2.,age);
-  float depth=layer<.5?-1.1:layer<1.5?0.:layer>3.5?-.37:layer>2.5?2.1:1.;
+  float depth=layer<.5?-1.1:layer<1.5?0.:layer>3.5?-.37:layer>2.5?1.45:1.;
   float edge=layer<.5?1.:smoothstep(0.,12.,135.-abs(center.y));
   if(layer>2.5)edge=1.;
   float phase=dot(center.xy,vec2(.014,.005))-age*.39269908;
@@ -2783,7 +2784,7 @@ void main(){
   float shift=sin(age*.39269908);
   world.z-=gain*edge*depth*2.5*dolly;
   world.x+=gain*depth*7.1*shift;
-  if(layer>2.5 && layer<3.5)world.x-=gain*3.*shift;
+  if(layer>2.5 && layer<3.5)world.x-=gain*1.7*shift;
   float haze=layer<.5?.24:layer>3.5?.19:0.;
   color=mix(color,vec3(.27,.20,.22),haze*gain);
  }
@@ -2876,7 +2877,7 @@ void main(){
     if(layer<2.5){
       // Soft contact shadow on the vest behind the knuckles.
       float shift=sin(max(0.,age-.25)*.39269908);
-      vec2 q=(pos.xy-vec2(62.+9.*shift,-80.))/vec2(92.,58.);
+      vec2 q=(pos.xy-vec2(59.+3.*shift,-87.))/vec2(74.,47.);
       c*=1.-.42*(1.-smoothstep(.76,1.22,length(q)));
     }
     float bounce=exp(-length((xy-vec2(.09,-.32))*vec2(2.,1.)));
