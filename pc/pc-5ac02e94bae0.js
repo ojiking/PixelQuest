@@ -2922,17 +2922,17 @@ void main(){
               +vec3(.71,.67,.22)*fire*fire+vec3(1.6,.78,.22)*sparks;
     c=mix(c,c*.83+light,fade);
   }else if(layer<1.5){
-    // Isolated white reflections on the bright bevels, never a travelling band.
-    float gold=smoothstep(.48,.92,color.r)*smoothstep(.31,.70,color.g);
-    float glint=0.;
-    for(int i=0;i<3;i++){
-      vec2 point=i==0?vec2(-165.,62.):i==1?vec2(-190.,39.):vec2(-46.,14.);
-      vec2 delta=abs(pos.xy-point);
-      float phase=mod(age-1.4-1.25*float(i)+2.,4.)-2.;
-      float flash=1.-smoothstep(.0,.56,abs(phase));
-      glint+=flash*flash*(1.-smoothstep(0.,12.,length(delta)))*(.78+2.2*exp(-min(delta.x,delta.y)*1.45));
-    }
-    c+=vec3(1.,1.,.97)*fade*gold*glint;
+    // One white specular pass across the dragon and lettering. The interval
+    // divides the 800 s title clock wrap, including on the low-rate renderer.
+    float gold=smoothstep(.38,.84,color.r)*smoothstep(.16,.54,color.g);
+    float cycle=mod(age,3.2);
+    float distanceToLight=pos.x-.38*pos.y-mix(-265.,48.,min(cycle/1.52,1.));
+    float dLight=abs(distanceToLight);
+    float core=1.-smoothstep(3.,13.,dLight);
+    float glow=1.-smoothstep(8.,32.,dLight);
+    float echo=1.-smoothstep(0.,4.,abs(distanceToLight+18.));
+    float glint=gold*(core+.38*glow+.38*echo);
+    c+=vec3(.91,1.,1.15)*glint;
   }else{
     if(layer<2.5){
       // Soft contact shadow on the vest behind the knuckles.
