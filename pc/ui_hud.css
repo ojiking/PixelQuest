@@ -229,3 +229,13 @@ button.pad-focus {outline:3px solid #ffdc51!important;outline-offset:2px;filter:
 .ftext.boss-order { font-size: clamp(15px, 1.35vw, 23px); padding: 4px 10px; }
 #lhint .grab-now,#lhint .grab-open {display:block;font-size:clamp(15px,1.3vw,24px);padding:.18em .45em;color:#ffdf63}
 #lhint .grab-now {color:#191208;background:#ffda36;text-shadow:none}
+
+/* Share the location strip so radio traffic never covers the action. */
+#hud #stage-info.radio {
+  max-width: 38cqw; white-space: normal; word-break: keep-all; box-sizing: border-box;
+  padding: .55cqh .8cqw; background: linear-gradient(100deg,#0c1b22ed,#101316db);
+  border-left: .22cqw solid #77e3ed; font-size: max(10px,1.95cqh);
+  line-height: 1.3; color: #fff6dc; pointer-events: none;
+}
+#stage-info.radio::before {content:'▸ 시스템 AI';color:#89ecff;margin-right:.7em;white-space:nowrap}
+.mobile #hud #stage-info.radio {font-size:clamp(8px,1.31cqw,2.75cqh);max-width:40cqw}
