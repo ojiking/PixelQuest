@@ -25,7 +25,7 @@
   <title>트리플 골든 드래곤 · 개발자용</title>
   <link rel="stylesheet" href="style.css?v=20261212l">
   <link rel="stylesheet" href="ui.css"><!-- [uipulp] 느와르 펄프 공용 바탕 -->
-  <link rel="stylesheet" href="ui_hud.css">
+  <link rel="stylesheet" href="ui_hud.css?v=20261224a">
   <link rel="stylesheet" href="ui_menus.css">
   <link rel="stylesheet" href="ui_hub.css">
   <link rel="stylesheet" href="ui_mobile.css">
@@ -95,7 +95,7 @@
     };
     const timer=setTimeout(retry,18000);
     try {
-      await import('./pc-3c5d147ebc66.js');
+      await import('./pc-ebed4c2ff000.js');
     }catch(e){
       console.error(e);
       boot.querySelector('.bs').textContent=String(e.message||e).slice(0,160);
