@@ -271,6 +271,10 @@ body.crt-on.crt-classic :is(.titlescr,.introscr,.bossintro) .crt {
   /* Only a movie can play while the phone is upright. Restore the rotate cue on exit. */
   .mobile body:has(#screen:is(.introscr,.bossintro):not(.hidden)) #rotate {display:none}
 }
+#screen.endscr .ending-backdrop {
+  background:linear-gradient(#10080c82,#170a0fd9),url(img/clear_bg.png) center/cover no-repeat,
+    radial-gradient(ellipse at 45% 65%,#a54e20,#2e1020 62%,#0d0a10);
+}
 #screen.introscr .ibar.top {height:7.6cqh;background:linear-gradient(#080609,#040406)}
 #screen.introscr .ibar.bot {height:9cqh;background:#050509}
 #screen.introscr .icap {
@@ -281,6 +285,7 @@ body.crt-on.crt-classic :is(.titlescr,.introscr,.bossintro) .crt {
 }
 #screen.introscr .icap::before {content:'';position:absolute;bottom:100%;height:4cqh;left:0;right:0;background:linear-gradient(transparent,#050509dc)}
 #screen.introscr .itext::after {content:attr(data-pending);color:transparent;text-shadow:none}
+#screen.introscr .itext:empty + .icur,
 #screen.introscr .itext[data-pending]:not([data-pending=""]) + .icur {visibility:hidden}
 #screen.introscr .iwho.on {padding:.16em .6em .12em;font-size:.8em;vertical-align:.08em;
   border-left:.18em solid #ffc953;color:#ffd477;background:linear-gradient(90deg,#8a291a,#4a1710);

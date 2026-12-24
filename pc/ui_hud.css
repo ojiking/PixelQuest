@@ -269,7 +269,7 @@ button.pad-focus {outline:3px solid #ffdc51!important;outline-offset:2px;filter:
 .duel-slit { position:absolute; inset:0; border-block:3cqh solid #060407;
   animation:duel-open .46s cubic-bezier(.15,.69,.21,1) both; }
 @keyframes duel-in { from { opacity:0;transform:translateX(-4cqw) } }
-@keyframes duel-open { from { border-block-width:50cqh } }
+@keyframes duel-open { from { border-block-width:42cqh } }
 @keyframes duel-camera { 0% {transform:scale(1.18)} 16% {transform:scale(1)} 100% {transform:scale(1.05)} }
 @keyframes duel-light { 0%,100% {opacity:0} 14% {opacity:.67} 28%,80% {opacity:.12} 60% {opacity:.28} }
 @keyframes duel-stamp { 0% {opacity:0;transform:scale(1.32) skewX(-7deg)} 60% {opacity:1;transform:scale(.96) skewX(-7deg)} }
