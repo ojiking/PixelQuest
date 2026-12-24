@@ -300,6 +300,14 @@ body.crt-on.crt-classic :is(.titlescr,.introscr,.bossintro) .crt {
   #screen.endscr .happy.go,#screen.endscr .endmore {animation:none;opacity:1}
 }
 
+/* All six pause choices visible without shrinking the touch targets. */
+@media (orientation:landscape) and (max-height:430px) {
+  html.mobile .panel.pausemenu { max-width:min(520px,95vw); touch-action:pan-y; }
+  html.mobile .pausemenu .pmlist { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 6px; }
+  html.mobile .pausemenu .pp-row { padding-inline:8px; }
+  html.mobile .pausemenu .controls { text-align:center; word-break:keep-all; }
+}
+
 /* Eight chapter cards, in campaign order. Keep the existing narrow layout. */
 @media (min-width: 701px) {
   .overlay.wide .panel.stagesel { max-width: 980px; }

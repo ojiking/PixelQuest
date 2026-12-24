@@ -298,3 +298,22 @@ button.pad-focus {outline:3px solid #ffdc51!important;outline-offset:2px;filter:
   .duel-art div {opacity:.12}
   .duel-ash {display:none}
 }
+
+/* Keep the numerals inside the bar even when the old touch theme offsets .bart. */
+.mobile #hud .bart { top:50%; }
+.mobile #hud .hero .bar:not(.rage) { height:max(12px,3cqh); }
+.mobile #hud #stage-info.radio { font-size:clamp(10px,1.31cqw,16px); }
+.mobile #helpbar { word-break:keep-all; text-wrap:balance; line-height:1.35; }
+.mobile #tbtns .tb:not(.on):not(.tb-atk) {
+  background:radial-gradient(circle at 40% 35%,#3829198c,#130e09c7);
+  border-color:#bf9659c7; box-shadow:0 3px 0 #000a,inset 0 1px #ffdc8b44;
+}
+.mobile #tbtns .tb-atk:not(.on) { background:radial-gradient(circle at 40% 35%,#951e16bf,#3a0806d9 75%); }
+/* 16:9 phones share the upper-right corner with the 42px pause target. */
+@media (max-width:680px) and (orientation:landscape) {
+  .mobile #hud:not(.lab) #stage-info,
+  .mobile #hud:not(.lab) #boss { left:58cqw; max-width:34cqw; }
+  .mobile #hud:not(.lab) #stage-info { line-height:1.25; padding:.55cqh .8cqw; word-break:keep-all; }
+  .mobile #hud:not(.lab) #combo { font-size:clamp(13px,2.55cqw,17px); }
+  .mobile #hud:not(.lab) #scrap { font-size:clamp(14px,2.65cqw,18px); }
+}
