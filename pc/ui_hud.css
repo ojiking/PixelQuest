@@ -430,3 +430,18 @@ button.pad-focus {outline:3px solid #ffdc51!important;outline-offset:2px;filter:
   #hp-player.critical + #hp-player-t::before { animation:hp-caution 1.95s ease-out infinite; }
   @keyframes hp-caution {0%,32%,100%{opacity:.75} 9%,23%{opacity:1} 16%{opacity:.84}}
 }
+
+/* Keep wing progress in the existing label instead of covering the arena. */
+#hud #boss[data-flight]:not([data-flight=""]) { border-color:#ffd157; }
+#hud #boss #boss-name[data-flight]:not([data-flight=""])::before {
+  content:attr(data-flight); background:#ffd157; color:#241303; letter-spacing:0;
+  padding:1px .42em; white-space:nowrap;
+}
+#hud #boss[data-flight="추락 주의"] { border-color:#ff5839; }
+#hud #boss #boss-name[data-flight="추락 주의"]:not([data-flight=""])::before {
+  color:#fff4d8; background:#b32214;
+}
+#hud #boss[data-window]::before {
+  content:''; position:absolute; height:clamp(2px,.53cqh,5px); left:0; right:0; top:0;
+  background:linear-gradient(90deg,#41b9df,#affaff var(--opening),#19353e var(--opening));
+}
