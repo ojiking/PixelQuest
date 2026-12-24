@@ -272,6 +272,47 @@ button.pad-focus {outline:3px solid #ffdc51!important;outline-offset:2px;filter:
 .duel-ash i:nth-child(even) { animation-duration:3s; width:.26cqh; height:.26cqh; }
 .duel-slit { position:absolute; inset:0; border-block:3cqh solid #060407;
   animation:duel-open .46s cubic-bezier(.15,.69,.21,1) both; }
+/* Wind on the ice, passing engine sparks, sparks from the organ and
+   a shower of welding spatter. Reuse the portrait's 18 flecks. */
+.duel[data-cast="03"] .duel-ash i {
+  bottom:101%; border-radius:50%; background:#e3fbff;
+  animation-name:duel-snow; animation-duration:3.8s;
+}
+.duel[data-cast="03"] .duel-ash i:nth-child(odd) { animation-duration:2.6s; width:.65cqh; height:.65cqh; }
+.duel[data-cast="04"] .duel-ash i {
+  bottom:calc(var(--rise) - 8cqh); width:3cqh; height:.16cqh;
+  animation-name:duel-rush; animation-duration:1.4s;
+}
+.duel[data-cast="06"] .duel-ash i {
+  bottom:8%; animation-name:duel-note; transform:rotate(45deg);
+  box-shadow:0 0 1.5cqh var(--ore);
+}
+.duel[data-cast="07"] .duel-ash i {
+  bottom:60%; width:.22cqh; height:1.14cqh;
+  animation-name:duel-weld; animation-duration:1.75s;
+}
+@keyframes duel-snow {
+  from { opacity:0 }
+  25% { opacity:.8 }
+  64% { transform:translate(-13cqh,61cqh);opacity:.5 }
+  to { opacity:0;transform:translate(-15cqh,106cqh) }
+}
+@keyframes duel-rush {
+  from { opacity:0; transform:rotate(-8deg) }
+  25% {opacity:.72}
+  to { opacity:0; transform:translate(46cqh,-6cqh) rotate(-8deg) }
+}
+@keyframes duel-note {
+  from {opacity:0}
+  32% {opacity:.78}
+  to {opacity:0;transform:translateY(calc(-1 * var(--rise))) rotate(225deg)}
+}
+@keyframes duel-weld {
+  from {opacity:0;transform:rotate(70deg)}
+  18% {opacity:.92;transform:translate(4cqh,-2cqh) rotate(98deg)}
+  45% {opacity:.55;transform:translate(10cqh,6cqh) rotate(140deg)}
+  to {opacity:0;transform:translate(20cqh,var(--rise)) rotate(168deg)}
+}
 @keyframes duel-in { from { opacity:0;transform:translateX(-4cqw) } }
 @keyframes duel-open { from { border-block-width:42cqh } }
 @keyframes duel-camera { 0% {transform:scale(1.18)} 16% {transform:scale(1)} 100% {transform:scale(1.05)} }
@@ -295,6 +336,7 @@ button.pad-focus {outline:3px solid #ffdc51!important;outline-offset:2px;filter:
 @media (max-width:850px), (max-height:430px) {
   #hud #boss[data-open]:not([data-open=""])::after { display:none; }
   #hud #boss[data-open]:not([data-open=""]) #boss-name::before { content:'약점'; padding:1px 3px; }
+  #hud #boss[data-open="아래 머리"]:not([data-open=""]) #boss-name::before { content:'아래 머리'; letter-spacing:0; }
   #hud #boss-name { font-size:clamp(10px,2.95cqh,14px); gap:.4em; white-space:nowrap; }
 }
 @media (prefers-reduced-motion:reduce) {
