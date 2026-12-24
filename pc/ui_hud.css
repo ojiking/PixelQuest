@@ -401,3 +401,32 @@ button.pad-focus {outline:3px solid #ffdc51!important;outline-offset:2px;filter:
 @keyframes duel-port {0%,100% {opacity:.14} 27% {opacity:.74} 76% {opacity:.36}}
 @keyframes duel-hook {0%,100% {opacity:.11} 18%,48%,76% {opacity:.64} 33%,57% {opacity:.29}}
 @keyframes duel-breath {0%,100% {opacity:.21} 36% {opacity:.81} 57% {opacity:.45} 73% {opacity:.66}}
+
+/* The last quarter has a distinct texture, so the cue survives a desaturated
+   screen and the recovery trail stays distinguishable from current HP. */
+#hud #hp-player.critical {
+  background:repeating-linear-gradient(112deg,transparent 0 .78cqh,#69120b77 .78cqh 1.08cqh),
+    linear-gradient(#ffce73,#ff5324 41%,#bf1809 87%,#76150d);
+  box-shadow:inset -2px 0 #ffdf98,0 0 .8cqh #ff471a66;
+}
+#hud #hp-player.critical + #hp-player-t {
+  color:#fff2d3;
+  text-shadow:1px 1px #180b06,-1px 0 #180b06,0 -1px #180b06;
+  background:linear-gradient(90deg,transparent,#250805d9 23%);
+  padding-left:1.5em;
+}
+#hp-player.critical + #hp-player-t::before {
+  content:'';
+  position:absolute;
+  height:1em;width:1.14em;top:0;left:.08em;
+  background:#ffbf52;
+  clip-path:polygon(48% 0,54% 0,100% 100%,0 100%);
+}
+#hp-player.critical + #hp-player-t::after {
+  content:'';position:absolute;top:.33em;left:calc(.65em - 1px);width:2px;height:.55em;
+  background:linear-gradient(#3c1305 0 56%,transparent 56% 75%,#3c1305 75%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  #hp-player.critical + #hp-player-t::before { animation:hp-caution 1.95s ease-out infinite; }
+  @keyframes hp-caution {0%,32%,100%{opacity:.75} 9%,23%{opacity:1} 16%{opacity:.84}}
+}
