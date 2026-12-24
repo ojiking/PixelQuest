@@ -108,6 +108,10 @@
 #helpbar { background: rgba(12, 9, 7, .68); border-radius: 0; border-top: 1px solid rgba(233, 182, 48, .4); color: var(--pp-ink);
   font-size: clamp(10px, 1.7cqh, 13px); padding: 2px 18px 3px; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%); }
 #helpbar b { color: var(--pp-gold); }
+#dragon-guide { color:#ffe09b; font-weight:700; font-size:clamp(12px,2cqh,17px); line-height:1.35; }
+#helpbar:has(#dragon-guide:not([hidden])) { background:linear-gradient(#25190ff0,#100c09f7); border-color:#ffc34c; }
+.mobile #dragon-guide { font-size:clamp(11px,1.8cqw,16px); }
+.mobile #helpbar:has(#dragon-guide:not([hidden])) { max-width:41cqw; padding-inline:10px; }
 #helpbar .dim { color: var(--pp-dim); opacity: 1; }
 
 /* ================= 보너스 스테이지 HUD (캐딜락 · 대공동으로 오토바이) ================= */
