@@ -265,7 +265,7 @@ button.pad-focus {outline:3px solid #ffdc51!important;outline-offset:2px;filter:
   letter-spacing:-.04em; white-space:nowrap; margin:4cqh 0 2cqh -.03em; text-shadow:0 .045em #612517,.04em .07em #070306;
   transform:skewX(-7deg); transform-origin:left center; animation:duel-stamp .37s .23s both; }
 .duel-name span { display:block; font-size:.48em; letter-spacing:.01em; color:var(--ore); margin:0 0 1.4cqh .04em; }
-.duel-tag { border-left:.5cqh solid var(--ore); padding-left:1.7cqh; color:#f6e6d4; font:400 max(11px,2.8cqh)/1.55 var(--font);
+.duel-tag { border-left:.5cqh solid var(--ore); padding-left:1.7cqh; color:#f6e6d4; font:400 max(11px,3.25cqh)/1.55 var(--font);
   width:98%; word-break:keep-all; text-wrap:balance; animation:duel-in .35s .54s both; text-shadow:1px 1px #000; }
 .duel-ash i { position:absolute; bottom:-1%; width:.48cqh; height:.48cqh; background:var(--ore); box-shadow:0 0 .9cqh var(--ore);
   animation:duel-ember 2.4s linear infinite; }
@@ -363,3 +363,41 @@ button.pad-focus {outline:3px solid #ffdc51!important;outline-offset:2px;filter:
   .mobile #hud:not(.lab) #combo { font-size:clamp(13px,2.55cqw,17px); }
   .mobile #hud:not(.lab) #scrap { font-size:clamp(14px,2.65cqw,18px); }
 }
+
+/* A separate practical inside the camera transform, behind the text mask. */
+@media (prefers-reduced-motion:no-preference) {
+  .duel[data-cast="01"] .duel-art::after,
+  .duel[data-cast="02"] .duel-art::after,
+  .duel[data-cast="05"] .duel-art::after,
+  .duel[data-cast="08"] .duel-art::after {
+    content:'';position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none;
+  }
+  /* The lamp above the hard hat catches the camera as it slows down. */
+  .duel[data-cast="01"] .duel-art::after {
+    background:radial-gradient(ellipse 12% 1% at 71% 4%,#fffdd5,#ffae3988 35%,transparent 98%),
+      radial-gradient(ellipse 5% 9% at 71% 4%,#fff,#ffae4b88 40%,transparent 99%);
+    animation:duel-hat 3.2s both;
+  }
+  .duel[data-cast="02"] .duel-art::after {
+    background:radial-gradient(ellipse 19% 24% at 47% 14%,#fffaac,#ff832a70 42%,transparent 97%),
+      linear-gradient(117deg,transparent 37%,#ffb6364d 41%,transparent 43%,#ff974227 45%,transparent 48%);
+    animation:duel-port 3.2s both;
+  }
+  .duel[data-cast="05"] .duel-art::after {
+    background:radial-gradient(ellipse 7% 17% at 71% 11%,#ffcf86,#ff4f156b 42%,transparent),
+      radial-gradient(ellipse 8% 15% at 30% 10%,#ffab67,#f93c1570 46%,transparent),
+      linear-gradient(180deg,#fb371522,transparent 50%);
+    animation:duel-hook 3.2s both;
+  }
+  .duel[data-cast="08"] .duel-art::after {
+    background:radial-gradient(ellipse 8% 13% at 35% 14%,#ffee93,#ff942670 49%,transparent),
+      radial-gradient(ellipse 8% 13% at 78% 14%,#ffee93,#ff922970 49%,transparent),
+      radial-gradient(ellipse 12% 23% at 88% 36%,#ff9817aa,transparent),
+      radial-gradient(ellipse 12% 23% at 24% 36%,#ff9817aa,transparent);
+    animation:duel-breath 1.13s ease-in-out infinite alternate;
+  }
+}
+@keyframes duel-hat {0%,13%,39%,100% {opacity:0} 21% {opacity:.97} 29%,65% {opacity:.26}}
+@keyframes duel-port {0%,100% {opacity:.14} 27% {opacity:.74} 76% {opacity:.36}}
+@keyframes duel-hook {0%,100% {opacity:.11} 18%,48%,76% {opacity:.64} 33%,57% {opacity:.29}}
+@keyframes duel-breath {0%,100% {opacity:.21} 36% {opacity:.81} 57% {opacity:.45} 73% {opacity:.66}}
