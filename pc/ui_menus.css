@@ -261,6 +261,45 @@ body.crt-on.crt-classic :is(.titlescr,.introscr,.bossintro) .crt {
 .pad-guide footer {font-size:.9em;color:#decca7;text-align:center;margin:1.6vh 0}
 @media(max-width:560px){.pad-layout {grid-template-columns:1fr;gap:0}.pad-guide svg{height:142px}}
 
+/* Cinematic plates stay inside the title-safe frame, independent of gameplay zoom. */
+#screen:is(.introscr,.bossintro) {
+  container-type:size;
+  width:min(100%,204dvh);height:min(100%,58vw);margin:auto;
+  box-shadow:0 0 0 110vmax #060508;
+}
+@media (orientation:portrait) {
+  /* Only a movie can play while the phone is upright. Restore the rotate cue on exit. */
+  .mobile body:has(#screen:is(.introscr,.bossintro):not(.hidden)) #rotate {display:none}
+}
+#screen.introscr .ibar.top {height:7.6cqh;background:linear-gradient(#080609,#040406)}
+#screen.introscr .ibar.bot {height:9cqh;background:#050509}
+#screen.introscr .icap {
+  line-height:1.39;letter-spacing:.024em;text-shadow:0 .08em .15em #000,0 0 .38em #000;
+  bottom:0;min-height:9cqh;overflow-wrap:anywhere;text-wrap:balance;word-break:keep-all;
+  font-size:clamp(15px,4.3cqh,28px);padding:1.5cqh max(4cqw,env(safe-area-inset-right)) max(1.5cqh,env(safe-area-inset-bottom)) max(4cqw,env(safe-area-inset-left));
+  background:linear-gradient(#050509dc,#050509 68%);
+}
+#screen.introscr .icap::before {content:'';position:absolute;bottom:100%;height:4cqh;left:0;right:0;background:linear-gradient(transparent,#050509dc)}
+#screen.introscr .itext::after {content:attr(data-pending);color:transparent;text-shadow:none}
+#screen.introscr .itext[data-pending]:not([data-pending=""]) + .icur {visibility:hidden}
+#screen.introscr .iwho.on {padding:.16em .6em .12em;font-size:.8em;vertical-align:.08em;
+  border-left:.18em solid #ffc953;color:#ffd477;background:linear-gradient(90deg,#8a291a,#4a1710);
+  clip-path:polygon(0 0,100% 0,calc(100% - .4em) 100%,0 100%);margin-right:.6em;}
+#screen.introscr .iskip {
+  top:0;right:max(1.6cqw,env(safe-area-inset-right));padding:0 .6em;
+  line-height:7.6cqh;letter-spacing:.03em;color:#e9d6b0;font-size:clamp(11px,2.5cqh,16px);
+  cursor:pointer;min-height:44px;
+}
+#screen.introscr:has(.icap.hidden) .iskip {display:none}
+#screen.endscr .endcard {top:8cqh;bottom:0}
+#screen.endscr .happy {font-size:min(8.65cqw,15cqh);letter-spacing:.015em}
+#screen.endscr .endmore {position:absolute;bottom:2cqh;left:0;right:0;margin:0;font-size:clamp(13px,3cqh,20px)}
+#screen.endscr .endcard:has(.happy.true) {top:1cqh}
+#screen.endscr .happy.true {font-size:min(6cqw,10cqh)}
+@media (prefers-reduced-motion:reduce) {
+  #screen.endscr .happy.go,#screen.endscr .endmore {animation:none;opacity:1}
+}
+
 /* Eight chapter cards, in campaign order. Keep the existing narrow layout. */
 @media (min-width: 701px) {
   .overlay.wide .panel.stagesel { max-width: 980px; }
