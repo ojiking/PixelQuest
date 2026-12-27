@@ -445,3 +445,9 @@ button.pad-focus {outline:3px solid #ffdc51!important;outline-offset:2px;filter:
   content:''; position:absolute; height:clamp(2px,.53cqh,5px); left:0; right:0; top:0;
   background:linear-gradient(90deg,#41b9df,#affaff var(--opening),#19353e var(--opening));
 }
+
+#boss-name[data-life]::after {
+  content:attr(data-life); margin-left:auto; letter-spacing:0; color:#ffe4a5;
+  font:700 clamp(11px,2.45cqh,22px)/1 var(--font); font-variant-numeric:tabular-nums;
+  text-shadow:1px 1px 1px #190b06;
+}
