@@ -451,3 +451,9 @@ button.pad-focus {outline:3px solid #ffdc51!important;outline-offset:2px;filter:
   font:700 clamp(11px,2.45cqh,22px)/1 var(--font); font-variant-numeric:tabular-nums;
   text-shadow:1px 1px 1px #190b06;
 }
+
+#hud #stage-info.pit-warning {
+  color:#ffdc79;
+  background:linear-gradient(90deg,transparent,#381008f5 14% 86%,transparent);
+  text-shadow:0 2px 0 #180601,0 0 5px #a42c0a;
+}
