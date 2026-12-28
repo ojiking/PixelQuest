@@ -86,6 +86,9 @@
   <div id="screen" class="overlay"></div>
   <script type="module">
     const boot=document.getElementById('boot');
+    if(new URLSearchParams(location.search).get('dev')==='0')
+      document.title=document.title.replace(' · 개발자용','');
+    boot.querySelector('.bs').textContent='게임 프로그램 불러오는 중';
     const retry=()=>{
       if(!boot.isConnected||boot.querySelector('a'))return;
       const a=document.createElement('a'),url=new URL(location.href);
@@ -95,10 +98,14 @@
     };
     const timer=setTimeout(retry,18000);
     try {
-      await import('./pc-4a8e3224835a.js');
+      await import('./pc-4bc04cec02e1.js');
     }catch(e){
       console.error(e);
-      boot.querySelector('.bs').textContent=String(e.message||e).slice(0,160);
+      const status=boot.querySelector('.bs');
+      status.style.cssText='max-width:85vw;text-align:center;line-height:1.6;color:#ffe8aa;overflow-wrap:anywhere';
+      status.textContent=/WebGL2/i.test(e.message)
+        ? 'WebGL2를 시작할 수 없습니다. 브라우저 설정에서 그래픽 가속을 켜고 브라우저를 다시 시작해 주세요.'
+        : String(e.message||e).slice(0,160);
       retry();
     }finally{clearTimeout(timer)}
   </script>
