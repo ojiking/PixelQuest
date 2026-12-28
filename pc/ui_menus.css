@@ -276,6 +276,8 @@ body.crt-on.crt-classic :is(.titlescr,.introscr,.bossintro) .crt {
     radial-gradient(ellipse at 45% 65%,#a54e20,#2e1020 62%,#0d0a10);
 }
 #screen.introscr .ibar.top {height:7.6cqh;background:linear-gradient(#080609,#040406)}
+#screen.introscr .istage.ova ~ .ibar.top {background:linear-gradient(#08060999,transparent)}
+#screen.introscr .istage.ova ~ .iskip {color:#fff;text-shadow:0 1px 3px #000,0 0 4px #000}
 #screen.introscr .ibar.bot {height:9cqh;background:#050509}
 #screen.introscr .icap {
   line-height:1.39;letter-spacing:.024em;text-shadow:0 .08em .15em #000,0 0 .38em #000;
